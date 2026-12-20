@@ -1,0 +1,65 @@
+# Nhật ký quyết định kiến trúc (ADR)
+
+Mỗi quyết định: bối cảnh → quyết định → hệ quả. Thêm quyết định mới ở cuối, đánh số tăng dần; đừng sửa quyết định cũ, nếu đổi ý thì ghi quyết định mới và đánh dấu cái cũ là "Bị thay thế bởi ADR-n".
+
+---
+
+## ADR-001: Nội dung là dữ liệu (YAML + Markdown), tách khỏi code
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Phần lớn công việc lâu dài là viết nội dung; nếu mỗi bài là code thì mở rộng chậm và dễ hỏng.
+**Quyết định:** Mọi bài, câu hỏi, bài tập là file trong `content/`. Backend chỉ đọc và phục vụ.
+**Hệ quả:** Thêm bài không cần deploy code; có thể kiểm tra tự động (`verify_content`); sửa nội dung có hiệu lực ngay (đọc lại file mỗi request). Đổi lại: cần định nghĩa schema chặt và công cụ kiểm tra.
+
+## ADR-002: Phân tầng với quy tắc phụ thuộc một chiều
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Người dùng yêu cầu bổ sung tính năng/nội dung mà không ảnh hưởng phần khác.
+**Quyết định:** `api → services → {content, storage, execution, grading} → domain`, một điểm lắp ráp duy nhất (`container.py`), phụ thuộc truyền qua constructor.
+**Hệ quả:** Thay hạ tầng (DB, runner) không đụng service; test dễ; có thể ép bằng import-linter. Đổi lại: nhiều file nhỏ hơn một app "phẳng".
+
+## ADR-003: Registry thay cho chuỗi `if/else`
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Loại câu hỏi, ngôn ngữ chạy code, widget sẽ tăng dần.
+**Quyết định:** Mỗi thứ là một lớp/component đăng ký vào registry theo khóa chuỗi (`type`, `runner`, tên widget). Service tra registry, không biết lớp cụ thể.
+**Hệ quả:** Thêm một biến thể = thêm một file + một dòng đăng ký. Loại lạ báo lỗi rõ ràng thay vì hỏng ngầm.
+
+## ADR-004: Container Podman rootless là ranh giới an toàn
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Ứng dụng chạy code tùy ý; sandbox trong tiến trình không đủ tin cậy và người dùng là chính chủ.
+**Quyết định:** Không cố tự xây sandbox; dùng container rootless có giới hạn RAM/CPU/PIDs, cổng chỉ publish `127.0.0.1`. Trong tiến trình chỉ có timeout, giới hạn CPU/file, cắt output để tránh treo máy.
+**Hệ quả:** Đơn giản và trung thực về mức an toàn. Không phù hợp để mở cho người lạ (ngoài phạm vi, xem [05](../05-execution-security.md)).
+
+## ADR-005: Test ẩn chỉ được chép vào workspace lúc Check, ghi sau cùng
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Người học không nên thấy test; code người học không được can thiệp test.
+**Quyết định:** Test nằm ngoài `starter/`, không gửi về trình duyệt; workspace ghi starter, rồi file người học, **rồi test**.
+**Hệ quả:** Không thể ghi đè test; đổi lại người học khó biết chính xác điều gì được kiểm, nên thông báo của test phải viết để hướng dẫn.
+
+## ADR-006: Không xác thực, chỉ localhost, kiểm tra Host và Origin
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Một người dùng, máy cá nhân; nhưng endpoint chạy code là mục tiêu hấp dẫn cho trang web độc hại mở cùng trình duyệt.
+**Quyết định:** Bỏ đăng nhập; middleware từ chối `Host`/`Origin` ngoài danh sách localhost, áp cho cả WebSocket; không bật CORS.
+**Hệ quả:** Chống được DNS rebinding và gọi chéo trang. Nếu sau này muốn truy cập từ máy khác, phải thêm xác thực **trước** khi mở danh sách host.
+
+## ADR-007: SQLite cho tiến độ, không dùng ORM
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Dữ liệu nhỏ, một người dùng, cần bền và không phải cài thêm gì.
+**Quyết định:** `sqlite3` chuẩn của Python, SQL tham số hóa trong `storage/repositories.py`, migration là danh sách câu lệnh chỉ thêm.
+**Hệ quả:** Không phụ thuộc thêm; dễ sao lưu (một file). Đổi lại phải tự viết SQL; có thể thay thế sau nhờ lớp repository.
+
+## ADR-008: Tiến độ lưu theo ref ổn định, tính tổng hợp lúc đọc
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Nội dung thay đổi thường xuyên; không muốn lưu "% hoàn thành" bị lệch khi nội dung đổi.
+**Quyết định:** Chỉ lưu sự kiện ở mức mục (đã đọc, đã trả lời đúng, đã pass bài tập, milestone). Tiến độ bài/module/phase tính lúc đọc từ nội dung hiện tại.
+**Hệ quả:** Thêm câu hỏi mới tự làm bài về "đang học", đúng ý. Đổi lại: đổi id mục làm mất tiến độ mục đó, nên id bất biến.
+
+## ADR-009: Frontend React SPA do backend phục vụ, một origin
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Cần giao diện giàu tương tác (editor, terminal, widget) nhưng chỉ chạy local.
+**Quyết định:** Vite build ra file tĩnh; FastAPI phục vụ cùng API, có fallback `index.html` cho route client. Lúc phát triển dùng proxy của Vite.
+**Hệ quả:** Một process, một cổng, không CORS. Đổi lại: không SSR/SEO (không cần).
+
+## ADR-010: Chấm hiệu năng theo tỉ lệ, không theo số tuyệt đối
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Máy khác nhau, WSL2 thêm nhiễu, GPU đổi đồng hồ.
+**Quyết định:** Bài `benchmark` đo baseline và bài làm trong cùng lần chạy và so sánh tỉ lệ; `verify_content` chạy solution nhiều lần để phát hiện test bất ổn.
+**Hệ quả:** Kết quả bền hơn; đổi lại ngưỡng phải đặt thận trọng (còn dư địa so với solution).

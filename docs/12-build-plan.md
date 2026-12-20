@@ -1,0 +1,64 @@
+# 12. Kế hoạch xây dựng
+
+Làm theo chặng nhỏ; mỗi chặng kết thúc bằng thứ **chạy được và kiểm tra được**. Không bắt đầu chặng sau khi chặng trước chưa nghiệm thu.
+
+## Hiện trạng
+
+- Tài liệu thiết kế: xong (bộ tài liệu này).
+- **B0: xong.** Backend trong `backend/`, kiểm tra bằng `make check` (ruff, mypy strict, import-linter, pytest, `verify_content`). Đã nghiệm thu: `uvicorn` chạy, `GET /api/roadmap` trả 10 phase, 32 mục; `verify_content` chạy trên module mẫu (`backend/tests/fixtures/content`); `Host`/`Origin` lạ trả 403.
+- `content/roadmap.yaml` mới là **khung tạm**: tiêu đề theo bảng ở [11](11-content-plan.md); `tag`, `topics`, `project`, `milestones` cần thay bằng nội dung nguyên văn của file lộ trình đầy đủ.
+- Tiếp theo: B1.
+
+## Các chặng
+
+### B0. Nền backend chạy được
+- Dựng `pyproject.toml`, `requirements.txt`, cấu hình ruff/mypy/import-linter.
+- Cài đặt backend theo [02](02-architecture.md) và [03](03-content-model.md), viết test theo [10](10-testing-quality.md) song song (viết grader nào, test grader đó).
+- Viết `app/tools/verify_content.py`.
+- Tạo `content/roadmap.yaml` đủ 32 mục từ lộ trình.
+- **Nghiệm thu:** `pytest` xanh; `uvicorn` chạy; `GET /api/roadmap` trả đúng 10 phase, 32 mục; `verify_content` chạy được trên một module mẫu tối thiểu; kiểm tra tay middleware trả 403 với `Host` lạ.
+
+### B1. Nội dung mẫu và vòng chấm bài
+- Viết **một** bài hoàn chỉnh (ví dụ `stable-softmax`) làm khuôn: `theory.md`, `quiz.yaml` đủ vài loại, hai bài tập (implement, debug) với starter/tests/solution.
+- **Nghiệm thu:** `verify_content` xác nhận starter fail và solution pass; gọi API `check` bằng solution thì pass, bằng starter thì fail, tiến độ tăng đúng.
+
+### F0. Khung frontend
+- Vite + TypeScript + design tokens + layout + router + client API + kiểu TS khớp DTO (cân nhắc sinh từ `openapi.json`).
+- Trang Dashboard và Roadmap đọc dữ liệu thật.
+- **Nghiệm thu:** mở `http://localhost:8000` (build tĩnh do backend phục vụ), thấy dashboard và roadmap với tiến độ thật.
+
+### F1. Trang bài học
+- Renderer markdown (KaTeX, code, directive), nhúng câu hỏi và bài tập, đủ 7 loại câu hỏi, khung thực hành với Monaco, Run/Check, gợi ý, lời giải, ghi chú, đánh dấu đã đọc.
+- **Nghiệm thu:** làm trọn bài mẫu ở B1 trên giao diện; tiến độ phản ánh ở dashboard và roadmap sau khi làm.
+
+### F2. Terminal và trang Lab
+- xterm.js nối `/api/terminal`, scratchpad Python/C++, panel thông tin máy/GPU.
+- **Nghiệm thu:** mở terminal gõ `nvidia-smi` thấy GPU (khi chạy trong container thật).
+
+### C0. Đóng gói container
+- `container/Containerfile`, `container/lab.sh`, `container/lab.ps1`, theo [07](07-lab-environment.md).
+- **Nghiệm thu:** chạy chuỗi kiểm tra ở cuối [07](07-lab-environment.md) trên máy Windows + WSL2 + GPU thật; `torch.cuda.is_available()` là `True`.
+
+### N1. Ba module viết kỹ
+- Viết lần lượt `numerical-computing`, `attention-kv-cache`, `perf-modeling` theo [11](11-content-plan.md), kèm các widget.
+- **Nghiệm thu:** mỗi module qua `verify_content`, và người học đầu tiên làm trọn từng bài trên giao diện.
+
+### N2. Hoàn thiện
+- Panel milestone trong module, bộ lọc roadmap, tìm kiếm nội dung (tùy chọn), phím tắt, đáp ứng màn hình hẹp.
+- Rà soát truy cập (bàn phím, tương phản).
+- Gom lệnh `check` chạy toàn bộ kiểm tra; (tùy chọn) E2E Playwright.
+
+### Sau đó
+Viết các module tiếp theo theo thứ tự gợi ý ở [11](11-content-plan.md); thêm runner `cuda`; các tính năng như ôn tập lặp lại ngắt quãng theo [09](09-extension-guide.md) mục 8.
+
+## Rủi ro và cách giảm
+
+| Rủi ro | Cách giảm |
+|---|---|
+| Podman + GPU trên WSL2 không chạy ngay | Làm C0 sớm sau B1/F0, đừng để cuối; có bước `doctor` chẩn đoán |
+| Nội dung quá nhiều, viết không kịp | Khung 32 mục đã đủ giá trị điều hướng; mỗi module độc lập, làm tới đâu có giá trị tới đó |
+| Bài benchmark chạy không ổn định giữa các máy/lần chạy | Chấm theo tỉ lệ với baseline cùng lần chạy; `verify_content` chạy solution nhiều lần |
+| Kiểu TS lệch với DTO Python | Sinh kiểu từ `openapi.json` hoặc có test hợp đồng |
+| Sandbox không đủ chặt | Chấp nhận có chủ ý: chỉ localhost, container rootless có giới hạn tài nguyên ([05](05-execution-security.md)) |
+| Nội dung kỹ thuật sai | `verify_content` + người học đầu tiên đọc thử + đối chiếu nguồn cho mọi con số |
+| Đổi id nội dung làm mất tiến độ | Id bất biến; chỉ đổi `title` ([08](08-conventions.md)) |

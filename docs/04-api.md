@@ -1,0 +1,107 @@
+# 04. API
+
+Tiền tố `/api`. JSON, tên trường `snake_case`. Swagger tự sinh ở `/api/docs`. Không có xác thực (xem [05](05-execution-security.md): chỉ nhận localhost).
+
+## Học tập (đọc)
+
+| Method | Đường dẫn | Trả về |
+|---|---|---|
+| GET | `/dashboard` | Tiến độ tổng, số bài xong, milestone, streak, hoạt động 14 ngày, bài đang dở (`resume`), bài kế tiếp (`next_up`) |
+| GET | `/roadmap` | Phases → sections, mỗi section có `status` (`outline`/`not_started`/`in_progress`/`done`) và `progress` |
+| GET | `/modules/{module}` | Module, danh sách bài kèm trạng thái, milestone kèm `done` |
+| GET | `/modules/{module}/lessons/{lesson}` | Bài đầy đủ: lý thuyết, câu hỏi (đã bỏ đáp án), bài tập (file starter), tiến độ, bài trước/sau |
+
+`progress` luôn có dạng `{done, total, percent}`.
+
+## Ghi tiến độ
+
+| Method | Đường dẫn | Body | Kết quả |
+|---|---|---|---|
+| POST | `/modules/{m}/lessons/{l}/read` | - | 204 |
+| PUT | `/modules/{m}/milestones/{index}` | `{done: bool}` | 204 |
+
+## Thực hành
+
+| Method | Đường dẫn | Body | Trả về |
+|---|---|---|---|
+| POST | `/modules/{m}/lessons/{l}/questions/{q}/answer` | `{answer: any}` | `{correct, explanation, reveal, attempts}` |
+| POST | `/modules/{m}/lessons/{l}/exercises/{e}/run` | `{files: {tên: nội dung}}` | `ProcessResult` |
+| POST | `/modules/{m}/lessons/{l}/exercises/{e}/check` | `{files: ...}` | `{passed, report, attempts}` |
+| GET | `/modules/{m}/lessons/{l}/exercises/{e}/hints/{index}` | - | `{hint}` |
+| GET | `/modules/{m}/lessons/{l}/exercises/{e}/solution` | - | `{files}` |
+| POST | `/scratch/run` | `{language, code}` | `ProcessResult` |
+
+Hình dạng `answer` theo loại câu hỏi:
+
+| Loại | `answer` |
+|---|---|
+| `single` | chỉ số lựa chọn (số nguyên) |
+| `multi` | danh sách chỉ số |
+| `numeric` | số hoặc chuỗi người dùng gõ |
+| `text`, `code_output` | chuỗi |
+| `ordering` | danh sách id item theo thứ tự người học sắp (id lấy từ `items[].id`) |
+| `matching` | `{ "<id vế trái>": <id vế phải> }` |
+
+`reveal` là đáp án đúng ở dạng UI dùng được, chỉ gửi **sau** khi đã trả lời.
+
+**Tiến độ chỉ được ghi từ các endpoint `answer`, `check`, `read`, `milestones`.** `run` và `scratch/run` không ảnh hưởng tiến độ.
+
+### `ProcessResult`
+
+```json
+{ "returncode": 0, "stdout": "...", "stderr": "...", "duration_ms": 123, "timed_out": false }
+```
+
+### `CheckReport`
+
+```json
+{
+  "passed": false,
+  "tests": [ { "name": "test_large_input", "passed": false, "message": "AssertionError ..." } ],
+  "build_error": null,
+  "process": { "...": "ProcessResult" }
+}
+```
+
+`build_error` có giá trị khi C++ không biên dịch được; lúc đó `tests` rỗng.
+
+## Ghi chú
+
+| Method | Đường dẫn | Body | Trả về |
+|---|---|---|---|
+| GET | `/notes` | - | `{notes: [{ref, body, updated_at}]}` |
+| GET | `/notes/{m}/{l}` | - | `{body}` |
+| PUT | `/notes/{m}/{l}` | `{body}` | 204 (body rỗng = xóa ghi chú) |
+
+## Hệ thống
+
+| Method | Đường dẫn | Trả về |
+|---|---|---|
+| GET | `/system` | Python, CPU, RAM, GPU (`nvidia-smi`), PyTorch/CUDA, g++/nvcc/cmake. Cache 15 giây |
+| GET | `/health` | `{status, question_types, runners}` |
+| WS | `/terminal` | Shell tương tác (xem dưới). **Chưa cài đặt**, thuộc chặng F2 |
+
+### WebSocket `/terminal`
+
+- Server → client: **bytes** thô từ pty (đưa thẳng vào xterm.js).
+- Client → server: **text**; chuỗi thường là phím gõ; chuỗi JSON `{"resize":[cols,rows]}` để đổi kích thước.
+- Mỗi kết nối một shell riêng, chạy trong `workspace/`; đóng kết nối thì shell bị dọn.
+
+## Lỗi
+
+| HTTP | Khi nào | Nguồn |
+|---|---|---|
+| 404 | Module, bài, bài tập, câu hỏi, gợi ý, lời giải không tồn tại | `NotFound` |
+| 422 | Id sai định dạng, file không được phép sửa, đường dẫn bất hợp pháp, ngôn ngữ/loại câu hỏi không hỗ trợ | `InvalidInput` |
+| 400 | Lỗi nghiệp vụ khác | `LabError` |
+| 500 | File nội dung hỏng (YAML sai, sai schema). Lỗi của tác giả, không phải của client; `detail` nói rõ file và trường | `ContentError` |
+| 403 | Host hoặc Origin không phải localhost | middleware |
+
+Thân lỗi: `{"detail": "thông điệp"}`. Service ném lỗi domain; việc ánh xạ sang HTTP làm ở `main.py`, đúng một chỗ.
+
+## Quy ước khi thêm endpoint
+
+- Danh từ số nhiều, lồng theo sở hữu: `/modules/{m}/lessons/{l}/...`.
+- Đọc = `GET` (không tác dụng phụ); ghi tiến độ = `POST`/`PUT` trả 204 nếu không có gì để trả.
+- Router khai báo `response_model` bằng DTO ở `domain/views.py`; không trả dict tự do.
+- Không thêm logic vào router; thêm vào service.

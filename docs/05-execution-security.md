@@ -1,0 +1,92 @@
+# 05. Thực thi code và bảo mật
+
+Trang này chạy code tùy ý do chính người học viết. Hiểu rõ ranh giới an toàn nằm ở đâu quan trọng hơn mọi chi tiết cài đặt.
+
+## Mô hình đe dọa
+
+| Nguy cơ | Mức độ | Cách xử lý |
+|---|---|---|
+| Code bài tập lỡ tay treo máy (vòng lặp vô hạn, ăn RAM) | **Thực tế, hay gặp** | Timeout cứng, giới hạn CPU/file, container giới hạn tài nguyên |
+| Code bài tập xóa nhầm file | Có thể | Mỗi lần chạy trong thư mục tạm riêng; container chỉ mount những thư mục cần thiết |
+| Trang web ngoài (mở trong cùng trình duyệt) gọi vào `localhost:8000` để chạy code | **Nghiêm trọng nếu bỏ sót** | Middleware kiểm tra `Host` và `Origin`; chỉ publish cổng trên `127.0.0.1` |
+| Người khác trong mạng LAN truy cập | Nghiêm trọng | Chỉ bind `127.0.0.1` |
+| Kẻ xấu chủ động thoát sandbox | Ngoài phạm vi | Không phải mục tiêu: chỉ chạy code của chính chủ |
+
+Kết luận thiết kế: **ranh giới an toàn là container Podman rootless**, không phải tiến trình con. Các giới hạn trong code chỉ để giữ lab khỏi bị treo.
+
+## Vòng đời một lần chạy
+
+```
+1. workspace(base=runs_dir, starter, user_files[, tests])   # tạo thư mục tạm run-XXXX
+2. runner.run(...) hoặc runner.test(...)                    # chạy trong thư mục đó
+3. xóa thư mục tạm (luôn luôn, kể cả khi lỗi)
+```
+
+- Thư mục tạm nằm trong `workspace/.runs/`, tên ngẫu nhiên.
+- `safe_join` từ chối đường dẫn tuyệt đối và `..` khi ghi file; mỗi file tối đa 512 KB.
+- Chỉ những file khai báo trong `files:` của bài tập mới được người học ghi đè; file khác bị từ chối (422).
+
+## Giới hạn tiến trình
+
+Áp dụng cho mọi lần chạy (qua `execution/process.py`):
+
+| Giới hạn | Giá trị |
+|---|---|
+| Thời gian thực (wall clock) | `timeout_s` của bài, mặc định 20 giây; quá hạn thì `SIGKILL` cả nhóm tiến trình |
+| Thời gian CPU | `timeout_s * 4 + 10` giây (`RLIMIT_CPU`) |
+| Kích thước file tạo ra | 200 MB (`RLIMIT_FSIZE`) |
+| Core dump | tắt |
+| stdout/stderr | cắt ở 60.000 ký tự, kèm dòng "[output truncated]" |
+| stdin | đóng (`/dev/null`) |
+
+Tiến trình chạy trong session riêng (`setsid`) để diệt gọn cả cây tiến trình con. Các `rlimit` được đặt bởi một shim Python nhỏ (đặt giới hạn rồi `exec` chương trình thật), không dùng `preexec_fn`, vì `preexec_fn` không an toàn trong server đa luồng.
+
+Số lần chạy đồng thời (Run, Check, scratch) bị giới hạn bởi `LAB_MAX_CONCURRENT_RUNS` (mặc định 2); request vượt quá sẽ chờ lượt. Giới hạn **RAM, số tiến trình, GPU** được áp ở cấp container (xem [07](07-lab-environment.md)), vì `setrlimit` trên bộ nhớ không đáng tin với PyTorch/CUDA.
+
+## Runner
+
+Giao diện (`execution/base.py`):
+
+```python
+class Runner(Protocol):
+    name: str
+    def run(self, workdir, entry, options) -> ProcessResult: ...
+    def test(self, workdir, test_entry, options) -> CheckReport: ...
+```
+
+| Runner | Run | Test |
+|---|---|---|
+| `python` | `python <entry>` | `python -m pytest -q --junitxml=... <test_entry hoặc tests>`; đọc JUnit XML ra từng test case |
+| `cpp` | `g++ -std=c++20 -O2 -pthread -I. <flags> <entry> -o program` rồi chạy | biên dịch `test_entry` (mặc định `tests/test_main.cpp`), chạy, đọc các dòng `[PASS]`/`[FAIL]` |
+
+Một bài **pass** khi: có ít nhất một test, mọi test pass, tiến trình không timeout. "Không có test nào" là **fail**, để lỗi cú pháp trong file test không bị tính nhầm là pass.
+
+Biên dịch C++ có timeout tối thiểu 30 giây (biên dịch template nặng có thể lâu hơn timeout chạy).
+
+### Hợp đồng với tác giả bài tập
+
+- Test Python dùng `import` trực tiếp file người học (cùng thư mục gốc workspace); đặt `conftest.py` trong `tests/` nếu cần chỉnh `sys.path`.
+- Test C++ dùng `#include "<file>.hpp"` hoặc `.cpp`; `-I.` đã được thêm.
+- Với CUDA/Triton: runner `cuda` (compile bằng `nvcc`) và tận dụng runner `python` cho Triton; thêm runner mới xem [09](09-extension-guide.md).
+- Test hiệu năng đo tỉ lệ với baseline cùng lần chạy; đặt `warmup` rõ ràng.
+- Code người học chạy cùng tiến trình với test, nên code **cố tình gian lận** (ghi đè báo cáo JUnit lúc thoát, tự in `[PASS]`) vẫn làm được. Điều này nằm ngoài phạm vi: người học là chính chủ. Thiết kế chỉ bảo đảm không *file* nào của người học thay được test.
+
+## Terminal
+
+Terminal là shell thật trên pty, chạy với quyền của user trong container, thư mục gốc là `workspace/`. Nó không có sandbox riêng; chính container là sandbox. Đây là lý do cổng chỉ publish trên `127.0.0.1` và WebSocket cũng bị middleware Origin/Host chặn.
+
+## Middleware localhost
+
+`api/security.py` áp cho cả HTTP và WebSocket:
+
+- `Host` header phải thuộc `localhost`, `127.0.0.1`, `[::1]` (chống DNS rebinding: một trang web độc hại trỏ tên miền của nó về 127.0.0.1 rồi gọi API).
+- Nếu có `Origin`, nó phải **cùng origin** với chính server (host:port trùng `Host`), hoặc nằm trong `LAB_ALLOWED_ORIGINS` (dùng cho Vite dev server, ví dụ `http://localhost:5173`). Một cổng localhost khác (app local khác, dev server khác) cũng bị chặn, vì POST vẫn chạy code dù không đọc được response.
+- Sai thì HTTP trả 403, WebSocket đóng với mã 1008.
+
+Không có CORS: frontend và API cùng origin (backend phục vụ luôn file tĩnh). Khi phát triển frontend bằng Vite dev server, dùng proxy của Vite, không mở CORS.
+
+## Dữ liệu và riêng tư
+
+- SQLite nằm ở `data/lab.sqlite3`, chỉ chứa tiến độ, ghi chú, milestone. Không có thông tin nhạy cảm.
+- Không gọi dịch vụ bên ngoài lúc chạy (trừ khi người học tự `pip install`/tải model trong terminal).
+- Không log nội dung code người học.

@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Current state
+
+Stage **B0 (backend) is done** in `backend/`; see `docs/12-build-plan.md` for the stages that follow (B1 → F0 → F1 → F2 → C0 → N1 → N2). Do not start a stage before the previous one meets its acceptance criteria. Not built yet: frontend, real lesson content, Containerfile, terminal WebSocket (`/api/terminal`, stage F2). `content/roadmap.yaml` is a provisional skeleton: its tags/topics/projects/milestones must be replaced with the original roadmap's text.
+
+The design docs (`docs/`, Vietnamese, indexed by `docs/README.md`) are the spec. Read the relevant doc before implementing; when a decision changes, update the doc and `docs/adr/0001-decisions.md` in the same change.
+
+## What it is
+
+LLM Systems Lab: a local, single-user learning site following a 32-section (0–31) roadmap on Data Science / AI / LLM Systems Engineering. Lessons mix theory (Markdown + KaTeX), auto-graded quizzes, and code exercises (Python, C++, later CUDA) with hidden tests, plus a real terminal. Everything runs in one rootless Podman container ("lab") on WSL2 with an NVIDIA GPU via CDI; the browser is only the UI. No auth, no deployment, localhost only.
+
+Stack: Python 3.12+ / FastAPI / SQLite backend that also serves the built React + TypeScript + Vite frontend (Monaco, xterm.js, TanStack Query). One process, same origin, no CORS.
+
+## Commands
+
+Backend uses uv with Python 3.12 (`backend/.venv`). From the repo root:
+
+```
+make setup        # uv sync
+make check        # everything below; must pass before a change is done
+make lint         # ruff format --check + ruff check (line length 120)
+make typecheck    # mypy --strict
+make layers       # import-linter: layer contracts in backend/pyproject.toml
+make test         # pytest
+make content      # python -m app.tools.verify_content (add --no-run to skip executing exercises)
+make dev          # uvicorn app.main:create_app --factory --reload on 127.0.0.1:8000
+```
+
+Single test (from `backend/`): `.venv/bin/pytest tests/test_grading.py::TestNumeric::test_parse`. Verify another tree: `.venv/bin/python -m app.tools.verify_content --content-dir tests/fixtures/content`.
+
+Tests use the sample tree in `backend/tests/fixtures/content` (copied per test, so tests may edit it), a `FakeClock`, temp data/workspace dirs, and `TestClient(base_url="http://localhost:8000")`: any other host is rejected with 403 by the localhost middleware. Frontend commands (`npm --prefix frontend run lint|typecheck|test`, Vite dev server proxying `/api`) arrive with stage F0.
+
+## Architecture
+
+Backend layers under `backend/app/`, one-way dependencies:
+
+```
+api → services → {content, storage, execution, grading} → domain
+```
+
+- `domain`: pure models, errors (`NotFound`, `InvalidInput`, `LabError`), view DTOs, and `refs.py` — the **only** place progress refs are built (`read:<m>/<l>`, `quiz:<m>/<l>/<q>`, `exercise:<m>/<l>/<e>`, `<module>#<idx>`).
+- `content`: reads the `content/` tree on every request (edit content → reload page, no restart).
+- `storage`: all SQL (parameterized only); schema changes are **append-only** migrations at the end of `MIGRATIONS`.
+- `grading/quiz` and `execution`: registries keyed by `type` / `runner`. A grader subclasses `QuestionGrader[Spec]`: a pydantic `Spec` for its type-specific fields, `private_fields`, `_grade`, optional `_check`/`_public`. Adding a question type, runner or widget = one file + one registry line (backend `default_registry()` and frontend `features/quiz/questions/registry.ts` / `features/widgets/registry.ts`). No `if/else` on type.
+- `services`: use cases; collaborators injected via constructor. Lesson-completion rule lives only in `LearningService`.
+- `api`: thin routers; never import content/storage/execution/grading. Domain errors map to HTTP in one place, `main.py` (`NotFound` 404, `InvalidInput` 422, `ContentError` 500, `LabError` 400).
+- `container.py`: the single composition root — the only place concrete infra classes are constructed. Routers reach services through `app.state.services` (the `Services` bundle in `services/bundle.py`), never by importing the container.
+- `tools/verify_content.py` + `tools/verifier.py`: outside the layers; reuse `ExerciseEvaluator` (services/exercises.py) so content is checked through the same path learners use.
+- `settings.py`: the only reader of env vars (`LAB_CONTENT_DIR`, `LAB_DATA_DIR`, `LAB_WORKSPACE_DIR`, `LAB_FRONTEND_DIST`, `LAB_RUN_TIMEOUT_S`). No `os.environ` or ad-hoc path joining elsewhere.
+
+Frontend: `frontend/src/{app,features,shared}`; features are self-contained and imported only via their `index.ts`; server data only through hooks in `shared/api`; styling only via design tokens. JSON fields are `snake_case` matching Python DTOs — change the DTO and the TS type in the same commit.
+
+## Invariants that are easy to break
+
+- **Answers never reach the browser before answering.** Each grader declares `private_fields`; lessons go through `grader.public_view()`. A test must iterate the whole registry checking no `answer`/`answers`/`regex`/`pairs` leak.
+- **Hidden tests are written last** into the temp run dir (starter → learner files → `tests/`), and learners may only overwrite files listed in `files:` (else 422). `safe_join` rejects absolute paths, `..`, escaping symlinks; 512 KB per file.
+- An exercise passes only if ≥1 test ran, all passed, no timeout. Zero tests = fail.
+- Never use `preexec_fn` (unsafe in the threaded server); rlimits are applied by an exec shim. Concurrent runs are capped by `LAB_MAX_CONCURRENT_RUNS`. Content mistakes (unknown question `type`/`runner`, missing module) raise `ContentError`, not `InvalidInput`.
+- Process limits (`execution/process.py`): wall-clock timeout with `SIGKILL` of the `setsid` group, `RLIMIT_CPU = timeout*4+10`, 200 MB `RLIMIT_FSIZE`, no core, stdout/err cut at 60k chars, stdin `/dev/null`. RAM/PIDs/GPU are limited at container level. C++ compile timeout ≥ 30 s.
+- Security boundary is the rootless container. `api/security.py` rejects a non-localhost `Host`, and any `Origin` that is not same-origin or listed in `LAB_ALLOWED_ORIGINS` (set it to the Vite dev URL during frontend work), for HTTP (403) and WebSocket (close 1008); port published on `127.0.0.1` only. Unknown `/api/` paths return JSON 404, not `index.html`.
+- Content ids (`^[a-z0-9][a-z0-9_-]*$`, equal to the directory name) are **immutable** — progress is keyed on them. Rename via `title`.
+
+## Content (`content/`)
+
+`roadmap.yaml` → `modules/<id>/module.yaml` → `lessons/<id>/{lesson.yaml, theory.md, quiz.yaml}` → `exercises/<id>/{exercise.yaml, starter/, tests/, solution/}`. Full schema in `docs/03-content-model.md`. Directives in `theory.md`: `:::question <id>`, `:::exercise <id>`, `:::widget <name> {json}`, `:::note|warning|tip`. Question types: `single`, `multi`, `numeric` (comma = decimal point), `text`, `code_output`, `ordering`, `matching`. Exercise kinds: `implement`, `debug`, `benchmark` (thresholds are ratios against a baseline measured in the same run, never absolute ms).
+
+`verify_content` must stay clean: starter must FAIL tests, solution must PASS three times, every question has a non-empty `explanation`, ≥3 question types per lesson, all refs/directives resolve.
+
+## Conventions
+
+- Lesson content in **Vietnamese**, keeping English technical terms; code, identifiers, file names, comments and commits in **English**.
+- Python: `from __future__ import annotations`, absolute `app.` imports, pydantic for boundary data, class suffixes `*Repository/*Service/*Grader/*Runner/*Registry`.
+- TS: `strict`, no `any`, labelled and keyboard-accessible controls.
+- Conventional Commits with scopes `content, api, services, grading, execution, storage, frontend, container, docs`; keep content and code changes in separate commits.
+- Never commit `data/`, `workspace/`, `frontend/dist/`, `node_modules/`, `.venv/`, `__pycache__/`.
