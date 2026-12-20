@@ -1,0 +1,252 @@
+.grid {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--space-10) var(--space-8) var(--space-14);
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .grid {
+    padding: var(--space-6) var(--space-4) var(--space-10);
+  }
+}
+
+/* resume */
+.resume {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+}
+
+.kicker {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.title {
+  font-size: var(--text-h1);
+  line-height: var(--leading-h1);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+.lead {
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
+  color: var(--text-2);
+  max-width: var(--measure);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2-5);
+}
+
+/* chapter lesson list */
+.lessons {
+  margin: 0;
+  padding: 0 var(--panel-x) var(--space-1);
+  list-style: none;
+}
+
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2-5) 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.lesson:first-child {
+  border-top: 0;
+}
+
+.lessonLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.current {
+  font-weight: 500;
+}
+
+.meta {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* milestones */
+.milestones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.milestone {
+  display: flex;
+  gap: var(--space-2-5);
+  line-height: var(--leading-ui);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.milestone input {
+  width: var(--check-size);
+  height: var(--check-size);
+  margin: 3px 0 0;
+  flex: none;
+  accent-color: var(--text);
+}
+
+.error {
+  color: var(--err-text);
+  font-size: var(--text-sm);
+}
+
+/* progress summary */
+.summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+.summary dt,
+.summary dd {
+  padding: var(--cell-y) var(--panel-x);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.summary dt {
+  color: var(--muted);
+}
+
+.summary dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary dt:nth-last-of-type(1),
+.summary dd:nth-last-of-type(1) {
+  border-bottom: 0;
+}
+
+/* activity */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekday {
+  font-size: var(--text-xs);
+  color: var(--faint);
+  text-align: center;
+}
+
+.day {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+}
+
+.today {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.h0 { background: var(--heat-0); }
+.h1 { background: var(--heat-1); }
+.h2 { background: var(--heat-2); }
+.h3 { background: var(--heat-3); }
+.h4 { background: var(--heat-4); }
+
+.days {
+  margin-top: var(--space-1);
+}
+
+.note {
+  margin-top: var(--space-2-5);
+  font-size: var(--text-xs);
+  color: var(--faint);
+}
+
+/* roadmap summary */
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: var(--cell-y) var(--panel-x);
+  border-bottom: 1px solid var(--line-soft);
+  font-weight: 400;
+}
+
+.table tr:last-child th,
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.table td {
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.table th {
+  padding-right: var(--space-2);
+}
+
+.table td:last-child {
+  width: 1%;
+  padding-left: var(--space-2);
+}
+
+.table .live {
+  font-weight: 500;
+}
+
+.table .muted {
+  color: var(--faint);
+}
+
+.right {
+  text-align: right;
+}
+
+.link {
+  color: var(--link);
+  font-size: var(--text-sm);
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,16 @@
+.track {
+  display: inline-block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-track);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform-origin: left;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
