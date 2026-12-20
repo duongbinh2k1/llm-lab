@@ -1,0 +1,12 @@
+phases:
+  - id: foundations
+    title: Foundations
+    sections:
+      - id: sample-section
+        title: "1. Sample"
+        tag: CORE
+        summary: A written section.
+        module: sample
+      - id: outline-section
+        title: "2. Outline only"
+        tag: OPTIONAL

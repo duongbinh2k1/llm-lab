@@ -1,0 +1,9 @@
+id: add
+title: Add two numbers
+kind: implement
+runner: python
+instructions: Implement `add(a, b)` in `add.py`.
+files: [add.py]
+hints:
+  - Use the + operator.
+timeout_s: 30

@@ -1,0 +1,46 @@
+questions:
+  - id: pick-one
+    type: single
+    prompt: Pick the first.
+    options: [first, second, third]
+    answer: 0
+    explanation: The first is first.
+    hint: It is first.
+  - id: pick-many
+    type: multi
+    prompt: Pick the even numbers.
+    options: ["1", "2", "3", "4"]
+    answer: [1, 3]
+    explanation: 2 and 4 are even.
+  - id: estimate
+    type: numeric
+    prompt: How many bytes is a KiB?
+    answer: 1024
+    unit: B
+    explanation: 2^10.
+  - id: name-it
+    type: text
+    prompt: Name the attention variant with one KV head.
+    answers: [MQA, multi-query attention]
+    explanation: Multi-query attention shares one KV head.
+  - id: what-prints
+    type: code_output
+    prompt: What does this print?
+    code: |
+      print(1)
+      print(2)
+    answers: ["1\n2"]
+    explanation: Two lines.
+  - id: put-in-order
+    type: ordering
+    prompt: Order the steps.
+    items: [tokenize, prefill, decode]
+    explanation: Prefill comes before decode.
+  - id: pair-up
+    type: matching
+    prompt: Match variant to KV heads.
+    pairs:
+      - {left: MHA, right: all heads}
+      - {left: MQA, right: one head}
+      - {left: GQA, right: groups}
+    explanation: Fewer KV heads, smaller cache.

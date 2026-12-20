@@ -1,0 +1,10 @@
+id: sample
+title: Sample Module
+summary: Smallest module that exercises every feature.
+section: sample-section
+tag: CORE
+estimated_hours: 1
+lessons: [basics]
+milestones:
+  - Explain the sample.
+  - Pass the sample exercise.
