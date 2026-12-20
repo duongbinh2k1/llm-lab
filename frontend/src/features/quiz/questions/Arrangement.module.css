@@ -1,0 +1,33 @@
+.pairs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.left {
+  padding-top: var(--space-1-5);
+  font-size: var(--text-md);
+  color: var(--text-2);
+  line-height: var(--leading-ui);
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}

@@ -1,4 +1,3 @@
-import { useParams } from "react-router";
 import { ButtonLink, Page } from "@/shared/ui";
 import { paths } from "@/shared/lib/routes";
 
@@ -13,20 +12,6 @@ function Planned({ title, stage }: { title: string; stage: string }) {
   );
 }
 
-export function ModulePlaceholder() {
-  const { module = "" } = useParams();
-  return <Planned title={`Module ${module}`} stage="F1" />;
-}
-
-export function LessonPlaceholder() {
-  const { lesson = "" } = useParams();
-  return <Planned title={`Bài ${lesson}`} stage="F1" />;
-}
-
 export function LabPlaceholder() {
   return <Planned title="Lab" stage="F2" />;
-}
-
-export function NotesPlaceholder() {
-  return <Planned title="Ghi chú" stage="F1" />;
 }

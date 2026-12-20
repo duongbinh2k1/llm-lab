@@ -1,9 +1,7 @@
-import { Link } from "react-router";
-import { useModule, useSetMilestone, type DashboardView, type LessonLink, type ModuleView } from "@/shared/api";
-import { cx } from "@/shared/lib/cx";
+import { LessonList, MilestoneChecklist } from "@/features/module";
+import { useModule, type DashboardView, type LessonLink, type ModuleView } from "@/shared/api";
 import { paths } from "@/shared/lib/routes";
-import { STATUS_LABEL } from "@/shared/lib/labels";
-import { ButtonLink, Checkbox, ErrorBlock, LoadingBlock, Panel, StatusIcon } from "@/shared/ui";
+import { ButtonLink, ErrorBlock, LoadingBlock } from "@/shared/ui";
 import styles from "./Dashboard.module.css";
 
 function ArrowRight() {
@@ -37,60 +35,6 @@ function leadFor(module: ModuleView, lessonId: string): string {
     return `${lesson.summary} Khoảng ${lesson.estimated_minutes} phút.`;
   }
   return `${lesson.summary} Bạn đã xong ${lesson.progress.done} trên ${lesson.progress.total} mục của bài.`;
-}
-
-function Milestones({ module }: { module: ModuleView }) {
-  const setMilestone = useSetMilestone(module.id);
-  if (module.milestones.length === 0) return null;
-  return (
-    <Panel title={`Cột mốc của ${module.title}`}>
-      <div className={styles.milestones}>
-        {module.milestones.map((m) => (
-          <Checkbox
-            key={m.index}
-            checked={m.done}
-            busy={setMilestone.isPending}
-            onChange={(done) => {
-              setMilestone.mutate({ index: m.index, done });
-            }}
-          >
-            {m.text}
-          </Checkbox>
-        ))}
-        {setMilestone.isError && (
-          <p className={styles.error} role="alert">
-            Không lưu được cột mốc: {setMilestone.error.message}
-          </p>
-        )}
-      </div>
-    </Panel>
-  );
-}
-
-function ChapterLessons({ module, currentId }: { module: ModuleView; currentId: string }) {
-  const done = module.lessons.filter((l) => l.status === "done").length;
-  return (
-    <Panel title={`Các bài trong ${module.title}`} aside={`${done} / ${module.lessons.length} bài xong`} flush>
-      <ul className={styles.lessons}>
-        {module.lessons.map((lesson) => (
-          <li key={lesson.id} className={styles.lesson}>
-            <StatusIcon status={lesson.status} />
-            <span className="visually-hidden">{STATUS_LABEL[lesson.status]}: </span>
-            <Link
-              to={paths.lesson(module.id, lesson.id)}
-              className={cx(styles.lessonLink, lesson.id === currentId && styles.current)}
-              aria-current={lesson.id === currentId ? "true" : undefined}
-            >
-              {lesson.title}
-            </Link>
-            <span className={styles.meta}>
-              {lesson.progress.done} / {lesson.progress.total} mục
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Panel>
-  );
 }
 
 function Target({ target, isResume, nextUp }: { target: LessonLink; isResume: boolean; nextUp: LessonLink | null }) {
@@ -129,8 +73,8 @@ function Target({ target, isResume, nextUp }: { target: LessonLink; isResume: bo
       )}
       {module.data && (
         <>
-          <ChapterLessons module={module.data} currentId={target.lesson_id} />
-          <Milestones module={module.data} />
+          <LessonList module={module.data} currentId={target.lesson_id} />
+          <MilestoneChecklist module={module.data} />
         </>
       )}
     </>

@@ -1,4 +1,4 @@
-import type { DashboardView, ModuleView, RoadmapView, SectionView } from "@/shared/api";
+import type { DashboardView, LessonView, ModuleView, RoadmapView, SectionView } from "@/shared/api";
 
 const progress = (done: number, total: number) => ({
   done,
@@ -93,4 +93,84 @@ export const dashboard: DashboardView = {
     title: "Softmax ổn định số",
   },
   next_up: null,
+};
+
+const unanswered = { attempts: 0, passed: false };
+
+export const lessonTheory = [
+  "## Vì sao softmax hỏng",
+  "",
+  "Công thức $e^{x}$ tràn với `x = 1000`.",
+  "",
+  "```python",
+  ":::question single-q",
+  "print(1)",
+  "```",
+  "",
+  ":::question single-q",
+  "",
+  ":::note",
+  "bf16 có 8 bit mũ.",
+  ":::",
+  "",
+  ":::exercise implement-softmax",
+  "",
+  ":::widget float-explorer {\"format\": \"fp16\"}",
+  "",
+  "<script>alert(1)</script>",
+  "",
+  "## Tóm tắt",
+].join("\n");
+
+export const lesson: LessonView = {
+  id: "stable-softmax",
+  module_id: "numerical-computing",
+  module_title: "Numerical Computing",
+  title: "Softmax ổn định số",
+  summary: "Vì sao softmax ngây thơ trả NaN.",
+  estimated_minutes: 45,
+  objectives: ["Tính được ngưỡng tràn số."],
+  theory: lessonTheory,
+  read: false,
+  status: "in_progress",
+  progress: { done: 1, total: 10, percent: 10 },
+  prev: null,
+  next: { module_id: "numerical-computing", lesson_id: "online-softmax", module_title: "Numerical Computing", title: "Online softmax" },
+  questions: [
+    { id: "single-q", type: "single", prompt: "Vì sao `exp(1000)` lỗi?", hint: "Nhớ giới hạn float32.", data: { options: ["Tràn thành inf", "Về 0"] }, state: unanswered },
+    { id: "multi-q", type: "multi", prompt: "Chọn các định dạng 16 bit", hint: null, data: { options: ["fp16", "bf16", "fp32"] }, state: unanswered },
+    { id: "numeric-q", type: "numeric", prompt: "Ngưỡng tràn fp32?", hint: null, data: { unit: null }, state: { attempts: 2, passed: true } },
+    { id: "text-q", type: "text", prompt: "Tên hàm?", hint: null, data: {}, state: unanswered },
+    { id: "output-q", type: "code_output", prompt: "In ra gì?", hint: null, data: { code: "print(1 + 1)" }, state: unanswered },
+    {
+      id: "order-q",
+      type: "ordering",
+      prompt: "Sắp các bước",
+      hint: null,
+      data: { items: [{ id: "b", text: "Lấy exp" }, { id: "a", text: "Trừ max" }, { id: "c", text: "Chia tổng" }] },
+      state: unanswered,
+    },
+    {
+      id: "match-q",
+      type: "matching",
+      prompt: "Ghép định dạng với số bit mũ",
+      hint: null,
+      data: { left: [{ id: "l1", text: "fp16" }, { id: "l2", text: "bf16" }], right: [{ id: "r2", text: "8" }, { id: "r1", text: "5" }] },
+      state: unanswered,
+    },
+  ],
+  exercises: [
+    {
+      id: "implement-softmax",
+      title: "Cài đặt softmax ổn định",
+      kind: "implement",
+      runner: "python",
+      instructions: "Hoàn thành `softmax(x)`.",
+      files: { "softmax.py": "def softmax(x):\n    pass\n", "helpers.py": "EPS = 1e-9\n" },
+      editable: ["softmax.py"],
+      entry: "softmax.py",
+      hint_count: 2,
+      state: unanswered,
+    },
+  ],
 };

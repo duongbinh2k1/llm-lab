@@ -10,10 +10,18 @@
   color: var(--text);
 }
 
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 .input {
+  flex: 1;
+  min-width: 0;
   height: var(--control-h);
   padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
   background: var(--bg);
   color: var(--text);
@@ -44,6 +52,34 @@
 
 .input[aria-invalid="true"] {
   border-color: var(--err);
+}
+
+.suffix {
+  position: absolute;
+  right: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
+.field:has(.suffix) .input {
+  padding-right: calc(var(--space-3) + 4ch);
+}
+
+.ok .input,
+.ok .input:hover {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.bad .input,
+.bad .input:hover {
+  border-color: var(--err);
+  background: var(--err-bg);
+}
+
+.input:read-only {
+  cursor: default;
 }
 
 .hint {

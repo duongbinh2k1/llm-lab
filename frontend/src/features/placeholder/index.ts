@@ -1,1 +1,1 @@
-export { LabPlaceholder, LessonPlaceholder, ModulePlaceholder, NotesPlaceholder } from "./Placeholder";
+export { LabPlaceholder } from "./Placeholder";

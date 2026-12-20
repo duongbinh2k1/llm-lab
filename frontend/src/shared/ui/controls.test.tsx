@@ -1,8 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
+import { ChoiceGroup } from "./ChoiceGroup";
+import { ReorderList } from "./ReorderList";
 import { Select } from "./Select";
+import { Tabs } from "./Tabs";
 import { TextInput } from "./TextInput";
 
 const OPTIONS = [
@@ -116,5 +120,122 @@ describe("TextInput", () => {
     const input = screen.getByRole("textbox", { name: "Đáp án" });
     expect(input).toHaveAccessibleDescription("Dùng dấu phẩy cho phần thập phân Chưa đúng");
     expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+});
+
+describe("Tabs", () => {
+  function Harness() {
+    const [value, setValue] = useState<"a" | "b" | "c">("a");
+    return (
+      <Tabs
+        label="File"
+        idBase="t"
+        value={value}
+        onChange={setValue}
+        items={[
+          { value: "a", label: "a.py" },
+          { value: "b", label: "b.py" },
+          { value: "c", label: "c.py" },
+        ]}
+      />
+    );
+  }
+
+  it("moves selection and focus with arrows, wrapping around", async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole("tab", { name: "a.py" }));
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "c.py" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "c.py" })).toHaveFocus();
+    await userEvent.keyboard("{Home}");
+    expect(screen.getByRole("tab", { name: "a.py" })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "b.py" })).toHaveAttribute("tabindex", "-1");
+  });
+});
+
+describe("ChoiceGroup", () => {
+  it("adds and removes values in multiple mode", async () => {
+    const onChange = vi.fn();
+    render(
+      <ChoiceGroup
+        multiple
+        labelledBy="x"
+        value={["a"]}
+        onChange={onChange}
+        options={[
+          { value: "a", label: "A" },
+          { value: "b", label: "B" },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole("checkbox", { name: "B" }));
+    expect(onChange).toHaveBeenLastCalledWith(["a", "b"]);
+    await userEvent.click(screen.getByRole("checkbox", { name: "A" }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+});
+
+describe("ReorderList", () => {
+  it("disables moves past the ends", () => {
+    render(
+      <ReorderList
+        labelledBy="x"
+        onChange={vi.fn()}
+        items={[
+          { id: "1", text: "một", label: "một" },
+          { id: "2", text: "hai", label: "hai" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Đưa lên: một" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Đưa xuống: hai" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Đưa xuống: một" })).toBeEnabled();
+  });
+  it("keeps focus on the moved item, switching direction at the edge", async () => {
+    function Ordered() {
+      const [ids, setIds] = useState(["1", "2", "3"]);
+      const text: Record<string, string> = { "1": "một", "2": "hai", "3": "ba" };
+      return (
+        <ReorderList
+          labelledBy="x"
+          onChange={setIds}
+          items={ids.map((id) => ({ id, text: text[id] ?? id, label: text[id] ?? id }))}
+        />
+      );
+    }
+    render(<Ordered />);
+    await userEvent.click(screen.getByRole("button", { name: "Đưa xuống: một" }));
+    expect(screen.getByRole("button", { name: "Đưa xuống: một" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    // "một" is last now: its down button is disabled, so focus moves to its up button.
+    expect(screen.getByRole("button", { name: "Đưa lên: một" })).toHaveFocus();
+  });
+});
+
+describe("Button busy", () => {
+  it("ignores clicks while busy but keeps focus", async () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<Button onClick={onClick}>Kiểm tra</Button>);
+    const button = screen.getByRole("button", { name: "Kiểm tra" });
+    button.focus();
+    rerender(
+      <Button busy onClick={onClick}>
+        Kiểm tra
+      </Button>,
+    );
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveFocus();
+  });
+});
+
+describe("Select (placeholder and locked)", () => {
+  it("shows the placeholder and does not open while locked", async () => {
+    render(<Select label="Ghép" value={null} options={OPTIONS} onChange={vi.fn()} locked />);
+    const box = screen.getByRole("combobox", { name: "Ghép" });
+    expect(box).toHaveTextContent("Chọn…");
+    await userEvent.click(box);
+    expect(box).toHaveAttribute("aria-expanded", "false");
   });
 });

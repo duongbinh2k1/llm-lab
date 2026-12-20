@@ -8,7 +8,27 @@
 }
 
 .narrow {
-  max-width: 1040px;
+  max-width: var(--page-narrow);
+}
+
+.wide {
+  max-width: var(--page-wide);
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.eyebrow a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.eyebrow a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .head {
@@ -34,7 +54,7 @@
 
 .lead {
   font-size: var(--text-md);
-  line-height: 24px;
+  line-height: var(--leading-lead);
   color: var(--text-2);
   max-width: var(--measure);
 }

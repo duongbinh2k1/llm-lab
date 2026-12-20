@@ -1,14 +1,23 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { cx } from "@/shared/lib/cx";
+import type { OptionTone } from "./ChoiceGroup";
 import styles from "./Select.module.css";
 
 export type SelectOption<T extends string> = { value: T; label: string };
 
 type Props<T extends string> = {
   label: string;
-  value: T;
+  /** null shows the placeholder: nothing chosen yet. */
+  value: T | null;
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
+  placeholder?: string;
+  hideLabel?: boolean;
+  /** Read-only: stays focusable (aria-disabled) but does not open. */
+  locked?: boolean;
+  tone?: OptionTone;
+  /** Fill the container's width instead of sizing to content. */
+  block?: boolean;
 };
 
 function clamp(index: number, length: number): number {
@@ -19,10 +28,12 @@ function clamp(index: number, length: number): number {
  * Select-only combobox (WAI-ARIA APG pattern). Not a native <select>: its option list is drawn by the OS and
  * cannot follow the design. Keys: arrows, Home/End, Enter/Space to pick, Escape to close, letters to jump.
  */
-export function Select<T extends string>({ label, value, options, onChange }: Props<T>) {
+export function Select<T extends string>(props: Props<T>) {
+  const { label, value, options, onChange, placeholder = "Chọn…", hideLabel = false, locked = false } = props;
   const id = useId();
   const [open, setOpen] = useState(false);
-  const selected = Math.max(0, options.findIndex((o) => o.value === value));
+  const chosen = options.findIndex((o) => o.value === value);
+  const selected = Math.max(0, chosen);
   const [active, setActive] = useState(selected);
   const root = useRef<HTMLDivElement>(null);
 
@@ -38,6 +49,7 @@ export function Select<T extends string>({ label, value, options, onChange }: Pr
   }, [open]);
 
   const show = (index = selected) => {
+    if (locked) return;
     setActive(index);
     setOpen(true);
   };
@@ -84,15 +96,16 @@ export function Select<T extends string>({ label, value, options, onChange }: Pr
 
   const optionId = (index: number) => `${id}-opt-${index}`;
   return (
-    <div className={styles.root} ref={root}>
-      <span id={`${id}-label`} className={styles.label}>
+    <div className={cx(styles.root, props.block && styles.block)} ref={root}>
+      <span id={`${id}-label`} className={hideLabel ? "visually-hidden" : styles.label}>
         {label}
       </span>
       <div className={styles.anchor}>
         <button
           type="button"
           role="combobox"
-          className={styles.trigger}
+          className={cx(styles.trigger, props.tone && styles[props.tone])}
+          aria-disabled={locked || undefined}
           aria-labelledby={`${id}-label`}
           aria-haspopup="listbox"
           aria-expanded={open}
@@ -104,7 +117,9 @@ export function Select<T extends string>({ label, value, options, onChange }: Pr
           }}
           onKeyDown={onKeyDown}
         >
-          {options[selected]?.label}
+          <span className={cx(styles.value, chosen < 0 && styles.placeholder)}>
+            {chosen < 0 ? placeholder : options[chosen]?.label}
+          </span>
           <svg className={styles.chevron} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
             <path d="M6 9l6 6 6-6" />
           </svg>
@@ -115,7 +130,7 @@ export function Select<T extends string>({ label, value, options, onChange }: Pr
               key={o.value}
               id={optionId(i)}
               role="option"
-              aria-selected={i === selected}
+              aria-selected={i === chosen}
               className={cx(styles.option, i === active && styles.active)}
               onPointerEnter={() => { setActive(i); }}
               onPointerDown={(e) => { e.preventDefault(); }}

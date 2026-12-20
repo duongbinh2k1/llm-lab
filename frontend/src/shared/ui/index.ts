@@ -1,12 +1,17 @@
 export { Button, ButtonLink, type ButtonVariant } from "./Button";
 export { Checkbox } from "./Checkbox";
+export { ChoiceGroup, type ChoiceOption, type OptionTone } from "./ChoiceGroup";
 export { DisclosureButton } from "./DisclosureButton";
+export { IconButton } from "./IconButton";
 export { Page } from "./Page";
 export { Panel } from "./Panel";
 export { ProgressBar } from "./ProgressBar";
 export { ErrorBlock, LoadingBlock } from "./QueryState";
+export { ReorderList, type ReorderItem } from "./ReorderList";
 export { SegmentedControl, type Segment } from "./SegmentedControl";
 export { Select, type SelectOption } from "./Select";
 export { StatusIcon } from "./StatusIcon";
+export { Tabs, tabPanelProps, type TabItem } from "./Tabs";
 export { Tag } from "./Tag";
+export { TextArea } from "./TextArea";
 export { TextInput } from "./TextInput";

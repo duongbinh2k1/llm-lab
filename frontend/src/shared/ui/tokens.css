@@ -9,18 +9,34 @@
   --bg-track: #eaeaea;
   --line: #eaeaea;
   --line-soft: #f0f0f0;
-  --line-strong: #d4d4d4;
+  --line-strong: #d4d4d4; /* decorative separators only */
+  --control-border: #8f8f8f; /* 3.3:1 on white: the edge of a field, box or radio must be visible (WCAG 1.4.11) */
 
   --text: #171717;
   --text-2: #404040;
   --muted: #666666;
-  --faint: #737373; /* 4.7:1 on white: AA for small text */
+  --faint: #6b6b6b; /* 5.3:1 on white, >= 4.5:1 on every tinted surface: AA for small text */
   --faint-line: #a3a3a3; /* non-text only (icons, empty bars) */
   --on-accent: #ffffff;
 
   --link: #0060df;
   --focus: #0070f3;
   --focus-ring: rgba(0, 112, 243, 0.18);
+  /* Syntax colours, shared by static code (Shiki css-variables theme) and the editor (Monaco theme). */
+  --syntax-foreground: #171717;
+  --syntax-background: #fafafa;
+  --syntax-token-keyword: #cf222e;
+  --syntax-token-string: #0a3069;
+  --syntax-token-string-expression: #116329;
+  --syntax-token-comment: #6e7781;
+  --syntax-token-constant: #0550ae;
+  --syntax-token-function: #8250df;
+  --syntax-token-parameter: #953800;
+  --syntax-token-punctuation: #404040;
+  --syntax-token-link: #0a3069;
+  --syntax-token-inserted: #116329;
+  --syntax-token-deleted: #82071e;
+  --syntax-token-changed: #953800;
   --ok: #16a34a;
   --ok-bg: #f3fbf6;
   --ok-text: #14532d;
@@ -51,6 +67,7 @@
   --text-md: 15px;
   --text-body: 17px;
   --text-h3: 18px;
+  --text-xl: 24px;
   --text-h2: 32px;
   --text-h1: 36px;
   --leading-body: 28px;
@@ -58,9 +75,12 @@
   --leading-h2: 38px;
   --leading-lead: 26px;
   --leading-ui: 22px;
+  --leading-h3: 26px;
+  --leading-xl: 32px;
   --tracking-tight: -0.035em;
 
   --space-1: 4px;
+  --space-1-5: 6px;
   --space-2: 8px;
   --space-2-5: 10px;
   --space-3: 12px;
@@ -77,6 +97,7 @@
   --control-h: 36px;
   --control-h-sm: 32px;
   --check-size: 16px;
+  --radio-dot: 6px;
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -86,10 +107,18 @@
 
   --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--line);
   --z-pop: 30;
+  --z-drawer: 20;
 
   --header-h: 56px;
   --page-max: 1120px;
+  --page-narrow: 1040px;
+  /* Lesson page: theory + sticky practice panel side by side. */
+  --page-wide: 1400px;
+  --practice-w: 560px;
+  --drawer-w: 420px;
   --measure: 72ch;
+  --editor-h: 360px;
+  --output-max-h: 280px;
 
   --duration-fast: 150ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

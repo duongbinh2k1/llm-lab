@@ -1,0 +1,112 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+  padding: var(--space-2-5) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  font-size: var(--text-md);
+  line-height: var(--leading-ui);
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.option:hover {
+  border-color: var(--line-strong);
+}
+
+.input {
+  position: absolute;
+  opacity: 0;
+  width: var(--check-size);
+  height: var(--check-size);
+  margin: 0;
+}
+
+.mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--check-size);
+  height: var(--check-size);
+  margin-top: calc((var(--leading-ui) - var(--check-size)) / 2);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--on-accent);
+}
+
+.radio .mark {
+  border-radius: 50%;
+}
+
+.radio .mark::after {
+  content: "";
+  width: var(--radio-dot);
+  height: var(--radio-dot);
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+}
+
+.tick {
+  opacity: 0;
+}
+
+.input:checked + .mark {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.input:checked + .mark::after,
+.input:checked + .mark .tick {
+  opacity: 1;
+}
+
+.input:focus-visible + .mark {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.option:has(.input:checked) {
+  border-color: var(--text);
+}
+
+.option:has(.input:disabled) {
+  cursor: default;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+}
+
+.adornment {
+  margin-left: auto;
+  flex: none;
+}
+
+.ok {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.bad {
+  border-color: var(--err);
+  background: var(--err-bg);
+}

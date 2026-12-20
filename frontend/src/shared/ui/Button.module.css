@@ -45,7 +45,25 @@
   background: var(--bg-hover);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.icon {
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.icon:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.icon:disabled {
+  opacity: 0.35;
+  cursor: default;
 }

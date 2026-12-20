@@ -61,53 +61,6 @@
   margin-top: var(--space-2-5);
 }
 
-/* chapter lesson list */
-.lessons {
-  margin: 0;
-  padding: 0 var(--panel-x) var(--space-1);
-  list-style: none;
-}
-
-.lesson {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2-5) 0;
-  border-top: 1px solid var(--line-soft);
-}
-
-.lesson:first-child {
-  border-top: 0;
-}
-
-.lessonLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.current {
-  font-weight: 500;
-}
-
-.meta {
-  margin-left: auto;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-/* milestones */
-.milestones {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.error {
-  color: var(--err-text);
-  font-size: var(--text-sm);
-}
-
 /* progress summary */
 .summary {
   display: grid;

@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import type { ReactNode } from "react";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
 import { makeQueryClient } from "@/app/App";
 import { routes } from "@/app/routes";
@@ -35,9 +36,25 @@ export function stubApi(table: Record<string, Stub>) {
   return calls;
 }
 
-export function renderAt(path: string) {
+function testClient() {
   const client = makeQueryClient();
-  client.setDefaultOptions({ queries: { retry: false, staleTime: 0 } });
+  client.setDefaultOptions({ queries: { retry: false, staleTime: 0 }, mutations: { retry: false } });
+  return client;
+}
+
+/** Render one component (no routes) with a fresh query client; returns the client for cache assertions. */
+export function renderWithClient(ui: ReactNode) {
+  const client = testClient();
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return client;
+}
+
+export function renderAt(path: string) {
+  const client = testClient();
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>

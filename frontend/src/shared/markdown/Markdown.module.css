@@ -1,0 +1,143 @@
+.root {
+  color: var(--text-2);
+  overflow-wrap: break-word;
+}
+
+.prose {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.compact {
+  font-size: var(--text-md);
+  line-height: var(--leading-lead);
+}
+
+.inline {
+  color: inherit;
+}
+
+.root:not(.inline) > * + * {
+  margin-top: var(--space-4);
+}
+
+.prose > * + * {
+  margin-top: var(--space-5);
+}
+
+.root h2,
+.root h3 {
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  scroll-margin-top: calc(var(--header-h) + var(--space-4));
+}
+
+.root h2 {
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  margin-top: var(--space-10);
+}
+
+.root h3 {
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+  margin-top: var(--space-8);
+}
+
+.root strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.root a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.root ul,
+.root ol {
+  padding-left: var(--space-6);
+}
+
+.root li + li {
+  margin-top: var(--space-1);
+}
+
+.root blockquote {
+  margin: 0;
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--line-strong);
+  color: var(--muted);
+}
+
+.inline {
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 0.86em;
+}
+
+.code {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.codeLang {
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.code pre {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  color: var(--text);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.tableWrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-ui);
+  line-height: var(--leading-ui);
+}
+
+.tableWrap th,
+.tableWrap td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.tableWrap th {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--bg-subtle);
+}
+
+.root :global(.katex-display) {
+  margin: var(--space-6) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--space-1) 0;
+}
+
+.root :global(.katex) {
+  font-size: 1.08em;
+  color: var(--text);
+}

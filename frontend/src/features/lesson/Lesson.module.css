@@ -1,0 +1,270 @@
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0 0 var(--space-5);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.progressItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+/* Theory on the left, practice panel sticky on the right (docs/06, "Trang bài học"). */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--practice-w);
+  align-items: start;
+  gap: var(--space-10);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+  max-width: var(--measure);
+}
+
+.panel {
+  position: sticky;
+  top: calc(var(--header-h) + var(--space-6));
+  max-height: calc(100vh - var(--header-h) - var(--space-10));
+  overflow-y: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  overscroll-behavior: contain;
+}
+
+.objectives {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  font-size: var(--text-md);
+  line-height: var(--leading-lead);
+}
+
+.objectivesTitle {
+  margin-bottom: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.objectives ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.objectives li + li {
+  margin-top: var(--space-1);
+}
+
+.theory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.callout {
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--line-strong);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--bg-subtle);
+}
+
+.note {
+  border-left-color: var(--link);
+}
+
+.tip {
+  border-left-color: var(--ok);
+}
+
+.warning {
+  border-left-color: var(--err);
+}
+
+.calloutTitle {
+  margin-bottom: var(--space-1);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.missing {
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--err);
+  border-radius: var(--radius-md);
+  color: var(--err-text);
+  font-size: var(--text-sm);
+}
+
+.leftovers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--line);
+}
+
+.leftoversTitle {
+  color: var(--text);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-xl);
+  letter-spacing: -0.02em;
+}
+
+.readMarker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+
+.readDone {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.errorText {
+  color: var(--err-text);
+  font-size: var(--text-sm);
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.pagerLink {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.pagerLink:hover {
+  border-color: var(--line-strong);
+}
+
+.pagerNext {
+  text-align: right;
+}
+
+.pagerLabel {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+/* Panel overview, before an exercise is opened */
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.contents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-ui);
+  line-height: var(--leading-ui);
+}
+
+.overviewTitle {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.contents ol {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--faint);
+}
+
+.contents li + li {
+  margin-top: var(--space-1);
+}
+
+.contents a {
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.contents a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.exerciseList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exerciseList li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.exerciseName {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+}
+
+@media (max-width: 1180px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main {
+    max-width: none;
+  }
+
+  .panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: var(--space-4);
+  }
+
+  .pager {
+    grid-template-columns: 1fr;
+  }
+}

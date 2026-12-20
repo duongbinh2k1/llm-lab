@@ -14,14 +14,14 @@ export const routes: RouteObject[] = [
       { path: "roadmap", lazy: async () => ({ Component: (await import("@/features/roadmap")).RoadmapPage }) },
       {
         path: "modules/:module",
-        lazy: async () => ({ Component: (await import("@/features/placeholder")).ModulePlaceholder }),
+        lazy: async () => ({ Component: (await import("@/features/module")).ModulePage }),
       },
       {
         path: "modules/:module/lessons/:lesson",
-        lazy: async () => ({ Component: (await import("@/features/placeholder")).LessonPlaceholder }),
+        lazy: async () => ({ Component: (await import("@/features/lesson")).LessonPage }),
       },
       { path: "lab", lazy: async () => ({ Component: (await import("@/features/placeholder")).LabPlaceholder }) },
-      { path: "notes", lazy: async () => ({ Component: (await import("@/features/placeholder")).NotesPlaceholder }) },
+      { path: "notes", lazy: async () => ({ Component: (await import("@/features/notes")).NotesPage }) },
       { path: "*", element: <NotFound /> },
     ],
   },

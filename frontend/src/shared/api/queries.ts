@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPath, apiSend } from "./client";
-import type { DashboardView, ModuleView, RoadmapView } from "./types";
+import type { DashboardView, LessonView, ModuleView, RoadmapView } from "./types";
 
 /** Query keys in one place, so a progress write can invalidate exactly these (docs/06, "Quy ước dữ liệu"). */
 export const queryKeys = {
@@ -8,6 +8,8 @@ export const queryKeys = {
   roadmap: ["roadmap"] as const,
   module: (id: string) => ["module", id] as const,
   lesson: (module: string, lesson: string) => ["lesson", module, lesson] as const,
+  notes: ["notes"] as const,
+  note: (module: string, lesson: string) => ["note", module, lesson] as const,
 };
 
 export function useDashboard() {
@@ -33,17 +35,31 @@ export function useModule(id: string | null) {
   });
 }
 
+export function useLesson(module: string, lesson: string) {
+  return useQuery({
+    queryKey: queryKeys.lesson(module, lesson),
+    queryFn: ({ signal }) => apiGet<LessonView>(apiPath("modules", module, "lessons", lesson), signal),
+  });
+}
+
 /** Every query a progress write can change. */
 export function progressQueryKeys(module: string): readonly (readonly string[])[] {
   return [queryKeys.dashboard, queryKeys.roadmap, queryKeys.module(module), ["lesson", module]];
 }
 
-export function useSetMilestone(module: string) {
+/** Refetch everything a progress write in `module` may have changed. */
+export function useInvalidateProgress(module: string): () => Promise<void> {
   const client = useQueryClient();
+  return async () => {
+    await Promise.all(progressQueryKeys(module).map((queryKey) => client.invalidateQueries({ queryKey })));
+  };
+}
+
+export function useSetMilestone(module: string) {
+  const invalidate = useInvalidateProgress(module);
   return useMutation({
     mutationFn: ({ index, done }: { index: number; done: boolean }) =>
       apiSend<undefined>("PUT", `${apiPath("modules", module, "milestones")}/${index}`, { done }),
-    onSettled: () =>
-      Promise.all(progressQueryKeys(module).map((queryKey) => client.invalidateQueries({ queryKey }))),
+    onSettled: invalidate,
   });
 }
