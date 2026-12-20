@@ -22,7 +22,7 @@ Nền tảng học tập chạy local, kết hợp lý thuyết và thực hành
 
 ## Trạng thái hiện tại
 
-- **Backend (chặng B0) đã có** trong `backend/`, có test; xem [12](12-build-plan.md). Chưa có frontend, nội dung bài học, Containerfile; terminal WebSocket chưa cài đặt.
+- **Backend (chặng B0) và bài mẫu `stable-softmax` (chặng B1) đã có**, có test; xem [12](12-build-plan.md). Chưa có frontend, Containerfile; terminal WebSocket chưa cài đặt.
 - `content/roadmap.yaml` là khung tạm, cần điền chi tiết từ file lộ trình gốc.
 
 ## Ba nguyên tắc xuyên suốt

@@ -63,3 +63,15 @@ Mỗi quyết định: bối cảnh → quyết định → hệ quả. Thêm qu
 **Bối cảnh:** Máy khác nhau, WSL2 thêm nhiễu, GPU đổi đồng hồ.
 **Quyết định:** Bài `benchmark` đo baseline và bài làm trong cùng lần chạy và so sánh tỉ lệ; `verify_content` chạy solution nhiều lần để phát hiện test bất ổn.
 **Hệ quả:** Kết quả bền hơn; đổi lại ngưỡng phải đặt thận trọng (còn dư địa so với solution).
+
+## ADR-011: Chỉ nội dung được liệt kê mới thuộc khóa học
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Thư mục bài học hoặc bài tập có thể tồn tại mà chưa được liệt kê (bản nháp). Trước đây bài tập mồ côi bị chặn nhưng bài học mồ côi vẫn xem được và vẫn ghi tiến độ, tức là hai luật khác nhau cho cùng một khái niệm.
+**Quyết định:** Mọi use case lấy bài học và bài tập qua `services/catalog.py` (`listed_lesson`, `listed_exercise`); mục không được liệt kê trả 404.
+**Hệ quả:** Viết nháp an toàn ngay trong `content/` mà không làm bẩn tiến độ; `verify_content` vẫn cảnh báo thư mục mồ côi.
+
+## ADR-012: Streak đo sự đều đặn, không đo kết quả
+**Trạng thái:** chấp nhận
+**Bối cảnh:** Cần quyết định lần làm sai hay đọc lại có tính là "có học" trong ngày không.
+**Quyết định:** Mọi lần ghi nhận (đọc, trả lời quiz, `check`) đều tăng hoạt động trong ngày, kể cả khi sai. `Run` và scratch không ghi nhận.
+**Hệ quả:** Một ngày làm bài khó mà chưa qua vẫn giữ streak. `resume` chọn bài chưa xong có lần thử gần nhất, tính trên toàn bộ tiến độ, không giới hạn số bản ghi.

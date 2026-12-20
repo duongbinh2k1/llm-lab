@@ -6,7 +6,7 @@ Tiền tố `/api`. JSON, tên trường `snake_case`. Swagger tự sinh ở `/a
 
 | Method | Đường dẫn | Trả về |
 |---|---|---|
-| GET | `/dashboard` | Tiến độ tổng, số bài xong, milestone, streak, hoạt động 14 ngày, bài đang dở (`resume`), bài kế tiếp (`next_up`) |
+| GET | `/dashboard` | Tiến độ tổng, số bài xong, milestone, streak, hoạt động 14 ngày, bài đang dở (`resume`), bài kế tiếp (`next_up`). Mọi lần ghi nhận (đánh dấu đã đọc, trả lời quiz, `check`, kể cả sai) đều tính là hoạt động trong ngày: streak đo sự đều đặn, không đo kết quả. `resume` là bài chưa xong có lần thử gần nhất |
 | GET | `/roadmap` | Phases → sections, mỗi section có `status` (`outline`/`not_started`/`in_progress`/`done`) và `progress` |
 | GET | `/modules/{module}` | Module, danh sách bài kèm trạng thái, milestone kèm `done` |
 | GET | `/modules/{module}/lessons/{lesson}` | Bài đầy đủ: lý thuyết, câu hỏi (đã bỏ đáp án), bài tập (file starter), tiến độ, bài trước/sau |

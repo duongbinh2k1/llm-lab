@@ -64,7 +64,7 @@ llm-lab/
 │   │   ├── storage/             # db.py (schema), repositories.py
 │   │   ├── grading/quiz/        # base.py, registry.py, một file mỗi nhóm loại câu hỏi
 │   │   ├── execution/           # base.py, registry.py, runner mỗi ngôn ngữ, terminal.py
-│   │   ├── services/            # learning, quiz, exercises, journal, system; bundle.py gom các service cho api
+│   │   ├── services/            # learning, quiz, exercises, journal, system; catalog.py (chỉ mục được liệt kê); bundle.py gom các service cho api
 │   │   └── tools/               # verify_content (CLI) + verifier.py; nằm ngoài các tầng, như container.py
 │   └── tests/
 ├── content/                     # TOÀN BỘ nội dung học (dữ liệu, xem 03)

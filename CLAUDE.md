@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Stage **B0 (backend) is done** in `backend/`; see `docs/12-build-plan.md` for the stages that follow (B1 → F0 → F1 → F2 → C0 → N1 → N2). Do not start a stage before the previous one meets its acceptance criteria. Not built yet: frontend, real lesson content, Containerfile, terminal WebSocket (`/api/terminal`, stage F2). `content/roadmap.yaml` is a provisional skeleton: its tags/topics/projects/milestones must be replaced with the original roadmap's text.
+Stages **B0 (backend)** and **B1 (template lesson `content/modules/numerical-computing/lessons/stable-softmax`, the model for every future lesson)** are done; see `docs/12-build-plan.md` for the stages that follow (F0 → F1 → F2 → C0 → N1 → N2). Do not start a stage before the previous one meets its acceptance criteria. Not built yet: frontend, the remaining lessons, Containerfile, terminal WebSocket (`/api/terminal`, stage F2). `content/roadmap.yaml` is a provisional skeleton: its tags/topics/projects/milestones must be replaced with the original roadmap's text.
 
 The design docs (`docs/`, Vietnamese, indexed by `docs/README.md`) are the spec. Read the relevant doc before implementing; when a decision changes, update the doc and `docs/adr/0001-decisions.md` in the same change.
 

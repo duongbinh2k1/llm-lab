@@ -141,7 +141,9 @@ questions:
 
 Đáp án (`answer`, `answers`, `regex`, `pairs`) **không bao giờ** được gửi xuống trình duyệt trước khi trả lời; mỗi grader khai báo `private_fields` của nó.
 
-Lưu ý với `numeric`: dấu phẩy được hiểu là **dấu thập phân** (`12,5` = 12.5), nên `1,000` bị đọc thành 1.0. Đề bài nên yêu cầu nhập số không có dấu phân cách hàng nghìn, hoặc ghi rõ đơn vị lớn hơn (GB thay vì byte).
+Lưu ý với `numeric`: dung sai là giá trị **lớn hơn** trong hai loại, nên chỉ đặt `tolerance_abs` mà không đặt `tolerance_pct` thì 1% mặc định thường lấn át nó (với đáp án 1001,3, 1% là ±10). `verify_content` báo lỗi trường hợp này; muốn chỉ dùng dung sai tuyệt đối thì đặt `tolerance_pct: 0`.
+
+Cũng với `numeric`: dấu phẩy được hiểu là **dấu thập phân** (`12,5` = 12.5), nên `1,000` bị đọc thành 1.0. Đề bài nên yêu cầu nhập số không có dấu phân cách hàng nghìn, hoặc ghi rõ đơn vị lớn hơn (GB thay vì byte).
 
 `numeric` là loại quan trọng nhất cho tinh thần "tính trước, đo sau" của lộ trình (KV cache bao nhiêu GB, TPOT lý thuyết bao nhiêu ms).
 
@@ -197,6 +199,8 @@ Tiến độ lưu theo **ref**, chuỗi ổn định dựng từ id. Mọi ref �
 | Bài tập | `exercise:<module>/<lesson>/<exercise>` | `exercise:numerical-computing/stable-softmax/implement-softmax` |
 | Milestone | `<module>#<index>` | `numerical-computing#0` |
 | Ghi chú | `<module>/<lesson>` | `numerical-computing/stable-softmax` |
+
+Chỉ bài được module liệt kê trong `lessons:` và bài tập được bài liệt kê trong `exercises:` mới thuộc khóa học. Thư mục có mà không được liệt kê (bản nháp) không xem được và không ghi được tiến độ (404); luật này nằm duy nhất ở `services/catalog.py`.
 
 **Một bài hoàn thành khi:** đã đọc **và** mọi câu quiz đã từng trả lời đúng **và** mọi bài tập đã từng pass. "Đã từng" nghĩa là đúng một lần là tính, về sau làm sai không mất tiến độ.
 

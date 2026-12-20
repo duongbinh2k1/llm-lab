@@ -41,6 +41,10 @@ Kết luận thiết kế: **ranh giới an toàn là container Podman rootless*
 
 Tiến trình chạy trong session riêng (`setsid`) để diệt gọn cả cây tiến trình con. Các `rlimit` được đặt bởi một shim Python nhỏ (đặt giới hạn rồi `exec` chương trình thật), không dùng `preexec_fn`, vì `preexec_fn` không an toàn trong server đa luồng.
 
+Giới hạn theo nhóm tiến trình có một lỗ hổng đã biết: code tự gọi `setsid()` (daemon hóa) sẽ thoát khỏi nhóm và sống sót sau timeout. Đây là lý do `--pids-limit` và `--init` của container ([07](07-lab-environment.md)) là **bắt buộc**, và vì sao không nên chạy bài thật bằng backend ngoài container. Tương tự, `RLIMIT_FSIZE` giới hạn từng file chứ không giới hạn tổng dung lượng; thư mục chạy luôn bị xóa sau mỗi lần chạy.
+
+Request bị giới hạn kích thước ngay ở `api/schemas.py`: tối đa 32 file, mỗi file hoặc mỗi đoạn code 512 KB ký tự, ghi chú 100.000 ký tự, và mọi chuỗi phải là Unicode hợp lệ (JSON cho phép surrogate lẻ như `"\ud800"`, sẽ làm hỏng việc ghi file); sai thì trả 422.
+
 Số lần chạy đồng thời (Run, Check, scratch) bị giới hạn bởi `LAB_MAX_CONCURRENT_RUNS` (mặc định 2); request vượt quá sẽ chờ lượt. Giới hạn **RAM, số tiến trình, GPU** được áp ở cấp container (xem [07](07-lab-environment.md)), vì `setrlimit` trên bộ nhớ không đáng tin với PyTorch/CUDA.
 
 ## Runner

@@ -7,7 +7,8 @@ Làm theo chặng nhỏ; mỗi chặng kết thúc bằng thứ **chạy đượ
 - Tài liệu thiết kế: xong (bộ tài liệu này).
 - **B0: xong.** Backend trong `backend/`, kiểm tra bằng `make check` (ruff, mypy strict, import-linter, pytest, `verify_content`). Đã nghiệm thu: `uvicorn` chạy, `GET /api/roadmap` trả 10 phase, 32 mục; `verify_content` chạy trên module mẫu (`backend/tests/fixtures/content`); `Host`/`Origin` lạ trả 403.
 - `content/roadmap.yaml` mới là **khung tạm**: tiêu đề theo bảng ở [11](11-content-plan.md); `tag`, `topics`, `project`, `milestones` cần thay bằng nội dung nguyên văn của file lộ trình đầy đủ.
-- Tiếp theo: B1.
+- **B1: xong.** Module `numerical-computing` (mục 2.6) với bài `stable-softmax`: lý thuyết, 9 câu hỏi đủ 7 loại, hai bài tập `implement-softmax` và `debug-softmax`. Đã nghiệm thu: `verify_content` xác nhận starter fail, solution pass 3 lần; qua HTTP, `check` bằng solution pass, bằng starter fail; tiến độ bài và dashboard tăng đúng. Roadmap nay có 33 mục (thêm 2.6, xem [11](11-content-plan.md)).
+- Tiếp theo: F0.
 
 ## Các chặng
 

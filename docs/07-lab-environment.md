@@ -85,6 +85,7 @@ podman run -d --name lab \
   --userns=keep-id \
   -p 127.0.0.1:8000:8000 \
   --shm-size=2g \
+  --init \
   --memory=24g --cpus=8 --pids-limit=4096 \
   -v "$PWD/content:/app/content:ro" \
   -v "$PWD/data:/data" \
@@ -99,7 +100,8 @@ podman run -d --name lab \
 | `--userns=keep-id` | File tạo trong bind mount thuộc user WSL của bạn, không bị lệch quyền |
 | `-p 127.0.0.1:8000:8000` | Chỉ máy này truy cập được; trình duyệt Windows vào `http://localhost:8000` |
 | `--shm-size=2g` | PyTorch DataLoader và nhiều thư viện cần `/dev/shm` lớn hơn mặc định |
-| `--memory`, `--cpus`, `--pids-limit` | Chặn code bài tập ăn hết máy; chỉnh theo máy bạn (đừng đặt sát tổng RAM) |
+| `--init` | Tiến trình init (tini) làm PID 1, dọn tiến trình mồ côi do code bài tập để lại |
+| `--memory`, `--cpus`, `--pids-limit` | Chặn code bài tập ăn hết máy; chỉnh theo máy bạn (đừng đặt sát tổng RAM). **Bắt buộc**: backend không tự giới hạn RAM và số tiến trình |
 | `content:ro` | Nội dung chỉ đọc từ phía lab; bạn sửa nội dung từ ngoài container |
 | `data`, `workspace` | Tiến độ và file làm việc tồn tại qua các lần dựng lại |
 | `lab-cache` | Cache pip/Hugging Face, tránh tải lại model và wheel |

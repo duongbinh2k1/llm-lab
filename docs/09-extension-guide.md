@@ -85,7 +85,7 @@ Không sửa: logic của các service hiện có. Nếu tính năng mới cần
 
 ## 9. Đổi cách tính tiến độ
 
-Chỉ sửa `LearningService` (`_item_refs`, `_lesson_progress`). Ví dụ: không bắt buộc bài tập `kind: benchmark`; chỉ cần lọc chúng khỏi `_item_refs`. Không sửa DB.
+Chỉ sửa `services/learning.py` (`_item_refs`, `_LessonEntry`). Ví dụ: không bắt buộc bài tập `kind: benchmark`; chỉ cần lọc chúng khỏi `_item_refs`. Không sửa DB.
 
 ## 10. Đổi công nghệ lưu trữ
 
