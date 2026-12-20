@@ -45,7 +45,7 @@ frontend/src/
 │   └── system/              # panel thông tin máy/GPU
 └── shared/
     ├── api/                 # client fetch, kiểu dữ liệu (khớp domain/views), hooks query
-    ├── ui/                  # tokens.css, Button, Tag, StatusIcon, ProgressBar, Tabs...
+    ├── ui/                  # tokens.css, Button, Checkbox, Select, TextInput, Tag, StatusIcon...
     ├── hooks/
     └── lib/                 # tiện ích thuần
 ```
@@ -159,6 +159,7 @@ Hướng đã chốt (canvas thiết kế, hướng A "trắng tinh tế", xem A
 - Trạng thái (`done`, `in_progress`, `not_started`, `outline`) có **hình** riêng (tròn đầy có dấu tích, nửa tròn, vòng rỗng, vòng nét đứt) kèm chữ, không chỉ dựa vào màu.
 - Font: Inter cho UI và lý thuyết (17px, dòng 28px, tối đa ~72 ký tự); JetBrains Mono chỉ cho code và đầu ra. Font tự host qua `@fontsource` (lab chạy offline được).
 - Khoảng cách theo thang 4/8/12/16/20/24/32/40; bo góc 6 (ô nhỏ), 8 (nút, ô nhập), 12 (khung). Không đổ bóng, phân tầng bằng viền và `--bg-subtle`.
+- **Control chỉ đến từ `shared/ui`**: `Button`/`ButtonLink`, `Checkbox`, `Select`, `SegmentedControl`, `TextInput`, `DisclosureButton`. Không dùng giao diện mặc định của trình duyệt: `Select` là combobox tự dựng theo mẫu WAI-ARIA (vì danh sách `<option>` gốc do hệ điều hành vẽ, không theo thiết kế được); `Checkbox` giữ `<input>` thật nhưng vẽ lại ô. ESLint cấm `<input>`, `<select>`, `<option>`, `<textarea>`, `<button>` thô trong `features/` và `app/`. Cần loại control mới thì thêm vào `shared/ui` trước, kèm test bàn phím.
 - Tránh các dấu hiệu "giao diện AI": nhãn viết hoa giãn chữ, đánh số 01/02, chữ gradient, vòng tiến độ làm nội dung chính, emoji làm biểu tượng.
 - Chuyển động 150 ms cho hover và mở rộng, tắt khi `prefers-reduced-motion`.
 - Mọi điều khiển dùng được bằng bàn phím, có focus rõ; tương phản đạt WCAG AA.
