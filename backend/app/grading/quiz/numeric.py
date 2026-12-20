@@ -53,6 +53,14 @@ class NumericGrader(QuestionGrader[NumericSpec]):
             return ("answer must be finite",)
         if spec.answer == 0 and spec.tolerance_abs == 0:
             return ("answer is 0, so a percentage tolerance accepts only exactly 0; set tolerance_abs",)
+        implicit_pct = "tolerance_abs" in spec.model_fields_set and "tolerance_pct" not in spec.model_fields_set
+        pct_tolerance = abs(spec.answer) * spec.tolerance_pct / 100
+        if implicit_pct and pct_tolerance > spec.tolerance_abs:
+            # The larger tolerance wins, so the default 1% would silently override the author's tolerance_abs.
+            return (
+                f"tolerance_abs {spec.tolerance_abs:g} has no effect: the default 1% tolerance "
+                f"(±{pct_tolerance:g}) is larger; set tolerance_pct explicitly (0 to use only tolerance_abs)",
+            )
         return ()
 
     def _grade(self, question_id: str, spec: NumericSpec, answer: object) -> Outcome:

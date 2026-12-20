@@ -79,3 +79,75 @@ def test_cli_exit_codes(content_dir: Path, monkeypatch: pytest.MonkeyPatch, tmp_
     (content_dir / "roadmap.yaml").write_text("phases: nope")
     assert main(["--content-dir", str(content_dir), "--no-run"]) == 1
     assert sys.executable  # the CLI used the same interpreter for runners
+
+
+# --- every docs/10 check, one mutation each -------------------------------------------------------------------------
+
+LESSON_DIR = "modules/sample/lessons/basics"
+ONE_QUESTION = "questions:\n  - {id: only, type: single, prompt: P, options: [a, b], answer: 0, explanation: E}\n"
+FLAKY_SOLUTION = """import pathlib
+
+_counter = pathlib.Path({counter!r})
+_run = int(_counter.read_text()) if _counter.exists() else 0
+_counter.write_text(str(_run + 1))
+
+
+def add(a, b):
+    return a + b if _run == 0 else 0
+"""
+
+
+def _rewrite(path: Path, old: str, new: str) -> None:
+    text = path.read_text()
+    assert old in text, f"fixture changed: {old!r} not in {path}"
+    path.write_text(text.replace(old, new, 1))
+
+
+def _write_quiz(root: Path, text: str) -> None:
+    (root / LESSON_DIR / "quiz.yaml").write_text(text)
+
+
+def _drop_second_test(root: Path) -> None:
+    tests = root / EXERCISE_DIR / "tests/test_add.py"
+    tests.write_text(tests.read_text().split("\n\n\ndef test_adds_negative_numbers")[0] + "\n")
+
+
+def _flaky_solution(root: Path) -> None:
+    counter = root.parent / "solution-runs.txt"
+    (root / EXERCISE_DIR / "solution/add.py").write_text(FLAKY_SOLUTION.format(counter=str(counter)))
+
+
+MUTATIONS = {
+    "no questions": (
+        lambda r: (r / LESSON_DIR / "quiz.yaml").write_text("questions: []\n"),
+        "error",
+        "at least one question",
+    ),
+    "single type": (
+        lambda r: (r / LESSON_DIR / "quiz.yaml").write_text(ONE_QUESTION),
+        "warning",
+        "single question type",
+    ),
+    "section mismatch": (
+        lambda r: _rewrite(r / "modules/sample/module.yaml", "section: sample-section", "section: outline-section"),
+        "error",
+        "roadmap maps it to 'sample-section'",
+    ),
+    "gpu skipped": (
+        lambda r: _rewrite(r / EXERCISE_DIR / "exercise.yaml", "timeout_s: 30", "timeout_s: 30\nrequires_gpu: true"),
+        "warning",
+        "requires a GPU",
+    ),
+    "empty tests": (lambda r: (r / EXERCISE_DIR / "tests/test_add.py").unlink(), "error", "tests/ is empty"),
+    "empty solution": (lambda r: (r / EXERCISE_DIR / "solution/add.py").unlink(), "error", "solution/ is empty"),
+    "too few tests": (_drop_second_test, "error", "only 1 test case(s)"),
+    "flaky solution": (_flaky_solution, "error", "solution failed on run 2"),
+}
+
+
+@pytest.mark.parametrize("name", MUTATIONS)
+def test_each_check_reports_its_problem(name: str, settings: Settings, content_dir: Path) -> None:
+    mutate, level, message = MUTATIONS[name]
+    mutate(content_dir)
+    issues = verify(settings)
+    assert any(i.level == level and message in i.message for i in issues), [f"{i.level}: {i.message}" for i in issues]

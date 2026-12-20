@@ -40,6 +40,16 @@ class TestProcess:
         time.sleep(2)  # longer than the child would have needed to write the marker
         assert not marker.exists()
 
+    def test_children_left_behind_by_a_finished_parent_are_killed(self, tmp_path: Path) -> None:
+        marker = tmp_path / "orphan-survived"
+        child = f"import time; time.sleep(1.5); open({str(marker)!r}, 'w').write('x')"
+        parent = f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {child!r}])"
+        result = run_process(python(parent), tmp_path, ProcessLimits(10))
+        assert result.returncode == 0
+        assert not result.timed_out
+        time.sleep(2)
+        assert not marker.exists()
+
     def test_output_is_truncated(self, tmp_path: Path) -> None:
         result = run_process(python(f"print('x' * {OUTPUT_LIMIT_CHARS * 2})"), tmp_path, ProcessLimits(10))
         assert result.stdout.endswith(TRUNCATION_NOTICE)

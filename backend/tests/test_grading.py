@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -121,6 +122,28 @@ class TestNumeric:
 
     def test_unparsable_is_wrong_not_an_error(self) -> None:
         assert not grade("numeric", "abc")
+
+    def test_exact_boundary_survives_float_rounding(self) -> None:
+        # 0.4 - 0.3 is 0.10000000000000003 in binary floating point; the boundary must still count as inside.
+        assert grade("numeric", "0.4", answer=0.3, tolerance_abs=0.1, tolerance_pct=0)
+        assert not grade("numeric", "0.41", answer=0.3, tolerance_abs=0.1, tolerance_pct=0)
+
+    def test_public_view_never_contains_the_answer_values(self) -> None:
+        cases = {
+            "numeric": {"answer": 98765.4321},
+            "text": {"answers": ["zebra-secret"], "regex": "secret-pattern-x+"},
+            "code_output": {"code": "print(1)", "answers": ["hidden-output-line"]},
+        }
+        for type_, spec in cases.items():
+            dumped = json.dumps(REGISTRY.get(type_).public_view(question(type_, **spec)))
+            for value in ("98765.4321", "zebra-secret", "secret-pattern", "hidden-output-line"):
+                assert value not in dumped, f"{type_} leaks {value!r}: {dumped}"
+
+    def test_absolute_tolerance_silently_overridden_by_default_pct_is_flagged(self) -> None:
+        grader = REGISTRY.get("numeric")
+        assert grader.validate(question("numeric", answer=1001.313, tolerance_abs=0.002))
+        assert grader.validate(question("numeric", answer=1001.313, tolerance_abs=0.002, tolerance_pct=0)) == ()
+        assert grader.validate(question("numeric", answer=0.5, tolerance_abs=0.1)) == ()  # abs is the larger one
 
     def test_zero_answer_without_absolute_tolerance_is_flagged(self) -> None:
         assert REGISTRY.get("numeric").validate(question("numeric", answer=0))
