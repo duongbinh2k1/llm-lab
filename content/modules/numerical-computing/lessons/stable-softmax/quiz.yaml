@@ -1,0 +1,124 @@
+questions:
+  - id: overflow-why
+    type: single
+    prompt: Với `x = [1000, 1001]` kiểu float32, vì sao `np.exp(x) / np.exp(x).sum()` trả về `[nan nan]`?
+    options:
+      - "exp(1000) tràn thành inf, và inf / inf là NaN"
+      - "exp(1000) làm tròn về 0, và 0 / 0 là NaN"
+      - "NumPy không cho phép số mũ lớn hơn 709"
+      - "Phép cộng float32 mất độ chính xác khi tính tổng"
+    answer: 0
+    explanation: >-
+      float32 lớn nhất khoảng 3,4e38, mà exp(1000) lớn hơn rất nhiều nên thành inf. Cả tử và mẫu đều là inf,
+      và inf / inf không xác định nên ra NaN. Làm tròn về 0 là chuyện của logit rất âm, không phải rất dương.
+      Con số 709 là ngưỡng của float64, và NumPy không chặn gì cả, nó chỉ cảnh báo overflow. Mất độ chính xác
+      khi cộng là có thật, nhưng chỉ làm sai vài chữ số cuối, không biến kết quả thành NaN.
+    hint: Số lớn nhất float32 biểu diễn được là bao nhiêu?
+
+  - id: exp-overflow-fp32
+    type: numeric
+    prompt: >-
+      Với float32 (số lớn nhất khoảng 3,4028e38), từ giá trị x nào trở lên thì exp(x) tràn thành inf?
+      Nhập một số thực, không đơn vị, làm tròn 2 chữ số thập phân.
+    answer: 88.72
+    tolerance_abs: 0.05
+    explanation: >-
+      exp(x) tràn khi exp(x) > 3,4028e38, tức x > ln(3,4028e38) ≈ 88,72. Có thể kiểm tra:
+      np.exp(np.float32(88.7)) ≈ 3,33e38 vẫn hữu hạn, còn np.exp(np.float32(88.8)) là inf. Lỗi hay gặp là
+      nhớ nhầm sang 709,78, ngưỡng của float64.
+    hint: Lấy logarit tự nhiên của số lớn nhất float32.
+
+  - id: exp-overflow-fp16
+    type: numeric
+    prompt: >-
+      Số lớn nhất float16 là 65504. Từ giá trị x nào trở lên thì exp(x) tính bằng float16 tràn thành inf?
+      Nhập một số thực, không đơn vị, làm tròn 2 chữ số thập phân.
+    answer: 11.09
+    tolerance_abs: 0.05
+    explanation: >-
+      ln(65504) ≈ 11,09. Logit chỉ cần vượt 11 một chút là softmax ngây thơ trong float16 đã hỏng. Vì thế
+      mixed precision vẫn tính softmax (và cả loss) trong float32, dù phần còn lại của model chạy float16.
+    hint: Giống câu trước, nhưng với 65504.
+
+  - id: naive-output
+    type: code_output
+    prompt: Đoạn code sau in ra gì? Bỏ qua các dòng RuntimeWarning (chúng đi ra stderr).
+    code: |
+      import numpy as np
+
+      x = np.array([1000.0, 1001.0], dtype=np.float32)
+      e = np.exp(x)
+      print(e)
+      print(e / e.sum())
+    answers:
+      - "[inf inf]\n[nan nan]"
+    explanation: >-
+      np.exp tràn số ở cả hai phần tử nên dòng đầu là [inf inf]. Tổng của chúng cũng là inf, và inf / inf
+      là nan, nên dòng hai là [nan nan]. NumPy không ném exception khi tràn số; nó chỉ cảnh báo và trả về
+      inf. Vì vậy lỗi này lặng lẽ lan qua cả mạng nếu không ai kiểm tra.
+
+  - id: shift-invariance
+    type: multi
+    prompt: Với x là vector float bất kỳ (giả sử không có lỗi làm tròn), những biểu thức nào cho cùng kết quả với softmax(x)?
+    options:
+      - "softmax(x - max(x))"
+      - "softmax(x + 5)"
+      - "softmax(2 * x)"
+      - "softmax(x - mean(x))"
+    answer: [0, 1, 3]
+    explanation: >-
+      Cộng hay trừ cùng một hằng số c vào mọi phần tử không đổi kết quả, vì e^(x_i - c) = e^-c · e^(x_i) và
+      thừa số e^-c triệt tiêu giữa tử và mẫu. max(x) và mean(x) đều là hằng số đối với từng phần tử, nên cả
+      hai đều đúng; max được chọn vì nó bảo đảm không tràn. Nhân với 2 thì khác: đó là chia cho temperature
+      0,5, làm phân phối nhọn hơn. Nhầm phép nhân với phép cộng là lỗi hay gặp nhất ở câu này.
+
+  - id: stable-steps
+    type: ordering
+    prompt: Sắp các bước của softmax ổn định theo đúng thứ tự thực hiện trên một hàng logit.
+    items:
+      - "Tìm m = max(x)"
+      - "Tính z = x - m"
+      - "Tính e = exp(z)"
+      - "Tính s = tổng của e"
+      - "Trả về e / s"
+    explanation: >-
+      Phải biết max trước khi trừ, và phải trừ trước khi gọi exp, vì exp chính là bước có thể tràn. Tổng
+      chỉ tính được sau khi có e. Đổi chỗ "trừ" và "exp" (tức là exp(x) - m) là lỗi hay gặp: khi đó exp đã
+      tràn trước khi kịp trừ.
+
+  - id: lse-name
+    type: text
+    prompt: Hàm log(Σ exp(x_i)), luôn được tính kèm mẹo trừ max, có tên gọi là gì?
+    answers: [log-sum-exp, logsumexp, LSE]
+    regex: "log[- ]?sum[- ]?exp"
+    explanation: >-
+      Đó là log-sum-exp (LSE), có sẵn dưới tên torch.logsumexp và scipy.special.logsumexp. Nó là một phiên
+      bản "mềm" của max: LSE(x) luôn nằm trong khoảng [max(x), max(x) + log n]. log_softmax(x) chính là
+      x - LSE(x).
+
+  - id: lse-value
+    type: numeric
+    prompt: Tính LSE([1000, 1001]) = log(e^1000 + e^1001). Nhập một số thực, không đơn vị, làm tròn 3 chữ số thập phân.
+    answer: 1001.313
+    tolerance_abs: 0.002
+    explanation: >-
+      Với m = 1001: LSE = 1001 + log(e^-1 + e^0) = 1001 + log(1,3679) ≈ 1001,313. Không cần tính e^1000;
+      mẹo trừ max biến bài toán tràn số thành phép tính nhẩm. Đáp án 1001 là quên phần log(1 + e^-1).
+      Đáp án inf là tính theo đúng nghĩa đen của công thức.
+    hint: Đặt e^1001 ra ngoài làm nhân tử chung.
+
+  - id: format-limits
+    type: matching
+    prompt: Nối mỗi định dạng số với số lớn nhất nó biểu diễn được (xấp xỉ).
+    pairs:
+      - left: float16
+        right: "65504"
+      - left: float32
+        right: "3,4 × 10^38"
+      - left: float64
+        right: "1,8 × 10^308"
+    explanation: >-
+      float16 có 5 bit mũ nên chỉ tới 65504. float32 có 8 bit mũ, tới khoảng 3,4e38. float64 có 11 bit mũ,
+      tới khoảng 1,8e308. Ngưỡng tràn của exp là logarit của các số này: khoảng 11,09, 88,72 và 709,78.
+      bf16 không có trong danh sách vì nó dùng 8 bit mũ như float32, nên phạm vi gần bằng float32 dù kém
+      chính xác hơn nhiều.

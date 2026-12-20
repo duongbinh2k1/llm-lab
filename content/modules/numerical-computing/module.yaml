@@ -1,0 +1,13 @@
+id: numerical-computing
+title: Numerical Computing
+summary: Vì sao (a+b)+c khác a+(b+c), và hệ quả với inference.
+section: numerical-computing
+tag: CORE
+estimated_hours: 6
+prerequisites: []
+# Thứ tự đầy đủ theo docs/11: float-formats, rounding-and-nonassociativity, stable-softmax, online-softmax.
+# Chỉ liệt kê bài đã viết; verify_content báo lỗi nếu bài được liệt kê mà chưa có thư mục.
+lessons: [stable-softmax]
+milestones:
+  - Giải thích được vì sao phép cộng float không có tính kết hợp, và hệ quả với batch inference.
+  - Tự viết online softmax khớp kết quả stable softmax.

@@ -25,6 +25,13 @@ phases:
         tag: CORE
         summary: Đại số tuyến tính, giải tích, xác suất, tính toán số.
         topics: [linear algebra, calculus, probability, floating point]
+      - id: numerical-computing
+        title: "2.6 Numerical Computing"
+        tag: CORE
+        summary: Số thực, ổn định số học, softmax ổn định.
+        topics: [FP32/BF16/FP16, overflow, log-sum-exp]
+        project: Tự viết stable softmax và online softmax.
+        module: numerical-computing
 
   - id: data-science-ml
     title: "II. Data Science & Machine Learning"

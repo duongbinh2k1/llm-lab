@@ -1,0 +1,18 @@
+id: implement-softmax
+title: Cài đặt softmax và log-sum-exp ổn định
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành hai hàm trong `softmax.py`:
+
+  - `logsumexp(x, axis=-1)`: tính log(Σ exp(x)) dọc trục `axis`, không tràn số. Trục `axis` bị bỏ khỏi kết quả
+    (giống `np.sum`).
+  - `softmax(x, axis=-1)`: softmax dọc trục `axis`. Kết quả cùng shape và cùng dtype với `x`.
+
+  Cả hai phải đúng với logit rất lớn (1000) và rất âm (-1000), với mảng nhiều chiều và trục bất kỳ.
+  Không được sửa mảng đầu vào. Chỉ dùng NumPy.
+files: [softmax.py]
+hints:
+  - Lấy max dọc đúng trục với `keepdims=True`, để phép trừ broadcast đúng với mọi shape.
+  - "logsumexp: tính m + log(Σ exp(x - m)) với keepdims, rồi bỏ trục đi bằng `np.squeeze(..., axis=axis)`."
+  - "Kiểm tra bằng tay: softmax([1000, 1001]) phải bằng softmax([0, 1]) ≈ [0.2689, 0.7311]."

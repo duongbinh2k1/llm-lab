@@ -1,0 +1,13 @@
+id: debug-softmax
+title: Softmax theo batch trả NaN
+kind: debug
+runner: python
+instructions: |
+  `batch_softmax.py` đã dùng mẹo trừ max, và chạy đúng với từng câu riêng lẻ. Nhưng khi gom nhiều câu vào
+  một batch, một số hàng trả về `nan`. Bấm **Run** để thấy lỗi, tìm nguyên nhân rồi sửa.
+
+  Kết quả phải đúng với mọi shape và mọi giá trị của `axis`, và không được thay đổi mảng đầu vào.
+files: [batch_softmax.py]
+hints:
+  - So sánh hai hàng trong ví dụ ở cuối file. Sau phép trừ, hàng thứ hai còn lại những giá trị nào?
+  - "Max đang được lấy trên cả tensor. Softmax của mỗi hàng chỉ nên phụ thuộc vào chính hàng đó."
