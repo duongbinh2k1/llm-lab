@@ -7,6 +7,7 @@ from app.domain.clock import Clock
 from app.domain.refs import quiz_ref
 from app.domain.views import AnswerResult
 from app.grading.quiz.registry import GraderRegistry
+from app.services.catalog import listed_lesson
 from app.storage.repositories import ProgressRepository
 
 
@@ -20,6 +21,7 @@ class QuizService:
         self._clock = clock
 
     def answer(self, module: str, lesson: str, question_id: str, answer: object) -> AnswerResult:
+        listed_lesson(self._content, module, lesson)
         question = self._content.question(module, lesson, question_id)
         outcome = self._graders.get(question.type).grade(question, answer)
         recorded = self._progress.record_attempt(

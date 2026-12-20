@@ -17,6 +17,7 @@ from app.domain.views import CheckResult, HintView, SolutionView
 from app.execution.base import RunOptions
 from app.execution.registry import RunnerRegistry
 from app.execution.workspace import FileLayer, workspace
+from app.services.catalog import listed_exercise
 from app.storage.repositories import ProgressRepository
 
 TESTS_DIR: Final = "tests"
@@ -44,9 +45,7 @@ class ExerciseEvaluator:
 
     def exercise(self, module: str, lesson: str, exercise_id: str) -> Exercise:
         """An exercise that the lesson actually lists; orphan folders are not reachable."""
-        if exercise_id not in self._content.lesson(module, lesson).exercises:
-            raise NotFound(f"exercise '{exercise_id}' is not part of {module}/{lesson}")
-        return self._content.exercise(module, lesson, exercise_id)
+        return listed_exercise(self._content, module, lesson, exercise_id)
 
     def run(self, module: str, lesson: str, exercise_id: str, files: FileLayer) -> ProcessResult:
         exercise, starter = self._load(module, lesson, exercise_id)

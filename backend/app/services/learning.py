@@ -8,13 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Final
 
 from app.content.repository import ContentRepository
 from app.domain.clock import Clock
 from app.domain.content import Lesson, Module, Question, Section
 from app.domain.errors import ContentError, NotFound
-from app.domain.refs import exercise_ref, lesson_of, milestone_ref, quiz_ref, read_ref
+from app.domain.refs import exercise_ref, milestone_ref, quiz_ref, read_ref
 from app.domain.views import (
     DashboardView,
     ExerciseView,
@@ -34,10 +35,10 @@ from app.domain.views import (
 )
 from app.grading.quiz.registry import GraderRegistry
 from app.services.activity import ONE_DAY, activity_window, current_streak
+from app.services.catalog import listed_lesson
 from app.storage.repositories import ItemProgress, MilestoneRepository, ProgressRepository
 
 ACTIVITY_DAYS: Final = 14
-_RESUME_LOOKBACK: Final = 50
 _UNTOUCHED: Final = ItemProgress(attempts=0, passed=False)
 
 States = Mapping[str, ItemProgress]
@@ -82,7 +83,7 @@ class LearningService:
     # --- commands --------------------------------------------------------------
 
     def mark_read(self, module: str, lesson: str) -> None:
-        self._content.lesson(module, lesson)  # 404 for unknown lessons
+        listed_lesson(self._content, module, lesson)
         self._progress.record_attempt(read_ref(module, lesson), "read", passed=True, at=self._clock())
 
     # --- queries ---------------------------------------------------------------
@@ -120,7 +121,7 @@ class LearningService:
 
     def lesson(self, module_id: str, lesson_id: str) -> LessonView:
         module = self._content.module(module_id)
-        lesson = self._content.lesson(module_id, lesson_id)
+        lesson = listed_lesson(self._content, module_id, lesson_id)
         questions = self._content.questions(module_id, lesson_id)
         entry = _LessonEntry(module, lesson, _item_refs(module.id, lesson, questions))
         states = self._progress.states(entry.refs)
@@ -147,7 +148,7 @@ class LearningService:
         entries = self._catalog()
         states = self._states(entries)
         today = self._clock().date()
-        resume = self._resume(entries, states)
+        resume = _resume(entries, states)
         next_up = next((e for e in entries if e.status(states) != "done" and e is not resume), None)
         return DashboardView(
             progress=_total(entries, states),
@@ -190,22 +191,10 @@ class LearningService:
 
     def _neighbours(self, module: Module, lesson_id: str) -> tuple[LessonLink | None, LessonLink | None]:
         order = module.lessons
-        if lesson_id not in order:
-            return None, None
         index = order.index(lesson_id)
         prev_link = self._entry(module, order[index - 1]).link() if index > 0 else None
         next_link = self._entry(module, order[index + 1]).link() if index + 1 < len(order) else None
         return prev_link, next_link
-
-    def _resume(self, entries: tuple[_LessonEntry, ...], states: States) -> _LessonEntry | None:
-        """The most recently touched lesson that is not done yet."""
-        by_key = {(e.module.id, e.lesson.id): e for e in entries}
-        for ref in self._progress.recent_refs(_RESUME_LOOKBACK):
-            key = lesson_of(ref)
-            entry = by_key.get((key.module, key.lesson)) if key else None
-            if entry is not None and entry.status(states) != "done":
-                return entry
-        return None
 
     def _milestone_progress(self, entries: tuple[_LessonEntry, ...]) -> Progress:
         modules = {e.module.id: e.module for e in entries}.values()
@@ -305,3 +294,18 @@ def _section_status(
 def _phase_view(phase_id: str, title: str, sections: tuple[SectionView, ...]) -> PhaseView:
     progress = sum((s.progress for s in sections), Progress.of(0, 0))
     return PhaseView(id=phase_id, title=title, progress=progress, sections=sections)
+
+
+def _resume(entries: tuple[_LessonEntry, ...], states: States) -> _LessonEntry | None:
+    """The most recently touched lesson that is not done yet (ties go to the later lesson in the course)."""
+    candidates = [
+        (touched, index, entry)
+        for index, entry in enumerate(entries)
+        if entry.status(states) != "done" and (touched := _last_touched(entry, states)) is not None
+    ]
+    return max(candidates)[2] if candidates else None
+
+
+def _last_touched(entry: _LessonEntry, states: States) -> datetime | None:
+    times = [state.last_attempt_at for ref in entry.refs if (state := states.get(ref)) and state.last_attempt_at]
+    return max(times, default=None)

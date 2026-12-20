@@ -7,6 +7,7 @@ from app.domain.clock import Clock
 from app.domain.errors import NotFound
 from app.domain.refs import note_ref
 from app.domain.views import NoteEntry, NotesView, NoteView
+from app.services.catalog import listed_lesson
 from app.storage.repositories import MilestoneRepository, NotesRepository
 
 
@@ -29,12 +30,12 @@ class JournalService:
         )
 
     def note(self, module: str, lesson: str) -> NoteView:
-        self._content.lesson(module, lesson)
+        listed_lesson(self._content, module, lesson)
         return NoteView(body=self._notes.get(note_ref(module, lesson)) or "")
 
     def save_note(self, module: str, lesson: str, body: str) -> None:
         """An empty (or whitespace-only) body deletes the note."""
-        self._content.lesson(module, lesson)
+        listed_lesson(self._content, module, lesson)
         ref = note_ref(module, lesson)
         if body.strip():
             self._notes.put(ref, body, self._clock())

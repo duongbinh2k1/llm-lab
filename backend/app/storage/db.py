@@ -75,6 +75,10 @@ class Database:
         # IMMEDIATE takes the write lock up front, so two processes cannot both apply the same migration.
         with self.connect("IMMEDIATE") as conn:
             version: int = conn.execute("PRAGMA user_version").fetchone()[0]
+            if version > len(MIGRATIONS):
+                raise RuntimeError(
+                    f"database schema v{version} is newer than this code (v{len(MIGRATIONS)}); update the lab"
+                )
             for number, statements in enumerate(MIGRATIONS[version:], start=version + 1):
                 for statement in statements:
                     conn.execute(statement)

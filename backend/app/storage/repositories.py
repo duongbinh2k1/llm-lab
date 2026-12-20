@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Iterable, Mapping
 from datetime import date, datetime
-from typing import Literal, NamedTuple
+from typing import Final, Literal, NamedTuple
 
 from app.domain.refs import milestone_ref
 from app.storage.db import Database, utc_stamp
@@ -15,12 +16,20 @@ AttemptKind = Literal["read", "quiz", "exercise"]
 class ItemProgress(NamedTuple):
     attempts: int
     passed: bool
+    last_attempt_at: datetime | None = None
 
 
 class NoteRecord(NamedTuple):
     ref: str
     body: str
     updated_at: datetime
+
+
+_STATE_COLUMNS: Final = "attempts, passed, last_attempt_at"
+
+
+def _item_progress(row: sqlite3.Row) -> ItemProgress:
+    return ItemProgress(row["attempts"], bool(row["passed"]), datetime.fromisoformat(row["last_attempt_at"]))
 
 
 class ProgressRepository:
@@ -46,8 +55,8 @@ class ProgressRepository:
                 "INSERT INTO activity (day, count) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET count = count + 1",
                 (at.date().isoformat(),),
             )
-            row = conn.execute("SELECT attempts, passed FROM progress WHERE ref = ?", (ref,)).fetchone()
-        return ItemProgress(row["attempts"], bool(row["passed"]))
+            row = conn.execute(f"SELECT {_STATE_COLUMNS} FROM progress WHERE ref = ?", (ref,)).fetchone()  # noqa: S608
+        return _item_progress(row)
 
     def states(self, refs: Iterable[str]) -> Mapping[str, ItemProgress]:
         """Progress of every given ref that has been attempted; untouched refs are absent."""
@@ -57,17 +66,10 @@ class ProgressRepository:
         placeholders = ",".join("?" * len(wanted))
         with self._db.connect() as conn:
             rows = conn.execute(
-                f"SELECT ref, attempts, passed FROM progress WHERE ref IN ({placeholders})",  # noqa: S608 - only "?"
+                f"SELECT ref, {_STATE_COLUMNS} FROM progress WHERE ref IN ({placeholders})",  # noqa: S608 - constants
                 wanted,
             ).fetchall()
-        return {row["ref"]: ItemProgress(row["attempts"], bool(row["passed"])) for row in rows}
-
-    def recent_refs(self, limit: int) -> tuple[str, ...]:
-        with self._db.connect() as conn:
-            rows = conn.execute(
-                "SELECT ref FROM progress ORDER BY last_attempt_at DESC, ref LIMIT ?", (limit,)
-            ).fetchall()
-        return tuple(row["ref"] for row in rows)
+        return {row["ref"]: _item_progress(row) for row in rows}
 
     def activity(self, since: date) -> Mapping[date, int]:
         with self._db.connect() as conn:

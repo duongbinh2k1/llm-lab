@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -16,6 +16,13 @@ def db(tmp_path: Path) -> Database:
     database = Database(tmp_path / "lab.sqlite3")
     database.migrate()
     return database
+
+
+def test_newer_schema_than_the_code_is_refused(db: Database) -> None:
+    with db.connect() as conn:
+        conn.execute(f"PRAGMA user_version = {len(MIGRATIONS) + 1:d}")
+    with pytest.raises(RuntimeError, match="newer than this code"):
+        db.migrate()
 
 
 def test_migrate_is_idempotent(db: Database) -> None:
@@ -64,11 +71,12 @@ class TestProgress:
         assert repo.activity(date(2026, 12, 20)) == {date(2026, 12, 20): 2, date(2026, 12, 21): 1}
         assert repo.active_days() == {date(2026, 12, 20), date(2026, 12, 21)}
 
-    def test_recent_refs_newest_first(self, db: Database) -> None:
+    def test_states_carry_the_last_attempt_time(self, db: Database) -> None:
         repo = ProgressRepository(db)
-        repo.record_attempt("old", "quiz", passed=False, at=T0)
-        repo.record_attempt("new", "quiz", passed=False, at=datetime(2026, 12, 21))
-        assert repo.recent_refs(5) == ("new", "old")
+        later = datetime(2026, 12, 21, 9, tzinfo=UTC)
+        repo.record_attempt("q", "quiz", passed=False, at=T0)
+        repo.record_attempt("q", "quiz", passed=False, at=later)
+        assert repo.states(["q"])["q"].last_attempt_at == later
 
 
 def test_milestones_toggle(db: Database) -> None:
