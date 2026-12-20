@@ -8,7 +8,8 @@ Làm theo chặng nhỏ; mỗi chặng kết thúc bằng thứ **chạy đượ
 - **B0: xong.** Backend trong `backend/`, kiểm tra bằng `make check` (ruff, mypy strict, import-linter, pytest, `verify_content`). Đã nghiệm thu: `uvicorn` chạy, `GET /api/roadmap` trả 10 phase, 32 mục; `verify_content` chạy trên module mẫu (`backend/tests/fixtures/content`); `Host`/`Origin` lạ trả 403.
 - `content/roadmap.yaml` mới là **khung tạm**: tiêu đề theo bảng ở [11](11-content-plan.md); `tag`, `topics`, `project`, `milestones` cần thay bằng nội dung nguyên văn của file lộ trình đầy đủ.
 - **B1: xong.** Module `numerical-computing` (mục 2.6) với bài `stable-softmax`: lý thuyết, 9 câu hỏi đủ 7 loại, hai bài tập `implement-softmax` và `debug-softmax`. Đã nghiệm thu: `verify_content` xác nhận starter fail, solution pass 3 lần; qua HTTP, `check` bằng solution pass, bằng starter fail; tiến độ bài và dashboard tăng đúng. Roadmap nay có 33 mục (thêm 2.6, xem [11](11-content-plan.md)).
-- Tiếp theo: F0.
+- **F0: xong.** `frontend/` (Vite, React, TypeScript strict, TanStack Query, React Router, CSS Modules + token theo ADR-013). Kiểu TS sinh từ `openapi.json` (`make api-types`, `make api-types-check` chặn lệch). Trang Tổng quan và Lộ trình đọc dữ liệu thật; module, bài học, lab, ghi chú là trang tạm. Đã nghiệm thu: `make fe-build` rồi mở `http://localhost:8000` thấy tiến độ thật; tick cột mốc lưu và cập nhật số liệu ngay.
+- Tiếp theo: F1.
 
 ## Các chặng
 
@@ -59,7 +60,7 @@ Viết các module tiếp theo theo thứ tự gợi ý ở [11](11-content-plan
 | Podman + GPU trên WSL2 không chạy ngay | Làm C0 sớm sau B1/F0, đừng để cuối; có bước `doctor` chẩn đoán |
 | Nội dung quá nhiều, viết không kịp | Khung 32 mục đã đủ giá trị điều hướng; mỗi module độc lập, làm tới đâu có giá trị tới đó |
 | Bài benchmark chạy không ổn định giữa các máy/lần chạy | Chấm theo tỉ lệ với baseline cùng lần chạy; `verify_content` chạy solution nhiều lần |
-| Kiểu TS lệch với DTO Python | Sinh kiểu từ `openapi.json` hoặc có test hợp đồng |
+| Kiểu TS lệch với DTO Python | Kiểu sinh từ `openapi.json`; `make api-types-check` (trong `make check`) báo lỗi khi lệch |
 | Sandbox không đủ chặt | Chấp nhận có chủ ý: chỉ localhost, container rootless có giới hạn tài nguyên ([05](05-execution-security.md)) |
 | Nội dung kỹ thuật sai | `verify_content` + người học đầu tiên đọc thử + đối chiếu nguồn cho mọi con số |
 | Đổi id nội dung làm mất tiến độ | Id bất biến; chỉ đổi `title` ([08](08-conventions.md)) |

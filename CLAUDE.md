@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Stages **B0 (backend)** and **B1 (template lesson `content/modules/numerical-computing/lessons/stable-softmax`, the model for every future lesson)** are done; see `docs/12-build-plan.md` for the stages that follow (F0 → F1 → F2 → C0 → N1 → N2). Do not start a stage before the previous one meets its acceptance criteria. Not built yet: frontend, the remaining lessons, Containerfile, terminal WebSocket (`/api/terminal`, stage F2). `content/roadmap.yaml` is a provisional skeleton: its tags/topics/projects/milestones must be replaced with the original roadmap's text.
+Stages **B0 (backend)**, **B1 (template lesson `content/modules/numerical-computing/lessons/stable-softmax`, the model for every future lesson)** and **F0 (frontend shell: Dashboard and Roadmap on real data)** are done; see `docs/12-build-plan.md` for the stages that follow (F0 → F1 → F2 → C0 → N1 → N2). Do not start a stage before the previous one meets its acceptance criteria. Not built yet: module, lesson, lab and notes pages (routes exist as placeholders), the remaining lessons, Containerfile, terminal WebSocket (`/api/terminal`, stage F2). `content/roadmap.yaml` is a provisional skeleton: its tags/topics/projects/milestones must be replaced with the original roadmap's text.
 
 The design docs (`docs/`, Vietnamese, indexed by `docs/README.md`) are the spec. Read the relevant doc before implementing; when a decision changes, update the doc and `docs/adr/0001-decisions.md` in the same change.
 
@@ -31,7 +31,16 @@ make dev          # uvicorn app.main:create_app --factory --reload on 127.0.0.1:
 
 Single test (from `backend/`): `.venv/bin/pytest tests/test_grading.py::TestNumeric::test_parse`. Verify another tree: `.venv/bin/python -m app.tools.verify_content --content-dir tests/fixtures/content`.
 
-Tests use the sample tree in `backend/tests/fixtures/content` (copied per test, so tests may edit it), a `FakeClock`, temp data/workspace dirs, and `TestClient(base_url="http://localhost:8000")`: any other host is rejected with 403 by the localhost middleware. Frontend commands (`npm --prefix frontend run lint|typecheck|test`, Vite dev server proxying `/api`) arrive with stage F0.
+Tests use the sample tree in `backend/tests/fixtures/content` (copied per test, so tests may edit it), a `FakeClock`, temp data/workspace dirs, and `TestClient(base_url="http://localhost:8000")`: any other host is rejected with 403 by the localhost middleware. Frontend (Node ≥ 22, from the repo root):
+
+```
+make fe-setup         # npm ci
+make fe-check         # api-types-check + eslint + tsc + vitest + vite build (also part of `make check`)
+make api-types        # regenerate frontend/src/shared/api/schema.gen.ts from the backend's OpenAPI after a DTO change
+npm --prefix frontend run dev   # Vite on localhost:5173, proxies /api; run the backend with LAB_ALLOWED_ORIGINS=http://localhost:5173
+```
+
+`make fe-build` writes `frontend/dist`, which the backend serves at `http://localhost:8000`. Frontend tests stub `fetch` with `src/test/render.tsx` (`stubApi`, `renderAt` on the real route table) and fixtures in `src/test/fixtures.ts`.
 
 ## Architecture
 
@@ -51,7 +60,7 @@ api → services → {content, storage, execution, grading} → domain
 - `tools/verify_content.py` + `tools/verifier.py`: outside the layers; reuse `ExerciseEvaluator` (services/exercises.py) so content is checked through the same path learners use.
 - `settings.py`: the only reader of env vars (`LAB_CONTENT_DIR`, `LAB_DATA_DIR`, `LAB_WORKSPACE_DIR`, `LAB_FRONTEND_DIST`, `LAB_RUN_TIMEOUT_S`). No `os.environ` or ad-hoc path joining elsewhere.
 
-Frontend: `frontend/src/{app,features,shared}`; features are self-contained and imported only via their `index.ts`; server data only through hooks in `shared/api`; styling only via design tokens. JSON fields are `snake_case` matching Python DTOs — change the DTO and the TS type in the same commit.
+Frontend: `frontend/src/{app,features,shared}`; features are self-contained and imported only via their `index.ts` (ESLint `no-restricted-imports` enforces this and that `shared` never imports `features`/`app`); server data only through hooks in `shared/api` (query keys in `queries.ts`; progress writes invalidate `progressQueryKeys`); client paths only via `shared/lib/routes.ts`. Styling: CSS Modules plus the tokens in `shared/ui/tokens.css` (light theme, docs/06 "Design system", ADR-013), no hard-coded colours. API types are **generated** (`schema.gen.ts`, re-exported by name in `shared/api/types.ts`), so change the DTO, run `make api-types`, commit both together; `api-types-check` fails on drift. Route filters live in the URL.
 
 ## Invariants that are easy to break
 
