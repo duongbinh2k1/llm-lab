@@ -1,0 +1,205 @@
+# Lộ trình Data Science, AI và LLM Systems Engineering: 32 mục (0-31), 10 phase.
+#
+# TẠM THỜI: tiêu đề lấy theo bảng ánh xạ ở docs/11-content-plan.md. `tag`, `topics`, `project`, `milestones`
+# phải được thay bằng nội dung nguyên văn của file lộ trình đầy đủ (mục "Nội dung", "Project",
+# "Milestone kiểm tra"). Id section đã đặt thì không đổi.
+#
+# Khi viết một module chỉ dạy một phần của mục (ví dụ 2.6), thêm section con có số thập phân và gắn `module`.
+
+phases:
+  - id: core-foundations
+    title: "I. Core Foundations"
+    sections:
+      - id: tooling
+        title: "0. Tooling & Environment"
+        tag: CORE
+        summary: Linux, shell, Git, Python environment, container.
+        topics: [Linux, shell, Git, Python venv, Podman]
+      - id: cs-cpp
+        title: "1. Computer Science & C++"
+        tag: CORE
+        summary: Cấu trúc dữ liệu, giải thuật, bộ nhớ, C++ hiện đại.
+        topics: [data structures, algorithms, memory model, modern C++]
+      - id: math-numerical
+        title: "2. Mathematics & Numerical Computing"
+        tag: CORE
+        summary: Đại số tuyến tính, giải tích, xác suất, tính toán số.
+        topics: [linear algebra, calculus, probability, floating point]
+
+  - id: data-science-ml
+    title: "II. Data Science & Machine Learning"
+    sections:
+      - id: data-science
+        title: "3. Data Science"
+        tag: CORE
+        summary: Xử lý, phân tích và trực quan hóa dữ liệu.
+        topics: [NumPy, pandas, visualization, statistics]
+      - id: classical-ml
+        title: "4. Classical Machine Learning"
+        tag: CORE
+        summary: Hồi quy, phân loại, đánh giá mô hình.
+        topics: [regression, classification, evaluation, regularization]
+
+  - id: deep-learning
+    title: "III. Deep Learning"
+    sections:
+      - id: dl-pytorch
+        title: "5. Deep Learning Fundamentals & PyTorch"
+        tag: CORE
+        summary: Backpropagation, autograd, huấn luyện mạng nơ-ron với PyTorch.
+        topics: [backpropagation, autograd, optimizers, PyTorch]
+      - id: computer-vision
+        title: "6. Computer Vision"
+        tag: OPTIONAL
+        summary: CNN và các bài toán thị giác máy tính.
+        topics: [CNN, image classification]
+
+  - id: nlp-transformers-llm
+    title: "IV. NLP, Transformers & LLMs"
+    sections:
+      - id: nlp
+        title: "7. NLP Fundamentals"
+        tag: CORE
+        summary: Biểu diễn văn bản, embedding, mô hình ngôn ngữ.
+        topics: [tokenization, embeddings, language modeling]
+      - id: transformer
+        title: "8. Transformer Architecture"
+        tag: CORE
+        summary: Attention, positional encoding, kiến trúc decoder-only.
+        topics: [attention, RoPE, KV cache, sampling]
+      - id: llm-training
+        title: "9. LLM Training & Post-training"
+        tag: CORE
+        summary: Pre-training, fine-tuning, alignment.
+        topics: [pre-training, SFT, RLHF, DPO]
+      - id: rag-agents
+        title: "10. RAG & Agents"
+        tag: PRACTICE
+        summary: Truy xuất tăng cường và agent dùng công cụ.
+        topics: [retrieval, vector search, tool use]
+
+  - id: ai-engineering
+    title: "V. AI Engineering"
+    sections:
+      - id: data-engineering
+        title: "11. Data Engineering"
+        tag: PRACTICE
+        summary: Pipeline dữ liệu cho huấn luyện và đánh giá.
+        topics: [pipelines, data quality]
+      - id: mlops
+        title: "12. MLOps"
+        tag: PRACTICE
+        summary: Theo dõi thí nghiệm, triển khai, giám sát mô hình.
+        topics: [experiment tracking, deployment, monitoring]
+
+  - id: gpu-performance
+    title: "VI. GPU & Performance"
+    sections:
+      - id: gpu-architecture
+        title: "13. GPU Architecture"
+        tag: CORE
+        summary: SM, warp, phân cấp bộ nhớ GPU.
+        topics: [SM, warp, HBM, shared memory]
+      - id: perf-modeling-profiling
+        title: "14. Performance Modeling & Profiling"
+        tag: CORE
+        summary: Roofline, cường độ số học, profiling.
+        topics: [roofline, arithmetic intensity, profiling]
+      - id: cuda
+        title: "15. CUDA Programming"
+        tag: CORE
+        summary: Viết kernel CUDA và tối ưu truy cập bộ nhớ.
+        topics: [kernels, memory coalescing, shared memory]
+      - id: triton
+        title: "16. Triton"
+        tag: CORE
+        summary: Viết kernel GPU bằng Triton.
+        topics: [Triton, fused kernels]
+
+  - id: llm-inference
+    title: "VII. LLM Inference"
+    sections:
+      - id: inference-fundamentals
+        title: "17. LLM Inference Fundamentals"
+        tag: CORE
+        summary: Prefill, decode, TTFT, TPOT.
+        topics: [prefill, decode, latency metrics]
+      - id: kv-cache-management
+        title: "18. KV Cache Management"
+        tag: CORE
+        summary: Quản lý bộ nhớ KV cache, paged attention.
+        topics: [paged KV cache, memory fragmentation]
+      - id: scheduling-batching
+        title: "19. Scheduling & Batching"
+        tag: CORE
+        summary: Continuous batching và lập lịch request.
+        topics: [continuous batching, scheduling]
+      - id: inference-optimizations
+        title: "20. Inference Optimizations"
+        tag: CORE
+        summary: Các kỹ thuật tăng tốc inference.
+        topics: [speculative decoding, prefix caching]
+      - id: quantization
+        title: "21. Quantization"
+        tag: CORE
+        summary: Lượng tử hóa trọng số và activation.
+        topics: [INT8, INT4, FP8]
+      - id: advanced-serving
+        title: "22. Advanced Serving"
+        tag: PRACTICE
+        summary: Kiến trúc serving nâng cao.
+        topics: [disaggregated serving, routing]
+      - id: parallelism
+        title: "23. Parallelism"
+        tag: CORE
+        summary: Song song hóa mô hình trên nhiều GPU.
+        topics: [tensor parallel, pipeline parallel, expert parallel]
+      - id: alternative-hardware
+        title: "24. Alternative Hardware"
+        tag: OPTIONAL
+        summary: Phần cứng tăng tốc ngoài GPU NVIDIA.
+        topics: [TPU, other accelerators]
+      - id: mini-engine
+        title: "25. Mini Inference Engine"
+        tag: PRACTICE
+        summary: Tự xây một inference engine nhỏ.
+        topics: [engine design]
+
+  - id: distributed-production
+    title: "VIII. Distributed & Production"
+    sections:
+      - id: distributed-systems
+        title: "26. Distributed Systems"
+        tag: CORE
+        summary: Nền tảng hệ phân tán.
+        topics: [consensus, fault tolerance]
+      - id: production
+        title: "27. Production"
+        tag: PRACTICE
+        summary: Vận hành hệ thống LLM trên production.
+        topics: [observability, reliability, cost]
+
+  - id: research
+    title: "IX. Research"
+    sections:
+      - id: research-methodology
+        title: "28. Research Methodology"
+        tag: PRACTICE
+        summary: Đọc paper, thiết kế thí nghiệm, tái lập kết quả.
+        topics: [reading papers, experiments, reproducibility]
+      - id: optional-tracks
+        title: "29. Optional Research Tracks"
+        tag: OPTIONAL
+        summary: Các nhánh nghiên cứu tùy chọn.
+      - id: open-source
+        title: "30. Open Source Contribution"
+        tag: PRACTICE
+        summary: Đóng góp vào dự án mã nguồn mở.
+
+  - id: capstone
+    title: "X. Capstone"
+    sections:
+      - id: capstone
+        title: "31. Capstone"
+        tag: PRACTICE
+        summary: Dự án tổng hợp.
