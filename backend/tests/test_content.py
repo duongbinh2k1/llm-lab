@@ -73,3 +73,10 @@ class TestDirectives:
 
     def test_callouts_are_not_references(self) -> None:
         assert find_directives(":::note\ntext\n:::") == ()
+
+    def test_flags_a_directive_inside_a_callout(self) -> None:
+        # The page renders a callout body as Markdown, so an embedded question there would never show.
+        (inside, outside) = find_directives(":::tip\n:::question q1\n:::\n:::question q2\n")
+        assert inside.error is not None
+        assert "callout" in inside.error
+        assert outside.error is None

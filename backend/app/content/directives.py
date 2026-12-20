@@ -13,6 +13,8 @@ DirectiveKind = Literal["question", "exercise", "widget"]
 
 _DIRECTIVE: Final = re.compile(r"^:::(question|exercise|widget)[ \t]+(\S+)(?:[ \t]+(.*?))?[ \t]*$", re.MULTILINE)
 _FENCE: Final = re.compile(r"^(```|~~~).*?^\1[ \t]*$", re.MULTILINE | re.DOTALL)
+_CALLOUT_OPEN: Final = re.compile(r"^:::(note|warning|tip)[ \t]*$")
+_CALLOUT_CLOSE: Final = re.compile(r"^:::[ \t]*$")
 
 
 class Directive(NamedTuple):
@@ -26,7 +28,29 @@ class Directive(NamedTuple):
 def find_directives(markdown: str) -> tuple[Directive, ...]:
     """Reference directives outside fenced code blocks, in document order."""
     searchable = _FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), markdown)
-    return tuple(_parse(match, searchable) for match in _DIRECTIVE.finditer(searchable))
+    in_callout = _callout_lines(searchable)
+    found = (_parse(match, searchable) for match in _DIRECTIVE.finditer(searchable))
+    return tuple(
+        d._replace(error=f":::{d.kind} {d.target} is inside a callout, where it is not rendered")
+        if d.line in in_callout and d.error is None
+        else d
+        for d in found
+    )
+
+
+def _callout_lines(text: str) -> set[int]:
+    """1-based numbers of the lines inside `:::note|warning|tip` blocks; the page renders those as plain text."""
+    inside: set[int] = set()
+    open_ = False
+    for number, line in enumerate(text.split("\n"), start=1):
+        if open_:
+            if _CALLOUT_CLOSE.match(line):
+                open_ = False
+            else:
+                inside.add(number)
+        elif _CALLOUT_OPEN.match(line):
+            open_ = True
+    return inside
 
 
 def _parse(match: re.Match[str], text: str) -> Directive:
