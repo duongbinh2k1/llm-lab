@@ -9,10 +9,10 @@ React + TypeScript + Vite, build ra file tĩnh, backend phục vụ. Mục tiêu
 | Build, dev server | Vite | Dev server proxy `/api` và `/api/terminal` (ws) về backend |
 | Routing | React Router | Backend đã có fallback `index.html` cho route client |
 | Dữ liệu từ API | TanStack Query | Cache, invalidate sau khi ghi tiến độ |
-| Editor code | Monaco Editor | Python, C++, theme đồng bộ với app |
+| Editor code | Monaco Editor, đóng gói cục bộ | Chỉ grammar Python và C++; tải khi mở bài tập đầu tiên, không qua CDN |
 | Terminal | xterm.js + addon-fit | Nối WebSocket `/api/terminal` |
-| Markdown | react-markdown + remark-math + rehype-katex + remark-directive | Directive `:::question` v.v. |
-| Tô màu code | Shiki hoặc highlight tích hợp của Monaco | Chọn một, dùng nhất quán |
+| Markdown | react-markdown + remark-gfm + remark-math + rehype-katex | Directive tách trước khi render (`features/lesson/theory.ts`), cùng luật với `backend/app/content/directives.py`. Không có `rehype-raw`: HTML thô hiện thành chữ |
+| Tô màu code | Shiki cho code tĩnh, Monaco cho editor | Cả hai lấy màu từ cùng bộ token `--syntax-*` (ADR-014); grammar Shiki tải theo từng ngôn ngữ khi cần |
 | Biểu đồ/widget | SVG viết tay hoặc d3 cho widget; không kéo thư viện biểu đồ nặng nếu không cần | |
 | Style | CSS variables (design tokens) + CSS Modules | Đã chọn, không dùng Tailwind. Xem "Design system" |
 | Kiểm thử | Vitest + Testing Library | E2E bằng Playwright là tùy chọn |
@@ -31,21 +31,19 @@ frontend/src/
 │   ├── dashboard/
 │   ├── roadmap/
 │   ├── module/
-│   ├── lesson/              # trang bài: theory + embeds
-│   │   ├── LessonPage.tsx
-│   │   ├── markdown/        # renderer + các directive
-│   │   └── embeds/          # QuestionEmbed, ExerciseEmbed, WidgetEmbed
+│   ├── lesson/              # trang bài: tách directive (theory.ts), TheoryView, khung thực hành, đánh dấu đã đọc
 │   ├── quiz/
 │   │   ├── QuestionCard.tsx
-│   │   └── questions/       # một component mỗi loại câu hỏi + registry.ts
-│   ├── exercise/            # editor, bảng kết quả test, gợi ý, lời giải
+│   │   └── questions/       # một body mỗi loại câu hỏi + registry.ts
+│   ├── exercise/            # Monaco (monacoSetup.ts), nháp, Run/Check, kết quả test, gợi ý, lời giải
 │   ├── terminal/
 │   ├── notes/
 │   ├── widgets/             # widget tương tác + registry.ts
 │   └── system/              # panel thông tin máy/GPU
 └── shared/
     ├── api/                 # client fetch, kiểu dữ liệu (khớp domain/views), hooks query
-    ├── ui/                  # tokens.css, Button, Checkbox, Select, TextInput, Tag, StatusIcon...
+    ├── ui/                  # tokens.css và MỌI control: Button, IconButton, Checkbox, ChoiceGroup, Select, TextInput, TextArea, Tabs, ReorderList...
+    ├── markdown/            # Markdown (prose / compact / inline), CodeBlock, tô màu Shiki
     ├── hooks/
     └── lib/                 # tiện ích thuần
 ```
@@ -83,8 +81,15 @@ Chi tiết hành vi:
 - Tabs theo file nếu bài có nhiều file (`files`).
 - **Run** (chạy nhanh, xem stdout/stderr) và **Check** (chạy test ẩn, hiện danh sách test pass/fail, lỗi biên dịch nếu có).
 - Gợi ý mở từng cái một (`hints/{index}`); lời giải chỉ cho xem khi người học xác nhận. Xem lời giải không tự động đánh dấu pass.
-- Nháp code lưu trong `localStorage` theo ref bài tập để không mất khi tải lại; có nút "Đặt lại về starter".
-- Phím tắt: `Ctrl+Enter` = Run, `Ctrl+Shift+Enter` = Check.
+- Nháp code lưu trong `localStorage` theo ref bài tập để không mất khi tải lại; có nút "Đặt lại về starter" (hỏi xác nhận). Nháp hỏng hoặc chứa file lạ bị bỏ qua; chỉ file trong `editable` được gửi.
+- Phím tắt: `Ctrl+Enter` (⌘ trên Mac) = Run, `Ctrl+Shift+Enter` = Check; `Ctrl+M` để phím Tab rời editor.
+- Monaco tải khi mở bài tập đầu tiên (một chunk riêng); lý thuyết và câu hỏi không phải chờ nó.
+
+### Quy ước của lý thuyết
+
+- `$$...$$` đứng riêng một dòng là công thức khối (renderer tự chuyển sang dạng nhiều dòng mà remark-math cần).
+- Dòng `# Tiêu đề` đầu file bị bỏ, vì trang đã hiện tiêu đề bài làm `h1`; `#` ở chỗ khác hiển thị như `h2`.
+- Directive nằm trong khối code thì là code, không được thay.
 
 ## Registry
 
@@ -92,36 +97,34 @@ Frontend có hai registry, tương ứng hai điểm mở rộng:
 
 ```ts
 // features/quiz/questions/registry.ts
-export const questionComponents: Record<string, QuestionComponent> = {
-  single: SingleChoice,
-  multi: MultiChoice,
-  numeric: NumericInput,
-  text: TextInput,
-  code_output: CodeOutput,
-  ordering: Ordering,
-  matching: Matching,
+export const QUESTION_TYPES: Record<string, QuestionType> = {
+  single: { label: "Chọn một", Body: SingleBody },
+  multi: { label: "Chọn nhiều", Body: MultiBody },
+  numeric: { label: "Tính số", Body: NumericBody },
+  text: { label: "Trả lời ngắn", Body: TextBody },
+  code_output: { label: "Đoán kết quả", Body: CodeOutputBody },
+  ordering: { label: "Sắp xếp", initialAnswer: initialOrder, Body: OrderingBody },
+  matching: { label: "Ghép cặp", Body: MatchingBody },
 };
 
-// features/widgets/registry.ts
-export const widgets: Record<string, WidgetComponent<any>> = {
-  "float-explorer": FloatExplorer,
-  "attention-matrix": AttentionMatrix,
-  "kv-cache-calculator": KVCacheCalculator,
-  "roofline": Roofline,
+// features/widgets/registry.ts (rỗng tới N1)
+export const WIDGETS: Record<string, ComponentType<WidgetProps>> = {
+  // "float-explorer": FloatExplorer,
 };
 ```
 
-Giao diện của một component câu hỏi:
+Giao diện của một body câu hỏi (`questions/contract.ts`):
 
 ```ts
-type QuestionProps = {
-  spec: QuestionSpec;                       // từ API, đã bỏ đáp án
-  onSubmit(answer: unknown): Promise<AnswerResult>;
-  disabled: boolean;
+type QuestionBodyProps = {
+  data: unknown;                                  // `data` công khai từ API; body tự kiểm tra hình dạng
+  labelledBy: string;                             // id của đề bài, gắn nhãn cho nhóm control
+  onAnswerChange(answer: unknown | null): void;   // null = chưa đủ để nộp
+  graded: { correct: boolean; reveal: unknown } | null;  // có sau khi chấm: khóa input, hiện đáp án
 };
 ```
 
-Component chỉ lo **nhập** đáp án và **hiển thị** `reveal`; chấm điểm luôn ở backend. Loại `type` lạ thì hiện khung báo "loại câu hỏi chưa hỗ trợ" thay vì làm hỏng cả trang.
+Body chỉ lo **nhập** đáp án và **hiển thị** `reveal`; `QuestionCard` gửi, hiện kết luận và `explanation`, cho "Thử lại". Chấm điểm luôn ở backend. `data` sai hình dạng hoặc `type` lạ thì hiện khung báo lỗi nội dung thay vì làm hỏng cả trang. Mọi control trong body lấy từ `shared/ui`.
 
 Giao diện widget: nhận `props` từ directive (JSON), tự chứa state, **không gọi API** (widget là minh họa thuần, chạy được offline và test được độc lập).
 

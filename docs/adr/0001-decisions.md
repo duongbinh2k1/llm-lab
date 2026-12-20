@@ -81,3 +81,9 @@ Mỗi quyết định: bối cảnh → quyết định → hệ quả. Thêm qu
 **Bối cảnh:** Hai bản canvas đầu (tối với màu nhấn hổ phách; "giáo trình" xanh Phổ và bút dạ vàng) bị đánh giá là trông giống giao diện AI sinh ra và cũ. So ba hướng trên cùng trang bài học: trắng tinh tế, studio tối, tươi sáng.
 **Quyết định:** Chọn hướng trắng tinh tế: nền trắng, viền 1px, Inter + JetBrains Mono tự host, màu chỉ dùng cho nghĩa (đúng, sai, liên kết, tag). Style bằng CSS variables + CSS Modules.
 **Hệ quả:** Lý thuyết dài đọc dễ trên nền sáng; editor và terminal dùng theme sáng tương ứng. Theme tối làm ở N2 bằng cách đổi giá trị token.
+
+## ADR-014: Tô màu code bằng Shiki và Monaco dùng chung token màu
+**Trạng thái:** chấp nhận
+**Bối cảnh:** [06](../06-frontend.md) để ngỏ "Shiki hoặc highlight của Monaco". Monaco nặng (cỡ 1 MB gzip); dùng nó để tô màu code tĩnh buộc mọi trang bài học tải nó, kể cả bài không có bài tập.
+**Quyết định:** Code tĩnh (lý thuyết, lời giải, `code_output`) dùng Shiki với theme CSS variables, grammar tải theo từng ngôn ngữ khi gặp. Editor dùng Monaco, theme dựng lúc chạy từ cùng các token `--syntax-*` trong `tokens.css`. Monaco đóng gói cục bộ, chỉ grammar Python và C++, không qua CDN (container không ra mạng). Directive tách bằng hàm riêng thay vì `remark-directive`, để khớp đúng regex của backend.
+**Hệ quả:** Một bảng màu cho cả hai nơi, đổi theme (N2) chỉ cần đổi token. Thêm ngôn ngữ = thêm grammar vào `shared/markdown/highlight.ts` và `features/exercise/monacoSetup.ts`. Danh sách tính năng Monaco trong `monacoSetup.ts` phải sinh lại khi nâng cấp `monaco-editor`.

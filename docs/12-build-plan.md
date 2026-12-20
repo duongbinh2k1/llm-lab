@@ -9,7 +9,8 @@ Làm theo chặng nhỏ; mỗi chặng kết thúc bằng thứ **chạy đượ
 - `content/roadmap.yaml` mới là **khung tạm**: tiêu đề theo bảng ở [11](11-content-plan.md); `tag`, `topics`, `project`, `milestones` cần thay bằng nội dung nguyên văn của file lộ trình đầy đủ.
 - **B1: xong.** Module `numerical-computing` (mục 2.6) với bài `stable-softmax`: lý thuyết, 9 câu hỏi đủ 7 loại, hai bài tập `implement-softmax` và `debug-softmax`. Đã nghiệm thu: `verify_content` xác nhận starter fail, solution pass 3 lần; qua HTTP, `check` bằng solution pass, bằng starter fail; tiến độ bài và dashboard tăng đúng. Roadmap nay có 33 mục (thêm 2.6, xem [11](11-content-plan.md)).
 - **F0: xong.** `frontend/` (Vite, React, TypeScript strict, TanStack Query, React Router, CSS Modules + token theo ADR-013). Kiểu TS sinh từ `openapi.json` (`make api-types`, `make api-types-check` chặn lệch). Trang Tổng quan và Lộ trình đọc dữ liệu thật; module, bài học, lab, ghi chú là trang tạm. Đã nghiệm thu: `make fe-build` rồi mở `http://localhost:8000` thấy tiến độ thật; tick cột mốc lưu và cập nhật số liệu ngay.
-- Tiếp theo: F1.
+- **F1: xong.** Trang bài học (lý thuyết Markdown + KaTeX, directive tự tách, đủ 7 loại câu hỏi, khung thực hành với Monaco, Run/Check, gợi ý, lời giải có xác nhận, nháp, ghi chú tự lưu, đánh dấu đã đọc), trang module và trang Ghi chú. Đã nghiệm thu trên trình duyệt thật: làm trọn bài `stable-softmax` (9/9 câu, 2/2 bài tập; starter fail, solution pass), bài tự đánh dấu đã đọc, Tổng quan và trang module hiện 1/1 bài xong; giao diện 375px không tràn ngang.
+- Tiếp theo: F2.
 
 ## Các chặng
 
