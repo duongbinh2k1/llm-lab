@@ -75,3 +75,9 @@ Mỗi quyết định: bối cảnh → quyết định → hệ quả. Thêm qu
 **Bối cảnh:** Cần quyết định lần làm sai hay đọc lại có tính là "có học" trong ngày không.
 **Quyết định:** Mọi lần ghi nhận (đọc, trả lời quiz, `check`) đều tăng hoạt động trong ngày, kể cả khi sai. `Run` và scratch không ghi nhận.
 **Hệ quả:** Một ngày làm bài khó mà chưa qua vẫn giữ streak. `resume` chọn bài chưa xong có lần thử gần nhất, tính trên toàn bộ tiến độ, không giới hạn số bản ghi.
+
+## ADR-013: Giao diện sáng tối giản, theme tối để sau
+**Trạng thái:** chấp nhận (thay ý "theme tối mặc định" trong bản đầu của [06](../06-frontend.md))
+**Bối cảnh:** Hai bản canvas đầu (tối với màu nhấn hổ phách; "giáo trình" xanh Phổ và bút dạ vàng) bị đánh giá là trông giống giao diện AI sinh ra và cũ. So ba hướng trên cùng trang bài học: trắng tinh tế, studio tối, tươi sáng.
+**Quyết định:** Chọn hướng trắng tinh tế: nền trắng, viền 1px, Inter + JetBrains Mono tự host, màu chỉ dùng cho nghĩa (đúng, sai, liên kết, tag). Style bằng CSS variables + CSS Modules.
+**Hệ quả:** Lý thuyết dài đọc dễ trên nền sáng; editor và terminal dùng theme sáng tương ứng. Theme tối làm ở N2 bằng cách đổi giá trị token.

@@ -14,7 +14,7 @@ React + TypeScript + Vite, build ra file tĩnh, backend phục vụ. Mục tiêu
 | Markdown | react-markdown + remark-math + rehype-katex + remark-directive | Directive `:::question` v.v. |
 | Tô màu code | Shiki hoặc highlight tích hợp của Monaco | Chọn một, dùng nhất quán |
 | Biểu đồ/widget | SVG viết tay hoặc d3 cho widget; không kéo thư viện biểu đồ nặng nếu không cần | |
-| Style | CSS variables (design tokens) + CSS modules hoặc Tailwind; **chọn một** | Xem "Design system" |
+| Style | CSS variables (design tokens) + CSS Modules | Đã chọn, không dùng Tailwind. Xem "Design system" |
 | Kiểm thử | Vitest + Testing Library | E2E bằng Playwright là tùy chọn |
 
 Phiên bản cụ thể ghim trong `package.json`; chọn bản ổn định tại thời điểm dựng.
@@ -45,7 +45,7 @@ frontend/src/
 │   └── system/              # panel thông tin máy/GPU
 └── shared/
     ├── api/                 # client fetch, kiểu dữ liệu (khớp domain/views), hooks query
-    ├── ui/                  # Button, Card, Badge, ProgressRing, Tabs, Tooltip...
+    ├── ui/                  # tokens.css, Button, Tag, StatusIcon, ProgressBar, Tabs...
     ├── hooks/
     └── lib/                 # tiện ích thuần
 ```
@@ -58,7 +58,7 @@ Mỗi feature có `index.ts` liệt kê những gì được phép dùng bên ng
 
 | Route | Nội dung |
 |---|---|
-| `/` | Dashboard: vòng tiến độ, streak, biểu đồ hoạt động 14 ngày, "Tiếp tục học", "Bài kế tiếp" |
+| `/` | Tổng quan: khối "Học tiếp" (bài đang dở, các bài trong chương, cột mốc), bảng tiến độ dạng danh sách, lưới hoạt động 14 ngày, tóm tắt lộ trình theo phần |
 | `/roadmap` | 32 mục theo phase, lọc theo tag CORE/PRACTICE/OPTIONAL và theo trạng thái; mục outline hiện mờ kèm đề cương |
 | `/modules/:module` | Tổng quan module, danh sách bài, milestone có checkbox |
 | `/modules/:module/lessons/:lesson` | Trang bài học |
@@ -139,16 +139,33 @@ Giao diện widget: nhận `props` từ directive (JSON), tự chứa state, **k
 
 ## Design system
 
-- **Theme tối là mặc định**, hỗ trợ sáng; màu định nghĩa bằng CSS variables (`--bg`, `--surface`, `--text`, `--muted`, `--accent`, `--ok`, `--warn`, `--err`...), không hard-code màu trong component.
-- Tag CORE/PRACTICE/OPTIONAL có màu riêng, dùng nhất quán ở roadmap, module, bài.
-- Trạng thái (`outline`, `not_started`, `in_progress`, `done`) có biểu tượng + màu, **không** chỉ dựa vào màu (hỗ trợ người mù màu).
-- Font: một font sans cho UI, một font mono cho code; kích thước đọc lý thuyết thoải mái (cỡ 16-18px, dòng không quá ~75 ký tự).
-- Khoảng cách theo thang (4/8/12/16/24/32px); bo góc và đổ bóng dùng token, không số tùy hứng.
-- Chuyển động ngắn, tôn trọng `prefers-reduced-motion`.
-- Mọi điều khiển dùng được bằng bàn phím, có focus rõ ràng; tương phản đạt WCAG AA.
+Hướng đã chốt (canvas thiết kế, hướng A "trắng tinh tế", xem ADR-013): giao diện tài liệu kỹ thuật hiện đại kiểu Vercel/Linear docs. Nền trắng, viền mảnh 1px, gần như không màu; màu chỉ xuất hiện khi mang nghĩa.
+
+- **Theme sáng là mặc định.** Theme tối để sau (N2), làm bằng cách đổi giá trị cùng bộ token, không thêm token mới.
+- Token ở `shared/ui/tokens.css`, component chỉ dùng `var(--...)`, không hard-code màu, cỡ chữ hay khoảng cách:
+
+| Token | Giá trị | Dùng cho |
+|---|---|---|
+| `--bg` | `#FFFFFF` | Nền trang |
+| `--bg-subtle` | `#FAFAFA` | Đầu bảng, khung phụ, panel bài tập |
+| `--bg-hover` | `#F5F5F5` | Hover, mục đang chọn, code inline |
+| `--line` / `--line-strong` | `#EAEAEA` / `#D4D4D4` | Viền, đường kẻ / viền ô nhập, nút phụ |
+| `--text` / `--text-2` | `#171717` / `#404040` | Chữ chính, nút chính / đoạn lý thuyết |
+| `--muted` / `--faint` | `#666666` / `#737373` | Chữ phụ / số dòng, mục đề cương (đạt AA 4,5:1); viền và icon mờ dùng `--faint-line` `#A3A3A3` |
+| `--link` / `--focus` | `#0060DF` / `#0070F3` | Liên kết / viền focus |
+| `--ok` / `--err` | `#16A34A` / `#E5484D` (chữ lỗi `#B42318`) | Đúng, pass, xong / sai, fail |
+
+- Tag: CORE "Cốt lõi" chữ xanh dương trên nền xanh nhạt, PRACTICE "Thực hành" chữ tím trên nền tím nhạt, OPTIONAL "Tùy chọn" viền xám. Dùng nhất quán ở lộ trình, module, bài.
+- Trạng thái (`done`, `in_progress`, `not_started`, `outline`) có **hình** riêng (tròn đầy có dấu tích, nửa tròn, vòng rỗng, vòng nét đứt) kèm chữ, không chỉ dựa vào màu.
+- Font: Inter cho UI và lý thuyết (17px, dòng 28px, tối đa ~72 ký tự); JetBrains Mono chỉ cho code và đầu ra. Font tự host qua `@fontsource` (lab chạy offline được).
+- Khoảng cách theo thang 4/8/12/16/20/24/32/40; bo góc 6 (ô nhỏ), 8 (nút, ô nhập), 12 (khung). Không đổ bóng, phân tầng bằng viền và `--bg-subtle`.
+- Tránh các dấu hiệu "giao diện AI": nhãn viết hoa giãn chữ, đánh số 01/02, chữ gradient, vòng tiến độ làm nội dung chính, emoji làm biểu tượng.
+- Chuyển động 150 ms cho hover và mở rộng, tắt khi `prefers-reduced-motion`.
+- Mọi điều khiển dùng được bằng bàn phím, có focus rõ; tương phản đạt WCAG AA.
 
 ## Quy ước dữ liệu
 
-- Kiểu TypeScript ở `shared/api/types.ts` **phản chiếu** `domain/views.py`. Khi sửa DTO backend, sửa cặp này cùng một commit. (Có thể sinh tự động từ `openapi.json`, xem [12](12-build-plan.md).)
+- Kiểu TypeScript được **sinh** từ OpenAPI của backend vào `shared/api/schema.gen.ts` (`make api-types`, không sửa tay); `shared/api/types.ts` đặt tên lại các kiểu cần dùng. Sửa DTO thì chạy `make api-types` và commit cả hai cùng lúc; `make api-types-check` báo lỗi khi lệch.
+- Bộ lọc của trang (ví dụ lộ trình: `?tag=CORE&status=in_progress`) nằm trên URL để chia sẻ được và giữ khi tải lại.
 - Sau mỗi thao tác ghi tiến độ (`answer`, `check`, `read`, milestone), invalidate các query: `lesson`, `module`, `roadmap`, `dashboard`.
 - Không lưu trạng thái server (tiến độ, ghi chú) trong state cục bộ lâu dài; nguồn sự thật là API.
