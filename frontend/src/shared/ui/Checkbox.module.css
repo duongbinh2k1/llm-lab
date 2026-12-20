@@ -1,0 +1,60 @@
+.root {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+  line-height: var(--leading-ui);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.input {
+  position: absolute;
+  opacity: 0;
+  width: var(--check-size);
+  height: var(--check-size);
+  margin: 0;
+}
+
+.box {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--check-size);
+  height: var(--check-size);
+  margin-top: calc((var(--leading-ui) - var(--check-size)) / 2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--on-accent);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.mark {
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.root:hover .box {
+  border-color: var(--muted);
+}
+
+.input:checked + .box {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.input:checked + .box .mark {
+  opacity: 1;
+}
+
+.input:focus-visible + .box {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.input[aria-disabled="true"] + .box {
+  opacity: 0.6;
+}

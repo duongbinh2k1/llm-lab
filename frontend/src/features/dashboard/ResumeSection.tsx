@@ -3,7 +3,7 @@ import { useModule, useSetMilestone, type DashboardView, type LessonLink, type M
 import { cx } from "@/shared/lib/cx";
 import { paths } from "@/shared/lib/routes";
 import { STATUS_LABEL } from "@/shared/lib/labels";
-import { ButtonLink, ErrorBlock, LoadingBlock, Panel, StatusIcon } from "@/shared/ui";
+import { ButtonLink, Checkbox, ErrorBlock, LoadingBlock, Panel, StatusIcon } from "@/shared/ui";
 import styles from "./Dashboard.module.css";
 
 function ArrowRight() {
@@ -46,18 +46,16 @@ function Milestones({ module }: { module: ModuleView }) {
     <Panel title={`Cột mốc của ${module.title}`}>
       <div className={styles.milestones}>
         {module.milestones.map((m) => (
-          <label key={m.index} className={styles.milestone}>
-            <input
-              type="checkbox"
-              checked={m.done}
-              aria-disabled={setMilestone.isPending}
-              onChange={(e) => {
-                // Not `disabled`: that would drop keyboard focus while saving.
-                if (!setMilestone.isPending) setMilestone.mutate({ index: m.index, done: e.target.checked });
-              }}
-            />
+          <Checkbox
+            key={m.index}
+            checked={m.done}
+            busy={setMilestone.isPending}
+            onChange={(done) => {
+              setMilestone.mutate({ index: m.index, done });
+            }}
+          >
             {m.text}
-          </label>
+          </Checkbox>
         ))}
         {setMilestone.isError && (
           <p className={styles.error} role="alert">

@@ -27,6 +27,20 @@ export default tseslint.config(
     },
   },
   {
+    // Controls come from shared/ui only: a raw element would bring the browser's default look (docs/06, "Design system").
+    files: ["src/features/**/*.tsx", "src/app/**/*.tsx"],
+    ignores: ["**/*.test.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^(input|select|option|textarea|button)$/]",
+          message: "Use the shared control from @/shared/ui (Button, Checkbox, Select, SegmentedControl, TextInput, DisclosureButton).",
+        },
+      ],
+    },
+  },
+  {
     files: ["src/shared/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [{ group: ["@/features/*", "@/app/*"], message: "shared must not depend on features or app." }] }],

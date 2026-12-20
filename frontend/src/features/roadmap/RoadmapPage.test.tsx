@@ -31,6 +31,16 @@ describe("RoadmapPage", () => {
     expect(screen.queryByRole("heading", { name: "I. Core Foundations" })).not.toBeInTheDocument();
   });
 
+  it("filters by status through the shared select", async () => {
+    stubApi({ "GET /api/roadmap": roadmap });
+    const router = renderAt("/roadmap");
+    await userEvent.click(await screen.findByRole("combobox", { name: "Trạng thái" }));
+    await userEvent.click(screen.getByRole("option", { name: "Đang học" }));
+    expect(router.state.location.search).toBe("?status=in_progress");
+    expect(screen.getByRole("link", { name: "Numerical Computing" })).toBeInTheDocument();
+    expect(screen.queryByText("Tooling & Environment")).not.toBeInTheDocument();
+  });
+
   it("reads the filter from the URL and says when nothing matches", async () => {
     stubApi({ "GET /api/roadmap": roadmap });
     renderAt("/roadmap?tag=OPTIONAL&status=done");

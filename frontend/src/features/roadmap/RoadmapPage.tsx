@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router";
 import { useRoadmap, type PhaseView } from "@/shared/api";
 import { STATUS_LABEL, TAG_LABEL } from "@/shared/lib/labels";
-import { ErrorBlock, LoadingBlock, Page, Panel, ProgressBar } from "@/shared/ui";
+import { ErrorBlock, LoadingBlock, Page, Panel, ProgressBar, SegmentedControl, Select } from "@/shared/ui";
 import {
   countSections,
   filterPhases,
@@ -10,45 +10,35 @@ import {
   TAG_FILTERS,
   writeFilter,
   type RoadmapFilter,
-  type StatusFilter,
 } from "./filters";
 import { SectionRows } from "./SectionRows";
 import styles from "./Roadmap.module.css";
 
+const TAG_OPTIONS = TAG_FILTERS.map((tag) => ({ value: tag, label: tag === "all" ? "Tất cả" : TAG_LABEL[tag] }));
+const STATUS_OPTIONS = STATUS_FILTERS.map((status) => ({
+  value: status,
+  label: status === "all" ? "Mọi trạng thái" : STATUS_LABEL[status],
+}));
+
 function Filters({ filter, onChange }: { filter: RoadmapFilter; onChange: (next: RoadmapFilter) => void }) {
   return (
     <div className={styles.filters}>
-      <div role="group" aria-label="Lọc theo loại" className={styles.segmented}>
-        {TAG_FILTERS.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            className={styles.segment}
-            aria-pressed={filter.tag === tag}
-            onClick={() => {
-              onChange({ ...filter, tag });
-            }}
-          >
-            {tag === "all" ? "Tất cả" : TAG_LABEL[tag]}
-          </button>
-        ))}
-      </div>
-      <label className={styles.select}>
-        Trạng thái
-        <select
-          value={filter.status}
-          onChange={(e) => {
-            const status = STATUS_FILTERS.find((s) => s === e.target.value) ?? "all";
-            onChange({ ...filter, status });
-          }}
-        >
-          {STATUS_FILTERS.map((s: StatusFilter) => (
-            <option key={s} value={s}>
-              {s === "all" ? "Mọi trạng thái" : STATUS_LABEL[s]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SegmentedControl
+        label="Lọc theo loại"
+        value={filter.tag}
+        options={TAG_OPTIONS}
+        onChange={(tag) => {
+          onChange({ ...filter, tag });
+        }}
+      />
+      <Select
+        label="Trạng thái"
+        value={filter.status}
+        options={STATUS_OPTIONS}
+        onChange={(status) => {
+          onChange({ ...filter, status });
+        }}
+      />
     </div>
   );
 }

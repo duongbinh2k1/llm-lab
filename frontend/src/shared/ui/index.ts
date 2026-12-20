@@ -1,7 +1,12 @@
 export { Button, ButtonLink, type ButtonVariant } from "./Button";
+export { Checkbox } from "./Checkbox";
+export { DisclosureButton } from "./DisclosureButton";
 export { Page } from "./Page";
 export { Panel } from "./Panel";
 export { ProgressBar } from "./ProgressBar";
 export { ErrorBlock, LoadingBlock } from "./QueryState";
+export { SegmentedControl, type Segment } from "./SegmentedControl";
+export { Select, type SelectOption } from "./Select";
 export { StatusIcon } from "./StatusIcon";
 export { Tag } from "./Tag";
+export { TextInput } from "./TextInput";

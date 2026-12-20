@@ -103,22 +103,6 @@
   gap: var(--space-3);
 }
 
-.milestone {
-  display: flex;
-  gap: var(--space-2-5);
-  line-height: var(--leading-ui);
-  color: var(--text-2);
-  cursor: pointer;
-}
-
-.milestone input {
-  width: var(--check-size);
-  height: var(--check-size);
-  margin: 3px 0 0;
-  flex: none;
-  accent-color: var(--text);
-}
-
 .error {
   color: var(--err-text);
   font-size: var(--text-sm);

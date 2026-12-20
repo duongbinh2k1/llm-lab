@@ -3,19 +3,11 @@ import { Link } from "react-router";
 import type { SectionView } from "@/shared/api";
 import { STATUS_LABEL } from "@/shared/lib/labels";
 import { paths } from "@/shared/lib/routes";
-import { ProgressBar, StatusIcon, Tag } from "@/shared/ui";
+import { DisclosureButton, ProgressBar, StatusIcon, Tag } from "@/shared/ui";
 import { splitSectionTitle } from "./filters";
 import styles from "./Roadmap.module.css";
 
 const COLUMNS = 5;
-
-function Chevron() {
-  return (
-    <svg className={styles.chevron} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
 
 function OutlineDetail({ section }: { section: SectionView }) {
   return (
@@ -78,19 +70,16 @@ export function SectionRows({ section }: { section: SectionView }) {
         </td>
         <td className={styles.statusCell}>
           {isOutline ? (
-            <button
-              type="button"
-              className={styles.disclosure}
-              aria-expanded={open}
-              aria-controls={detailId}
-              onClick={() => {
+            <DisclosureButton
+              expanded={open}
+              controls={detailId}
+              onToggle={() => {
                 setOpen((v) => !v);
               }}
             >
               <StatusIcon status="outline" />
               {STATUS_LABEL.outline}
-              <Chevron />
-            </button>
+            </DisclosureButton>
           ) : (
             <span className={styles.status}>
               <StatusIcon status={section.status} />

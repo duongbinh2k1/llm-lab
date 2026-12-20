@@ -20,6 +20,7 @@
 
   --link: #0060df;
   --focus: #0070f3;
+  --focus-ring: rgba(0, 112, 243, 0.18);
   --ok: #16a34a;
   --ok-bg: #f3fbf6;
   --ok-text: #14532d;
@@ -77,10 +78,14 @@
   --control-h-sm: 32px;
   --check-size: 16px;
 
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-pill: 999px;
+
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--line);
+  --z-pop: 30;
 
   --header-h: 56px;
   --page-max: 1120px;
