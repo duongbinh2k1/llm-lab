@@ -8,8 +8,9 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "pydantic>=2.8",
     "pyyaml>=6.0",
-    # The python runner grades exercises with pytest inside the lab, so it is a runtime dependency.
+    # Learner code runs in this same environment (docs/07), so what exercises import is a runtime dependency.
     "pytest>=8.2",
+    "numpy>=2.0",
 ]
 
 [dependency-groups]
