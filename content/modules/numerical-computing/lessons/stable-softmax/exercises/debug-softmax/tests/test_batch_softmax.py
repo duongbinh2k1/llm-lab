@@ -16,6 +16,13 @@ def test_rows_with_very_different_scales():
     assert np.allclose(got, [EXPECTED_PAIR, EXPECTED_PAIR]), f"both rows should be ≈ {EXPECTED_PAIR}, got {got.tolist()}"
 
 
+def test_wide_spread_inside_one_row():
+    """Shifting by anything other than the row max (e.g. the min) overflows here."""
+    got = softmax(np.array([[0.0, 1000.0]]))
+    assert np.all(np.isfinite(got)), f"softmax([0, 1000]) must not overflow, got {got.tolist()}"
+    assert np.allclose(got, [[0.0, 1.0]]), f"softmax([0, 1000]) should be ≈ [0, 1], got {got.tolist()}"
+
+
 def test_each_row_is_independent_of_the_others():
     rng = np.random.default_rng(0)
     batch = rng.normal(size=(6, 10)) + rng.uniform(-2000, 2000, size=(6, 1))

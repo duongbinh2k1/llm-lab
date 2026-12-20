@@ -22,6 +22,7 @@ questions:
       Nhập một số thực, không đơn vị, làm tròn 2 chữ số thập phân.
     answer: 88.72
     tolerance_abs: 0.05
+    tolerance_pct: 0
     explanation: >-
       exp(x) tràn khi exp(x) > 3,4028e38, tức x > ln(3,4028e38) ≈ 88,72. Có thể kiểm tra:
       np.exp(np.float32(88.7)) ≈ 3,33e38 vẫn hữu hạn, còn np.exp(np.float32(88.8)) là inf. Lỗi hay gặp là
@@ -35,6 +36,7 @@ questions:
       Nhập một số thực, không đơn vị, làm tròn 2 chữ số thập phân.
     answer: 11.09
     tolerance_abs: 0.05
+    tolerance_pct: 0
     explanation: >-
       ln(65504) ≈ 11,09. Logit chỉ cần vượt 11 một chút là softmax ngây thơ trong float16 đã hỏng. Vì thế
       mixed precision vẫn tính softmax (và cả loss) trong float32, dù phần còn lại của model chạy float16.
@@ -88,9 +90,9 @@ questions:
 
   - id: lse-name
     type: text
-    prompt: Hàm log(Σ exp(x_i)), luôn được tính kèm mẹo trừ max, có tên gọi là gì?
+    prompt: Hàm log(Σ exp(x_i)), thường được tính bằng mẹo trừ max, có tên gọi là gì?
     answers: [log-sum-exp, logsumexp, LSE]
-    regex: "log[- ]?sum[- ]?exp"
+    regex: "log[-_ ]?sum[-_ ]?exp( \\(lse\\))?"
     explanation: >-
       Đó là log-sum-exp (LSE), có sẵn dưới tên torch.logsumexp và scipy.special.logsumexp. Nó là một phiên
       bản "mềm" của max: LSE(x) luôn nằm trong khoảng [max(x), max(x) + log n]. log_softmax(x) chính là
@@ -101,6 +103,7 @@ questions:
     prompt: Tính LSE([1000, 1001]) = log(e^1000 + e^1001). Nhập một số thực, không đơn vị, làm tròn 3 chữ số thập phân.
     answer: 1001.313
     tolerance_abs: 0.002
+    tolerance_pct: 0
     explanation: >-
       Với m = 1001: LSE = 1001 + log(e^-1 + e^0) = 1001 + log(1,3679) ≈ 1001,313. Không cần tính e^1000;
       mẹo trừ max biến bài toán tràn số thành phép tính nhẩm. Đáp án 1001 là quên phần log(1 + e^-1).

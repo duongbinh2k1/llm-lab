@@ -4,8 +4,6 @@ import numpy as np
 def logsumexp(x: np.ndarray, axis: int = -1) -> np.ndarray:
     """log(sum(exp(x))) along `axis`, without overflow. `axis` is removed from the result."""
     m = np.max(x, axis=axis, keepdims=True)
-    # A row of all -inf has max -inf, and -inf - (-inf) is nan; its log-sum-exp is -inf, which m already is.
-    m = np.where(np.isfinite(m), m, 0)
     total = np.log(np.sum(np.exp(x - m), axis=axis, keepdims=True)) + m
     return np.squeeze(total, axis=axis)
 

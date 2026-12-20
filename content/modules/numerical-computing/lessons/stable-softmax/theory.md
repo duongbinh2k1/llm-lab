@@ -21,19 +21,21 @@ Hai tính chất cần nhớ: mọi phần tử dương, và tổng bằng 1. Ph
 
 Máy tính không lưu được số thực tùy ý. Số lớn nhất float32 biểu diễn được là khoảng $3{,}4 \times 10^{38}$. Hàm mũ vượt mức đó rất sớm: $e^{x}$ tràn thành `inf` khi $x > \ln(3{,}4 \times 10^{38}) \approx 88{,}72$.
 
-Logit vài trăm hay vài nghìn không hiếm: chỉ cần một lớp chưa được chuẩn hóa tốt, hoặc một temperature nhỏ. Với $x = [1000, 1001]$, cả hai $e^{x_i}$ đều là `inf`, và phép chia cho ra $\infty / \infty$, tức là `NaN`.
+Logit vài trăm hay vài nghìn không hiếm: chỉ cần một lớp chưa được chuẩn hóa tốt, hoặc một temperature nhỏ. Trước khi đọc tiếp, hãy tự đoán xem softmax ngây thơ làm gì với logit cỡ đó.
+
+:::question naive-output
+
+Với $x = [1000, 1001]$, cả hai $e^{x_i}$ đều là `inf`, và phép chia cho ra $\infty / \infty$, tức là `NaN`.
 
 :::question overflow-why
 
 :::question exp-overflow-fp32
 
-Với float16, ngưỡng còn thấp hơn nhiều. Số lớn nhất float16 là 65504, nên logit chỉ hơn 11 một chút đã tràn. Đây là lý do các framework luôn tính softmax trong float32 kể cả khi model chạy bằng float16.
+Với float16, ngưỡng còn thấp hơn nhiều. Số lớn nhất float16 là 65504, nên logit chỉ hơn 11 một chút đã tràn. Đây là lý do mixed precision (ví dụ autocast của PyTorch) tính softmax trong float32 kể cả khi phần còn lại của model chạy bằng float16.
 
 :::question exp-overflow-fp16
 
 Chiều ngược lại cũng hỏng. Với $x = [-1000, -1001]$, mọi $e^{x_i}$ làm tròn về 0, mẫu số bằng 0, và kết quả lại là `NaN` ($0/0$).
-
-:::question naive-output
 
 ## Mẹo trừ max
 
@@ -48,7 +50,7 @@ Chọn $c = \max_j x_j$ cho ta hai bảo đảm cùng lúc:
 - Số mũ lớn nhất là $0$, nên $e^{x_i - c} \le 1$: **không thể tràn**.
 - Phần tử lớn nhất đóng góp đúng $e^0 = 1$ vào mẫu số, nên mẫu số $\ge 1$: **không thể chia cho 0**.
 
-Những số hạng rất nhỏ vẫn có thể làm tròn về 0, nhưng điều đó vô hại: xác suất thật của chúng nhỏ hơn mọi giá trị float biểu diễn được.
+Những số hạng rất nhỏ vẫn có thể làm tròn về 0, nhưng điều đó vô hại: xác suất thật của chúng còn nhỏ hơn số float dương nhỏ nhất.
 
 :::question shift-invariance
 
@@ -66,7 +68,7 @@ Phần $\log \sum_j e^{x_j}$ có tên riêng là **log-sum-exp** (LSE), và nó 
 
 $$\mathrm{LSE}(x) = m + \log \sum_j e^{x_j - m}, \quad m = \max_j x_j$$
 
-Ví dụ: $\mathrm{LSE}([1, 2, 3]) = 3 + \log(e^{-2} + e^{-1} + 1) \approx 3{,}408$. Để ý kết quả luôn lớn hơn max một chút: LSE là một phiên bản "mềm" của hàm max.
+Ví dụ: $\mathrm{LSE}([1, 2, 3]) = 3 + \log(e^{-2} + e^{-1} + 1) \approx 3{,}408$. Để ý kết quả luôn lớn hơn hoặc bằng max (bằng khi chỉ có một phần tử): LSE là một phiên bản "mềm" của hàm max.
 
 :::question lse-name
 
