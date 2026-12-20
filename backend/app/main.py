@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Final
 
 from fastapi import APIRouter, FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from app.api.routers import journal, learning, practice, system
@@ -67,11 +68,18 @@ def _api_router() -> APIRouter:
 
 
 def _register_errors(app: FastAPI) -> None:
-    def handle(_: Request, exc: Exception) -> Response:
-        code = next(code for kind, code in _ERROR_STATUS.items() if isinstance(exc, kind))
+    @app.exception_handler(LabError)
+    def handle_domain_error(_: Request, exc: LabError) -> Response:
+        # The most specific registered class wins, whatever the order of the table.
+        code = next(_ERROR_STATUS[kind] for kind in type(exc).__mro__ if kind in _ERROR_STATUS)
         return JSONResponse({"detail": str(exc)}, status_code=code)
 
-    app.add_exception_handler(LabError, handle)
+    @app.exception_handler(RequestValidationError)
+    def handle_invalid_request(_: Request, exc: RequestValidationError) -> Response:
+        # Same `{"detail": "..."}` contract as domain errors. The offending input is never echoed back:
+        # it may be large, and may not even be encodable (a lone surrogate).
+        message = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+        return JSONResponse({"detail": message}, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 def _serve_frontend(app: FastAPI, dist: Path) -> None:

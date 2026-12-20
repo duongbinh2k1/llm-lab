@@ -175,3 +175,30 @@ class TestLocalhostGuard:
         ):
             pass
         assert closed.value.code == 1008
+
+
+class TestBoundaryValidation:
+    # JSON may carry a lone surrogate as an escape; it cannot even be encoded client-side, so send raw text.
+    LONE_SURROGATE = "\\ud800"
+
+    def _send(self, client: TestClient, method: str, path: str, raw_json: str) -> int:
+        headers = {"content-type": "application/json"}
+        return client.request(method, path, content=raw_json, headers=headers).status_code
+
+    def test_lone_surrogate_in_files_is_rejected(self, client: TestClient) -> None:
+        body = f'{{"files": {{"add.py": "{self.LONE_SURROGATE}"}}}}'
+        assert self._send(client, "POST", f"{EXERCISE}/run", body) == 422
+
+    def test_lone_surrogate_in_scratch_and_notes_is_rejected(self, client: TestClient) -> None:
+        scratch = f'{{"language": "python", "code": "{self.LONE_SURROGATE}"}}'
+        assert self._send(client, "POST", "/api/scratch/run", scratch) == 422
+        note = f'{{"body": "{self.LONE_SURROGATE}"}}'
+        assert self._send(client, "PUT", "/api/notes/sample/basics", note) == 422
+
+    def test_oversized_bodies_are_rejected(self, client: TestClient) -> None:
+        assert client.put("/api/notes/sample/basics", json={"body": "x" * 100_001}).status_code == 422
+        too_many = {f"f{i}.py": "" for i in range(33)}
+        assert client.post(f"{EXERCISE}/run", json={"files": too_many}).status_code == 422
+
+    def test_userinfo_host_is_forbidden(self, client: TestClient) -> None:
+        assert client.get("/api/health", headers={"host": "evil.example@localhost"}).status_code == 403

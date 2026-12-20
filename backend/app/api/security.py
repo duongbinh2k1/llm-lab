@@ -8,6 +8,7 @@ There is no CORS on purpose: the frontend is served from the same origin.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from typing import Final
 from urllib.parse import urlsplit
@@ -25,8 +26,12 @@ def _hostname(netloc: str) -> str | None:
         return None
 
 
+# Exactly a local host name with an optional port. Parsing with urlsplit would also accept "evil@localhost".
+_LOCAL_HOST_HEADER: Final = re.compile(r"(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?", re.IGNORECASE)
+
+
 def is_local_host_header(value: str | None) -> bool:
-    return value is not None and _hostname(value) in LOCAL_HOSTS
+    return value is not None and _LOCAL_HOST_HEADER.fullmatch(value) is not None
 
 
 def origin_netloc(origin: str) -> str | None:
