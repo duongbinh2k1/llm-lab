@@ -1,0 +1,91 @@
+questions:
+  - id: dijkstra-trace
+    type: ordering
+    prompt: >-
+      Đồ thị: s → a (4), s → b (1), b → a (2), b → c (5), a → c (1), c → d (3). Chạy Dijkstra từ s. Sắp các đỉnh
+      theo thứ tự chúng được chốt.
+    items:
+      - "s"
+      - "b"
+      - "a"
+      - "c"
+      - "d"
+    explanation: >-
+      Chốt s (0); nới lỏng cho a = 4, b = 1. Chốt b (1); a thành 1 + 2 = 3, c = 6. Chốt a (3); c thành 4. Chốt c
+      (4); d = 7. Chốt d (7). Thứ tự chốt luôn theo khoảng cách tăng dần: 0, 1, 3, 4, 7.
+
+  - id: path-reconstruct
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      parent = {"b": "s", "a": "b", "c": "a", "d": "c", "e": "b"}
+      path = ["d"]
+      while path[-1] != "s":
+          path.append(parent[path[-1]])
+      print(" ".join(reversed(path)))
+    answers: ["s b a c d"]
+    explanation: >-
+      Đi ngược từ d: c, a, b, s, rồi đảo lại. Mỗi đỉnh chỉ cần nhớ đỉnh đứng ngay trước nó trên đường tốt nhất, vì
+      mọi đoạn đầu của một đường ngắn nhất cũng là đường ngắn nhất.
+
+  - id: negative-weights
+    type: single
+    prompt: >-
+      Một đồ thị có vài cạnh trọng số âm nhưng không có chu trình âm. Nhận định nào đúng?
+    options:
+      - "Dijkstra vẫn đúng nếu cộng một hằng số vào mọi cạnh để chúng không còn âm trước khi chạy"
+      - "Dijkstra có thể trả về khoảng cách sai mà không báo lỗi; Bellman-Ford cho kết quả đúng"
+      - "Dijkstra vẫn đúng miễn là đỉnh nguồn không có cạnh âm nào đi ra trực tiếp từ nó"
+      - "Không có giải thuật nào tìm được đường ngắn nhất, vì khoảng cách có thể giảm mãi mãi"
+    answer: 1
+    explanation: >-
+      Dijkstra chốt một đỉnh với giả định đi thêm không làm đường ngắn lại; một cạnh âm phía sau phá giả định đó.
+      Cộng hằng số phạt đường nhiều cạnh nên đổi đường ngắn nhất. Chỉ chu trình âm mới làm khoảng cách giảm mãi;
+      không có nó, Bellman-Ford (hay một lượt theo thứ tự topo nếu là DAG) cho kết quả đúng.
+
+  - id: unigram-viterbi
+    type: single
+    prompt: >-
+      Từ vựng Unigram có xác suất: he 0,1; llo 0,05; hell 0,02; o 0,2; h 0,05; e 0,05; l 0,05; lo 0,04. Viterbi tách
+      "hello" thế nào?
+    options:
+      - "hell + o, vì lấy mảnh dài nhất ở đầu từ trước"
+      - "he + llo, với tích xác suất 0,005"
+      - "he + l + lo, với tích xác suất 0,0002"
+      - "h + e + llo, vì dùng nhiều mảnh ngắn có xác suất cao"
+    answer: 1
+    explanation: >-
+      Các cách tách: he·llo = 0,1 × 0,05 = 0,005; hell·o = 0,02 × 0,2 = 0,004; he·l·lo = 0,0002; h·e·llo = 0,000125.
+      Viterbi tìm tích lớn nhất (tổng −log p nhỏ nhất) trên mọi cách tách. Lấy mảnh dài nhất trước (kiểu WordPiece)
+      sẽ chọn hell + o.
+
+  - id: beam-search
+    type: multi
+    prompt: Những nhận định nào về giải mã một dãy token là đúng?
+    options:
+      - "Beam search giữ B tiền tố có tổng −log p nhỏ nhất ở mỗi bước, và có thể bỏ sót dãy có xác suất cao nhất"
+      - "Với mô hình ngôn ngữ transformer, Viterbi tìm chính xác dãy có xác suất cao nhất với chi phí như beam search"
+      - "Đổi tích xác suất thành tổng −log p tránh tràn số dưới và cho trọng số không âm"
+      - "Beam search với B = 1 là giải mã tham lam"
+      - "Tăng B luôn làm dãy được chọn có xác suất cao hơn hoặc bằng"
+    answer: [0, 2, 3]
+    explanation: >-
+      Trạng thái của một transformer là cả tiền tố, nên đồ thị lớn theo hàm mũ và Viterbi chính xác không khả thi.
+      Beam search cắt tỉa nên có thể bỏ sót; B = 1 là tham lam. Tăng B thường tốt hơn nhưng không được bảo đảm: một
+      beam rộng hơn có thể đẩy ra một tiền tố mà ở bước sau dẫn tới kết quả tốt hơn.
+
+  - id: algorithm-choice
+    type: matching
+    prompt: Nối mỗi bài toán với giải thuật phù hợp nhất.
+    pairs:
+      - left: "Số bước chuyển ít nhất giữa hai trạng thái, mọi bước như nhau"
+        right: "BFS"
+      - left: "Độ trễ nhỏ nhất giữa các data center, độ trễ dương"
+        right: "Dijkstra"
+      - left: "Chi phí nhỏ nhất qua các bước của một pipeline có hướng, một số bước có hoàn tiền (âm)"
+        right: "Một lượt theo thứ tự topo"
+      - left: "Đồ thị tỉ giá có thể có vòng kinh doanh chênh lệch (chu trình âm)"
+        right: "Bellman-Ford"
+    explanation: >-
+      Trọng số bằng nhau thì BFS đủ. Trọng số không âm: Dijkstra. Không có chu trình: thứ tự topo xử lý được trọng
+      số âm trong O(V + E). Có thể có chu trình âm: Bellman-Ford, và lượt thứ V phát hiện nó.

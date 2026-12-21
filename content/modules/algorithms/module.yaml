@@ -1,0 +1,13 @@
+id: algorithms
+title: Giải thuật
+summary: "Sắp xếp và tìm kiếm nhị phân, đồ thị và thứ tự topo, đường đi ngắn nhất, quy hoạch động: những giải thuật nằm bên dưới tokenizer, bộ lập lịch, autograd, beam search và cách gom batch."
+section: algorithms
+tag: CORE
+estimated_hours: 8
+prerequisites: [complexity-data-structures]
+lessons: [sorting-and-searching, graphs-and-topological-order, shortest-paths, dynamic-programming]
+milestones:
+  - Chọn giải thuật sắp xếp hay chọn lựa phù hợp, viết tìm kiếm nhị phân đúng ở mọi biên, và dùng tìm kiếm nhị phân trên đáp án cho các bài toán ngưỡng.
+  - Biểu diễn một hệ phụ thuộc bằng đồ thị, sắp thứ tự topo, phát hiện và báo chu trình, tính đường găng của một pipeline.
+  - Tìm đường đi ngắn nhất bằng BFS, Dijkstra hay quy hoạch trên DAG, biết khi nào mỗi cách sai.
+  - Thiết kế trạng thái quy hoạch động, truy vết lời giải, giảm bộ nhớ, và áp dụng cho edit distance, WER và gom batch tối thiểu padding.

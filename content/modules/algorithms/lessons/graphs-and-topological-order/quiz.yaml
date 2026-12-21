@@ -1,0 +1,92 @@
+questions:
+  - id: graph-memory
+    type: numeric
+    prompt: >-
+      Một đồ thị có 2 triệu đỉnh và 30 triệu cạnh có hướng, lưu ở dạng CSR với chỉ số int32 (offsets dài V + 1,
+      targets dài E). Tổng bộ nhớ khoảng bao nhiêu MB (1 MB = 10⁶ byte)?
+    answer: 128
+    tolerance_pct: 1
+    explanation: >-
+      offsets: 4 × (2 000 000 + 1) ≈ 8 MB; targets: 4 × 30 000 000 = 120 MB; tổng khoảng 128 MB. Ma trận kề một
+      byte mỗi ô sẽ cần (2·10⁶)² = 4·10¹² byte, tức 4 TB.
+
+  - id: bfs-order
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      from collections import deque
+
+      g = {"a": ["c", "b"], "b": ["d"], "c": ["d", "e"], "d": ["f"], "e": ["f"], "f": []}
+      dist, queue, order = {"a": 0}, deque(["a"]), []
+      while queue:
+          u = queue.popleft()
+          order.append(u)
+          for v in g[u]:
+              if v not in dist:
+                  dist[v] = dist[u] + 1
+                  queue.append(v)
+      print(" ".join(order), dist["f"])
+    answers: ["a c b d e f 3"]
+    explanation: >-
+      a đưa c rồi b vào hàng đợi (theo thứ tự trong danh sách kề). c đưa d, e vào; b gặp d đã được đánh dấu nên bỏ
+      qua. d đưa f vào; e gặp f đã đánh dấu. Thứ tự lấy ra là a c b d e f, và f cách a 3 cạnh (a → c → d → f).
+
+  - id: topo-valid
+    type: multi
+    prompt: >-
+      Các cạnh (việc trước → việc sau): load → tok, load → stats, tok → train, stats → train, train → eval. Những
+      thứ tự nào là thứ tự topo hợp lệ?
+    options:
+      - "load, tok, stats, train, eval"
+      - "load, stats, tok, train, eval"
+      - "tok, load, stats, train, eval"
+      - "load, tok, train, stats, eval"
+      - "load, stats, tok, eval, train"
+    answer: [0, 1]
+    explanation: >-
+      Mỗi cạnh u → v cần u trước v. tok và stats không phụ thuộc nhau nên đổi chỗ được. tok trước load vi phạm load
+      → tok; train trước stats vi phạm stats → train; eval trước train vi phạm train → eval.
+
+  - id: kahn-cycle
+    type: single
+    prompt: >-
+      Chạy giải thuật Kahn trên 6 việc, nó dừng khi tập sẵn sàng rỗng và mới lấy ra được 3 việc. Kết luận đúng là gì?
+    options:
+      - "Đồ thị có ít nhất một chu trình, và mỗi việc còn lại đang chờ ít nhất một việc khác cũng còn lại"
+      - "Ba việc còn lại không phụ thuộc gì nên có thể chạy theo bất kỳ thứ tự nào sau ba việc đầu"
+      - "Giải thuật đã chọn sai thứ tự; chạy lại với một hàng đợi FIFO thay cho heap sẽ lấy ra đủ 6 việc"
+      - "Đồ thị có hai thành phần liên thông và Kahn chỉ xử lý thành phần chứa việc được lấy ra đầu tiên"
+    answer: 0
+    explanation: >-
+      Một việc còn lại có số đếm > 0, tức có phụ thuộc chưa được lấy ra, mà phụ thuộc đó cũng còn lại. Đi theo phụ
+      thuộc trong một tập hữu hạn như vậy phải quay lại chỗ cũ: có chu trình. Kahn không phụ thuộc vào việc dùng
+      heap hay FIFO, và xử lý mọi thành phần vì mọi việc có số đếm 0 đều vào tập sẵn sàng từ đầu.
+
+  - id: autograd-order
+    type: multi
+    prompt: >-
+      Phép tính xuôi: h = x @ w, a = relu(h), g = sigmoid(h), z = a * g, loss = mean(z). Đầu ra h được hai nút dùng.
+      Những thứ tự nào là thứ tự hợp lệ để lan truyền ngược chạy backward của các nút?
+    options:
+      - "mean, relu, mul, sigmoid, matmul"
+      - "mean, mul, relu, sigmoid, matmul"
+      - "mean, mul, relu, matmul, sigmoid"
+      - "mean, mul, sigmoid, relu, matmul"
+      - "mul, mean, sigmoid, relu, matmul"
+    answer: [1, 3]
+    explanation: >-
+      Một nút chạy backward khi mọi nút dùng đầu ra của nó đã gửi gradient về: thứ tự topo ngược của đồ thị xuôi.
+      mean trước mul; mul trước relu và sigmoid (hai nhánh không phụ thuộc nhau, nên thứ tự giữa chúng tùy ý); phép
+      nhân ma trận phải chờ cả relu lẫn sigmoid, vì gradient của h là tổng hai phần. Engine của PyTorch đếm số
+      phần còn chờ của mỗi nút, đúng như giải thuật Kahn.
+
+  - id: critical-path
+    type: numeric
+    prompt: >-
+      Năm việc với thời lượng (giờ) và phụ thuộc: A 4; B 2; C 3, sau A; D 6, sau A và B; E 1, sau C và D. Có bao
+      nhiêu worker cũng được. Tất cả xong sau bao nhiêu giờ?
+    answer: 11
+    tolerance_pct: 0
+    explanation: >-
+      A xong lúc 4, B lúc 2. C bắt đầu lúc 4, xong 7. D chờ cả A và B, bắt đầu lúc 4, xong 10. E chờ C và D, bắt đầu
+      lúc 10, xong 11. Đường găng là A → D → E (4 + 6 + 1); rút ngắn B hay C không đổi kết quả.

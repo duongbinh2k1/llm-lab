@@ -1,0 +1,25 @@
+id: quickselect
+title: Quickselect và phân vị độ trễ
+kind: implement
+runner: python
+entry: run.py
+timeout_s: 90
+files: [selection.py]
+instructions: |
+  Viết `select(items, k, rng=None)` trong `selection.py`: phần tử ở vị trí `k` (đếm từ 0) của
+  `sorted(items)`, mà **không** sắp xếp.
+
+  - Quickselect với chốt chọn ngẫu nhiên bằng `rng` (nếu `rng` là `None`, tạo một
+    `random.Random()`), lặp lại chỉ ở phía chứa vị trí `k`.
+  - Phân hoạch **ba ngả**: nhỏ hơn chốt, bằng chốt, lớn hơn chốt. Chỉ dùng `<` (và `==` nếu
+    muốn) để so sánh.
+  - Không sửa `items` (có thể là tuple), báo `IndexError` nếu `k` nằm ngoài `[0, len(items))`.
+  - Không dùng `sorted`, `.sort`, `heapq`, `numpy`, `statistics`.
+
+  `percentile` (phân vị theo hạng gần nhất: hạng `⌈q/100 · n⌉`) đã viết sẵn bằng `select`.
+  Test đếm phép so sánh qua lớp `Counted`: trên 20 000 phần tử ngẫu nhiên, đã sắp, sắp ngược,
+  hay chỉ vài giá trị khác nhau, tối đa 12 phép so sánh mỗi phần tử; toàn phần tử bằng nhau,
+  tối đa 3. Run in các phân vị độ trễ (p50 tới p99.9) của một server giả lập và so số phép so sánh với `sorted()`.
+hints:
+  - "Mỗi vòng: chọn chốt, chia thành ba list smaller, equal, larger. Nếu k < len(smaller) thì tiếp tục với smaller; nếu k rơi vào equal thì xong; còn lại trừ k đi và tiếp tục với larger."
+  - "Viết bằng vòng while thay vì đệ quy để không lo giới hạn độ sâu đệ quy."

@@ -1,0 +1,11 @@
+id: dynamic-programming
+title: Quy hoạch động
+summary: "Nhận ra bài toán DP, thiết kế trạng thái và truy hồi, memoization và bảng, khôi phục lời giải, tiết kiệm bộ nhớ; edit distance và WER, các mẫu kinh điển, và DP trong hệ thống ML: bucket padding, gradient checkpointing, pipeline stage, phép quét."
+estimated_minutes: 110
+objectives:
+  - Nhận ra bài toán con chồng lấn và cấu trúc con tối ưu, và biết khi nào tham lam không đủ.
+  - Thiết kế trạng thái, công thức truy hồi, trường hợp cơ sở và thứ tự tính.
+  - Chọn giữa memoization và bảng, tránh các bẫy của functools.cache.
+  - Tính edit distance với bộ nhớ O(min(n, m)), khôi phục kịch bản sửa và tính WER.
+  - Áp dụng mẫu chia dãy thành đoạn để chọn bucket padding, và nhận ra DP trong checkpointing, pipeline parallelism và SSM.
+exercises: [edit-distance, padding-aware-batching]

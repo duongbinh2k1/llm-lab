@@ -48,6 +48,13 @@ phases:
         topics: [big-O, amortized analysis, cache lines, loop order, hash tables, heaps, BST, B-tree, trie, radix tree]
         project: Sửa chính sách dung lượng của mảng động, nhân ma trận nhanh gấp ba bằng thứ tự vòng lặp, viết bảng băm địa chỉ mở, min-heap và radix tree cho prefix cache.
         module: complexity-data-structures
+      - id: algorithms
+        title: "1.2 Giải thuật"
+        tag: CORE
+        summary: Sắp xếp và tìm kiếm, đồ thị và thứ tự topo, đường đi ngắn nhất, quy hoạch động, và chỗ của chúng trong pipeline dữ liệu, autograd, tokenizer và phục vụ mô hình.
+        topics: [sorting, Timsort, quickselect, binary search, BFS, DFS, topological sort, critical path, union-find, Dijkstra, Bellman-Ford, Viterbi, dynamic programming, edit distance]
+        project: Sửa tìm kiếm nhị phân, viết quickselect, bộ lập lịch pipeline có đường găng, Dijkstra có truy vết, edit distance kèm WER, và chọn bucket padding tối ưu bằng quy hoạch động.
+        module: algorithms
       - id: math-numerical
         title: "2. Mathematics & Numerical Computing"
         tag: CORE

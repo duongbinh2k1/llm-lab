@@ -1,0 +1,86 @@
+questions:
+  - id: sort-lower-bound
+    type: numeric
+    prompt: >-
+      Một giải thuật sắp xếp chỉ dùng phép so sánh. Trong trường hợp xấu nhất, nó cần ít nhất bao nhiêu phép so
+      sánh để sắp 5 phần tử khác nhau?
+    answer: 7
+    tolerance_pct: 0
+    explanation: >-
+      Có 5! = 120 thứ tự đầu vào, mỗi thứ tự cần một lá riêng của cây quyết định. Cây nhị phân cao h có tối đa 2^h
+      lá: 2⁶ = 64 < 120 ≤ 128 = 2⁷, nên cần ít nhất ⌈log₂ 120⌉ = 7 phép so sánh. Có giải thuật đạt đúng 7 cho 5
+      phần tử.
+
+  - id: timsort-input
+    type: ordering
+    prompt: >-
+      Sắp các đầu vào 100 000 phần tử theo số phép so sánh mà sorted() của Python dùng, từ ít nhất tới nhiều nhất.
+    items:
+      - "Danh sách đã sắp xếp tăng dần"
+      - "Hai nửa, mỗi nửa gồm các số ngẫu nhiên đã sắp, nối nhau"
+      - "Bốn đoạn, mỗi đoạn gồm các số ngẫu nhiên đã sắp, nối nhau"
+      - "Thứ tự ngẫu nhiên"
+    explanation: >-
+      Timsort tìm các run đã sắp rồi trộn chúng: một run chỉ cần n − 1 phép so sánh để nhận ra; hai run thêm một
+      lần trộn (khoảng n); bốn run thêm hai tầng trộn (khoảng 2n); dữ liệu ngẫu nhiên gần giới hạn log₂ n!, khoảng
+      15,3n.
+
+  - id: stable-sort
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      rows = [("bob", 2), ("amy", 1), ("cat", 2), ("dan", 1)]
+      rows.sort(key=lambda r: r[0])
+      rows.sort(key=lambda r: r[1])
+      print(" ".join(name for name, _ in rows))
+    answers: ["amy dan bob cat"]
+    explanation: >-
+      Lượt đầu sắp theo tên: amy, bob, cat, dan. Lượt sau sắp theo số và ổn định, nên trong mỗi nhóm số, thứ tự tên
+      của lượt trước được giữ: nhóm 1 là amy, dan; nhóm 2 là bob, cat. Tương đương một lần sort với key (số, tên).
+
+  - id: selection-choice
+    type: matching
+    prompt: Nối mỗi nhu cầu với cách làm phù hợp nhất.
+    pairs:
+      - left: "p99 độ trễ của 10 triệu request đã có trong một mảng NumPy"
+        right: "np.partition hay quickselect, O(n) trung bình"
+      - left: "100 điểm số cao nhất trong một luồng không vừa bộ nhớ"
+        right: "Min-heap cỡ 100, O(n log k)"
+      - left: "Sắp 50 triệu khóa số nguyên 32 bit trên GPU"
+        right: "Radix sort, vài lượt theo từng byte"
+      - left: "Thứ tự đầy đủ của một log đã gần như sắp theo thời gian"
+        right: "Timsort, gần O(n) nhờ các run có sẵn"
+    explanation: >-
+      Một vị trí của mảng đã sắp thì chọn, không sắp. Dữ liệu dạng luồng và k nhỏ thì dùng heap. Khóa nguyên miền
+      cố định thì radix sort vượt giới hạn n log n, và đó là cách GPU sắp xếp. Dữ liệu đã có thứ tự thì Timsort
+      khai thác các run.
+
+  - id: binary-search-loop
+    type: single
+    prompt: >-
+      Hàm tìm vị trí đầu tiên có a[i] > x viết như sau: lo, hi = 0, len(a); while lo < hi: mid = (lo + hi) // 2;
+      nếu a[mid] <= x thì lo = mid, ngược lại hi = mid; trả về lo. Lỗi là gì?
+    options:
+      - "Trả về sai một đơn vị khi x nhỏ hơn mọi phần tử, vì lo bắt đầu từ 0 thay vì −1"
+      - "Có thể lặp mãi: khi a[mid] <= x, lo = mid không làm khoảng co lại nếu mid == lo"
+      - "Có thể đọc ngoài mảng, vì mid có thể bằng len(a) khi lo và hi gần nhau"
+      - "Sai khi mảng có phần tử trùng nhau, vì nó dừng ở lần xuất hiện đầu tiên của x"
+    answer: 1
+    explanation: >-
+      Khi hi = lo + 1, mid = lo; nếu a[mid] <= x thì lo vẫn bằng mid và vòng lặp không bao
+      giờ kết thúc. a[:mid + 1] đều ≤ x nên phải viết lo = mid + 1. mid luôn < hi nên không đọc ngoài mảng.
+
+  - id: search-on-answer
+    type: multi
+    prompt: Những bài toán nào giải được bằng tìm kiếm nhị phân trên đáp án?
+    options:
+      - "Batch size lớn nhất mà một bước huấn luyện vừa bộ nhớ GPU"
+      - "Commit đầu tiên làm một test bắt đầu fail, khi lỗi không biến mất sau khi xuất hiện"
+      - "Learning rate cho loss thấp nhất sau 1000 bước"
+      - "Số replica ít nhất để p99 độ trễ dưới 200 ms ở một tải cố định"
+      - "Token được lấy mẫu với u = 0,37 từ tổng tích lũy các xác suất"
+    answer: [0, 1, 3, 4]
+    explanation: >-
+      Cần một vị từ đơn điệu: "vừa bộ nhớ" sai từ một batch trở đi; "đã có lỗi" đúng từ một commit trở đi; "p99 dưới
+      200 ms" đúng từ một số replica trở đi; tổng tích lũy tăng dần. Loss theo learning rate thường có hình chữ U
+      (và nhiễu), không đơn điệu: tìm kiếm nhị phân sẽ trả về một điểm nào đó mà không báo sai.

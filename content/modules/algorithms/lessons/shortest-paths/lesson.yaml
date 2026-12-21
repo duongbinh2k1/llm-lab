@@ -1,0 +1,11 @@
+id: shortest-paths
+title: Đường đi ngắn nhất
+summary: "Dijkstra với heap và xóa lười, vì sao trọng số âm làm nó sai, Bellman-Ford, đường ngắn nhất trên DAG theo thứ tự topo, và tách từ Unigram như một đường ngắn nhất trên trọng số −log p."
+estimated_minutes: 90
+objectives:
+  - Cài đặt Dijkstra với heap và xóa lười, khôi phục đường đi bằng parent.
+  - Giải thích vì sao Dijkstra sai với trọng số âm và khi nào cần Bellman-Ford.
+  - Tìm đường ngắn nhất hay dài nhất trên DAG trong một lượt theo thứ tự topo, kể cả với trọng số âm.
+  - Biến bài toán xác suất lớn nhất thành đường ngắn nhất bằng −log p, và mô tả Viterbi, beam search.
+  - Chọn giữa BFS, 0-1 BFS, Dijkstra, A*, Bellman-Ford và quy hoạch trên DAG.
+exercises: [dijkstra-routes]

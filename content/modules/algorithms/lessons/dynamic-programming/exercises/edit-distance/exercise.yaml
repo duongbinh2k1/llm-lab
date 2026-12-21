@@ -1,0 +1,24 @@
+id: edit-distance
+title: Edit distance, căn chỉnh và word error rate
+kind: implement
+runner: python
+entry: run.py
+timeout_s: 120
+files: [edits.py]
+instructions: |
+  Viết ba hàm trong `edits.py`. Đầu vào là hai dãy bất kỳ có phần tử so sánh được bằng `==`
+  (chuỗi ký tự, danh sách từ, danh sách token id).
+
+  - `distance(a, b)`: số thao tác chèn, xóa, thay ít nhất để biến `a` thành `b` (Levenshtein).
+    Chỉ giữ **hai hàng** của bảng, mỗi hàng dài bằng dãy **ngắn hơn** cộng một: test đo bộ nhớ
+    với một dãy 8 000 phần tử và một dãy 40 phần tử, theo cả hai thứ tự.
+  - `align(a, b)`: một kịch bản sửa rẻ nhất, danh sách `Op(kind, a, b)` với `kind` là
+    `"equal"`, `"sub"` (thay `a` bằng `b`), `"del"` (bỏ `a`, `b` là `None`) hoặc `"ins"` (thêm
+    `b`, `a` là `None`). Dựng bảng đầy đủ rồi đi ngược từ góc cuối; khi nhiều bước cùng hợp lệ,
+    ưu tiên `equal`, rồi `ins`, rồi `del`, rồi `sub`.
+  - `wer(reference, hypothesis)`: tách hai câu thành từ bằng `str.split()`, trả về khoảng cách
+    theo từ chia cho số từ của câu tham chiếu. `ValueError` nếu câu tham chiếu không có từ nào.
+hints:
+  - "D[i][j] là khoảng cách giữa a[:i] và b[:j]; D[i][0] = i, D[0][j] = j; D[i][j] là min của D[i-1][j] + 1, D[i][j-1] + 1 và D[i-1][j-1] + (a[i-1] != b[j-1])."
+  - "Hàng i chỉ cần hàng i - 1. Khoảng cách đối xứng, nên có thể đổi chỗ a và b để hàng chạy theo dãy ngắn hơn."
+  - "Đi ngược: từ ô (i, j), một bước hợp lệ là bước mà giá trị ô trước cộng chi phí của bước bằng đúng D[i][j]."

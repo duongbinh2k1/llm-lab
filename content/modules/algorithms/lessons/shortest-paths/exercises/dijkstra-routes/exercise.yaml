@@ -1,0 +1,29 @@
+id: dijkstra-routes
+title: Dijkstra, truy vết đường đi và quy hoạch trên DAG
+kind: implement
+runner: python
+entry: run.py
+timeout_s: 90
+files: [routes.py]
+instructions: |
+  Một đồ thị là `graph[u][v] = trọng số của cạnh u → v`. Một đỉnh chỉ xuất hiện làm đích (không
+  phải khóa của `graph`) là đỉnh không có cạnh đi ra. Viết ba hàm trong `routes.py`:
+
+  - `shortest_paths(graph, source)`: Dijkstra với `heapq` và xóa lười. Trả về `(dist, parent)`:
+    `dist` có đúng các đỉnh đi tới được (kể cả `source` với 0), `parent[v]` là đỉnh đứng trước
+    `v` trên một đường ngắn nhất (mọi đỉnh tới được trừ `source`). `ValueError` (có chữ
+    "negative") nếu đồ thị có cạnh trọng số âm, kể cả ở chỗ không đi tới được. Mỗi đỉnh chỉ được duyệt cạnh ra để nới lỏng **một lần**: bỏ qua các
+    mục trong heap của đỉnh đã xong.
+  - `path_to(parent, source, target)`: danh sách đỉnh từ `source` tới `target`, `[source]` nếu
+    trùng nhau, `None` nếu `target` không tới được.
+  - `dag_shortest_paths(graph, source)`: cùng kết quả cho một DAG, **cho phép trọng số âm**:
+    sắp thứ tự topo rồi nới lỏng các cạnh theo thứ tự đó. `ValueError` (có chữ "cycle") nếu đồ
+    thị có chu trình. Không đệ quy (test có chuỗi 200 000 đỉnh).
+
+  Test so với Bellman-Ford trên hàng trăm đồ thị ngẫu nhiên, chạy một lưới 90 000 đỉnh và một
+  đỉnh có 100 000 hàng xóm. Run tìm đường giữa các data center và tách từ "unbelievable" như
+  một tokenizer Unigram.
+hints:
+  - "Đẩy (khoảng cách, bộ đếm tăng dần, đỉnh) vào heap; bộ đếm giúp hai khoảng cách bằng nhau không phải so sánh tên đỉnh."
+  - "Khi lấy ra một đỉnh đã xong (một mục cũ, khoảng cách lớn hơn), bỏ qua nó."
+  - "path_to: đi ngược theo parent từ target cho tới source rồi đảo lại."

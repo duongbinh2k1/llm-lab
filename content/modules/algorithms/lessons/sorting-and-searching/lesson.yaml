@@ -1,0 +1,11 @@
+id: sorting-and-searching
+title: Sắp xếp và tìm kiếm
+summary: "Giới hạn n log n, merge sort, quicksort, Timsort và tính ổn định, radix sort, quickselect, và tìm kiếm nhị phân viết đúng theo bất biến, kể cả tìm kiếm nhị phân trên đáp án."
+estimated_minutes: 100
+objectives:
+  - Giải thích giới hạn dưới của sắp xếp so sánh và vì sao Timsort chạy O(n) trên dữ liệu đã có thứ tự.
+  - So sánh merge sort, quicksort, introsort, nhận ra đầu vào làm quicksort suy biến và cách tránh.
+  - Dùng tính ổn định và khóa sắp xếp đúng cách, biết khi nào radix sort vượt giới hạn n log n.
+  - Chọn giữa sắp xếp, quickselect và heap cho bài toán phần tử thứ k, phân vị và top-k.
+  - Viết tìm kiếm nhị phân theo bất biến trên khoảng nửa mở và áp dụng nó cho vị từ đơn điệu.
+exercises: [debug-binary-search, quickselect]

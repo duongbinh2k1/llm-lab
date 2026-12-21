@@ -1,0 +1,11 @@
+id: graphs-and-topological-order
+title: Đồ thị và thứ tự topo
+summary: "Biểu diễn đồ thị (danh sách kề, CSR), BFS và DFS, thứ tự topo bằng Kahn, phát hiện và báo chu trình, đường găng của pipeline, union-find, và chỗ của chúng trong build, autograd và khử trùng lặp dữ liệu."
+estimated_minutes: 95
+objectives:
+  - Chọn cách biểu diễn đồ thị theo kích thước và mật độ, ước lượng bộ nhớ của CSR.
+  - Cài đặt BFS đúng (hàng đợi, đánh dấu khi đưa vào) và DFS không đệ quy.
+  - Sắp thứ tự topo bằng giải thuật Kahn, phát hiện chu trình và chỉ ra một chu trình cụ thể.
+  - Tính thời điểm bắt đầu, makespan và đường găng của một DAG có thời lượng.
+  - Nhận ra thứ tự topo trong autograd, build và pipeline, và dùng union-find để gom cụm.
+exercises: [task-scheduler]

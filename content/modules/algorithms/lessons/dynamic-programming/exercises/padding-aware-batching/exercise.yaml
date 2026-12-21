@@ -1,0 +1,22 @@
+id: padding-aware-batching
+title: Chọn bucket padding bằng quy hoạch động
+kind: implement
+runner: python
+entry: run.py
+timeout_s: 120
+files: [buckets.py]
+instructions: |
+  Một server suy luận chỉ chạy được `k` kích thước đầu vào cố định (mỗi kích thước một CUDA graph
+  hay một profile đã biên dịch). Mỗi request được pad lên **boundary nhỏ nhất vừa với nó**, và
+  chi phí là tổng số token sau khi pad, đúng như `padded_tokens(lengths, boundaries)` đã viết sẵn.
+
+  Viết `best_boundaries(lengths, k)`: trả về tối đa `k` boundary tăng dần, mỗi boundary là một
+  trong các độ dài, boundary cuối bằng độ dài lớn nhất, sao cho `padded_tokens` nhỏ nhất.
+  - `[]` nếu `lengths` rỗng; `ValueError` nếu `k < 1` hay có độ dài nhỏ hơn 1; không sửa `lengths`.
+  - Test so với vét cạn trên hàng trăm trường hợp nhỏ, rồi chạy 100 000 độ dài với `k = 8`:
+    trạng thái của bảng phải chạy trên các độ dài **khác nhau** (tối đa 2048), không phải trên
+    từng request, nếu không sẽ quá thời gian.
+hints:
+  - "Sắp các độ dài khác nhau v[0] < v[1] < ... và đếm số request của mỗi độ dài. Một bucket luôn phủ một đoạn liên tiếp v[i..j], với chi phí (số request trong đoạn) × v[j]."
+  - "best[b][j] = chi phí nhỏ nhất để phủ v[0..j] bằng b bucket, bucket cuối kết thúc ở v[j] = min theo i của best[b-1][i] + chi phí đoạn v[i+1..j]. Tổng tiền tố cho số request trong đoạn trong O(1)."
+  - "Lưu i đạt min cho mỗi ô để dựng lại các boundary, đi ngược từ j = m - 1."

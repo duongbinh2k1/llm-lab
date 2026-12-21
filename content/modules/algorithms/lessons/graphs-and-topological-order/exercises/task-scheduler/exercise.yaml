@@ -1,0 +1,31 @@
+id: task-scheduler
+title: Lập lịch pipeline theo thứ tự topo
+kind: implement
+runner: python
+entry: run.py
+timeout_s: 90
+files: [scheduler.py]
+instructions: |
+  `scheduler.py` mô tả một pipeline: mỗi `Task` có `duration` và `deps` (tên các task phải xong
+  trước nó). Viết hai hàm:
+
+  `topological_order(deps)`, với `deps[name]` là các task mà `name` phụ thuộc:
+  - trả về mọi task, mỗi task sau mọi phụ thuộc của nó; trong các task đã sẵn sàng, task có tên
+    nhỏ nhất (theo thứ tự chuỗi) đi trước. Dùng giải thuật Kahn với một heap;
+  - `ValueError`, với thông báo có tên phụ thuộc đó, nếu một phụ thuộc không phải task nào trong
+    `deps`;
+  - `CycleError(cycle)` nếu không có thứ tự nào. `cycle` là một chu trình thật, task đầu lặp
+    lại ở cuối, mỗi task là phụ thuộc của task ngay sau nó, ví dụ `["a", "b", "a"]` khi a phụ
+    thuộc b và b phụ thuộc a;
+  - không đệ quy: test có một chuỗi 200 000 task.
+
+  `schedule(tasks)` trả về `Plan` với số worker không giới hạn:
+  - `order`: như `topological_order`; `start[name]`: thời điểm muộn nhất mà các phụ thuộc xong
+    (0 nếu không có); `makespan`: thời điểm task cuối cùng xong (0 nếu rỗng);
+  - `critical_path`: một chuỗi task dài nhất, từ đầu tới cuối. Bắt đầu từ task xong lúc
+    `makespan` (tên nhỏ nhất nếu nhiều), đi ngược qua phụ thuộc xong đúng lúc task đó bắt đầu
+    (tên nhỏ nhất nếu nhiều), rồi đảo lại.
+hints:
+  - "Kahn: đếm số phụ thuộc còn chờ của mỗi task, đưa các task có số đếm 0 vào heap; mỗi khi lấy một task ra, giảm số đếm của các task phụ thuộc vào nó."
+  - "Nếu còn task không được lấy ra, mỗi task đó chờ một task cũng bị kẹt. Đi theo phụ thuộc từ một task bị kẹt, chỉ qua các task bị kẹt, cho tới khi gặp lại một task đã đi qua."
+  - "schedule: duyệt theo thứ tự topo thì mọi phụ thuộc đã có thời điểm xong khi tới lượt một task."

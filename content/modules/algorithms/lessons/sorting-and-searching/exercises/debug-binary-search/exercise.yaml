@@ -1,0 +1,26 @@
+id: debug-binary-search
+title: Sửa bốn hàm tìm kiếm nhị phân
+kind: debug
+runner: python
+entry: run.py
+timeout_s: 90
+files: [search.py]
+instructions: |
+  `search.py` có bốn hàm, mỗi hàm sai đúng một chỗ ở biên. `run.py` dùng chúng để tìm batch
+  size lớn nhất vừa bộ nhớ và để lấy mẫu token; hiện nó treo (và bị dừng sau 5 giây).
+
+  - `lower_bound(a, x)`: vị trí đầu tiên `i` với `a[i] >= x`, hoặc `len(a)` nếu không có.
+  - `upper_bound(a, x)`: vị trí đầu tiên `i` với `a[i] > x`, hoặc `len(a)`.
+  - `first_true(lo, hi, pred)`: giá trị nhỏ nhất `v` trong `[lo, hi)` có `pred(v)` đúng, hoặc
+    `hi` nếu không có; `pred` đơn điệu. Chỉ được gọi `pred` bên trong `[lo, hi)`, tối đa
+    `⌈log₂(hi − lo)⌉ + 1` lần.
+  - `sample_index(cumulative, u)`: phần tử `i` mà `u` rơi vào, với phần tử `i` phủ khoảng
+    `[cumulative[i-1], cumulative[i])`. Một phần tử có xác suất 0 không bao giờ được chọn.
+
+  Với mỗi hàm, viết ra bất biến của `[lo, hi)` rồi kiểm ba điều: đúng lúc khởi tạo, mỗi nhánh
+  giữ nó, và khoảng co lại sau mỗi vòng. Mỗi test có giới hạn 5 giây để bắt vòng lặp vô hạn.
+hints:
+  - "lower_bound: với x lớn hơn mọi phần tử, đáp án là len(a). Khoảng ban đầu có chứa giá trị đó không?"
+  - "Khi hi = lo + 1, lo = mid có làm khoảng co lại không?"
+  - "first_true: mid làm tròn lên có thể bằng hi, nằm ngoài [lo, hi)."
+  - "sample_index: với xác suất [0.0, 0.5, 0.5], cumulative = [0.0, 0.5, 1.0] và u = 0.0, hàm trả về phần tử nào? Phần tử đó có xác suất bao nhiêu?"
