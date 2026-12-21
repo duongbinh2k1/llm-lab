@@ -1,0 +1,102 @@
+questions:
+  - id: range-notation
+    type: code_output
+    prompt: >-
+      Đồ thị: `A ← B ← C` là main (C mới nhất); nhánh exp tách từ B với `B ← D ← E`. Mỗi commit có thông điệp là
+      chính chữ cái của nó. Lệnh sau in ra gì?
+    code: |
+      git log --format=%s main..exp
+    answers: ["E\nD"]
+    explanation: >-
+      `main..exp` là các commit tới được từ exp (E, D, B, A) trừ đi các commit tới được từ main (C, B, A): còn E và
+      D. `git log` in từ mới tới cũ, nên E trước D. Đó là những gì exp sẽ mang vào main khi merge.
+
+  - id: merge-base-value
+    type: text
+    prompt: >-
+      Với đồ thị ở câu trước (main: A ← B ← C; exp: B ← D ← E), merge base của C và E là commit nào? Trả lời bằng
+      một chữ cái.
+    answers: ["B"]
+    explanation: >-
+      Tổ tiên chung của C và E là {A, B}. A là tổ tiên của B, nên bị loại; còn lại B, điểm hai nhánh tách ra.
+      Merge ba chiều sẽ dùng phiên bản các file ở B làm base.
+
+  - id: three-way
+    type: matching
+    prompt: >-
+      Một dòng cấu hình ở merge base là `lr = 1e-3`. Nối mỗi trường hợp (ours, theirs) với kết quả của merge ba
+      chiều cho dòng đó.
+    pairs:
+      - left: "ours `lr = 1e-3`, theirs `lr = 3e-4`"
+        right: "lr = 3e-4"
+      - left: "ours `lr = 5e-4`, theirs `lr = 1e-3`"
+        right: "lr = 5e-4"
+      - left: "ours `lr = 2e-4`, theirs `lr = 2e-4`"
+        right: "lr = 2e-4"
+      - left: "ours `lr = 5e-4`, theirs `lr = 3e-4`"
+        right: "Xung đột"
+    explanation: >-
+      Base cho biết ai đã sửa: chỉ một bên khác base thì lấy bên đó; hai bên sửa giống nhau thì lấy chung; hai bên
+      sửa khác nhau thì Git không biết chọn, đánh dấu xung đột và để bạn quyết định.
+
+  - id: conflict-reading
+    type: single
+    prompt: >-
+      Bạn đang merge exp vào main và thấy khối dưới đây (kiểu zdiff3). Câu nào mô tả đúng?
+      `<<<<<<< HEAD` / `batch = 64` / `||||||| base` / `batch = 32` / `=======` / `batch = 16` / `>>>>>>> exp`
+    options:
+      - "main đổi batch từ 32 lên 64, exp đổi từ 32 xuống 16"
+      - "exp đổi batch từ 32 lên 64, main đổi từ 32 xuống 16"
+      - "main đổi batch từ 16 lên 64, còn exp vẫn giữ nguyên 32"
+      - "Cả hai nhánh đều giữ nguyên 32, chỉ có base là khác đi"
+    answer: 0
+    explanation: >-
+      Phần giữa `<<<<<<< HEAD` và `|||||||` là ours, tức nhánh đang đứng (main, vì đang merge exp vào main). Phần
+      sau `|||||||` là base, phần sau `=======` là theirs (exp). Vậy gốc là 32, main thành 64, exp thành 16. Khi
+      rebase thì ngược lại: HEAD là nhánh đích mà commit của bạn đang được áp lên.
+
+  - id: rebase-ids
+    type: multi
+    prompt: >-
+      Bạn rebase nhánh exp (commit D, E) lên đỉnh main. Những điều nào đúng ngay sau đó?
+    options:
+      - "Nhánh exp trỏ tới một commit có ID khác E"
+      - "D và E vẫn còn trong kho đối tượng, chỉ không còn nhánh nào trỏ tới"
+      - "Main có thêm hai commit mới"
+      - "Commit mới thay cho D có cùng thay đổi nhưng có cha khác D"
+      - "Mọi commit trên main đều đổi ID"
+    answer: [0, 1, 3]
+    explanation: >-
+      Rebase tạo D' và E' bằng cách áp lại thay đổi lên đỉnh main: cha khác nên ID khác, và exp dịch sang E'. D, E
+      cũ vẫn ở trong kho (reflog còn nhớ chúng, bài sau) cho tới khi bị dọn. Main không đổi gì: rebase chỉ viết
+      lại nhánh đang đứng.
+
+  - id: undo-published
+    type: single
+    prompt: >-
+      Một commit lỗi đã được đẩy lên main ba ngày trước và cả nhóm đã pull về. Cách đúng để hoàn tác nó là gì?
+    options:
+      - "`git reset --hard` về trước commit đó rồi `git push --force`"
+      - "`git rebase -i` để xóa commit đó rồi `push --force-with-lease`"
+      - "Sửa lại commit đó bằng `git commit --amend` rồi đẩy lên lại"
+      - "`git revert <commit>` rồi đẩy commit mới lên như thường"
+    answer: 3
+    explanation: >-
+      revert tạo một commit mới làm ngược lại thay đổi, không viết lại lịch sử, nên đẩy lên bằng fast-forward bình
+      thường và không ai phải sửa repo của mình. Ba cách kia đều viết lại lịch sử mà mọi người đã dựa vào;
+      force-with-lease chỉ chống ghi đè commit mới, không chống việc lịch sử của người khác bị tách đôi.
+
+  - id: push-rejected
+    type: ordering
+    prompt: >-
+      `git push origin main` bị từ chối vì "non-fast-forward": đồng nghiệp vừa đẩy commit mới. Sắp các bước để đẩy
+      được mà không làm mất việc của ai.
+    items:
+      - "git fetch origin"
+      - "Gộp origin/main vào main của bạn (merge hoặc rebase)"
+      - "Giải quyết xung đột nếu có, rồi chạy lại test"
+      - "git push origin main"
+    explanation: >-
+      Remote chỉ nhận push khi commit cũ của nó là tổ tiên của commit mới. Fetch lấy commit của đồng nghiệp về;
+      gộp nó vào main của bạn làm commit mới của bạn có commit đó là tổ tiên; khi đó push là fast-forward. Chạy
+      test sau khi gộp, vì merge sạch về văn bản vẫn có thể hỏng về ngữ nghĩa.

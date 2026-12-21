@@ -1,0 +1,94 @@
+questions:
+  - id: object-types
+    type: matching
+    prompt: Nối mỗi thứ với loại đối tượng Git lưu nó.
+    pairs:
+      - left: "Nội dung của file `train.py`"
+        right: "blob"
+      - left: "Tên `train.py` và việc nó chạy được hay không"
+        right: "tree"
+      - left: "Tên và email của người viết thay đổi"
+        right: "commit"
+      - left: "Thông điệp đi kèm phiên bản v1.0 tạo bằng `git tag -a`"
+        right: "tag"
+    explanation: >-
+      blob chỉ có các byte của file, không có tên. Tên và mode (644 hay 755) nằm trong mục của tree chứa nó. commit
+      ghi tree gốc, các cha, author và committer cùng thông điệp. Tag có chú thích là một đối tượng riêng trỏ tới
+      commit; tag nhẹ (không -a) chỉ là một ref, không có đối tượng.
+
+  - id: tree-order
+    type: ordering
+    prompt: >-
+      Một thư mục có file `a0`, thư mục con `a` và file `a.txt`. Sắp các mục theo đúng thứ tự Git ghi trong tree.
+    items:
+      - "a.txt"
+      - "a (thư mục con)"
+      - "a0"
+    explanation: >-
+      Git so tên dạng byte, và so tên của tree con như thể có thêm `/` ở cuối. `.` là 0x2E, `/` là 0x2F, `0` là
+      0x30, nên thứ tự là `a.txt` < `a/` < `a0`. Thứ tự là một phần nội dung của tree: sắp sai thì ra ID khác với
+      Git.
+
+  - id: count-objects
+    type: numeric
+    prompt: >-
+      Repo mới tạo, bạn thêm ba file `README.md`, `src/model.py`, `src/data.py` (ba nội dung khác nhau) và commit
+      một lần. Kho có bao nhiêu đối tượng?
+    answer: 6
+    tolerance_pct: 0
+    explanation: >-
+      Ba blob (mỗi file một), hai tree (gốc chứa README.md và src, tree src chứa hai file), một commit: 6. Nếu hai
+      file có nội dung giống hệt nhau thì chỉ có một blob, vì ID là hash của nội dung.
+
+  - id: branch-is-file
+    type: single
+    prompt: Tạo nhánh mới bằng `git branch exp` trong một repo 2 GB, đã có 50 000 commit. Git thật sự làm gì?
+    options:
+      - "Chép toàn bộ đối tượng của nhánh hiện tại sang một vùng riêng của nhánh exp"
+      - "Ghi một file nhỏ refs/heads/exp chứa ID của commit hiện tại"
+      - "Tạo một commit mới rỗng đánh dấu điểm bắt đầu của nhánh exp"
+      - "Ghi lại danh sách ID của cả 50 000 commit vào một file của nhánh"
+    answer: 1
+    explanation: >-
+      Nhánh chỉ là một ref: một file chứa một ID (hoặc một dòng trong packed-refs). Không đối tượng nào được chép
+      hay tạo ra, nên tạo nhánh tốn thời gian như nhau dù repo lớn cỡ nào. Commit mới trên exp sẽ dịch file đó.
+
+  - id: blob-header
+    type: text
+    prompt: >-
+      Trước khi băm file chỉ chứa `hello` và một ký tự xuống dòng, Git đặt một phần đầu ngay trước nội dung. Viết
+      phần đầu đó, bỏ byte 0 ở cuối.
+    answers: ["blob 6"]
+    explanation: >-
+      Phần đầu là loại đối tượng, một khoảng trắng, kích thước nội dung bằng chữ số thập phân, rồi byte 0:
+      `blob 6\0`. "hello\n" có 6 byte. ID là SHA-1 của `blob 6\0hello\n`, tức ce01362….
+
+  - id: plumbing-order
+    type: ordering
+    prompt: Sắp các lệnh plumbing để tạo một commit mới trên nhánh main từ một file vừa sửa.
+    items:
+      - "git hash-object -w file: ghi nội dung thành blob"
+      - "git update-index: cho index trỏ đường dẫn tới blob mới"
+      - "git write-tree: dựng tree từ index"
+      - "git commit-tree <tree> -p <HEAD>: tạo commit với cha là commit hiện tại"
+      - "git update-ref refs/heads/main <commit>: dịch nhánh sang commit mới"
+    explanation: >-
+      Đây là những gì `git add` (hai bước đầu) và `git commit` (ba bước sau) làm. Đối tượng được tạo từ dưới lên:
+      blob trước, tree chứa ID của blob, commit chứa ID của tree; cuối cùng mới dịch ref, nên một lần commit bị
+      ngắt giữa chừng không bao giờ để nhánh trỏ vào commit dở dang.
+
+  - id: amend-ids
+    type: single
+    prompt: >-
+      Nhánh có các commit A ← B ← C (C mới nhất). Bạn sửa thông điệp của A rồi dựng lại lịch sử. Commit nào giữ
+      nguyên ID?
+    options:
+      - "Không commit nào: A, B và C đều có ID mới"
+      - "B và C, vì nội dung file của chúng không hề thay đổi"
+      - "Chỉ C, vì C là commit mới nhất của nhánh"
+      - "A, vì thông điệp không nằm trong phần được băm"
+    answer: 0
+    explanation: >-
+      Thông điệp là một phần nội dung của commit nên A có ID mới. B chứa dòng `parent <ID của A>`, nên nội dung B
+      đổi và ID của B đổi; tương tự với C. Tree của B và C vẫn giữ nguyên ID vì file không đổi, nhưng commit thì
+      không. Đó là lý do viết lại lịch sử đã đẩy lên remote gây rắc rối cho người khác.

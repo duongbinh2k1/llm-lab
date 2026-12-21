@@ -1,0 +1,11 @@
+id: objects-and-commits
+title: Đối tượng và commit
+summary: Kho đối tượng định danh bằng nội dung, blob, tree, commit, ref, HEAD và index, và cách dựng một commit bằng lệnh plumbing.
+estimated_minutes: 90
+objectives:
+  - Tính ID của một đối tượng Git và giải thích ba hệ quả của việc định danh bằng nội dung.
+  - Mô tả định dạng blob, tree (mode, thứ tự mục) và commit, và vì sao sửa một commit cũ đổi ID của mọi commit sau nó.
+  - "Đọc được .git/: loose object, packfile, ref, HEAD, detached HEAD."
+  - Giải thích index và việc thật sự xảy ra khi add và commit, dựng một commit chỉ bằng plumbing.
+  - Ghi lại phiên bản code của một lần chạy thí nghiệm một cách đáng tin.
+exercises: [git-objects]

@@ -1,0 +1,24 @@
+id: debug-bisect
+title: Hàm bisect tự viết có ba lỗi
+kind: debug
+runner: python
+instructions: |
+  `first_bad(commits, is_bad)` trong `bisect_commits.py` làm việc của `git bisect run` trên một lịch sử thẳng:
+
+  - `commits` là danh sách ID từ cũ tới mới; `commits[0]` đã biết là **tốt**, `commits[-1]` đã biết là **xấu**.
+    Ít hơn hai commit: `ValueError`.
+  - `is_bad(commit)` chạy phép thử (ví dụ một lần huấn luyện ngắn, tốn vài phút) và trả về `True` (xấu), `False`
+    (tốt), hoặc `None`: commit này **không thử được**, như mã thoát 125 của `bisect run`.
+  - Lỗi là đơn điệu: mọi commit từ commit gây lỗi trở đi đều xấu.
+  - Kết quả là danh sách các commit **có thể** là commit xấu đầu tiên, theo thứ tự cũ tới mới: đúng một phần tử
+    nếu xác định được; nếu các commit bỏ qua che mất câu trả lời thì gồm các commit bỏ qua đó và commit xấu
+    ngay sau chúng (như Git báo "the first bad commit could be any of").
+
+  Phép thử đắt, nên hàm phải: không bao giờ gọi `is_bad` trên `commits[0]` hay `commits[-1]`, không gọi hai lần
+  trên cùng một commit, và khi không có commit nào bị bỏ qua thì gọi không quá $\lceil \log_2(n-1) \rceil$ lần với
+  $n$ = `len(commits)`. Hàm hiện tại có ba lỗi; bấm **Chạy** để xem nó làm sai ở đâu.
+files: [bisect_commits.py]
+hints:
+  - "Lỗi thứ nhất: điều kiện dừng của vòng lặp. Vòng lặp chỉ được dừng khi giữa `lo` (tốt) và `hi` (xấu) không còn commit nào chưa thử."
+  - "Lỗi thứ hai: hai đầu đã biết trước, kiểm tra lại chúng tốn hai lần chạy phép thử."
+  - "Lỗi thứ ba: `if is_bad(...)` coi `None` như `False`. Gọi một lần, lưu kết quả, xử lý ba trường hợp. Khi commit giữa không thử được, chọn một commit chưa thử khác giữa `lo` và `hi`, gần giữa nhất; khi hết commit để thử, trả về `commits[lo + 1 : hi + 1]`."

@@ -1,0 +1,11 @@
+id: branches-merge-rebase
+title: Nhánh, merge và rebase
+summary: Đồ thị commit, merge base, fast-forward và merge ba chiều, xung đột, rebase và cherry-pick, fetch, pull, push và force-with-lease.
+estimated_minutes: 95
+objectives:
+  - Đọc đồ thị commit và các ký pháp ~, ^, a..b, a...b.
+  - Tìm merge base và giải thích merge ba chiều cùng nguồn gốc của xung đột.
+  - Giải thích rebase là chuỗi cherry-pick tạo commit mới, và quy tắc không rebase lịch sử đã chia sẻ.
+  - Giải thích vì sao push bị từ chối, và dùng revert, force-with-lease đúng chỗ.
+  - Cài các phép tính tổ tiên, merge base và a..b trên đồ thị commit.
+exercises: [merge-base]

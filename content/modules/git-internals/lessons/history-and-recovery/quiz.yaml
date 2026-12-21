@@ -1,0 +1,104 @@
+questions:
+  - id: reset-modes
+    type: matching
+    prompt: Nối mỗi tình huống với lệnh phù hợp nhất.
+    pairs:
+      - left: "Commit vừa tạo thiếu một file: muốn gộp file đó vào và commit lại"
+        right: "git reset --soft HEAD~1"
+      - left: "Bỏ commit cuối nhưng giữ thay đổi, chưa stage, để chia lại thành nhiều commit"
+        right: "git reset HEAD~1"
+      - left: "Vứt hẳn commit cuối và mọi thay đổi đang sửa dở"
+        right: "git reset --hard HEAD~1"
+      - left: "Bỏ thay đổi chưa stage của riêng một file"
+        right: "git restore file"
+    explanation: >-
+      --soft chỉ dịch nhánh, thay đổi vẫn đang được stage; --mixed (mặc định) đặt lại cả index nên thay đổi trở
+      thành chưa stage; --hard đặt lại cả thư mục làm việc. restore làm việc với một file, không dịch nhánh.
+
+  - id: reflog-rescue
+    type: ordering
+    prompt: >-
+      Bạn lỡ chạy `git reset --hard HEAD~3` trên nhánh exp và mất ba commit chưa đẩy lên đâu. Sắp các bước để lấy
+      lại chúng.
+    items:
+      - "git reflog để xem các vị trí cũ của HEAD"
+      - "Tìm dòng ngay bên dưới dòng \"reset: moving to HEAD~3\" (HEAD@{1})"
+      - "git reset --hard HEAD@{1} (hoặc bằng ID tìm được)"
+      - "git log để kiểm tra ba commit đã trở lại"
+    explanation: >-
+      reset không xóa đối tượng nào, chỉ dịch nhánh. Reflog ghi vị trí của HEAD trước lần reset (HEAD@{1}), nên
+      dịch nhánh về đó là lấy lại đủ ba commit. Chỉ những thay đổi chưa từng commit hay stage mới thật sự mất.
+
+  - id: bisect-steps
+    type: numeric
+    prompt: >-
+      Giữa commit tốt và commit xấu có 1000 commit chưa biết (lịch sử thẳng, không commit nào bị bỏ qua). Trong
+      trường hợp xấu nhất, `git bisect` cần thử bao nhiêu commit?
+    answer: 10
+    tolerance_pct: 0
+    explanation: >-
+      Commit xấu đầu tiên là một trong 1001 vị trí (1000 commit chưa biết hoặc chính commit xấu đã biết). Mỗi lần
+      thử loại khoảng một nửa, nên cần ⌈log₂(n + 1)⌉ = ⌈log₂ 1001⌉ = 10 lần. Cách thử lần lượt từng commit cần tới 1000 lần.
+    hint: Mỗi lần thử chia đôi số commit còn có thể là commit xấu đầu tiên.
+
+  - id: bisect-exit
+    type: single
+    prompt: >-
+      Script dùng cho `git bisect run` gặp một commit mà `pip install` thất bại vì một lỗi không liên quan tới lỗi
+      đang tìm. Script nên thoát với mã nào?
+    options:
+      - "1, để bisect đánh dấu commit đó là xấu"
+      - "0, để bisect coi commit đó là tốt và đi tiếp"
+      - "125, để bisect bỏ qua commit đó và thử commit lân cận"
+      - "130, để bisect dừng hẳn và báo lại cho người chạy"
+    answer: 2
+    explanation: >-
+      125 nghĩa là "không thử được": bisect bỏ qua commit đó. Trả 0 hay 1 là nói dối về lỗi đang tìm và làm kết
+      quả sai. Mã từ 128 trở lên làm bisect dừng hẳn, dành cho lỗi của chính script thử, không phải của commit.
+
+  - id: never-commit
+    type: multi
+    prompt: Những thứ nào không nên commit vào repo mã nguồn của một dự án huấn luyện?
+    options:
+      - "checkpoints/step_5000.pt (1,8 GB)"
+      - "Thư mục wandb/ do thư viện ghi log tạo ra"
+      - "File .env chứa HF_TOKEN"
+      - "configs/base.yaml chứa siêu tham số"
+      - "requirements.txt có ghim phiên bản"
+    answer: [0, 1, 2]
+    explanation: >-
+      Checkpoint nhị phân lớn nằm trong lịch sử mãi mãi và gần như không nén delta được; log do công cụ sinh ra
+      làm diff nhiễu; .env chứa bí mật. Cấu hình và danh sách dependency là thứ cần có để tái lập một lần chạy,
+      nên phải được commit.
+
+  - id: secret-leak
+    type: ordering
+    prompt: >-
+      Bạn phát hiện một API key đã nằm trong một commit được đẩy lên GitHub từ hôm qua. Sắp các việc theo đúng thứ
+      tự ưu tiên.
+    items:
+      - "Thu hồi key đó và tạo key mới ở nhà cung cấp"
+      - "Xem nhật ký sử dụng của nhà cung cấp để biết key đã bị lạm dụng chưa"
+      - "Xóa key khỏi toàn bộ lịch sử bằng git filter-repo, rồi force-push"
+    explanation: >-
+      Key đã nằm trên remote thì phải coi là đã lộ, nên việc chặn được thiệt hại là thu hồi nó, ngay lập tức. Tiếp
+      theo là biết thiệt hại đã xảy ra chưa, khi nhật ký còn mới. Xóa khỏi lịch sử chỉ là dọn dẹp: nó đổi ID của
+      mọi commit từ đó trở đi, và bản cũ vẫn có thể còn trong fork hay cache, nên nó không bao giờ thay được việc
+      thu hồi.
+
+  - id: worktree-use
+    type: single
+    prompt: >-
+      Bạn muốn chạy job huấn luyện dài trên nhánh exp-lr trong khi vẫn sửa code trên nhánh main, cùng một repo.
+      Cách nào an toàn nhất?
+    options:
+      - "git worktree add ../exp-lr exp-lr rồi chạy job trong thư mục đó"
+      - "Chạy job, rồi `git switch main` ngay trong thư mục đang chạy job"
+      - "git stash, đổi sang exp-lr, chạy job, rồi stash pop sau khi job xong"
+      - "Clone nông repo với --depth 1 vào /tmp rồi chạy job ở đó"
+    answer: 0
+    explanation: >-
+      worktree cho nhánh exp-lr một thư mục làm việc riêng, dùng chung kho đối tượng: job đọc đúng code của nhánh
+      đó suốt thời gian chạy. Đổi nhánh ngay dưới chân một job đang chạy làm các file nó nạp sau (module import
+      muộn, config, worker DataLoader mới) là của nhánh khác. Stash giữ bạn khỏi sửa main cho tới khi job xong.
+      Clone nông thì dùng được, nhưng là một repo tách rời, không thấy commit chưa đẩy và không dùng chung kho.

@@ -1,0 +1,12 @@
+id: git-internals
+title: Git từ bên trong
+summary: "Git là một kho đối tượng định danh bằng nội dung cộng vài con trỏ: hiểu điều đó thì merge, rebase, reset và việc cứu lại commit đã mất không còn là phép thuật."
+section: git-internals
+tag: CORE
+estimated_hours: 5
+prerequisites: [linux-shell]
+lessons: [objects-and-commits, branches-merge-rebase, history-and-recovery]
+milestones:
+  - Tự tính được ID của blob, tree và commit, và giải thích vì sao sửa một commit cũ đổi ID của mọi commit sau nó.
+  - Giải thích merge, fast-forward, rebase và cherry-pick bằng đồ thị commit; tìm được merge base của hai nhánh.
+  - Cứu lại commit sau một lần reset hay rebase hỏng bằng reflog, tìm commit gây lỗi bằng bisect, và giữ checkpoint, dữ liệu, bí mật ra khỏi repo.

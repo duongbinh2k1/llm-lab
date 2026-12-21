@@ -1,0 +1,11 @@
+id: history-and-recovery
+title: Lịch sử, cứu hộ và những thứ không nên commit
+summary: Ba kiểu reset, reflog để cứu commit tưởng đã mất, bisect để tìm commit gây lỗi, và giữ checkpoint, dữ liệu, bí mật ra khỏi repo.
+estimated_minutes: 100
+objectives:
+  - Chọn đúng reset --soft, --mixed, --hard, restore và stash, và biết chỉ phần nào thật sự mất.
+  - Cứu commit sau một lần reset, rebase hay xóa nhánh nhầm bằng reflog, và biết giới hạn của nó.
+  - Dùng git bisect và bisect run với mã thoát đúng, viết phép thử nhanh và tất định.
+  - Giữ file lớn, dữ liệu, file sinh ra và bí mật ra khỏi repo; xử lý đúng thứ tự khi bí mật đã bị đẩy lên.
+  - Dùng clone một phần, sparse checkout, worktree, log -S và .gitattributes cho repo lớn, nhiều thí nghiệm, và giữa Windows với Linux.
+exercises: [debug-bisect]

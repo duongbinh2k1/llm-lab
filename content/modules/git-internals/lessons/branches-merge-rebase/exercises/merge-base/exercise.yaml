@@ -1,0 +1,25 @@
+id: merge-base
+title: Tổ tiên, merge base và a..b trên đồ thị commit
+kind: implement
+runner: python
+instructions: |
+  Đồ thị commit được cho dưới dạng `parents`: dict từ ID commit tới **danh sách ID các cha** (rỗng với commit
+  gốc; hai phần tử trở lên với commit merge). Cài trong `history.py`, không gọi `git`:
+
+  - `ancestors(parents, commit)`: tập mọi tổ tiên của `commit`, **gồm cả chính nó**.
+  - `is_ancestor(parents, a, b)`: `a` có phải tổ tiên của `b` không (đúng khi `a == b`). Đây là điều kiện để
+    `push` từ `a` lên `b` là fast-forward.
+  - `range_commits(parents, a, b)`: tập commit của `a..b`: tới được từ `b` nhưng không tới được từ `a`.
+  - `merge_bases(parents, a, b)`: tập các merge base, tức các tổ tiên chung **không phải tổ tiên thật sự của một
+    tổ tiên chung khác**. Thường có một phần tử; có thể có hai hay nhiều hơn (criss-cross); rỗng nếu hai lịch sử
+    không chung gốc.
+
+  ID không có trong `parents`: `ValueError`. Lịch sử có thể dài hàng nghìn commit: không dùng đệ quy (giới
+  hạn đệ quy của Python là 1000), và cả bốn hàm phải chạy trong thời gian tỉ lệ với số commit, không phải bình
+  phương của nó.
+files: [history.py]
+timeout_s: 60
+hints:
+  - "Duyệt đồ thị bằng một ngăn xếp (list) và một tập đã thăm, thay cho đệ quy."
+  - "`range_commits` là hiệu của hai tập tổ tiên. Có thể dừng sớm hơn, nhưng hiệu tập là đủ nhanh ở đây."
+  - "Tổ tiên chung = giao hai tập tổ tiên. Một tổ tiên chung bị loại nếu nó là tổ tiên thật sự của một tổ tiên chung khác: tập những commit bị loại chính là tổ tiên của các **cha** của mọi tổ tiên chung. Tính tập đó bằng **một** lần duyệt bắt đầu từ tất cả các cha đó cùng lúc."

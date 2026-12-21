@@ -1,0 +1,27 @@
+id: git-objects
+title: Tự băm đối tượng của Git
+kind: implement
+runner: python
+instructions: |
+  Cài trong `git_objects.py` các hàm tính ID đối tượng đúng như Git (SHA-1, repo định dạng mặc định), **không gọi
+  `git`** (không import `subprocess` hay `os`) và không dùng thư viện Git nào:
+
+  - `object_id(kind, data)`: ID của đối tượng loại `kind` (`"blob"`, `"tree"`, `"commit"`, `"tag"`) với nội dung
+    `data` (bytes), dạng 40 ký tự hex thường.
+  - `blob_id(data)`: ID của blob chứa `data`.
+  - `tree_id(entries)`: ID của tree từ danh sách `(mode, name, oid)` theo **thứ tự bất kỳ**, với `mode` viết như
+    `git ls-tree` in ra (`"100644"`, `"100755"`, `"120000"`, `"040000"`, `"160000"`) và `oid` là 40 ký tự hex.
+    Tên rỗng, chứa `/` hay byte 0, hoặc trùng nhau: `ValueError`.
+  - `commit_id(tree, parents, author, committer, message)`: `author` và `committer` có dạng
+    `"Tên <email> 1767200400 +0700"`, `message` được dùng nguyên văn (thường kết thúc bằng `\n`).
+  - `read_loose_object(git_dir, oid)`: đọc `git_dir/objects/xx/yyyy…`, giải nén zlib, trả về `(kind, data)`.
+    Kích thước trong phần đầu không khớp, hoặc hash của dữ liệu không khớp `oid`: `ValueError`.
+
+  Bấm **Chạy** để xem các ID của ví dụ trong bài; test so kết quả của bạn với `git hash-object`, `git mktree`,
+  `git commit-tree` chạy trên một repo tạm.
+files: [git_objects.py]
+hints:
+  - "Phần đầu là `f\"{kind} {len(data)}\".encode() + b\"\\0\"`, rồi băm phần đầu nối với dữ liệu bằng `hashlib.sha1`."
+  - "Mỗi mục của tree là `mode` (bỏ số 0 ở đầu: `040000` thành `40000`) + `b\" \"` + tên (UTF-8) + `b\"\\0\"` + `bytes.fromhex(oid)`."
+  - "Sắp các mục theo khóa là tên dạng bytes, cộng thêm `b\"/\"` nếu mục là tree (mode `040000`)."
+  - "Dòng `parent` lặp lại một lần cho mỗi cha, theo đúng thứ tự; commit đầu tiên không có dòng nào."

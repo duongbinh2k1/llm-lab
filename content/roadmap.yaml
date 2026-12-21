@@ -22,6 +22,13 @@ phases:
         topics: [fork/exec, exit code, signals, process group, inode, file descriptor, pipe, buffering, bash, awk]
         project: Tự viết hàm chạy lệnh có thời hạn dừng sạch cả cây tiến trình, sửa CLI vi phạm quy ước luồng, sửa script tổng hợp log.
         module: linux-shell
+      - id: git-internals
+        title: "0.2 Git Internals"
+        tag: CORE
+        summary: Kho đối tượng, commit, nhánh, merge, rebase, reflog, bisect và những thứ không nên commit.
+        topics: [blob/tree/commit, refs, index, merge base, three-way merge, rebase, reflog, bisect, LFS, secrets]
+        project: Tự băm đối tượng Git khớp với git, tính merge base trên lịch sử thật, sửa một hàm bisect có ba lỗi.
+        module: git-internals
       - id: cs-cpp
         title: "1. Computer Science & C++"
         tag: CORE
