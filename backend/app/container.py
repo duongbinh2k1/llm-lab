@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 
 from app.content.repository import ContentRepository
 from app.domain.clock import Clock
 from app.execution.registry import RunnerRegistry
 from app.execution.registry import default_registry as default_runners
 from app.execution.system_probe import SystemProbe
+from app.execution.terminal import PtyTerminal
 from app.grading.quiz.registry import GraderRegistry
 from app.grading.quiz.registry import default_registry as default_graders
 from app.services.bundle import Services
@@ -18,6 +20,7 @@ from app.services.journal import JournalService
 from app.services.learning import LearningService
 from app.services.quiz import QuizService
 from app.services.system import SystemService
+from app.services.terminal import TerminalService
 from app.settings import Settings
 from app.storage.db import Database
 from app.storage.repositories import MilestoneRepository, NotesRepository, ProgressRepository
@@ -68,5 +71,8 @@ def build_container(settings: Settings, clock: Clock = local_now) -> Container:
         exercises=ExerciseService(content, evaluator, progress, clock),
         journal=JournalService(content, NotesRepository(database), milestones, clock),
         system=SystemService(SystemProbe(settings.python_executable, settings.workspace_dir), graders, runners),
+        terminals=TerminalService(
+            partial(PtyTerminal.spawn, settings.shell, settings.workspace_dir), settings.max_terminals
+        ),
     )
     return Container(settings, database, content, graders, runners, evaluator, services)

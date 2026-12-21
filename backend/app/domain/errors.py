@@ -17,3 +17,7 @@ class InvalidInput(LabError):
 
 class ContentError(LabError):
     """A content file is broken. This is an authoring bug, reported by `verify_content`."""
+
+
+class Unavailable(LabError):
+    """A capacity limit is reached, such as the number of open terminals; retry later (WebSocket close 1013)."""

@@ -14,7 +14,7 @@ from fastapi import APIRouter, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from app.api.routers import journal, learning, practice, system
+from app.api.routers import journal, learning, practice, system, terminal
 from app.api.security import LocalhostOnlyMiddleware
 from app.container import Container, build_container
 from app.domain.errors import ContentError, InvalidInput, LabError, NotFound
@@ -56,7 +56,7 @@ def create_app(container: Container | None = None) -> FastAPI:
 
 def _api_router() -> APIRouter:
     api = APIRouter()
-    for module in (learning, practice, journal, system):
+    for module in (learning, practice, journal, system, terminal):
         api.include_router(module.router)
 
     @api.api_route("/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"], include_in_schema=False)

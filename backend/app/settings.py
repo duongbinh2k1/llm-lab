@@ -12,6 +12,8 @@ from typing import Final
 REPO_ROOT: Final = Path(__file__).resolve().parents[2]
 DEFAULT_RUN_TIMEOUT_S: Final = 20.0
 DEFAULT_MAX_CONCURRENT_RUNS: Final = 2
+DEFAULT_SHELL: Final = "/bin/bash"
+DEFAULT_MAX_TERMINALS: Final = 4
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,8 @@ class Settings:
     cpp_compiler: str = "g++"
     allowed_origins: tuple[str, ...] = ()  # extra browser origins, e.g. the Vite dev server
     max_concurrent_runs: int = DEFAULT_MAX_CONCURRENT_RUNS
+    shell: str = DEFAULT_SHELL  # what the Lab terminal runs
+    max_terminals: int = DEFAULT_MAX_TERMINALS  # open terminals at once; each is a shell and its jobs
 
     @property
     def database_path(self) -> Path:
@@ -51,7 +55,9 @@ class Settings:
             frontend_dist=path("LAB_FRONTEND_DIST", REPO_ROOT / "frontend" / "dist"),
             run_timeout_s=_positive_float(environ, "LAB_RUN_TIMEOUT_S", DEFAULT_RUN_TIMEOUT_S),
             allowed_origins=tuple(o.strip() for o in environ.get("LAB_ALLOWED_ORIGINS", "").split(",") if o.strip()),
-            max_concurrent_runs=int(_positive_float(environ, "LAB_MAX_CONCURRENT_RUNS", DEFAULT_MAX_CONCURRENT_RUNS)),
+            max_concurrent_runs=_positive_int(environ, "LAB_MAX_CONCURRENT_RUNS", DEFAULT_MAX_CONCURRENT_RUNS),
+            shell=environ.get("LAB_SHELL") or DEFAULT_SHELL,
+            max_terminals=_positive_int(environ, "LAB_MAX_TERMINALS", DEFAULT_MAX_TERMINALS),
         )
 
 
@@ -66,3 +72,10 @@ def _positive_float(environ: Mapping[str, str], name: str, default: float) -> fl
     if value <= 0:
         raise ValueError(f"{name} must be positive, got {value}")
     return value
+
+
+def _positive_int(environ: Mapping[str, str], name: str, default: int) -> int:
+    value = _positive_float(environ, name, default)
+    if not value.is_integer():
+        raise ValueError(f"{name} must be a whole number, got {value}")
+    return int(value)

@@ -1,1 +1,0 @@
-export { LabPlaceholder } from "./Placeholder";

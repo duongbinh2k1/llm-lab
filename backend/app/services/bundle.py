@@ -9,6 +9,7 @@ from app.services.journal import JournalService
 from app.services.learning import LearningService
 from app.services.quiz import QuizService
 from app.services.system import SystemService
+from app.services.terminal import TerminalService
 
 
 @dataclass(frozen=True)
@@ -18,3 +19,4 @@ class Services:
     exercises: ExerciseService
     journal: JournalService
     system: SystemService
+    terminals: TerminalService
