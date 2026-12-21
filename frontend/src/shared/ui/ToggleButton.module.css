@@ -1,0 +1,35 @@
+.toggle {
+  --accent: var(--toggle-accent, var(--text));
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px; /* WCAG 2.5.8 target size */
+  height: 30px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.toggle:hover {
+  background: var(--bg-hover);
+}
+
+.toggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

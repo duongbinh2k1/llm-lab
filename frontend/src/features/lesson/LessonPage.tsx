@@ -96,7 +96,8 @@ function Lesson({ lesson }: { lesson: LessonView }) {
       <div className={styles.layout}>
         <article ref={main} className={styles.main} aria-label="Nội dung bài học">
           <Objectives objectives={lesson.objectives} minutes={lesson.estimated_minutes} />
-          <TheoryView lesson={lesson} blocks={blocks} openExercise={openExercise} onOpenExercise={open} />
+          {/* Keyed by lesson: widgets read their props once, so a new lesson must mount fresh ones. */}
+          <TheoryView key={`${lesson.module_id}/${lesson.id}`} lesson={lesson} blocks={blocks} openExercise={openExercise} onOpenExercise={open} />
           <Leftovers
             lesson={lesson}
             questionIds={embeddedIds(blocks, "question")}

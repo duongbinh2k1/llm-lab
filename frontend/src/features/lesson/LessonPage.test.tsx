@@ -32,7 +32,8 @@ describe("LessonPage", () => {
     expect(within(content).getByText(":::question single-q", { exact: false })).toBeInTheDocument();
     expect(within(content).getAllByRole("article").filter((a) => a.dataset.question === "single-q")).toHaveLength(1);
     expect(within(content).getByRole("note", { name: "Ghi chú" })).toHaveTextContent("bf16 có 8 bit mũ.");
-    expect(within(content).getByText(/Widget/)).toHaveTextContent("float-explorer");
+    // `:::widget float-explorer {"format": "fp16"}` renders the real widget with its props.
+    expect(within(content).getByRole("group", { name: /16 bit của FP16/ })).toBeInTheDocument();
     expect(content.querySelector("script")).toBeNull();
   });
 

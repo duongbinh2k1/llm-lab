@@ -56,6 +56,10 @@
   --ansi-bright-cyan: #0e6a73;
   --ansi-bright-white: #5b636e;
   --terminal-selection: #cfe3ff;
+  /* The three fields of a float's bit pattern (float-explorer). Text on --bg and --on-accent on them: >= 4.5:1. */
+  --bits-sign: #9a3412;
+  --bits-exponent: #0060df;
+  --bits-fraction: #6e3ad8;
   --terminal-h: 560px;
   --ok: #16a34a;
   --ok-bg: #f3fbf6;
