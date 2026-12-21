@@ -1,0 +1,31 @@
+id: arena-allocator
+title: Arena allocator cho bộ nhớ tạm của một lượt forward
+kind: implement
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+flags: ["-fsanitize=address,undefined", -fno-sanitize-recover=all, -fno-omit-frame-pointer, -g]
+files: [arena.hpp]
+instructions: |
+  `Arena` trong `arena.hpp` xin một khối `capacity` byte bằng `new std::byte[capacity]` và cấp
+  phát từ đầu tới cuối khối, không bao giờ giải phóng từng phần. Hoàn thành ba hàm:
+
+  - `allocate(size, align)`: trả về một địa chỉ trong khối, là bội của `align`, còn đủ `size`
+    byte phía sau; cập nhật `used()` (vị trí sau byte cuối đã cấp, tính cả padding) và
+    `high_water()` (giá trị lớn nhất `used()` từng đạt).
+    - `std::invalid_argument` nếu `align` không phải lũy thừa của 2.
+    - `nullptr` nếu không đủ chỗ; khi đó không thay đổi gì. Phép kiểm tra không được tràn số
+      với `size` rất lớn.
+    - Căn **địa chỉ**, không phải offset: địa chỉ đầu khối chỉ chắc chắn là bội của
+      `alignof(std::max_align_t)`, test xin căn tới 4096.
+  - `allocate_array<T>(n)`: chỗ cho `n` phần tử `T` (chưa khởi tạo), căn theo `alignof(T)`;
+    `std::length_error` nếu `n * sizeof(T)` tràn số.
+  - `rewind(marker)`: giải phóng mọi thứ cấp sau `mark()`; `std::invalid_argument` nếu marker
+    nằm sau vị trí hiện tại. Không hạ `high_water()`.
+
+  Test và chương trình chạy được biên dịch với AddressSanitizer và UndefinedBehaviorSanitizer;
+  mỗi test chạy trong một tiến trình con riêng. Run giả lập bộ nhớ tạm của 24 tầng transformer.
+hints:
+  - "Đổi con trỏ sang số bằng reinterpret_cast<std::uintptr_t>. Làm tròn x lên bội của a (lũy thừa của 2): (x + a - 1) & ~(a - 1)."
+  - "Kiểm tra begin > capacity_ || size > capacity_ - begin thay vì begin + size > capacity_: phép trừ không thể tràn khi begin <= capacity_."
+  - "n * sizeof(T) tràn khi n > SIZE_MAX / sizeof(T); std::numeric_limits<std::size_t>::max() là SIZE_MAX."

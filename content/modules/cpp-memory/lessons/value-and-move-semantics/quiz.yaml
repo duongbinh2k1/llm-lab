@@ -1,0 +1,106 @@
+questions:
+  - id: value-category
+    type: code_output
+    prompt: Chương trình sau in ra gì?
+    code: |
+      void take(const std::string&) { std::printf("copy "); }
+      void take(std::string&&) { std::printf("move "); }
+
+      void relay(std::string&& s) {
+          take(s);
+          take(std::move(s));
+      }
+
+      int main() {
+          std::string a = "kv";
+          const std::string b = "cache";
+          take(a);
+          take(std::move(a));
+          take(std::move(b));
+          take(a + b);
+          relay(std::string("x"));
+      }
+    answers: ["copy move copy move copy move"]
+    explanation: >-
+      a là lvalue (copy); std::move(a) là rvalue (move); std::move(b) có kiểu const std::string&& nên không gắn vào
+      std::string&& và rơi về const std::string& (copy); a + b là một temporary (move). Trong relay, s có tên nên là
+      lvalue (copy), phải std::move(s) lần nữa mới được move.
+
+  - id: special-members
+    type: single
+    prompt: >-
+      Lớp Activations chỉ có một thành viên std::vector<float> data. Bạn thêm vào nó một destructor
+      ~Activations() { log("freed"); } và không khai báo gì khác. Chuyện gì xảy ra với std::move(acts)?
+    options:
+      - "Vẫn move như trước, vì vector có move constructor"
+      - "Không biên dịch được, vì move constructor bị xóa"
+      - "Biên dịch được nhưng sao chép cả vector, vì khai báo destructor làm move constructor không còn được sinh và move rơi về copy"
+      - "Move constructor được sinh nhưng không còn noexcept"
+    answer: 2
+    explanation: >-
+      Khai báo destructor chặn việc sinh tự động move constructor và move assignment, trong khi copy vẫn được sinh.
+      Một rvalue khi đó gắn vào copy constructor (const Activations&), nên mỗi move thành một bản sao đầy đủ. Sửa bằng
+      cách khai báo cả năm hàm, dùng = default cho các hàm copy và move.
+
+  - id: copy-assignment-bug
+    type: multi
+    prompt: >-
+      Một bản copy assignment viết: FloatBuffer::release(data_); rows_ = other.rows_; cols_ = other.cols_;
+      data_ = FloatBuffer::allocate(other.size()); std::copy_n(other.data_, size(), data_); return *this;
+      Những vấn đề nào có thật?
+    options:
+      - "Với a = a, dữ liệu cũ mất: other.data_ chính là data_, nên nó chép buffer mới chưa khởi tạo lên chính nó"
+      - "Nếu allocate ném, data_ vẫn trỏ vào buffer đã giải phóng và destructor sẽ giải phóng nó lần nữa"
+      - "Nếu allocate ném, đích đã mất giá trị cũ, nên phép gán không có bảo đảm mạnh"
+      - "Nó rò rỉ buffer cũ của đích"
+      - "Nó luôn sao chép nông, hai tensor dùng chung một buffer"
+    answer: [0, 1, 2]
+    explanation: >-
+      Giải phóng trước khi cấp phát làm hỏng cả tự gán lẫn an toàn ngoại lệ: với a = a, sau allocate cả nguồn lẫn
+      đích đều là buffer mới chưa khởi tạo; khi allocate ném, con trỏ cũ đã giải phóng vẫn nằm trong data_ (double
+      free sau đó), và giá trị cũ đã mất. Buffer cũ thì được giải phóng, và bản sao là
+      sâu. Copy-and-swap sửa cả ba lỗi.
+
+  - id: noexcept-growth
+    type: numeric
+    prompt: >-
+      Một kiểu W có copy constructor và move constructor nhưng move không có noexcept. Bạn emplace_back 100 phần tử
+      vào một std::vector<W> rỗng, capacity gấp đôi từ 1 (1, 2, 4, ..., 128). Copy constructor được gọi bao nhiêu
+      lần?
+    answer: 127
+    tolerance_pct: 0
+    explanation: >-
+      Mỗi lần cấp phát lại, vector sao chép mọi phần tử cũ vì move có thể ném: 1 + 2 + 4 + 8 + 16 + 32 + 64 = 127
+      (đo trong container Lab). Thêm noexcept vào move constructor thì con số này là 0.
+
+  - id: parameter-passing
+    type: matching
+    prompt: Nối mỗi tình huống với cách nhận tham số phù hợp nhất.
+    pairs:
+      - left: "Tính norm của một tensor lớn, không sửa nó"
+        right: "const Tensor&"
+      - left: "Constructor lưu tên layer vào một thành viên std::string"
+        right: "std::string theo giá trị, rồi std::move vào thành viên"
+      - left: "Chuẩn hóa tại chỗ một tensor của người gọi"
+        right: "Tensor&"
+      - left: "Đọc một đoạn token id liên tiếp"
+        right: "std::span<const int> theo giá trị"
+    explanation: >-
+      Chỉ đọc một đối tượng lớn: const T&. Giữ lại một bản: nhận theo giá trị rồi move (một copy với lvalue, hai move
+      với rvalue). Sửa đối tượng của người gọi: T&. Một view như span hay string_view chỉ là con trỏ và độ dài, sao
+      chép theo giá trị rẻ hơn truyền tham chiếu.
+
+  - id: moved-from
+    type: multi
+    prompt: Sau std::string t = std::move(s); những thao tác nào trên s là hợp lệ theo chuẩn?
+    options:
+      - "s = \"new value\";"
+      - "s.clear(); rồi dùng s như một chuỗi rỗng"
+      - "Đọc s[0] vì chắc chắn s vẫn còn giá trị cũ"
+      - "Để s bị hủy ở cuối khối"
+      - "Giả định s.empty() là true mà không kiểm tra"
+    answer: [0, 1, 3]
+    explanation: >-
+      Một đối tượng thư viện chuẩn bị move ở trạng thái hợp lệ nhưng không xác định: gán, clear và hủy đều được.
+      Không được dựa vào giá trị của nó: chuỗi ngắn trong bộ đệm SSO có thể vẫn còn ký tự, chuỗi dài thường rỗng, và
+      chuẩn không hứa điều nào.

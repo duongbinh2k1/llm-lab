@@ -1,0 +1,111 @@
+questions:
+  - id: lifetime-extension
+    type: code_output
+    prompt: Chương trình sau in ra gì?
+    code: |
+      struct Noisy {
+          int id;
+          ~Noisy() { std::printf("~%d ", id); }
+      };
+      Noisy make(int i) { return Noisy{i}; }
+
+      int main() {
+          const Noisy& kept = make(1);
+          make(2);
+          std::printf("end ");
+      }
+    answers: ["~2 end ~1"]
+    explanation: >-
+      Temporary của make(2) chết ở cuối câu lệnh, in ~2 ngay. Temporary của make(1) được gắn trực tiếp vào tham
+      chiếu const cục bộ kept nên sống tới cuối main, sau khi in end.
+
+  - id: dangling-sources
+    type: multi
+    prompt: Những đoạn nào để lại một con trỏ, tham chiếu hay view lơ lửng?
+    options:
+      - "std::string_view v = std::string(\"a\") + \"b\"; rồi dùng v ở câu lệnh sau"
+      - "const std::string& r = s; với s là một std::string còn sống ở cùng khối"
+      - "int* p = &v[0]; v.push_back(1); rồi đọc *p, với v.size() == v.capacity() trước đó"
+      - "Một hàm trả về std::string_view trỏ vào tham số const std::string& text mà người gọi truyền một biến của mình"
+      - "Một hàm trả về const T& tới một biến cục bộ của nó"
+    answer: [0, 2, 4]
+    explanation: >-
+      Chuỗi tạm trong câu đầu chết ở dấu chấm phẩy, v còn trỏ vào nó. push_back khi đã đầy cấp phát lại và trả vùng
+      cũ. Biến cục bộ chết khi hàm trả về. Một tham chiếu tới s còn sống thì an toàn; một view vào chuỗi mà người
+      gọi sở hữu cũng an toàn miễn là người gọi giữ chuỗi đó.
+
+  - id: growth-moves
+    type: numeric
+    prompt: >-
+      Một std::vector<int> rỗng, capacity bắt đầu từ 0 và gấp đôi mỗi khi đầy (1, 2, 4, ...). Sau 1000 lần
+      push_back, vùng nhớ của nó đã đổi chỗ bao nhiêu lần (tính cả lần cấp phát đầu tiên)?
+    answer: 11
+    tolerance_pct: 0
+    explanation: >-
+      Các capacity lần lượt là 1, 2, 4, ..., 512, 1024: 11 lần cấp phát, mỗi lần chuyển phần tử sang vùng mới và vô
+      hiệu mọi con trỏ cũ. Đo trong container Lab với libstdc++ cho đúng 11.
+
+  - id: invalidation
+    type: single
+    prompt: >-
+      Bạn cần giữ con trỏ tới các phần tử (cấu hình của từng request) trong lúc vẫn tiếp tục thêm phần tử mới. Chọn
+      nào an toàn mà không cần reserve trước?
+    options:
+      - "std::vector<Config>, vì phần tử được lưu liên tiếp nên địa chỉ của chúng không đổi"
+      - "std::unordered_map<int, Config>, vì rehash không di chuyển các nút, chỉ vô hiệu iterator"
+      - "std::vector<Config> duyệt bằng iterator thay vì con trỏ, vì iterator tự cập nhật khi vector lớn lên"
+      - "std::string chứa dữ liệu đã serialize, vì chuỗi nhỏ nằm trong bộ đệm cục bộ"
+    answer: 1
+    explanation: >-
+      unordered_map lưu mỗi phần tử trong một nút riêng; rehash chỉ sắp lại các bucket, nên con trỏ và tham chiếu tới
+      phần tử còn hiệu lực (iterator thì không). Vector di chuyển mọi phần tử khi cấp phát lại, và iterator của nó
+      cũng bị vô hiệu. Chuỗi cũng cấp phát lại khi lớn lên.
+
+  - id: ub-or-not
+    type: multi
+    prompt: Những thao tác nào là undefined behavior trong C++?
+    options:
+      - "Cộng hai int mà tổng vượt INT_MAX"
+      - "Cộng hai std::size_t mà tổng vượt SIZE_MAX"
+      - "Đọc một biến int cục bộ chưa được gán giá trị"
+      - "Đọc bit của một float qua *reinterpret_cast<std::uint32_t*>(&f)"
+      - "std::bit_cast<std::uint32_t>(f)"
+      - "v.at(v.size()) với một std::vector v"
+    answer: [0, 2, 3]
+    explanation: >-
+      Tràn số có dấu là UB; số không dấu quay vòng modulo 2^n, được định nghĩa. Đọc biến chưa khởi tạo là UB. Đọc
+      float qua con trỏ uint32_t vi phạm strict aliasing; std::bit_cast được định nghĩa. at() kiểm tra chỉ số và ném
+      std::out_of_range, một hành vi được định nghĩa.
+
+  - id: ub-optimization
+    type: single
+    prompt: >-
+      Một hàm viết: int next = count + 1; if (next < count) { log_overflow(); } với count là int. Ở -O2, chuyện gì
+      có thể xảy ra?
+    options:
+      - "Trình biên dịch bỏ hẳn nhánh log_overflow, vì tràn int là UB nên next < count được coi là luôn sai"
+      - "Nhánh luôn chạy đúng khi count = INT_MAX, vì phần cứng quay vòng số âm như số không dấu"
+      - "Chương trình chắc chắn crash khi count = INT_MAX, vì UB luôn gây segmentation fault"
+      - "Trình biên dịch báo lỗi biên dịch, vì nó phát hiện được mọi phép tràn số ở thời điểm biên dịch"
+    answer: 0
+    explanation: >-
+      Trình biên dịch được giả định UB không xảy ra, nên count + 1 < count là sai với mọi count hợp lệ và phép kiểm
+      tra bị xóa. Muốn kiểm tra tràn, so sánh trước khi cộng (count == INT_MAX) hay dùng __builtin_add_overflow; UBSan
+      bắt được lỗi này lúc chạy.
+
+  - id: sanitizer-choice
+    type: matching
+    prompt: Nối mỗi lỗi với công cụ phát hiện nó trực tiếp nhất.
+    pairs:
+      - left: "Đọc một phần tử sau khi vector đã cấp phát lại"
+        right: "AddressSanitizer"
+      - left: "Nhân hai int tràn số"
+        right: "UndefinedBehaviorSanitizer"
+      - left: "Hai luồng cùng tăng một biến đếm không có khóa"
+        right: "ThreadSanitizer"
+      - left: "Một khối new không bao giờ được delete"
+        right: "LeakSanitizer"
+    explanation: >-
+      ASan bắt use-after-free và truy cập ngoài mảng nhờ shadow memory và hàng cách ly; UBSan chèn kiểm tra cho các
+      phép tính có UB; TSan ghi lại các truy cập bộ nhớ của từng luồng để tìm data race; LeakSanitizer quét heap khi
+      chương trình kết thúc để tìm khối không còn ai trỏ tới.

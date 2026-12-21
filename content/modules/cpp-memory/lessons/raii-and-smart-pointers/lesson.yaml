@@ -1,0 +1,11 @@
+id: raii-and-smart-pointers
+title: RAII và smart pointer
+summary: "Destructor, RAII và tháo stack khi có ngoại lệ, unique_ptr với deleter tự viết, shared_ptr với khối điều khiển và bộ đếm atomic, weak_ptr để phá chu trình, quyền sở hữu trong chữ ký hàm, và caching allocator của PyTorch."
+estimated_minutes: 100
+objectives:
+  - Gắn mọi tài nguyên với đời sống của một đối tượng và giải thích vì sao RAII làm code an toàn ngoại lệ.
+  - Dùng unique_ptr với deleter tự viết để bọc tài nguyên kiểu C và để trả khối về một pool.
+  - Biết chi phí đo được của shared_ptr và khi nào nên truyền nó theo giá trị hay theo tham chiếu.
+  - Dùng weak_ptr để phá chu trình và để callback an toàn khi chủ của nó đã bị hủy.
+  - Đọc và viết chữ ký hàm nói rõ quyền sở hữu.
+exercises: [buffer-pool]

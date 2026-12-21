@@ -1,0 +1,29 @@
+id: buffer-pool
+title: Buffer pool với unique_ptr, deleter tự viết và weak_ptr
+kind: implement
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+flags: ["-fsanitize=address,undefined", -fno-sanitize-recover=all, -fno-omit-frame-pointer, -g]
+files: [pool.hpp]
+instructions: |
+  `BufferPool` giữ các khối cùng kích thước xin từ `DeviceMemory` (một allocator giả lập đếm số
+  lần cấp và trả), giống caching allocator mà PyTorch đặt trước `cudaMalloc`. `acquire()` trả về
+  một `Buffer`, tức `std::unique_ptr<std::byte[], Return>`: khi buffer bị hủy, deleter `Return`
+  không giải phóng khối mà đưa nó về pool để dùng lại. Trạng thái của pool nằm trong một
+  `State` dùng chung qua `std::shared_ptr`; mỗi deleter chỉ giữ một `std::weak_ptr` tới nó.
+  Viết ba chỗ còn trống:
+
+  - `acquire()`: lấy một khối rảnh nếu có, nếu không thì `DeviceMemory::allocate`;
+    `std::runtime_error` nếu đã có `max_blocks` khối đang dùng (khi đó không thay đổi gì).
+  - `Return::operator()`: nếu pool còn sống, giảm `in_use` và đưa khối vào danh sách rảnh; nếu
+    pool đã bị hủy, trả khối thẳng cho `DeviceMemory::release`. Deleter là `noexcept`.
+  - `State::~State()`: trả mọi khối rảnh cho `DeviceMemory`.
+
+  Test kiểm tra số lần cấp phát, việc trả buffer khi ngoại lệ xảy ra giữa chừng, việc chuyển
+  quyền sở hữu, và trường hợp buffer sống lâu hơn pool. Mỗi test chạy trong một tiến trình riêng
+  dưới AddressSanitizer (và LeakSanitizer trên Linux).
+hints:
+  - "weak_ptr::lock() trả về một shared_ptr, rỗng nếu đối tượng đã bị hủy; giữ nó trong lúc dùng State."
+  - "Deleter không được ném ngoại lệ: free.push_back có thể ném std::bad_alloc, khi đó trả khối cho DeviceMemory thay vì để rò rỉ."
+  - "acquire tạo Buffer(block, Return(state_, block_bytes)): một shared_ptr chuyển ngầm thành weak_ptr."

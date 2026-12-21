@@ -55,6 +55,13 @@ phases:
         topics: [sorting, Timsort, quickselect, binary search, BFS, DFS, topological sort, critical path, union-find, Dijkstra, Bellman-Ford, Viterbi, dynamic programming, edit distance]
         project: Sửa tìm kiếm nhị phân, viết quickselect, bộ lập lịch pipeline có đường găng, Dijkstra có truy vết, edit distance kèm WER, và chọn bucket padding tối ưu bằng quy hoạch động.
         module: algorithms
+      - id: cpp-memory
+        title: "1.3 Bộ nhớ trong C++"
+        tag: CORE
+        summary: Stack, heap và con trỏ, đời sống đối tượng và undefined behavior, RAII và smart pointer, value và move semantics.
+        topics: [stack, heap, pointers, alignment, arena allocator, lifetime, dangling, iterator invalidation, undefined behavior, sanitizers, RAII, unique_ptr, shared_ptr, weak_ptr, move semantics, rule of five, noexcept, copy elision]
+        project: Viết arena allocator căn lề đúng, sửa bốn lỗi bộ nhớ bằng AddressSanitizer và UBSan, buffer pool với unique_ptr và weak_ptr, và một Tensor sở hữu bộ nhớ theo rule of five.
+        module: cpp-memory
       - id: math-numerical
         title: "2. Mathematics & Numerical Computing"
         tag: CORE

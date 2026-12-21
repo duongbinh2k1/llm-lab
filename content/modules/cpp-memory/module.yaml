@@ -1,0 +1,13 @@
+id: cpp-memory
+title: Bộ nhớ trong C++
+summary: "Stack, heap và con trỏ, đời sống đối tượng và undefined behavior, RAII và smart pointer, value và move semantics: mô hình bộ nhớ bên dưới tensor, allocator và KV cache của mọi engine suy luận."
+section: cpp-memory
+tag: CORE
+estimated_hours: 8
+prerequisites: [complexity-data-structures]
+lessons: [stack-heap-pointers, lifetime-and-undefined-behavior, raii-and-smart-pointers, value-and-move-semantics]
+milestones:
+  - Biết mỗi đối tượng sống ở đâu và bao lâu, tính kích thước và căn lề, viết một arena allocator.
+  - Nhận ra con trỏ lơ lửng, iterator bị vô hiệu và undefined behavior, và tìm chúng bằng sanitizer.
+  - Quản lý mọi tài nguyên bằng RAII và smart pointer với quyền sở hữu rõ ràng.
+  - Viết một kiểu giá trị sở hữu bộ nhớ đúng rule of five, với move noexcept và bảo đảm an toàn ngoại lệ.

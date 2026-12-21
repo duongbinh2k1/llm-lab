@@ -1,0 +1,11 @@
+id: value-and-move-semantics
+title: Value và move semantics
+summary: "Value category và std::move, năm hàm đặc biệt và rule of zero/three/five, copy-and-swap với bảo đảm mạnh, vì sao move phải noexcept, copy elision, cách nhận tham số, và trạng thái sau khi bị move."
+estimated_minutes: 100
+objectives:
+  - Phân biệt lvalue và rvalue, và giải thích std::move thật ra làm gì.
+  - Biết khi nào trình biên dịch tự sinh copy và move, và áp dụng rule of zero hay rule of five.
+  - Viết copy và move cho một lớp sở hữu tài nguyên, an toàn khi tự gán và khi cấp phát ném ngoại lệ.
+  - Giải thích vì sao thiếu noexcept làm std::vector sao chép phần tử khi lớn lên.
+  - Chọn cách trả về và nhận tham số không tạo bản sao thừa.
+exercises: [tensor-rule-of-five]

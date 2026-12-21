@@ -1,0 +1,10 @@
+id: lifetime-and-undefined-behavior
+title: Đời sống đối tượng và undefined behavior
+summary: "Đời sống của đối tượng và temporary, con trỏ và view lơ lửng, iterator bị vô hiệu, undefined behavior và vì sao trình biên dịch tối ưu dựa trên nó, và cách tìm lỗi bộ nhớ bằng AddressSanitizer, UBSan và valgrind."
+estimated_minutes: 90
+objectives:
+  - Biết đối tượng, temporary và phần tử container sống bao lâu, kể cả quy tắc kéo dài đời sống.
+  - Nhận ra con trỏ, tham chiếu và view lơ lửng, và các thao tác container làm vô hiệu chúng.
+  - Phân biệt undefined behavior với hành vi được định nghĩa, và giải thích vì sao UB đổi hành vi theo mức tối ưu.
+  - Dùng cảnh báo, kiểm tra của thư viện chuẩn và sanitizer để tìm lỗi bộ nhớ, và đọc một báo cáo ASan.
+exercises: [debug-memory-bugs]

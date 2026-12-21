@@ -1,0 +1,28 @@
+id: tensor-rule-of-five
+title: Một Tensor sở hữu bộ nhớ theo rule of five
+kind: implement
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+flags: ["-fsanitize=address,undefined", -fno-sanitize-recover=all, -fno-omit-frame-pointer, -g]
+files: [tensor.hpp]
+instructions: |
+  `Tensor` là một ma trận float row-major sở hữu buffer của nó, xin qua `FloatBuffer` (trong
+  `buffer.hpp`, không sửa được: nó đếm mọi buffer và có thể được bảo cho lần cấp phát tiếp theo
+  ném `std::bad_alloc`). Constructor, destructor và `swap` đã có. Viết bốn hàm còn lại:
+
+  - **copy constructor**: một buffer mới với cùng kích thước và giá trị (tensor rỗng thì không
+    cấp phát);
+  - **move constructor**: lấy buffer, để lại nguồn ở trạng thái 0 x 0 không có buffer; không cấp
+    phát, và phải là `noexcept`;
+  - **copy assignment**: bảo đảm mạnh: nếu cấp phát ném, tensor đích giữ nguyên kích thước,
+    buffer và giá trị cũ; gán cho chính nó không làm gì sai;
+  - **move assignment**: `noexcept`, trả buffer cũ của đích, để lại nguồn 0 x 0.
+
+  Test đếm số lần cấp phát và số buffer còn sống, ép một lần cấp phát thất bại, gán một tensor
+  cho chính nó, và kiểm tra rằng `std::vector<Tensor>` di chuyển (chứ không sao chép) các phần
+  tử khi lớn lên. Mọi thứ chạy dưới AddressSanitizer.
+hints:
+  - "std::exchange(other.data_, nullptr) lấy giá trị cũ và đặt giá trị mới trong một biểu thức: tiện cho move constructor."
+  - "Copy-and-swap: tạo một bản sao cục bộ trước (có thể ném, nhưng chưa đụng tới *this), rồi swap với nó; destructor của bản sao trả buffer cũ."
+  - "Thiếu noexcept trên move constructor, std::vector sẽ sao chép phần tử khi cấp phát lại để giữ bảo đảm mạnh của push_back."

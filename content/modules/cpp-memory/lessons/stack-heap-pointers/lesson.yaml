@@ -1,0 +1,11 @@
+id: stack-heap-pointers
+title: Stack, heap và con trỏ
+summary: "Không gian địa chỉ của một tiến trình, stack và heap, chi phí cấp phát, con trỏ và phép tính trên con trỏ, tham chiếu và const, kích thước, căn lề và padding, và arena allocator cho bộ nhớ tạm của một lượt forward."
+estimated_minutes: 95
+objectives:
+  - Biết mỗi loại đối tượng (cục bộ, toàn cục, cấp phát động) nằm ở vùng nhớ nào và sống bao lâu.
+  - Chọn stack hay heap theo kích thước và đời sống, và biết chi phí của heap.
+  - Dùng con trỏ, phép tính trên con trỏ, tham chiếu và const đúng luật.
+  - Tính kích thước và padding của một struct, căn một địa chỉ lên bội của một lũy thừa của 2.
+  - Viết một arena allocator có căn lề, kiểm tra không tràn số và marker.
+exercises: [arena-allocator]

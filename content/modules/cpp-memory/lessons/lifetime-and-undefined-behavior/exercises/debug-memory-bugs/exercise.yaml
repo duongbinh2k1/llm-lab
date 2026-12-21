@@ -1,0 +1,26 @@
+id: debug-memory-bugs
+title: Bốn lỗi bộ nhớ trong một bộ dựng batch
+kind: debug
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+flags: ["-fsanitize=address,undefined", -fno-sanitize-recover=all, -fno-omit-frame-pointer, -g]
+files: [batch.hpp]
+instructions: |
+  `batch.hpp` biến văn bản thành một batch token id có padding: tách từ, đổi sang chữ thường, tra
+  từ điển, gom các hàng và pad về hàng dài nhất. Nó có **bốn lỗi** về đời sống đối tượng và
+  undefined behavior. Không lỗi nào làm chương trình crash một cách chắc chắn khi biên dịch
+  thường; ở đây mọi thứ được biên dịch với AddressSanitizer và UndefinedBehaviorSanitizer, nên
+  mỗi lỗi hiện ra thành một báo cáo như `heap-use-after-free` hay `signed integer overflow`.
+
+  Sửa cả bốn mà không đổi giao diện công khai (tên hàm, tham số, `Batch::longest()` trả về
+  `const std::vector<int>&`). `lowercase` được phép đổi kiểu trả về. `padded_slots` phải trả về
+  đúng tích dù vượt `2^31 - 1`.
+
+  Chạy chương trình để đọc báo cáo đầy đủ của sanitizer (stack trace có số dòng); test chỉ hiện
+  dòng tóm tắt.
+hints:
+  - "lowercase trả về std::string_view vào một std::string cục bộ: chuỗi đó bị hủy khi hàm trả về. Hàm cần trả về một chuỗi sở hữu ký tự của nó."
+  - "Batch lưu một con trỏ tới phần tử của rows_. push_back có thể cấp phát lại vùng nhớ và chuyển mọi phần tử sang chỗ mới: lưu chỉ số thay vì con trỏ."
+  - "Trong padded, điều kiện vòng lặp trong đọc rows_[r][j] với j bằng rows_[r].size()."
+  - "rows * max_len được tính bằng int trước khi đổi sang int64. Đổi một toán hạng sang std::int64_t trước khi nhân."

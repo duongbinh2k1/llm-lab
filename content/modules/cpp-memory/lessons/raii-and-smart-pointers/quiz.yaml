@@ -1,0 +1,89 @@
+questions:
+  - id: unwinding-order
+    type: code_output
+    prompt: Chương trình sau in ra gì?
+    code: |
+      struct Guard {
+          char name;
+          explicit Guard(char n) : name(n) { std::printf("+%c ", name); }
+          ~Guard() { std::printf("-%c ", name); }
+      };
+
+      void step() {
+          Guard b('b');
+          Guard c('c');
+          throw std::runtime_error("oom");
+          Guard d('d');
+      }
+
+      int main() {
+          Guard a('a');
+          try {
+              step();
+          } catch (const std::exception& e) {
+              std::printf("caught ");
+          }
+      }
+    answers: ["+a +b +c -c -b caught -a"]
+    explanation: >-
+      Khi ngoại lệ rời step, các đối tượng cục bộ đã khởi tạo xong bị hủy theo thứ tự ngược: c rồi b; d chưa bao giờ
+      được tạo. Sau đó khối catch chạy, và a bị hủy khi main kết thúc.
+
+  - id: unique-ptr-size
+    type: numeric
+    prompt: >-
+      Trên một máy 64 bit, sizeof(std::unique_ptr<std::FILE, int (*)(std::FILE*)>) là bao nhiêu byte (deleter là một
+      con trỏ hàm, như &fclose)?
+    answer: 16
+    tolerance_pct: 0
+    explanation: >-
+      unique_ptr phải lưu con trỏ hàm deleter cạnh con trỏ đối tượng: 8 + 8 = 16 byte (đo trong container Lab). Một
+      deleter là struct không có trạng thái không chiếm chỗ, nên unique_ptr chỉ còn 8 byte như con trỏ thô.
+
+  - id: shared-ptr-cost
+    type: multi
+    prompt: Những phát biểu nào đúng về std::shared_ptr?
+    options:
+      - "std::make_shared<T>() cấp phát đối tượng và khối điều khiển trong một lần, std::shared_ptr<T>(new T) cần hai lần"
+      - "Bộ đếm tham chiếu được tăng giảm bằng phép toán atomic, nên sao chép một shared_ptr tốn hơn sao chép một con trỏ thô"
+      - "Nhiều luồng sao chép cùng một shared_ptr chạy nhanh như mỗi luồng một con trỏ riêng, vì phép atomic không bao giờ tranh chấp"
+      - "Một hàm chỉ đọc đối tượng nên nhận const T& thay vì shared_ptr<T> theo giá trị"
+      - "Hai đối tượng giữ shared_ptr tới nhau được giải phóng khi biến cục bộ cuối cùng trỏ tới chúng bị hủy"
+    answer: [0, 1, 3]
+    explanation: >-
+      make_shared gộp hai cấp phát làm một. Bộ đếm atomic tốn khoảng 5 ns cho mỗi lần truyền theo giá trị trên một
+      luồng, và khoảng 300 ns khi bốn luồng tranh nhau cùng một cache line. Hàm không giữ lại chủ sở hữu thì nhận T&
+      hay const T&. Hai đối tượng trỏ vòng vào nhau giữ bộ đếm của nhau ở mức 1 nên không bao giờ được giải phóng.
+
+  - id: weak-ptr-use
+    type: single
+    prompt: >-
+      Một Scheduler (được quản lý bằng std::shared_ptr) đăng ký callback với một Timer sống lâu hơn nó. Callback cần gọi scheduler->tick() nếu scheduler
+      còn sống, và không làm gì nếu nó đã bị hủy. Callback nên giữ gì?
+    options:
+      - "Một Scheduler* thô, vì nó không sở hữu scheduler"
+      - "Một std::shared_ptr<Scheduler>, để chắc chắn scheduler còn sống khi callback chạy"
+      - "Một std::weak_ptr<Scheduler>, và gọi lock() mỗi lần chạy; nếu kết quả rỗng thì bỏ qua"
+      - "Một Scheduler& lấy lúc đăng ký"
+    answer: 2
+    explanation: >-
+      weak_ptr quan sát mà không giữ scheduler sống, và lock() cho biết nó còn sống không. Con trỏ thô và tham chiếu
+      sẽ lơ lửng khi scheduler bị hủy; shared_ptr giữ scheduler sống mãi chừng nào timer còn giữ callback, một rò rỉ.
+
+  - id: ownership-signature
+    type: matching
+    prompt: Nối mỗi chữ ký hàm với điều nó nói về quyền sở hữu.
+    pairs:
+      - left: "void load(std::unique_ptr<Model> model)"
+        right: "Hàm nhận quyền sở hữu; người gọi phải std::move"
+      - left: "void log_shape(const Tensor& t)"
+        right: "Hàm chỉ dùng đối tượng trong lúc được gọi"
+      - left: "void subscribe(std::shared_ptr<Listener> l)"
+        right: "Hàm trở thành một trong các chủ sở hữu"
+      - left: "std::unique_ptr<Model> build(const Config& c)"
+        right: "Hàm trao quyền sở hữu một đối tượng mới cho người gọi"
+      - left: "void fill(std::span<float> out)"
+        right: "Hàm ghi vào một đoạn liên tiếp mà nó không sở hữu"
+    explanation: >-
+      unique_ptr theo giá trị là chuyển quyền sở hữu vào hàm; tham chiếu và span chỉ mượn; shared_ptr theo giá trị là
+      chia sẻ quyền sở hữu; trả về unique_ptr là một factory trao quyền sở hữu cho người gọi.

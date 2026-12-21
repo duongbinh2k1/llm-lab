@@ -1,0 +1,82 @@
+questions:
+  - id: address-regions
+    type: matching
+    prompt: Trong một chương trình C++ trên Linux, mỗi thứ sau nằm ở vùng nhớ nào?
+    pairs:
+      - left: "Mã máy của hàm main"
+        right: "text"
+      - left: "Một biến toàn cục static int calls = 0"
+        right: "data/bss"
+      - left: "Vùng nhớ của một std::vector<float> có 1 triệu phần tử"
+        right: "heap"
+      - left: "Tham số int n của một hàm đang chạy"
+        right: "stack"
+    explanation: >-
+      Mã máy nằm ở text, biến toàn cục và static ở data/bss. Bản thân đối tượng vector (ba con trỏ) có thể nằm
+      trên stack, nhưng mảng phần tử của nó luôn được cấp động trên heap. Tham số và biến cục bộ nằm trong khung
+      của hàm trên stack.
+
+  - id: stack-or-heap
+    type: multi
+    prompt: Những nhận định nào về stack và heap là đúng?
+    options:
+      - "Một mảng cục bộ float buffer[4096 * 1024] (16 MiB) có thể làm chương trình chết vì tràn stack"
+      - "Cấp phát trên stack chỉ là dịch con trỏ stack, nên gần như không tốn gì"
+      - "Bộ nhớ heap được trả tự động khi hàm gọi new trả về"
+      - "malloc(1) trên glibc giữ nhiều hơn 1 byte, vì mỗi khối có kích thước tối thiểu và thông tin quản lý"
+      - "Xin và trả heap xen kẽ nhiều lần có thể làm phân mảnh, dù tổng chỗ trống vẫn đủ"
+    answer: [0, 1, 3, 4]
+    explanation: >-
+      Stack mặc định 8 MiB cho luồng chính, nên 16 MiB cục bộ làm tràn stack. Đối tượng tạo bằng new sống tới khi
+      delete, không phụ thuộc hàm tạo ra nó; quên delete là rò rỉ. malloc(1) giữ 24 byte dùng được trên glibc.
+      Phân mảnh xảy ra khi chỗ trống bị chia thành nhiều đoạn nhỏ không liền nhau.
+
+  - id: pointer-arithmetic
+    type: code_output
+    prompt: Đoạn sau in ra gì (int rộng 4 byte)?
+    code: |
+      int a[6] = {10, 20, 30, 40, 50, 60};
+      int* p = a + 1;
+      int* q = p + 3;
+      std::printf("%d %td %td %d\n", *q, q - p,
+                  reinterpret_cast<char*>(q) - reinterpret_cast<char*>(p), p[-1]);
+    answers: ["50 3 12 10"]
+    explanation: >-
+      p trỏ tới a[1], q = p + 3 trỏ tới a[4] = 50. Hiệu hai con trỏ int là 3 phần tử; tính bằng con trỏ char là 3 ×
+      4 = 12 byte. p[-1] là *(p − 1) = a[0] = 10, hợp lệ vì vẫn nằm trong mảng.
+
+  - id: const-pointers
+    type: single
+    prompt: >-
+      Với float data[8]; và khai báo const float* p = data;, câu lệnh nào biên dịch được?
+    options:
+      - "*p = 1.0f; vì p trỏ vào một mảng không phải const"
+      - "p = data + 4; vì chỉ đối tượng được trỏ tới là const, con trỏ thì không"
+      - "p[2] = 0.0f; vì chỉ số khác 0 không bị const ràng buộc"
+      - "Không câu nào, vì một con trỏ tới const thì cũng là con trỏ hằng"
+    answer: 1
+    explanation: >-
+      Đọc từ phải sang trái: p là con trỏ tới float hằng. Ghi qua p (kể cả p[2]) bị cấm dù mảng gốc không const;
+      đổi bản thân p thì được. Muốn con trỏ không đổi được thì viết float* const p.
+
+  - id: struct-size
+    type: numeric
+    prompt: >-
+      Trên x86-64 hay arm64 Linux, sizeof bằng bao nhiêu byte với struct Record { char tag; std::int32_t id;
+      char flag; double score; };?
+    answer: 24
+    tolerance_pct: 0
+    explanation: >-
+      tag ở offset 0, 3 byte padding để id căn 4 ở offset 4; flag ở offset 8, 7 byte padding để score căn 8 ở offset
+      16; tổng 24, đã là bội của 8. Sắp lại thành double, int32, char, char cho 8 + 4 + 1 + 1 + 2 padding = 16 byte.
+
+  - id: align-up
+    type: numeric
+    prompt: >-
+      Một arena đang ở địa chỉ 0x1000 + 1000 (tức 5096 ở hệ thập phân). Xin một khối căn 64 byte: khối bắt đầu ở
+      địa chỉ nào (hệ thập phân)?
+    answer: 5120
+    tolerance_pct: 0
+    explanation: >-
+      (5096 + 63) & ~63 = 5159 & ~63 = 5120 = 80 × 64. Chú ý căn địa chỉ chứ không phải offset: offset 1000 làm tròn
+      lên 1024 cho địa chỉ 4096 + 1024 = 5120, trùng ở đây chỉ vì 0x1000 = 4096 đã là bội của 64.
