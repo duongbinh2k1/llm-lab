@@ -7,9 +7,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly ROOT
 
-# Container engine: podman (rootless, the default) or docker (Docker Desktop with WSL integration, or Docker
-# Engine, preferably rootless). Only build_target, cmd_up and the doctor checks differ between the two.
-ENGINE="${LAB_ENGINE:-podman}"
+# Container engine: podman (rootless, preferred) or docker (Docker Desktop with WSL integration, or Docker
+# Engine, preferably rootless). Unset: podman if installed, else docker. Only build_target, cmd_up and the
+# doctor checks differ between the two.
+default_engine() {
+  if command -v podman >/dev/null 2>&1; then echo podman
+  elif command -v docker >/dev/null 2>&1; then echo docker
+  else echo podman  # neither: `need podman` names what to install
+  fi
+}
+ENGINE="${LAB_ENGINE:-$(default_engine)}"
 IMAGE="${LAB_IMAGE:-localhost/llm-lab:latest}"
 TEST_IMAGE="${LAB_TEST_IMAGE:-localhost/llm-lab-test:latest}"
 NAME="${LAB_CONTAINER:-lab}"
@@ -55,7 +62,7 @@ esac
 
 usage() {
   cat <<EOF
-Usage: ./container/lab.sh <command>        (engine: $ENGINE; set LAB_ENGINE=podman|docker)
+Usage: ./container/lab.sh <command>        (engine: $ENGINE; LAB_ENGINE=podman|docker overrides)
 
   build        build the lab image ($IMAGE)
   up           start the lab at http://localhost:$PORT (builds the image if missing)

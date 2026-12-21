@@ -8,7 +8,7 @@
 .NOTES
   The repository must live in the WSL file system (e.g. \\wsl$\Ubuntu\home\<you>\llm-lab), not under C:\.
   Pick the distro with -Distro or $env:LAB_WSL_DISTRO; the default distro is used otherwise.
-  Other LAB_* variables set here reach lab.sh, e.g. `$env:LAB_ENGINE = 'docker'` for Docker Desktop.
+  Other LAB_* variables set here reach lab.sh, e.g. `$env:LAB_ENGINE = 'docker'` when both Podman and Docker exist.
   Run from a \\wsl$ path, PowerShell may block the script as remote: `Unblock-File .\container\lab.ps1` once,
   or `powershell -ExecutionPolicy Bypass -File .\container\lab.ps1 up`.
   Arguments for lab.sh that look like PowerShell switches (-v, -d) go after `--`: `.\container\lab.ps1 logs -- --tail 50`.

@@ -29,7 +29,7 @@ make content      # python -m app.tools.verify_content (add --no-run to skip exe
 make dev          # uvicorn app.main:create_app --factory --reload on 127.0.0.1:8000
 ```
 
-Container (docs/07, from WSL; `container/lab.ps1 <cmd>` from PowerShell): `./container/lab.sh build|up|down|restart|status|shell|logs|test|doctor|reset-data`. `test` runs the backend suite inside the Linux test image (the only place the terminal's `/proc` session-cleanup test runs). Settings are `LAB_*` env vars at the top of `lab.sh`; `LAB_ENGINE=docker` switches from rootless Podman to Docker (ADR-017; Docker Desktop on the GPU machine); on a machine without an NVIDIA GPU use `LAB_GPU_DEVICE= LAB_BASE_IMAGE=docker.io/library/ubuntu:24.04 LAB_TORCH_INDEX=https://download.pytorch.org/whl/cpu`.
+Container (docs/07, from WSL; `container/lab.ps1 <cmd>` from PowerShell): `./container/lab.sh build|up|down|restart|status|shell|logs|test|doctor|reset-data`. `test` runs the backend suite inside the Linux test image (the only place the terminal's `/proc` session-cleanup test runs). Settings are `LAB_*` env vars at the top of `lab.sh`; the engine is rootless Podman when installed, else Docker (ADR-017; Docker Desktop on the GPU machine), `LAB_ENGINE=podman|docker` overrides; on a machine without an NVIDIA GPU use `LAB_GPU_DEVICE= LAB_BASE_IMAGE=docker.io/library/ubuntu:24.04 LAB_TORCH_INDEX=https://download.pytorch.org/whl/cpu`.
 
 Single test (from `backend/`): `.venv/bin/pytest tests/test_grading.py::TestNumeric::test_parse`. Verify another tree: `.venv/bin/python -m app.tools.verify_content --content-dir tests/fixtures/content`.
 

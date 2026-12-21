@@ -6,7 +6,7 @@
 
 - **Một container "lab"** chứa backend, frontend đã build, và toàn bộ công cụ (Python, g++, CUDA toolkit, PyTorch, Triton).
 - **Dữ liệu sống ngoài container** (bind mount) để xóa/dựng lại container không mất gì.
-- **Podman rootless là mặc định**: không cần quyền root khi chạy lab. Docker (Docker Desktop với WSL integration, hay Docker Engine) dùng được với `LAB_ENGINE=docker`, kèm một đánh đổi an toàn (xem "Chạy bằng Docker").
+- **Podman rootless là mặc định**: không cần quyền root khi chạy lab. Máy không có Podman thì `lab.sh` tự dùng Docker (Docker Desktop với WSL integration, hay Docker Engine); `LAB_ENGINE=podman|docker` chọn tay khi có cả hai. Docker kèm một đánh đổi an toàn (xem "Chạy bằng Docker").
 - **Cổng chỉ mở trên 127.0.0.1.**
 
 ## Cài đặt một lần
@@ -27,7 +27,7 @@
 - **Docker Desktop** (Windows): bật WSL integration cho distro Ubuntu; `docker` trong WSL là CLI của Docker Desktop. GPU qua `--gpus all` có sẵn, không cần cài gì trong WSL.
 - **Docker Engine** cài trong WSL: cài thêm NVIDIA Container Toolkit và `sudo nvidia-ctk runtime configure --runtime=docker`; nên dùng chế độ rootless.
 - Thử nhanh: `docker run --rm --gpus all docker.io/nvidia/cuda:<tag> nvidia-smi`.
-- Lệnh nào của `lab.sh` cũng cần `LAB_ENGINE=docker` (đặt một lần bằng `export LAB_ENGINE=docker` trong `~/.bashrc`; từ PowerShell: `$env:LAB_ENGINE = 'docker'`, `lab.ps1` chuyển mọi biến `LAB_*` vào WSL nguyên văn, nên đường dẫn trong `LAB_HOST_DATA_DIR`, `LAB_HOST_WORKSPACE_DIR` phải là đường dẫn Linux; PowerShell không có biến rỗng, nên chạy không GPU bằng `$env:LAB_GPU_DEVICE = 'none'`).
+- `lab.sh` tự chọn Docker khi máy không có Podman; có cả hai thì Podman được ưu tiên, và `LAB_ENGINE=docker` chọn Docker (từ PowerShell: `$env:LAB_ENGINE = 'docker'`; `lab.ps1` chuyển mọi biến `LAB_*` vào WSL nguyên văn, nên đường dẫn trong `LAB_HOST_DATA_DIR`, `LAB_HOST_WORKSPACE_DIR` phải là đường dẫn Linux; PowerShell không có biến rỗng, nên chạy không GPU bằng `$env:LAB_GPU_DEVICE = 'none'`).
 - Trên WSL, `nvidia-smi` của driver Windows nằm ở `/usr/lib/wsl/lib/nvidia-smi`, có khi không có trong `PATH`; `doctor` tự tìm ở đó.
 
 > **Để project trong hệ file của WSL** (ví dụ `~/llm-lab`), **không** để dưới `/mnt/c/...`. Bind mount qua `/mnt/c` chậm và hay sai quyền; build C++ và PyTorch cảm nhận rõ.
@@ -85,7 +85,7 @@ podman run -d --name lab \
 
 ### Chạy bằng Docker
 
-`LAB_ENGINE=docker ./container/lab.sh up` chạy cùng lệnh trên, khác ba chỗ:
+Với Docker, `./container/lab.sh up` chạy cùng lệnh trên, khác ba chỗ:
 
 | Podman | Docker | Ghi chú |
 |---|---|---|
