@@ -30,7 +30,7 @@ Mỗi file có chủ (user), nhóm (group) và ba bộ quyền `rwx` cho chủ, 
 Với **thư mục**, nghĩa của các bit khác đi: `r` là được liệt kê tên, `w` là được tạo và xóa tên bên trong, `x` là được **đi qua** (mở file bên trong nếu biết tên). Không có `x` trên một thư mục cha thì không mở được file nào bên dưới, dù chính file đó cho phép đọc.
 
 :::note
-Trong Lab bạn là **root**, và root bỏ qua các kiểm tra quyền đọc và ghi: `chmod 000 f; cat f` vẫn đọc được. Riêng quyền chạy thì root vẫn cần ít nhất một bit `x`. Muốn thấy quyền có tác dụng, chạy lệnh dưới tên một người dùng thường: `su nobody -s /bin/bash -c 'cat f'`.
+Trong Lab bạn chạy với tên người dùng thường `lab` (uid 1000), nên quyền có tác dụng thật: thử `echo hi > f; chmod 000 f; cat f` sẽ thấy "Permission denied", rồi `chmod 600 f` để lấy lại. Riêng **root** thì bỏ qua các kiểm tra quyền đọc và ghi (và chỉ cần một bit `x` bất kỳ để chạy). Nhiều container khác chạy bằng root, nên ở đó `chmod 000` không chặn được gì: đừng dựa vào quyền file để bảo vệ dữ liệu trong một container chạy bằng root.
 :::
 
 Quyền của file mới tạo bắt đầu từ 666 (file) hoặc 777 (thư mục), rồi **tắt** mọi bit có trong **umask** (`mode & ~umask`; đây là phép tắt bit, không phải phép trừ: umask 033 cho file 644, không phải 633). Với umask 022 phổ biến, file mới là 644 và thư mục mới là 755. Một script vừa viết chưa có `x`, nên `./run.sh` báo "Permission denied" (mã thoát 126) cho tới khi `chmod +x run.sh`; còn `bash run.sh` vẫn chạy, vì lúc đó chương trình được chạy là `bash`, nó chỉ cần đọc script.

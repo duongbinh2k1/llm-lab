@@ -3,7 +3,7 @@ title: Tiến trình và tín hiệu
 summary: Một lệnh trong shell chạy thế nào, mã thoát nói gì, và cách dừng sạch cả một cây tiến trình bằng SIGTERM rồi SIGKILL.
 estimated_minutes: 90
 objectives:
-  - Mô tả được fork, exec, wait và hệ quả với biến môi trường, `cd`, `source`.
+  - Mô tả được fork, exec, wait và hệ quả với biến môi trường, cd, source.
   - Đọc mã thoát để biết tiến trình tự thoát hay chết vì tín hiệu nào, nhận ra dấu hiệu của OOM killer.
   - Phân biệt SIGINT, SIGTERM, SIGKILL, SIGHUP và viết handler dừng có trật tự cho một job.
   - Giải thích nhóm tiến trình, session, zombie, tiến trình mồ côi và vấn đề PID 1 trong container.
