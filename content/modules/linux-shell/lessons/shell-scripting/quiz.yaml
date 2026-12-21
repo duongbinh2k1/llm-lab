@@ -1,0 +1,95 @@
+questions:
+  - id: quoting-split
+    type: numeric
+    prompt: >-
+      Với `f="run 1.log"`, lệnh `python plot.py $f --out "fig a.png"` truyền cho Python bao nhiêu tham số (không
+      tính tên chương trình `python`, tính cả `plot.py`)?
+    answer: 5
+    tolerance_pct: 0
+    explanation: >-
+      `$f` không có nháy nên bị tách thành hai từ `run` và `1.log`; `"fig a.png"` có nháy nên giữ là một. Các
+      tham số là plot.py, run, 1.log, --out, fig a.png: 5 tham số, và plot.py sẽ tìm hai file không tồn tại.
+      Viết `"$f"` thì còn 4.
+
+  - id: strict-mode
+    type: matching
+    prompt: Nối mỗi tùy chọn với lỗi mà nó bắt được.
+    pairs:
+      - left: "set -e"
+        right: "`cd \"$dir\"` thất bại nhưng script vẫn chạy tiếp các lệnh sau"
+      - left: "set -u"
+        right: "Gõ nhầm `$chekpoint_dir` thành một chuỗi rỗng âm thầm"
+      - left: "set -o pipefail"
+        right: "`python eval.py | tee out.txt` báo thành công dù eval.py crash"
+    explanation: >-
+      -e dừng script khi một lệnh (ngoài điều kiện) thất bại; -u biến việc dùng biến chưa đặt thành lỗi thay vì
+      chuỗi rỗng, vốn có thể biến `rm -rf "$dir"/*` thành `rm -rf /*`; pipefail làm pipeline thất bại khi bất kỳ
+      lệnh nào trong đó thất bại, không chỉ lệnh cuối.
+
+  - id: grep-under-e
+    type: single
+    prompt: >-
+      Script có `set -euo pipefail` và dòng `errors=$(grep -c ERROR run.log)`. Khi run.log không có dòng ERROR
+      nào, chuyện gì xảy ra?
+    options:
+      - "Script dừng: grep -c in 0 nhưng trả mã 1"
+      - "errors được gán 0 và script chạy tiếp bình thường"
+      - "errors là chuỗi rỗng, vì grep không in ra gì cả"
+      - "Script báo lỗi biến chưa đặt, do có set -u"
+    answer: 0
+    explanation: >-
+      grep trả mã 1 khi không có dòng nào khớp, kể cả với -c (nó vẫn in 0). Phép gán từ `$(...)` mang mã thoát
+      của lệnh con, nên set -e dừng script. Viết `errors=$(grep -c ERROR run.log || true)`: lệnh nằm trong `||`
+      không kích hoạt -e và errors vẫn nhận 0.
+
+  - id: pipeline-reading
+    type: ordering
+    prompt: >-
+      Sắp các bước của pipeline tìm năm loại lỗi thường gặp nhất theo đúng thứ tự:
+      `grep -oE 'ERROR [A-Za-z]+' server.log | sort | uniq -c | sort -rn | head -5`.
+    items:
+      - "Chỉ lấy phần khớp `ERROR <tên>` của mỗi dòng lỗi"
+      - "Sắp các tên lỗi để các dòng giống nhau nằm liền nhau"
+      - "Gộp các dòng liền kề giống nhau và đếm số lần"
+      - "Sắp theo số đếm, lớn nhất trước"
+      - "Giữ năm dòng đầu"
+    explanation: >-
+      uniq -c chỉ gộp các dòng liền kề, nên phải sort trước. Sau đó `sort -rn` sắp theo cột số đếm đứng đầu mỗi
+      dòng, giảm dần, và head lấy năm dòng đầu. Đây là mẫu "đếm tần suất" quen thuộc nhất của shell.
+
+  - id: awk-average
+    type: code_output
+    prompt: Lệnh sau in ra gì?
+    code: |
+      printf 'a 2\nb 4\nc 9\n' | awk '$2 > 3 { s += $2; n++ } END { print n, s / n }'
+    answers: ["2 6.5"]
+    explanation: >-
+      awk chạy khối `{ s += $2; n++ }` cho các dòng có cột 2 lớn hơn 3: dòng b (4) và c (9). Cuối cùng n = 2,
+      s = 13, và `print n, s / n` in hai giá trị cách nhau một khoảng trắng: `2 6.5`. awk tính bằng số thực,
+      khác `$(( ))` của bash.
+
+  - id: glob-no-match
+    type: single
+    prompt: >-
+      Trong thư mục không có file .log nào, vòng `for f in *.log; do echo "$f"; done` (bash, tùy chọn mặc định)
+      in ra gì?
+    options:
+      - "Không in gì, vì danh sách file khớp là rỗng"
+      - "Báo lỗi `no matches found` rồi dừng vòng lặp"
+      - "In tên mọi file có trong thư mục hiện tại"
+      - "In đúng một dòng: `*.log`"
+    answer: 3
+    explanation: >-
+      Mặc định bash giữ nguyên mẫu khi không có file nào khớp, nên vòng lặp chạy đúng một lần với f bằng chuỗi
+      `*.log`. Vì thế cần `[[ -e "$f" ]] || continue`, hoặc `shopt -s nullglob` để mẫu không khớp thành danh sách
+      rỗng. Lỗi `no matches found` là hành vi mặc định của zsh, không phải bash.
+
+  - id: param-expansion
+    type: text
+    prompt: >-
+      Với `ckpt=runs/exp1/step_1000.pt`, viết một phép mở rộng tham số (dạng `${...}`) cho ra `step_1000.pt`,
+      không gọi chương trình ngoài.
+    answers: ['${ckpt##*/}', '"${ckpt##*/}"']
+    explanation: >-
+      `##*/` bỏ phần dài nhất ở đầu chuỗi khớp `*/`, tức mọi thứ tới dấu / cuối cùng: kết quả giống `basename`.
+      `${ckpt%/*}` làm điều ngược lại (giống `dirname`), và `${ckpt%.pt}` bỏ đuôi .pt.

@@ -1,0 +1,23 @@
+id: run-with-timeout
+title: Chạy lệnh có thời hạn, dừng sạch cả cây tiến trình
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `run_with_timeout(argv, timeout_s, grace_s=1.0)` trong `supervise.py`. Hàm chạy lệnh `argv`
+  (một list, không qua shell), gom stdout của nó, và trả về `Result(returncode, stdout, timed_out)`:
+
+  - Lệnh xong trước hạn: `returncode` là mã thoát của nó (âm `-N` nếu chết vì tín hiệu N), `timed_out=False`.
+  - Quá `timeout_s` giây: gửi **SIGTERM cho cả nhóm tiến trình** của lệnh, chờ tối đa `grace_s` giây; nếu
+    nhóm vẫn chưa xong thì gửi **SIGKILL** cho cả nhóm. Trả về `timed_out=True` và `returncode` của tiến trình
+    con trực tiếp (thường là `-15` hoặc `-9`).
+  - Khi hàm trả về, **không còn tiến trình nào** của lệnh còn sống, kể cả tiến trình cháu mà lệnh tự sinh ra.
+  - `stdout` là toàn bộ những gì lệnh đã in ra (str), kể cả khi bị dừng giữa chừng.
+
+  Dùng `subprocess.Popen(..., start_new_session=True)` và `os.killpg`. Không dùng `shell=True`, không dùng
+  `preexec_fn` (không an toàn khi chương trình có nhiều luồng).
+files: [supervise.py]
+hints:
+  - "`start_new_session=True` đặt lệnh vào session và nhóm mới, nên PGID bằng `proc.pid`: `os.killpg(proc.pid, signal.SIGTERM)` tới mọi tiến trình trong nhóm."
+  - "`proc.communicate(timeout=...)` vừa đọc stdout vừa chờ, và ném `subprocess.TimeoutExpired` khi quá hạn. Sau khi gửi tín hiệu, gọi lại `communicate` để đọc nốt phần đã in và wait tiến trình con."
+  - "Tiến trình con trực tiếp có thể đã thoát trong khi cháu vẫn còn sống (và vẫn giữ pipe stdout mở). Khi đó `killpg` vẫn tới được cháu; còn `ProcessLookupError` nghĩa là cả nhóm đã hết."
+timeout_s: 60

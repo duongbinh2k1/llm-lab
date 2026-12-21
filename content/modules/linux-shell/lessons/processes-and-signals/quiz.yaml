@@ -1,0 +1,147 @@
+questions:
+  - id: fork-exec-order
+    type: ordering
+    prompt: Sắp các bước xảy ra khi bạn gõ `python train.py > log.txt` trong shell rồi bấm Enter.
+    items:
+      - "Shell gọi fork, tạo một tiến trình con là bản sao của shell"
+      - "Tiến trình con mở log.txt và đặt nó làm stdout của mình"
+      - "Tiến trình con gọi exec để thay chương trình bằng python"
+      - "Python chạy train.py rồi thoát với một mã thoát"
+      - "Shell nhận mã thoát qua wait và lưu vào $?"
+    explanation: >-
+      Chuyển hướng phải làm sau fork (để không đổi stdout của chính shell) và trước exec (vì sau exec, tiến
+      trình đã là python và không còn code của shell để làm việc đó). File đang mở được giữ nguyên qua exec,
+      nên python ghi vào log.txt mà không cần biết gì về chuyển hướng. Shell chỉ lấy được mã thoát sau khi con
+      kết thúc, qua wait.
+
+  - id: why-cd-builtin
+    type: single
+    prompt: Vì sao `cd` phải là lệnh có sẵn trong shell (builtin) chứ không thể là một chương trình riêng như `ls`?
+    options:
+      - "Một chương trình riêng chạy trong tiến trình con, nên chỉ đổi được thư mục của chính nó"
+      - "Đổi thư mục hiện tại là thao tác cần quyền root, và chỉ shell đăng nhập mới giữ quyền đó"
+      - "Lệnh `cd` cần đọc biến PATH và HOME, mà một tiến trình con không nhìn thấy các biến này"
+      - "Kernel cấm mọi tiến trình con gọi chdir khi tiến trình cha của nó vẫn còn đang chạy"
+    answer: 0
+    explanation: >-
+      Thư mục hiện tại là thuộc tính riêng của từng tiến trình. Một chương trình `cd` sẽ chạy sau fork, đổi thư
+      mục của tiến trình con, rồi thoát; shell vẫn ở chỗ cũ. Cùng lý do, `export` và `source` phải chạy trong
+      shell. Đổi thư mục không cần root, tiến trình con vẫn thấy PATH (nó được chép xuống), và chdir là lời gọi
+      hệ thống mọi tiến trình đều dùng được.
+
+  - id: exit-code-signal
+    type: numeric
+    prompt: >-
+      Một job huấn luyện kết thúc, shell báo `$?` là 137 và log không có dòng lỗi nào. Tiến trình đã chết vì
+      tín hiệu số mấy?
+    answer: 9
+    tolerance_pct: 0
+    explanation: >-
+      Mã thoát lớn hơn 128 trong shell nghĩa là chết vì tín hiệu số (mã - 128): 137 - 128 = 9, tức SIGKILL.
+      SIGKILL không bắt được nên tiến trình không kịp in gì. Nguồn phổ biến nhất là OOM killer khi hết RAM
+      hoặc vượt giới hạn bộ nhớ của container; kiểm tra bằng `dmesg` hoặc trạng thái OOMKilled của container.
+    hint: Shell báo tiến trình chết vì tín hiệu N bằng 128 + N.
+
+  - id: exit-300
+    type: code_output
+    prompt: Lệnh sau in ra gì?
+    code: |
+      bash -c 'exit 300'; echo $?
+    answers: ["44"]
+    explanation: >-
+      Mã thoát chỉ giữ 8 bit, nên giá trị là 300 mod 256 = 44. Đó cũng là lý do mã thoát của chương trình nên
+      nằm trong 0-125: 126-255 đã mang nghĩa riêng (không chạy được, không tìm thấy lệnh, chết vì tín hiệu).
+
+  - id: signal-catchable
+    type: multi
+    prompt: Những tín hiệu nào một chương trình có thể bắt bằng handler để dọn dẹp trước khi thoát?
+    options:
+      - "SIGTERM"
+      - "SIGKILL"
+      - "SIGINT"
+      - "SIGHUP"
+      - "SIGSTOP"
+    answer: [0, 2, 3]
+    explanation: >-
+      SIGTERM (yêu cầu dừng), SIGINT (Ctrl-C) và SIGHUP (terminal đóng) đều bắt được, nên job có thể ghi
+      checkpoint trước khi thoát. SIGKILL và SIGSTOP do kernel thực hiện thẳng, không qua chương trình: không
+      bắt được, không bỏ qua được. Vì thế các trình quản lý luôn thử SIGTERM trước và chỉ dùng SIGKILL khi hết
+      thời gian ân hạn.
+
+  - id: process-group
+    type: single
+    prompt: >-
+      Bạn chạy `python launcher.py` trong một session mới. Launcher sinh bốn tiến trình worker. Gửi SIGKILL
+      cho riêng PID của launcher thì các worker ra sao?
+    options:
+      - "Kernel tự động giết các worker ngay khi phát hiện tiến trình cha của chúng đã chết"
+      - "Chúng thành zombie ngay lập tức, và bộ nhớ GPU của chúng được giải phóng theo"
+      - "Chúng nhận SIGKILL theo cha, vì một tín hiệu luôn lan xuống mọi tiến trình con"
+      - "Chúng sống tiếp, được PID 1 hoặc một subreaper nhận làm con"
+    answer: 3
+    explanation: >-
+      Giết cha không giết con: các worker thành mồ côi và chạy tiếp, vẫn giữ bộ nhớ (kể cả bộ nhớ GPU). Zombie
+      là tiến trình đã chết chưa được wait, không phải trạng thái của tiến trình còn chạy. Tín hiệu không lan
+      xuống con; muốn dừng cả cây thì gửi cho cả nhóm tiến trình bằng killpg, hoặc dùng cgroup.
+
+  - id: zombie-name
+    type: text
+    prompt: >-
+      Một tiến trình đã kết thúc nhưng cha chưa gọi wait để đọc mã thoát, nên `ps` hiện trạng thái `Z`. Tiến
+      trình ở trạng thái này gọi là gì?
+    answers: ["zombie", "zombie process", "tiến trình zombie", "defunct"]
+    explanation: >-
+      Zombie (ps còn ghi `<defunct>`) giữ lại PID và mã thoát cho tới khi cha wait. Nó không tốn RAM hay CPU,
+      chỉ tốn một mục trong bảng tiến trình. Khi cha chết, tiến trình số 1 nhận nó và wait để dọn.
+
+  - id: pid1-container
+    type: single
+    prompt: >-
+      Một server Python không đăng ký handler cho SIGTERM, chạy làm PID 1 trong container. `podman stop` mất
+      đúng 10 giây mới xong. Vì sao?
+    options:
+      - "Python luôn cần khoảng 10 giây để giải phóng hết bộ nhớ GPU trước khi thoát"
+      - "Podman luôn chờ đủ 10 giây ân hạn rồi mới gửi tín hiệu đầu tiên cho container"
+      - "SIGTERM tới PID 1 không có handler bị kernel bỏ qua, nên phải chờ tới SIGKILL"
+      - "SIGTERM chỉ tới được PID 1 sau khi mọi zombie trong container đã được dọn hết"
+    answer: 2
+    explanation: >-
+      Kernel không áp dụng hành động mặc định của tín hiệu cho PID 1 của một namespace. Không có handler thì
+      SIGTERM bị bỏ qua; Podman chờ hết 10 giây ân hạn rồi gửi SIGKILL. Sửa bằng `--init` (một init nhỏ làm
+      PID 1 và chuyển tín hiệu) hoặc tự đăng ký handler cho SIGTERM. Podman gửi SIGTERM ngay, không chờ trước; Python
+      không cần thời gian đó để trả bộ nhớ GPU.
+
+  - id: signal-sources
+    type: matching
+    prompt: Nối mỗi tình huống với tín hiệu mà tiến trình nhận được.
+    pairs:
+      - left: "Bấm Ctrl-C trong terminal"
+        right: "SIGINT"
+      - left: "`kubectl delete pod`, trước khi hết thời gian ân hạn"
+        right: "SIGTERM"
+      - left: "Container vượt giới hạn bộ nhớ"
+        right: "SIGKILL"
+      - left: "Đóng cửa sổ SSH đang chạy job ở foreground"
+        right: "SIGHUP"
+    explanation: >-
+      Terminal gửi SIGINT cho nhóm foreground khi bấm Ctrl-C và SIGHUP khi bị đóng (vì thế job dài nên chạy với
+      nohup, tmux hoặc như một dịch vụ). Kubernetes gửi SIGTERM rồi chờ terminationGracePeriodSeconds (mặc định
+      30 giây). OOM killer dùng SIGKILL, nên tiến trình không kịp phản ứng.
+
+  - id: wrapper-exec
+    type: single
+    prompt: >-
+      Container chạy `run.sh` với `--init` (catatonit là PID 1 và chuyển tín hiệu cho run.sh); dòng cuối của
+      script là `python serve.py`. Server có handler SIGTERM để xử lý nốt request, nhưng khi `podman stop`
+      handler không bao giờ chạy. Sửa thế nào?
+    options:
+      - "Thêm `trap '' TERM` vào đầu run.sh để shell bỏ qua SIGTERM"
+      - "Chạy server ở nền: `python serve.py &` ở dòng cuối của script"
+      - "Tăng thời gian ân hạn của `podman stop` lên 60 giây"
+      - "Đổi dòng cuối thành `exec python serve.py`"
+    answer: 3
+    explanation: >-
+      catatonit chuyển SIGTERM cho con trực tiếp của nó là bash. Bash không chuyển tiếp tín hiệu cho Python đang
+      chạy ở foreground: nó chết, container kết thúc, và Python bị giết bằng SIGKILL. `exec` thay bash bằng Python ngay trong tiến trình đó, nên Python nhận SIGTERM trực tiếp.
+      Bỏ qua TERM trong shell, chạy nền hay chờ lâu hơn đều không đưa tín hiệu tới Python: cuối cùng nó vẫn bị
+      SIGKILL mà không kịp dọn dẹp.

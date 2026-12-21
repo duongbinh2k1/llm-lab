@@ -1,0 +1,24 @@
+id: debug-cli-streams
+title: Bộ lọc log vi phạm quy ước luồng
+kind: debug
+runner: python
+instructions: |
+  `extract_loss.py` là một bộ lọc dòng lệnh: đọc log huấn luyện từ **stdin**, mỗi dòng có dạng
+  `step=120 loss=2.345 lr=3e-4`, và in ra **stdout** một dòng `120<TAB>2.345` cho mỗi dòng hợp lệ. Nó chạy
+  được với file nhỏ trong terminal, nhưng hỏng khi dùng thật, kiểu `tail -f train.log | python extract_loss.py |
+  tee losses.tsv` hay `... | head -5`. Sửa để nó đúng mọi quy ước của bài:
+
+  - stdout **chỉ** chứa các dòng kết quả. Cảnh báo về dòng hỏng (thiếu `step=`, `loss=` không phải số hữu hạn)
+    và dòng tổng kết cuối cùng `parsed N lines, skipped M` đều ra **stderr**. Cảnh báo ghi số dòng, ví dụ
+    `line 7: skipped 'step=7 loss=abc'`.
+  - Xử lý **từng dòng ngay khi nó tới**: khi stdout là pipe, dòng kết quả của một dòng đầu vào phải tới được
+    bên đọc trước khi dòng đầu vào tiếp theo được gửi (để dùng được với `tail -f`).
+  - Khi bên đọc đóng pipe sớm (`| head -1`), thoát êm: không in traceback.
+  - Mã thoát 0 khi chạy hết đầu vào, kể cả khi có dòng hỏng.
+files: [extract_loss.py]
+hints:
+  - "Có bốn lỗi. Chạy thử `printf 'step=1 loss=2.0\\nbad\\n' | python extract_loss.py > out.tsv` rồi xem out.tsv chứa gì."
+  - "`sys.stdin.readlines()` chỉ trả về khi stdin đóng. `for line in sys.stdin` trả từng dòng khi nó tới."
+  - "stdout ghi vào pipe được đệm theo khối: `print(..., flush=True)` hoặc `sys.stdout.reconfigure(line_buffering=True)`."
+  - "Bắt `BrokenPipeError`, trỏ stdout sang `os.devnull` bằng `os.dup2` (để lần flush lúc thoát không ném lỗi lần nữa), rồi thoát."
+timeout_s: 60

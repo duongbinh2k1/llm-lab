@@ -1,0 +1,12 @@
+id: linux-shell
+title: Linux & Shell
+summary: "Tiến trình, tín hiệu, file, luồng dữ liệu và shell script: những thứ bạn dùng mỗi ngày khi chạy job huấn luyện và server inference."
+section: linux-shell
+tag: CORE
+estimated_hours: 5
+prerequisites: []
+lessons: [processes-and-signals, files-and-streams, shell-scripting]
+milestones:
+  - Giải thích được một lệnh trong shell chạy thế nào (fork, exec, wait), đọc được mã thoát và biết tiến trình chết vì tín hiệu nào.
+  - Dừng sạch một job cùng mọi tiến trình con của nó, kể cả khi job bỏ qua SIGTERM.
+  - Viết script shell xử lý đúng tên file có khoảng trắng, dừng khi có lỗi và báo lỗi ra stderr.

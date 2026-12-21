@@ -1,0 +1,11 @@
+id: shell-scripting
+title: Shell script
+summary: Dấu nháy và tách từ, điều kiện và vòng lặp, chế độ nghiêm ngặt, trap, và các công cụ grep, sed, awk, sort để phân tích log.
+estimated_minutes: 100
+objectives:
+  - Giải thích tách từ và mở rộng glob, và luôn đặt biến trong nháy kép, dùng `"$@"` và mảng đúng cách.
+  - Viết điều kiện, vòng lặp duyệt file bằng glob và đọc từng dòng an toàn.
+  - Dùng `set -euo pipefail` và biết các ngoại lệ của nó; dọn dẹp bằng `trap ... EXIT`.
+  - Ghép grep, sed, awk, sort, uniq để trả lời câu hỏi về log.
+  - Biết khi nào nên chuyển từ shell sang Python.
+exercises: [debug-log-summary]

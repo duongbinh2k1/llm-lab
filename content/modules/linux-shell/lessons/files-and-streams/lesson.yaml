@@ -1,0 +1,11 @@
+id: files-and-streams
+title: File, file descriptor và luồng dữ liệu
+summary: Inode và liên kết, quyền truy cập, stdin/stdout/stderr, chuyển hướng, pipe, bộ đệm và page cache.
+estimated_minutes: 90
+objectives:
+  - Giải thích inode, hard link và symlink, và vì sao xóa một file đang mở không giải phóng chỗ trên đĩa.
+  - Đọc và đặt quyền dạng bát phân, hiểu quyền trên thư mục và umask.
+  - Dùng đúng stdout cho kết quả, stderr cho thông báo, và chuyển hướng theo đúng thứ tự.
+  - "Giải thích pipe: dung lượng, EOF, SIGPIPE, mã thoát của pipeline."
+  - Nhận ra và sửa log đến muộn do bộ đệm, và đo hiệu năng có tính tới page cache.
+exercises: [debug-cli-streams]

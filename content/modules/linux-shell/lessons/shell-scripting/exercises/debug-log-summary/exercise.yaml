@@ -1,0 +1,24 @@
+id: debug-log-summary
+title: Script tổng hợp log gãy vì tên file có khoảng trắng
+kind: debug
+runner: python
+instructions: |
+  `summarize.sh LOG_DIR` in ra, cho mỗi file `*.log` nằm ngay trong `LOG_DIR` (theo thứ tự tên), một dòng
+  `<tên file><TAB><số dòng có trường loss=><TAB><loss nhỏ nhất, hoặc NA>` (`val_loss=` không tính). Với `sample_logs/` nó in sai, và với thư mục
+  không tồn tại nó vẫn báo thành công. Bấm **Chạy** để xem (chạy `run.py`, gọi `bash summarize.sh`), rồi sửa
+  script để:
+
+  - Đúng với tên thư mục và tên file có khoảng trắng; chỉ xét file `.log` (bỏ qua thư mục con).
+  - Thư mục không có file `.log` nào: không in gì, mã thoát 0. File `.log` không có dòng loss nào: in `0` và `NA`.
+  - Thư mục không tồn tại: thông báo ra **stderr**, mã thoát khác 0, stdout trống. Không đúng một tham số: in
+    cách dùng ra stderr, mã thoát 2.
+  - Bật chế độ nghiêm ngặt `set -euo pipefail` ngay đầu script, không tắt lại ở đâu (và vẫn đúng mọi điều trên).
+
+  Script phải chạy được với bash 3.2 (macOS) lẫn bash 5: không dùng `mapfile`, mảng kết hợp hay `${var,,}`.
+files: [summarize.sh]
+entry: run.py
+hints:
+  - "Có ít nhất năm chỗ sai. Bắt đầu từ vòng `for`: `$(ls ...)` bị tách ở mọi khoảng trắng. Duyệt bằng glob `\"$log_dir\"/*.log` và lấy tên file bằng `${path##*/}`."
+  - "Mọi biến đều cần nháy kép, kể cả trong `printf` và trong `[ ... ]`."
+  - "Sau khi bật `set -e`, file không có dòng loss nào làm script chết: `grep -c` in 0 nhưng trả mã thoát 1. Xem mục chế độ nghiêm ngặt trong bài."
+  - "Glob không khớp gì thì giữ nguyên mẫu `…/*.log`: thêm `[[ -f \"$path\" ]] || continue`."

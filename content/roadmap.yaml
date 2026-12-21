@@ -15,6 +15,13 @@ phases:
         tag: CORE
         summary: Linux, shell, Git, Python environment, container.
         topics: [Linux, shell, Git, Python venv, Podman]
+      - id: linux-shell
+        title: "0.1 Linux & Shell"
+        tag: CORE
+        summary: Tiến trình, tín hiệu, file, file descriptor, pipe, bộ đệm và shell script.
+        topics: [fork/exec, exit code, signals, process group, inode, file descriptor, pipe, buffering, bash, awk]
+        project: Tự viết hàm chạy lệnh có thời hạn dừng sạch cả cây tiến trình, sửa CLI vi phạm quy ước luồng, sửa script tổng hợp log.
+        module: linux-shell
       - id: cs-cpp
         title: "1. Computer Science & C++"
         tag: CORE

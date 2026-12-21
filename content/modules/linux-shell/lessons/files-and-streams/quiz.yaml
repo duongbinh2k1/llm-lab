@@ -1,0 +1,115 @@
+questions:
+  - id: link-count
+    type: single
+    prompt: >-
+      Job huấn luyện đang mở `ckpt_old.pt` (10 GB) để đọc. Bạn chạy `rm ckpt_old.pt`. Ngay sau đó, `df` báo
+      dung lượng trống thay đổi thế nào?
+    options:
+      - "Không đổi cho tới khi job đóng file hoặc thoát"
+      - "Tăng 10 GB, vì rm xóa dữ liệu ngay lập tức"
+      - "Tăng 10 GB, nhưng job sẽ crash ở lần đọc tiếp theo"
+      - "Không đổi, vì rm chỉ chuyển file vào thùng rác"
+    answer: 0
+    explanation: >-
+      rm chỉ gỡ tên khỏi thư mục. Inode và dữ liệu còn sống chừng nào còn tiến trình mở file, nên job vẫn đọc
+      bình thường và df không đổi. Chỗ trống chỉ được trả lại khi fd cuối cùng đóng. Linux không có thùng rác ở
+      tầng filesystem; `lsof +L1`, hay tìm `(deleted)` trong `/proc/*/fd`, liệt kê các file đã xóa nhưng còn mở.
+
+  - id: octal-permissions
+    type: text
+    prompt: >-
+      Bạn muốn một file token chỉ chủ sở hữu được đọc và ghi, không ai khác được làm gì. Viết quyền dạng ba chữ
+      số bát phân cho `chmod`.
+    answers: ["600", "0600"]
+    explanation: >-
+      Chủ có r (4) + w (2) = 6, nhóm và người khác 0: 600. SSH từ chối dùng khóa riêng có quyền rộng hơn mức này,
+      và nhiều công cụ cảnh báo khi file chứa token đọc được bởi người khác.
+
+  - id: redirect-order
+    type: single
+    prompt: Sau `python job.py 2>&1 > out.txt`, stderr của job đi đâu?
+    options:
+      - "Vào out.txt cùng với stdout, vì 2>&1 nối hai luồng với nhau"
+      - "Bị vứt đi, vì 2>&1 đứng trước chuyển hướng của fd 1"
+      - "Vào một file tên là &1 nằm trong thư mục hiện tại"
+      - "Vào terminal, vì fd 2 chép đích cũ của fd 1"
+    answer: 3
+    explanation: >-
+      Shell xử lý chuyển hướng từ trái sang phải. `2>&1` chép đích hiện tại của fd 1 (terminal) sang fd 2, rồi
+      `> out.txt` chỉ đổi fd 1. Muốn cả hai vào file thì viết `> out.txt 2>&1`. Không có gì bị vứt, và `&1` là cú
+      pháp chỉ fd 1, không phải tên file.
+
+  - id: pipe-exit-status
+    type: numeric
+    prompt: >-
+      Không bật pipefail, bạn chạy `python -c "import sys; sys.exit(3)" | cat` rồi `echo $?`. Số in ra là bao
+      nhiêu?
+    answer: 0
+    tolerance_pct: 0
+    tolerance_abs: 0.5
+    explanation: >-
+      Mã thoát của pipeline là của lệnh cuối cùng, `cat`, và cat thành công nên in 0: lỗi của Python bị che
+      mất. Với `set -o pipefail`, kết quả là 3. Bash còn lưu mã của từng lệnh trong mảng PIPESTATUS.
+
+  - id: sigpipe-code
+    type: numeric
+    prompt: >-
+      `yes | head -1` in ra một dòng `y`. Chương trình `yes` (viết bằng C, không đổi cách xử lý SIGPIPE) kết
+      thúc với mã thoát nào trong shell?
+    answer: 141
+    tolerance_pct: 0
+    explanation: >-
+      Sau khi head thoát, lần ghi tiếp theo của yes vào pipe không còn đầu đọc; kernel gửi SIGPIPE (13), hành
+      động mặc định là chết, nên shell báo 128 + 13 = 141. Xem được bằng `yes | head -1; echo ${PIPESTATUS[0]}`.
+      Python thì bỏ qua SIGPIPE lúc khởi động, nên nó nhận BrokenPipeError thay vì chết.
+    hint: Số của SIGPIPE là 13.
+
+  - id: buffering-delay
+    type: multi
+    prompt: >-
+      `nohup python train.py > train.log &` mà log chỉ hiện từng mảng lớn, cách nhau nhiều phút. Những cách nào
+      làm từng dòng hiện ra ngay?
+    options:
+      - "Chạy với `python -u train.py`"
+      - "Đặt `PYTHONUNBUFFERED=1` trong môi trường trước khi chạy"
+      - "Dùng `print(..., flush=True)` cho các dòng log"
+      - "Đổi `>` thành `>>`"
+      - "Chạy bằng `nohup` với quyền root"
+    answer: [0, 1, 2]
+    explanation: >-
+      stdout trỏ vào file nên Python đệm theo khối 8 KiB. `-u` và `PYTHONUNBUFFERED=1` tắt bộ đệm cho cả chương
+      trình; `flush=True` đẩy từng dòng ra ngay. `>>` chỉ đổi giữa ghi đè và ghi nối, không đổi chế độ đệm, và
+      quyền root không liên quan gì tới bộ đệm.
+
+  - id: fd-matching
+    type: matching
+    prompt: Nối mỗi thứ với nơi nó nên được ghi ra.
+    pairs:
+      - left: "Bảng kết quả đánh giá, để chương trình khác đọc"
+        right: "stdout"
+      - left: "Thanh tiến độ và cảnh báo"
+        right: "stderr"
+      - left: "Output không ai cần"
+        right: "/dev/null"
+      - left: "Dữ liệu đầu vào đọc từ chương trình đứng trước trong pipe"
+        right: "stdin"
+    explanation: >-
+      Kết quả ra stdout để chuyển hướng hay pipe tiếp được; mọi thông báo cho người ra stderr để không làm bẩn kết
+      quả. /dev/null nuốt mọi thứ ghi vào. Trong `a | b`, b đọc dữ liệu của a qua stdin.
+
+  - id: atomic-save
+    type: multi
+    prompt: >-
+      Job huấn luyện lưu `ckpt.pt` mỗi giờ và có thể bị SIGKILL bất cứ lúc nào. Những cách làm nào đảm bảo luôn
+      còn một checkpoint nạp được?
+    options:
+      - "Ghi vào `ckpt.pt.tmp` cùng thư mục, fsync, rồi `os.replace` sang `ckpt.pt`"
+      - "Ghi thẳng đè lên `ckpt.pt` rồi gọi fsync ngay sau đó"
+      - "Ghi vào `ckpt.pt.tmp` trên /tmp (filesystem khác), rồi `os.replace` sang thư mục checkpoint"
+      - "Ghi mỗi lần sang một file mới `ckpt_<step>.pt` (ghi, fsync, đóng), giữ lại vài bản gần nhất"
+    answer: [0, 3]
+    explanation: >-
+      Bị giết giữa lúc ghi đè thì ckpt.pt nửa cũ nửa mới, fsync sau đó không cứu được. Ghi file tạm rồi rename làm
+      tên trỏ sang bản mới trong một bước, nhưng rename chỉ nguyên tử trong cùng một filesystem; từ /tmp sang
+      filesystem khác thì os.replace báo lỗi EXDEV (còn shutil.move thì chép từng phần, không nguyên tử). Ghi
+      sang file mới mỗi lần cũng an toàn, vì bản cũ không bị đụng tới cho tới khi bản mới hoàn chỉnh.
