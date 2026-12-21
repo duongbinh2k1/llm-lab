@@ -38,7 +38,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/opt/venv/bin:$PATH
 
 # The venv at /opt/venv is root-owned on purpose: learners cannot break the server's packages. For extra
-# packages, make a venv in /workspace (`python -m venv --system-site-packages .venv`).
+# packages, make a venv in /workspace and add /opt/venv's site-packages to it with a .pth file (venvs do
+# not stack: --system-site-packages would expose /usr's packages, not these). See docs/07.
 # Ubuntu 24.04 ships Python 3.12, which the backend requires. python3-dev: Triton and C++ extensions
 # compile against Python.h. The rest is the learner's terminal toolbox.
 RUN apt-get update \

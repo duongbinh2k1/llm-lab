@@ -12,5 +12,5 @@ data
 workspace
 .DS_Store
 **/.env*
-*.pem
-*.key
+**/*.pem
+**/*.key
