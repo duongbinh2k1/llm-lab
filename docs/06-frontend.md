@@ -44,7 +44,7 @@ frontend/src/
 │   └── system/              # panel thông tin máy/GPU
 └── shared/
     ├── api/                 # client fetch, kiểu dữ liệu (khớp domain/views), hooks query
-    ├── ui/                  # tokens.css và MỌI control: Button, IconButton, Checkbox, ChoiceGroup, Select, TextInput, TextArea, Tabs, ReorderList...
+    ├── ui/                  # tokens.css và MỌI control: Button, IconButton, Checkbox, ChoiceGroup, Select, Slider, TextInput, TextArea, Tabs, ToggleButton, ReorderList...
     ├── markdown/            # Markdown (prose / compact / inline), CodeBlock, tô màu Shiki
     ├── hooks/
     └── lib/                 # tiện ích thuần: routes, tokens (đọc token màu), platform (phím tắt theo hệ điều hành), storage (localStorage)
@@ -119,9 +119,10 @@ export const QUESTION_TYPES: Record<string, QuestionType> = {
   matching: { label: "Ghép cặp", Body: MatchingBody },
 };
 
-// features/widgets/registry.ts (rỗng tới N1)
+// features/widgets/registry.ts
 export const WIDGETS: Record<string, ComponentType<WidgetProps>> = {
-  // "float-explorer": FloatExplorer,
+  "float-explorer": FloatExplorer,
+  "softmax-playground": SoftmaxPlayground,
 };
 ```
 
@@ -138,14 +139,14 @@ type QuestionBodyProps = {
 
 Body chỉ lo **nhập** đáp án và **hiển thị** `reveal`; `QuestionCard` gửi, hiện kết luận và `explanation`, cho "Thử lại". Chấm điểm luôn ở backend. `data` sai hình dạng hoặc `type` lạ thì hiện khung báo lỗi nội dung thay vì làm hỏng cả trang. Mọi control trong body lấy từ `shared/ui`.
 
-Giao diện widget: nhận `props` từ directive (JSON), tự chứa state, **không gọi API** (widget là minh họa thuần, chạy được offline và test được độc lập).
+Giao diện widget (`widgets/contract.ts`): nhận `props` từ directive (JSON), tự kiểm tra (props sai thì dùng mặc định, không làm hỏng bài), tự chứa state, **không gọi API** (widget là minh họa thuần, chạy được offline và test được độc lập). Mỗi widget một thư mục trùng tên widget: `verify_content` lấy tên thư mục làm danh sách tên hợp lệ, và một test frontend bảo đảm registry khớp đúng các thư mục đó. Logic thuần dùng chung giữa các widget nằm ở file cấp gốc của feature (`float.ts`: mô phỏng FP32/FP16/BF16 chính xác từng bit, làm tròn ties-to-even; `format.ts`: in số theo kiểu dấu phẩy của bài học), không phải thư mục.
 
 ## Widget tương tác dự kiến
 
 | Widget | Mục đích | Module dùng |
 |---|---|---|
-| `float-explorer` | Chỉnh bit của FP16/BF16/FP32, thấy giá trị, làm tròn, tràn | numerical-computing |
-| `softmax-playground` | Kéo logits, so sánh softmax ngây thơ vs ổn định | numerical-computing |
+| `float-explorer` (đã có) | Chỉnh bit của FP16/BF16/FP32, thấy giá trị chính xác, sai số làm tròn, khoảng cách tới số kế tiếp, tràn | numerical-computing |
+| `softmax-playground` (đã có) | Kéo logits và hằng số dịch c, so sánh softmax ngây thơ vs trừ max, mọi bước làm tròn theo định dạng đã chọn | numerical-computing |
 | `attention-matrix` | Q, K, V nhỏ; hiển thị ma trận điểm, mask causal, softmax | attention-kv-cache |
 | `kv-cache-calculator` | Nhập layer, head, dtype, độ dài, batch; so MHA/GQA/MLA | attention-kv-cache |
 | `cache-growth` | Hoạt họa cache lớn dần theo token khi decode | attention-kv-cache |

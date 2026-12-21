@@ -58,7 +58,7 @@ Không sửa: router, service ngoài một dòng ở bước 3, frontend (editor
 
 ## 6. Thêm một widget tương tác
 
-1. Tạo component trong `frontend/src/features/widgets/<tên>/`, props là JSON thuần, không gọi API.
+1. Tạo component trong `frontend/src/features/widgets/<tên>/` (tên thư mục **là** tên widget), nhận `WidgetProps` từ `contract.ts`, tự kiểm tra props JSON, không gọi API. Control lấy từ `shared/ui` (`Slider`, `ToggleButton`, `SegmentedControl`...).
 2. Đăng ký trong `features/widgets/registry.ts`.
 3. Dùng trong `theory.md` bằng `:::widget <tên> {"...": ...}`.
 4. Ghi widget vào bảng ở [06](06-frontend.md).
