@@ -16,7 +16,8 @@ Làm theo chặng nhỏ; mỗi chặng kết thúc bằng thứ **chạy đượ
 - **N1, module `attention-kv-cache`: xong.** Năm bài (`scaled-dot-product-attention`, `causal-mask-multi-head`, `attention-variants`, `kv-cache-mechanics`, `kv-cache-sizing`) với bài tập `implement-attention`, `debug-causal-mask`, `implement-multi-head`, `implement-gqa`, `implement-kv-cache`, `implement-kv-size`, `benchmark-kv-cache`; widget `attention-matrix`, `kv-cache-calculator`, `cache-growth` (logic kích thước dùng chung ở `widgets/kvcache.ts`). Nghiệm thu GPU của C0 vẫn còn treo.
 - **Nội dung đầy đủ theo thứ tự học (docs/11), module `linux-shell` (0.1): xong.** Ba bài (`processes-and-signals`, `files-and-streams`, `shell-scripting`) với bài tập `run-with-timeout` (dừng cả nhóm tiến trình: SIGTERM, ân hạn, SIGKILL), `debug-cli-streams` (stdout/stderr, bộ đệm, BrokenPipe), `debug-log-summary` (file `.sh` chạy bằng bash từ pytest). Editor chọn grammar theo đuôi từng file, thêm grammar shell.
 - **Module `git-internals` (0.2): xong.** Ba bài (`objects-and-commits`, `branches-merge-rebase`, `history-and-recovery`) với bài tập `git-objects` (băm blob, tree, commit khớp với git), `merge-base` (tổ tiên, merge base, `a..b`, so với `git merge-base`/`rev-list` trên một lịch sử thật), `debug-bisect`.
-- Tiếp theo: 0.3 `python-environments`, rồi mục 1; `perf-modeling` (14) đến theo thứ tự đó.
+- **Module `python-environments` (0.3): xong.** Ba bài (`imports-and-packaging`, `environments-and-dependencies`, `containers-and-gpu`) với bài tập `debug-package-imports` (package chỉ chạy ở một chỗ: import vòng, import theo script, file dữ liệu theo cwd, in khi import), `dependency-resolver` (PEP 440 rút gọn và bộ giải quay lui, so với `packaging` và một bộ giải vét cạn), `layer-cache` (`.containerignore` và khóa cache từng bước).
+- Tiếp theo: mục 1, bắt đầu với 1.1 `complexity-data-structures`; `perf-modeling` (14) đến theo thứ tự đó.
 
 ## Các chặng
 
