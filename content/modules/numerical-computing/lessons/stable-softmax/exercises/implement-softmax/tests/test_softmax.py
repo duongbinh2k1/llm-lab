@@ -39,7 +39,9 @@ def test_softmax_normalizes_each_row_on_its_own():
     """Rows far apart in scale: a max taken over the whole batch would turn the second row into 0 / 0."""
     got = softmax(np.array([[1000.0, 1001.0], [-1000.0, -999.0]]))
     expected = [[0.26894142, 0.73105858], [0.26894142, 0.73105858]]
-    assert np.allclose(got, expected), f"each row must be softmaxed with its own max; expected {expected}, got {got.tolist()}"
+    assert np.allclose(got, expected), (
+        f"each row must be softmaxed with its own max; expected {expected}, got {got.tolist()}"
+    )
 
 
 def test_softmax_respects_the_axis_argument():

@@ -3,9 +3,10 @@ title: Numerical Computing
 summary: Vì sao (a+b)+c khác a+(b+c), và hệ quả với inference.
 section: numerical-computing
 tag: CORE
-estimated_hours: 6
+estimated_hours: 7
 prerequisites: []
 lessons: [float-formats, rounding-and-nonassociativity, stable-softmax, online-softmax]
 milestones:
   - Giải thích được vì sao phép cộng float không có tính kết hợp, và hệ quả với batch inference.
-  - Tự viết online softmax khớp kết quả stable softmax.
+  - Tự viết online softmax khớp kết quả stable softmax, và gộp attention từng phần bằng log-sum-exp.
+  - Lượng tử hóa một tensor sang FP8 E4M3 và giải thích lựa chọn scale.

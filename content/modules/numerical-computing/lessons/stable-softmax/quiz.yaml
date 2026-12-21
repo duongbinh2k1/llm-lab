@@ -125,3 +125,32 @@ questions:
       tới khoảng 1,8e308. Ngưỡng tràn của exp là logarit của các số này: khoảng 11,09, 88,72 và 709,78.
       bf16 không có trong danh sách vì nó dùng 8 bit mũ như float32, nên phạm vi gần bằng float32 dù kém
       chính xác hơn nhiều.
+
+  - id: ce-gradient
+    type: numeric
+    prompt: >-
+      Logit x = [1, 2, 3], token đúng là phần tử đầu tiên (y = 1). Đạo hàm của cross-entropy theo x₁ bằng bao
+      nhiêu? Làm tròn 3 chữ số thập phân.
+    answer: -0.910
+    tolerance_abs: 0.001
+    tolerance_pct: 0
+    explanation: >-
+      ∂L/∂x₁ = softmax(x)₁ - 1 = 0,090 - 1 = -0,910. Dấu âm nghĩa là tăng logit của đáp án đúng làm giảm loss.
+      Hai thành phần còn lại là 0,245 và 0,665, và ba thành phần cộng lại bằng 0. Đáp án 0,090 là quên trừ
+      one-hot của đáp án.
+    hint: Gradient là xác suất dự đoán trừ one-hot của token đúng.
+
+  - id: temperature-overflow
+    type: single
+    prompt: >-
+      Sinh văn bản với temperature T = 0,01 và logit lớn nhất là 5, softmax tính bằng FP32. Điều gì xảy ra?
+    options:
+      - "Bản trừ max vẫn đúng; bản ngây thơ cho NaN vì logit/T = 500"
+      - "Cả hai cách đều cho NaN, vì chia cho T nhỏ luôn làm mất độ chính xác"
+      - "Cả hai cách đều đúng, vì logit lớn nhất 5 còn rất xa ngưỡng tràn 88,7"
+      - "Kết quả là phân phối đều, vì temperature nhỏ làm mọi logit gần nhau"
+    answer: 0
+    explanation: >-
+      Chia cho T nhân logit lên 100 lần, nên logit lớn nhất thành 500, vượt ngưỡng 88,7 của FP32: e^500 là inf,
+      và inf / inf là NaN. Trừ max trước khi lấy mũ thì số mũ lớn nhất là 0, nên không gì tràn. T nhỏ làm phân phối
+      nhọn (gần argmax), không phải đều. Chỉ T = 0 đúng nghĩa đen mới cần xử lý riêng.

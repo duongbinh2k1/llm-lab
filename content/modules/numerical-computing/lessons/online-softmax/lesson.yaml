@@ -1,10 +1,13 @@
 id: online-softmax
 title: Online softmax
 summary: Tính softmax trong một lượt khi logit đến dần từng khối, và vì sao FlashAttention không bao giờ phải lưu cả ma trận attention.
-estimated_minutes: 75
+estimated_minutes: 110
 objectives:
   - Viết được công thức cập nhật max và mẫu số khi gặp một logit hoặc một khối logit mới.
   - Gộp được thống kê của hai khối bất kỳ, và giải thích vì sao phép gộp cho phép chạy song song.
   - Tính được bộ nhớ của ma trận attention đầy đủ, và giải thích FlashAttention tránh nó thế nào.
-  - Cài đặt online softmax và tổng có trọng số softmax trong một lượt, khớp bản ổn định.
-exercises: [implement-online-softmax]
+  - Chứng minh công thức cập nhật bằng một bất biến, và áp dụng cùng phép co giãn cho đầu ra của attention.
+  - Tính lưu lượng bộ nhớ của attention ngây thơ, và giải thích FlashAttention lưu gì cho backward.
+  - Gộp đầu ra từng phần bằng log-sum-exp như Flash-Decoding, và giải thích vì sao decode cần chia theo key.
+  - Cài đặt online softmax, tổng có trọng số softmax trong một lượt, và phép gộp từng phần, khớp bản ổn định.
+exercises: [implement-online-softmax, merge-attention-partials]

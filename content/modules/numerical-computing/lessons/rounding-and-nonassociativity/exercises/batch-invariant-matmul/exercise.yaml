@@ -1,0 +1,25 @@
+id: batch-invariant-matmul
+title: Nhân ma trận không phụ thuộc batch
+kind: implement
+runner: python
+instructions: |
+  Kernel nhân ma trận trên GPU thường chia trục K (trục được cộng dồn) thành nhiều đoạn chạy song song
+  (split-K), và **số đoạn được chọn theo kích thước batch**: batch nhỏ thì chia nhiều đoạn để mọi SM có việc.
+  `splitk.py` mô phỏng điều đó bằng NumPy, mọi phép tính ở FP32. Hoàn thành:
+
+  1. `splitk_matmul(x, w, n_splits)`: `x` dạng `(batch, K)`, `w` dạng `(K, N)`, cả hai `float32`. Chia các
+     chỉ số `0..K-1` thành `n_splits` đoạn liên tiếp bằng `np.array_split`. Với mỗi đoạn, tính tích vô hướng
+     từng phần ở FP32; rồi cộng các phần lại **theo thứ tự đoạn**, ở FP32. Trả về mảng `float32` dạng
+     `(batch, N)`. `n_splits` ngoài khoảng `1..K` thì `raise ValueError`.
+  2. `library_matmul(x, w)`: gọi `splitk_matmul` với `heuristic_splits(len(x))` (đã viết sẵn). Đây là "thư
+     viện" có kết quả phụ thuộc batch.
+  3. `batch_invariant_matmul(x, w)`: cùng phép tính, nhưng mỗi hàng của kết quả phải **giống hệt từng bit**
+     dù hàng đó được tính một mình hay chung với bất kỳ hàng nào khác, ở bất kỳ vị trí nào trong batch.
+
+  Không dùng `@`, `np.matmul`, `np.dot`, `np.einsum` hay `np.tensordot`: các hàm đó gọi BLAS, và chính BLAS có
+  thể chọn kernel khác nhau theo kích thước (một test đọc mã nguồn để kiểm tra). Không đổi sang FP64.
+files: [splitk.py]
+hints:
+  - "Tích từng phần của một đoạn `ks`: `(x[:, None, ks] * w[ks].T[None, :, :]).sum(axis=-1, dtype=np.float32)`, dạng `(batch, N)`."
+  - "Cộng dồn: bắt đầu bằng `np.zeros((batch, N), np.float32)` rồi `out = out + partial` cho từng đoạn."
+  - "Kết quả của một hàng chỉ phụ thuộc thứ tự cộng. Thứ tự đó do `n_splits` quyết định. Vậy `n_splits` không được phụ thuộc vào cái gì?"

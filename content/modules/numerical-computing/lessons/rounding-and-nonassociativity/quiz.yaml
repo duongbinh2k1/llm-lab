@@ -61,10 +61,10 @@ questions:
     type: single
     prompt: Trong cộng Kahan, biến c chứa gì sau mỗi vòng lặp?
     options:
-      - "Tổng các phần tử đã cộng, tính bằng FP64"
-      - "Phần của y bị làm tròn mất khi cộng vào s, mang sang để bù ở bước sau"
-      - "Số lần phép cộng bị tràn số"
-      - "Giá trị lớn nhất đã gặp, để trừ trước khi cộng"
+      - "Tổng các phần tử đã cộng, giữ ở FP64 để làm chuẩn so sánh"
+      - "Phần của y bị làm tròn mất (đổi dấu), để bù ở bước sau"
+      - "Số lần phép cộng bị tràn số, để hiệu chỉnh tổng ở cuối vòng lặp"
+      - "Giá trị lớn nhất đã gặp, để trừ trước khi cộng như trong softmax"
     answer: 1
     explanation: >-
       c = (t - s) - y là hiệu giữa lượng thực sự được cộng vào tổng và lượng muốn cộng: chính là sai số làm
@@ -88,3 +88,50 @@ questions:
       là tất định: cùng phép tính, cùng thứ tự, cùng phần cứng cho cùng từng bit. Trong inference thực tế, batch
       size thay đổi theo tải mới là nguồn khác biệt phổ biến nhất, vì kernel thường được viết tất định nhưng
       không bất biến theo batch.
+
+  - id: ulp-1000
+    type: numeric
+    prompt: >-
+      ULP của FP32 tại 1000, tức khoảng cách từ 1000 tới số FP32 kế tiếp lớn hơn, là bao nhiêu? Viết dạng số
+      thập phân, 4 chữ số có nghĩa.
+    answer: 0.00006104
+    tolerance_pct: 0.1
+    explanation: >-
+      1000 nằm trong [512, 1024) = [2^9, 2^10). FP32 có 23 bit định trị, nên khoảng cách trong đoạn đó là
+      2^(9-23) = 2^-14 ≈ 0,00006104. np.spacing(np.float32(1000)) cho đúng số này. Đáp án 2^-23 ≈ 1,19 × 10^-7
+      là ULP tại 1, quên nhân với độ lớn.
+    hint: Tìm k với 2^k ≤ 1000 < 2^(k+1), ULP là 2^(k - 23).
+
+  - id: cancellation
+    type: single
+    prompt: >-
+      Tính phương sai của 4096 activation FP32 có trung bình 10 000 và phương sai thật khoảng 1 bằng
+      E[x²] - E[x]² cho ra 8,0. Nguyên nhân chính là gì?
+    options:
+      - "Phép trừ hai số gần bằng nhau trong FP32 tự nó làm tròn sai tới vài ULP"
+      - "E[x] bị tràn số trong FP32 vì 4096 số cỡ 10 000 cộng lại quá lớn"
+      - "E[x²] ≈ 10^8 đã sai cỡ ULP của nó (= 8), lớn hơn cả phương sai"
+      - "Cộng dồn 4096 số FP32 theo thứ tự nào cũng mất hết độ chính xác"
+    answer: 2
+    explanation: >-
+      Theo định lý Sterbenz, hiệu của hai số gần bằng nhau được tính chính xác; cái sai là hai số đem trừ, mỗi
+      số đã mang sai số làm tròn cỡ ULP của 10^8, tức 8. Phương sai thật chỉ cỡ 1 nên bị chôn hoàn toàn. Không
+      có gì tràn (10^8 rất xa 3,4 × 10^38), và cộng 4096 số với cách hai lượt cho 1,0074, gần đúng. Cách sửa: trừ
+      trung bình trước (hai lượt) hoặc dùng Welford.
+
+  - id: invariance-fix
+    type: single
+    prompt: >-
+      Một thư viện matmul chọn số đoạn split-K theo batch size, nên cùng một hàng cho bit khác nhau khi chạy riêng
+      và khi chạy chung batch 16. Cách nào làm kết quả bất biến theo batch?
+    options:
+      - "Tính ở FP64 thay vì FP32, để sai khác giữa các cách chia biến mất hẳn"
+      - "Gọi torch.use_deterministic_algorithms(True) trước khi chạy model"
+      - "Sắp xếp các request trong batch theo độ dài trước khi ghép batch"
+      - "Dùng cùng số đoạn split-K và cùng tile cho mọi batch size"
+    answer: 3
+    explanation: >-
+      Bit của một hàng do thứ tự cộng quyết định, và thứ tự đó do cách chia quyết định; cố định cách chia là đủ.
+      FP64 làm sai khác nhỏ hơn nhưng vẫn khác bit, và chậm hơn nhiều trên GPU. Chế độ deterministic bảo đảm chạy
+      lại cùng input cho cùng kết quả, nhưng input ở đây đã khác (batch khác), nên không giải quyết. Sắp xếp batch
+      không đổi việc thư viện chọn số đoạn theo kích thước batch.

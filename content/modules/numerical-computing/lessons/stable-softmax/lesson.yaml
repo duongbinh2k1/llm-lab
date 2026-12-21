@@ -1,10 +1,11 @@
 id: stable-softmax
 title: Softmax ổn định số
-summary: Vì sao softmax ngây thơ trả NaN, mẹo trừ max và log-sum-exp.
-estimated_minutes: 45
+summary: Vì sao softmax ngây thơ trả NaN, mẹo trừ max, log-sum-exp, cross-entropy và mask.
+estimated_minutes: 70
 objectives:
   - Tính được ngưỡng x mà exp(x) tràn số với float32 và float16.
   - Chứng minh được softmax không đổi khi cộng cùng một hằng số vào mọi phần tử.
   - Viết được softmax và log-sum-exp ổn định bằng NumPy, chạy đúng theo batch và theo trục bất kỳ.
   - Nhận ra lỗi trừ max sai trục trong code thật.
+  - Tính cross-entropy và gradient của nó theo logit, và xử lý đúng temperature nhỏ và hàng bị mask toàn bộ.
 exercises: [implement-softmax, debug-softmax]

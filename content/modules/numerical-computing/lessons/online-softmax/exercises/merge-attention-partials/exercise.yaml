@@ -1,0 +1,27 @@
+id: merge-attention-partials
+title: Gộp attention từng phần kiểu Flash-Decoding
+kind: implement
+runner: python
+instructions: |
+  Khi decode với ngữ cảnh dài, Flash-Decoding chia các key/value của **một** query thành nhiều đoạn, tính
+  attention trên từng đoạn song song, rồi gộp lại. Mỗi đoạn chỉ trả về hai thứ: đầu ra **đã chuẩn hóa** của
+  đoạn và log-sum-exp của điểm trong đoạn. Hoàn thành ba hàm trong `split_kv.py` (NumPy, FP64):
+
+  1. `partial_attention(scores, values)`: với `scores` dạng `(b,)` và `values` dạng `(b, d)`, trả về
+     `(out, lse)`: `out = Σ softmax(scores)_j · values_j` dạng `(d,)` và `lse = log Σ exp(scores_j)` (một
+     `float`). Phải ổn định với điểm rất lớn hay rất âm. Đoạn rỗng hoặc toàn `-inf` (bị mask) trả về
+     `(np.zeros(d), -inf)`, không NaN.
+  2. `merge_partials(parts)`: nhận một danh sách khác rỗng các cặp `(out, lse)` như trên, trả về cặp `(out, lse)`
+     của hợp các đoạn. **Chỉ** dùng các cặp đó, không có điểm gốc. Phần có `lse = -inf` không đóng góp gì; nếu
+     mọi phần đều `-inf` thì trả về `(zeros, -inf)`. Kết quả phải dùng lại được làm đầu vào của chính hàm này
+     (gộp theo cây).
+  3. `split_kv_attention(scores, values, n_splits)`: chia `scores` và `values` thành `n_splits` đoạn liên tiếp
+     bằng `np.array_split`, tính từng phần, gộp, trả về đầu ra dạng `(d,)`. `n_splits < 1` thì `raise
+     ValueError`; `n_splits` lớn hơn số key là hợp lệ (có đoạn rỗng).
+
+  Kết quả phải khớp attention tính một lần trên cả hàng, sai khác dưới `1e-12`.
+files: [split_kv.py]
+hints:
+  - "`partial_attention`: `m = scores.max()`, `w = np.exp(scores - m)`, `out = w @ values / w.sum()`, `lse = m + log(w.sum())`."
+  - "Gộp: `lse = log Σ exp(lse_i)` (lại trừ max trước, như log-sum-exp), rồi `out = Σ exp(lse_i - lse) · out_i`. Trọng số `exp(lse_i - lse)` là phần xác suất của đoạn i, cộng lại bằng 1."
+  - "Bỏ qua các phần có `lse == -inf`: chúng không đóng góp gì, và nếu mọi phần đều `-inf` thì max cũng là `-inf`, khi đó `-inf - (-inf)` sinh NaN."

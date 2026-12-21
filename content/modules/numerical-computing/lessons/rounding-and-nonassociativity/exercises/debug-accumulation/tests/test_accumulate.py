@@ -8,7 +8,20 @@ import pytest
 from accumulate import total
 
 # Ways to get the sum computed by something other than float32 additions in the learner's own loop.
-FORBIDDEN = {"float64", "double", "longdouble", "float128", "fsum", "sum", "nansum", "cumsum", "reduce", "astype", "einsum", "dot"}
+FORBIDDEN = {
+    "float64",
+    "double",
+    "longdouble",
+    "float128",
+    "fsum",
+    "sum",
+    "nansum",
+    "cumsum",
+    "reduce",
+    "astype",
+    "einsum",
+    "dot",
+}
 
 
 def exact_sum(values):
@@ -37,7 +50,9 @@ def test_small_values_are_not_swallowed_by_a_large_one():
     values = np.array([2.0**24] + [1.0] * 1000, dtype=np.float32)
     got = total(values)
     err = relative_error(got, 2.0**24 + 1000)
-    assert err < 1e-6, f"2^24 followed by 1000 ones sums to 16778216; got {got!r} (relative error {err:.2e}): the ones were lost"
+    assert err < 1e-6, (
+        f"2^24 followed by 1000 ones sums to 16778216; got {got!r} (relative error {err:.2e}): the ones were lost"
+    )
 
 
 def test_result_stays_float32():

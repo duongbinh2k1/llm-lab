@@ -78,6 +78,33 @@ Ví dụ: $\mathrm{LSE}([1, 2, 3]) = 3 + \log(e^{-2} + e^{-1} + 1) \approx 3{,}4
 
 :::question lse-value
 
+## Cross-entropy và gradient
+
+Loss khi huấn luyện LLM là cross-entropy giữa phân phối dự đoán và token đúng $y$:
+
+$$\mathcal{L} = -\log \mathrm{softmax}(x)_y = \mathrm{LSE}(x) - x_y$$
+
+Với $x = [1, 2, 3]$ và token đúng là phần tử đầu, $\mathcal{L} = 3{,}408 - 1 = 2{,}408$. Đạo hàm theo logit gọn đến bất ngờ:
+
+$$\frac{\partial \mathcal{L}}{\partial x_i} = \mathrm{softmax}(x)_i - [i = y]$$
+
+tức xác suất dự đoán trừ one-hot của đáp án: ở ví dụ trên là $[0{,}090 - 1;\ 0{,}245;\ 0{,}665] = [-0{,}910;\ 0{,}245;\ 0{,}665]$. Gradient luôn nằm trong $[-1, 1]$ và tổng bằng 0, kể cả khi logit cỡ hàng nghìn.
+
+Vì thế các framework gộp softmax với loss: `F.cross_entropy` của PyTorch nhận **logit**, không nhận xác suất, và tính $\mathrm{LSE}(x) - x_y$ trực tiếp. Tính `softmax` rồi `log` rồi `nll_loss` riêng rẽ là quay lại đúng lỗi $\log 0$ ở trên. Với vocab 150 nghìn và chuỗi dài, ma trận logit FP32 của một batch có thể lớn hơn cả activation của model, nên có các kernel tránh giữ cả ma trận: Liger gộp lớp unembedding với loss và chia theo nhóm token, còn Cut Cross-Entropy đi xa hơn, duyệt vocab theo từng khối với log-sum-exp online: cùng ý tưởng gộp theo khối của bài online softmax.
+
+:::question ce-gradient
+
+## Temperature và mask
+
+Khi sinh văn bản, logit được chia cho **temperature** $T$ trước softmax: $\mathrm{softmax}(x / T)$. $T < 1$ làm phân phối nhọn hơn (khi $T \to 0$ nó tiến tới argmax), $T > 1$ làm nó phẳng hơn. Về số học, chia cho $T = 0{,}01$ nhân logit lên 100 lần: logit 5 thành 500, vượt ngưỡng 88,7 của FP32. Mẹo trừ max vẫn đúng với $x / T$, nên không có gì hỏng nếu softmax đã ổn định; còn $T = 0$ phải xử lý riêng bằng argmax, vì chia cho 0.
+
+Attention dùng **mask** để cấm một số vị trí (token tương lai, padding): đặt điểm của chúng bằng $-\infty$ trước softmax, để $e^{-\infty} = 0$. Có hai cái bẫy:
+
+- Thói quen từ code FP32 là thay $-\infty$ bằng $-10^9$. Với FP16 số đó không biểu diễn được (lớn nhất là 65504), và `masked_fill` của PyTorch báo lỗi tràn. Code thật dùng `torch.finfo(dtype).min` hoặc chính $-\infty$.
+- Một hàng mà **mọi** vị trí bị mask có max bằng $-\infty$, và $x - m = -\infty - (-\infty)$ là NaN. Nếu dùng `finfo.min` thay cho $-\infty$ thì không có NaN, nhưng mọi phần tử bằng nhau nên softmax cho **phân phối đều trên các vị trí bị cấm**: sai mà không báo lỗi. Hàng như vậy phải được xử lý riêng (thường cho ra toàn 0). Bài online softmax và bài attention gặp lại trường hợp này.
+
+:::question temperature-overflow
+
 ## Theo batch và theo trục
 
 Trong code thật, $x$ hiếm khi là một vector. Logit của một batch có dạng `(batch, vocab)`, và điểm attention có dạng `(batch, heads, query, key)`. Softmax được tính **độc lập theo từng hàng** dọc một trục, nên max cũng phải lấy theo đúng trục đó, với `keepdims=True` để phép trừ broadcast đúng.
@@ -89,7 +116,7 @@ Lỗi phổ biến nhất ở đây là lấy max của *cả tensor* thay vì c
 :::exercise debug-softmax
 
 :::note
-Định dạng số quyết định ngưỡng tràn. bf16 có cùng số bit mũ với float32 (8 bit), nên ngưỡng tràn của nó gần như bằng float32, dù độ chính xác thấp hơn nhiều. Bài `float-formats` của module này đi sâu vào chuyện đó.
+Định dạng số quyết định ngưỡng tràn. bf16 có cùng số bit mũ với float32 (8 bit), nên ngưỡng tràn của nó gần như bằng float32, dù độ chính xác thấp hơn nhiều. Bài `float-formats` của module này đã đi sâu vào chuyện đó.
 :::
 
 :::question format-limits
@@ -99,6 +126,8 @@ Lỗi phổ biến nhất ở đây là lấy max của *cả tensor* thay vì c
 - Softmax ngây thơ tràn số khi logit lớn hơn khoảng 88,7 (float32) hoặc 11,1 (float16), và chia cho 0 khi mọi logit rất âm.
 - $\mathrm{softmax}(x - c) = \mathrm{softmax}(x)$. Chọn $c = \max x$ thì không thể tràn và không thể chia cho 0.
 - Cần log xác suất thì dùng $x - \mathrm{LSE}(x)$, đừng lấy log của softmax.
+- Cross-entropy là $\mathrm{LSE}(x) - x_y$, gradient là $\mathrm{softmax}(x) - \text{one-hot}(y)$; framework nhận logit để tính gộp.
+- Temperature nhỏ phóng to logit, mask dùng $-\infty$; hàng bị mask toàn bộ phải xử lý riêng để tránh NaN.
 - Với tensor nhiều chiều, max lấy theo đúng trục của softmax, kèm `keepdims=True`.
 
 Bài tiếp theo, **online softmax**, đi thêm một bước: tính softmax khi các logit đến dần từng khối, không biết trước max. Đó chính là ý tưởng giúp FlashAttention không bao giờ phải lưu cả ma trận attention.

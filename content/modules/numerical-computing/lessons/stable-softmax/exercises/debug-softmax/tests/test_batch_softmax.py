@@ -13,7 +13,9 @@ def test_rows_with_very_different_scales():
     batch = np.array([[1000.0, 1001.0], [-1000.0, -999.0]])
     got = softmax(batch)
     assert np.all(np.isfinite(got)), f"no row may contain nan; got {got.tolist()}"
-    assert np.allclose(got, [EXPECTED_PAIR, EXPECTED_PAIR]), f"both rows should be ≈ {EXPECTED_PAIR}, got {got.tolist()}"
+    assert np.allclose(got, [EXPECTED_PAIR, EXPECTED_PAIR]), (
+        f"both rows should be ≈ {EXPECTED_PAIR}, got {got.tolist()}"
+    )
 
 
 def test_wide_spread_inside_one_row():

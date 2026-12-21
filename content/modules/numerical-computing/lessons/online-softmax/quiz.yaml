@@ -5,12 +5,13 @@ questions:
     items:
       - "Tính m' = max(m, x)"
       - "Nhân d với exp(m - m')"
+      - "Cộng exp(x - m') vào d"
       - "Gán m = m'"
-      - "Cộng exp(x - m) vào d"
     explanation: >-
       Max mới phải có trước, vì bước co giãn dùng nó. Co giãn d phải đứng trước phép gán m = m', vì nó cần m
-      cũ: gán trước thì exp(m - m') luôn là 1 và tổng cũ không bao giờ được sửa. Phép cộng cuối dùng m đã là
-      max mới, nên phải đứng sau phép gán; nó cũng phải sau bước co giãn, nếu không phần mới bị co giãn nhầm.
+      cũ: gán trước thì exp(m - m') luôn là 1 và tổng cũ không bao giờ được sửa. Phần mới được tính theo m',
+      nên chỉ cộng sau khi tổng cũ đã được co giãn về cùng đơn vị, nếu không phần mới bị co giãn nhầm. Phép
+      gán đứng cuối, giống vòng lặp attention trong bài.
 
   - id: online-value
     type: numeric
@@ -59,12 +60,106 @@ questions:
     type: single
     prompt: Online softmax giúp FlashAttention điều gì?
     options:
-      - "Giảm số phép nhân dấu phẩy động từ O(N^2) xuống O(N)"
-      - "Tính đầu ra attention theo từng khối key/value mà không cần ghi ma trận điểm N × N ra bộ nhớ chính"
-      - "Bỏ được phép trừ max nên nhanh hơn"
-      - "Cho kết quả chính xác hơn softmax ổn định"
+      - "Giảm số phép nhân dấu phẩy động của attention từ O(N²) xuống O(N)"
+      - "Không phải ghi ma trận điểm N × N ra bộ nhớ chính"
+      - "Bỏ được phép trừ max, nên mỗi khối chỉ cần một lượt lấy mũ và cộng"
+      - "Cho kết quả chính xác hơn softmax ổn định nhờ cộng dồn theo từng khối"
     answer: 1
     explanation: >-
       Số phép toán vẫn là O(N^2); cái giảm là lưu lượng bộ nhớ. Nhờ co giãn được phần đã tính khi max thay đổi,
       FlashAttention chỉ cần một khối điểm trong SRAM tại một lúc, và ghi ra HBM duy nhất đầu ra. Trừ max vẫn
       còn, chỉ là theo max tạm thời. Kết quả bằng softmax ổn định trong giới hạn làm tròn, không chính xác hơn.
+
+  - id: flash-loop-order
+    type: ordering
+    prompt: >-
+      Attention một lượt cho một query, đang giữ m, d và đầu ra chưa chuẩn hóa õ. Sắp các bước xử lý một khối
+      key/value mới, và bước kết thúc, theo đúng thứ tự.
+    items:
+      - "Tính điểm s của khối từ query và các key của khối"
+      - "Tính m' = max(m, max s)"
+      - "Nhân cả õ và d với exp(m - m')"
+      - "Cộng Σ exp(s_j - m') v_j vào õ và Σ exp(s_j - m') vào d"
+      - "Gán m = m'"
+      - "Sau khối cuối cùng, trả về õ / d"
+    explanation: >-
+      Cần điểm của khối để biết max của nó. Co giãn phải dùng m cũ và m' mới, nên đứng trước phép gán. Phần mới
+      được tính theo m', nên chỉ cộng sau khi phần cũ đã được đưa về cùng đơn vị e^(-m'). Phép chia chỉ làm một
+      lần ở cuối: chia ở mỗi khối vừa tốn thêm phép tính vừa phải nhân ngược lại ở khối sau.
+
+  - id: flash-output-value
+    type: numeric
+    prompt: >-
+      Một query đọc hai khối. Khối A có một key với điểm 1 và value (vô hướng) 2. Khối B có hai key với điểm 0 và
+      2, value 1 và 3. Đầu ra attention o bằng bao nhiêu? Làm tròn 3 chữ số thập phân.
+    answer: 2.575
+    tolerance_abs: 0.002
+    tolerance_pct: 0
+    explanation: >-
+      Sau khối A: m = 1, d = 1, õ = 2. Khối B có max 2, nên m' = 2, co giãn bằng e^(1-2) = 0,3679: d = 0,3679,
+      õ = 0,7358. Cộng phần mới: d = 0,3679 + e^(-2) + 1 = 1,5032, õ = 0,7358 + e^(-2) · 1 + 3 = 3,8711.
+      o = 3,8711 / 1,5032 ≈ 2,575. Kiểm tra: trọng số softmax của các điểm (1, 0, 2) là (0,245; 0,090; 0,665),
+      và 0,245 · 2 + 0,090 · 1 + 0,665 · 3 ≈ 2,575. Đáp án 2,405 là quên co giãn õ và d khi max tăng.
+    hint: Làm theo bốn bước của vòng lặp, rồi kiểm tra bằng softmax của cả ba điểm.
+
+  - id: attention-traffic
+    type: numeric
+    prompt: >-
+      Attention ngây thơ cho một head, N = 8192, ma trận điểm S và ma trận xác suất P lưu bằng FP16 ở HBM. S được
+      ghi một lần và đọc một lần, P cũng vậy. Tổng cộng bao nhiêu MiB đi qua HBM chỉ riêng cho S và P?
+    answer: 512
+    unit: MiB
+    tolerance_pct: 0
+    explanation: >-
+      Mỗi ma trận có 8192² = 2^26 phần tử × 2 byte = 128 MiB. Bốn lượt (ghi S, đọc S, ghi P, đọc P) là 512 MiB,
+      cho một head của một layer. So sánh: đọc Q, K, V và ghi O với d = 128 chỉ là 4 × 8192 × 128 × 2 byte =
+      8 MiB. Lưu lượng của S, P lớn gấp 64 lần, và nó tăng theo N² còn phần kia tăng theo N. Đáp án 128 chỉ
+      tính một lượt của một ma trận.
+    hint: N² phần tử, 2 byte mỗi phần tử, nhân với số lượt đọc và ghi.
+
+  - id: lse-merge-value
+    type: numeric
+    prompt: >-
+      Flash-Decoding chia key của một query thành hai đoạn. Đoạn 1 trả về đầu ra đã chuẩn hóa o₁ = 1 và
+      log-sum-exp ℓ₁ = 0. Đoạn 2 trả về o₂ = 3 và ℓ₂ = ln 3. Đầu ra gộp o bằng bao nhiêu?
+    answer: 2.5
+    tolerance_abs: 0.001
+    tolerance_pct: 0
+    explanation: >-
+      e^ℓ₁ = 1 và e^ℓ₂ = 3 là khối lượng softmax (chưa chuẩn hóa) của hai đoạn, nên ℓ = ln 4 và hai trọng số là
+      1/4 và 3/4. o = 1/4 · 1 + 3/4 · 3 = 2,5. Đáp án 2 là trung bình cộng thường, bỏ qua việc đoạn 2 nắm phần
+      lớn xác suất.
+
+  - id: quantities
+    type: matching
+    prompt: Nối mỗi đại lượng của attention một lượt với ý nghĩa của nó.
+    pairs:
+      - left: "m"
+        right: "Max của mọi điểm đã đọc"
+      - left: "d"
+        right: "Σ exp(s_j - m) trên các key đã đọc"
+      - left: "õ"
+        right: "Σ exp(s_j - m) v_j, đầu ra chưa chia"
+      - left: "m + log d"
+        right: "Log-sum-exp, thứ FlashAttention lưu cho backward"
+      - left: "exp(m - m')"
+        right: "Thừa số co giãn khi max tăng"
+    explanation: >-
+      m giữ cho mọi số mũ ≤ 0. d và õ là tổng và tổng có trọng số, cùng tính theo đơn vị e^(-m), nên đổi m thì
+      cả hai cùng nhân với exp(m - m'). Log-sum-exp gói m và d vào một số, đủ để tính lại P = exp(S - L) ở
+      backward và để gộp các đoạn trong Flash-Decoding.
+
+  - id: split-why
+    type: single
+    prompt: Vì sao Flash-Decoding chia trục key thay vì chỉ dùng FlashAttention như khi prefill?
+    options:
+      - "Vì chia theo key làm giảm tổng số FLOP của attention khi ngữ cảnh dài"
+      - "Vì decode không cần softmax ổn định, nên các đoạn tính độc lập được"
+      - "Vì một query mỗi bước không đủ việc cho mọi SM khi batch nhỏ"
+      - "Vì KV cache không vừa trong HBM nên phải chia thành nhiều đoạn"
+    answer: 2
+    explanation: >-
+      FlashAttention song song hóa theo batch, head và khối query. Khi decode chỉ có một query, nên số khối việc
+      bằng batch × head, có thể ít hơn số SM, và mỗi khối phải đọc tuần tự cả ngữ cảnh dài. Chia key thành nhiều
+      đoạn tạo thêm việc song song; bước gộp bằng log-sum-exp tốn rất ít. Số FLOP không đổi, softmax vẫn phải ổn
+      định, và KV cache vẫn nằm ở HBM như trước.

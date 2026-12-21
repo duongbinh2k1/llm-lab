@@ -1,0 +1,23 @@
+id: quantize-fp8
+title: Lượng tử hóa weight sang FP8 E4M3
+kind: implement
+runner: python
+instructions: |
+  Mô phỏng FP8 E4M3 bằng NumPy: giá trị vẫn lưu trong mảng `float64`, nhưng mỗi phần tử chỉ được là một số
+  E4M3 hợp lệ. Hoàn thành ba hàm trong `fp8.py`:
+
+  1. `round_to_e4m3(x)`: làm tròn từng phần tử về số E4M3 gần nhất, hòa thì về số có định trị chẵn. E4M3 có
+     bias 7, số normal nhỏ nhất $2^{-6}$, subnormal cách nhau $2^{-9}$, số lớn nhất 448. Giá trị vượt 448
+     (kể cả `±inf`) **bão hòa** về `±448`, NaN giữ nguyên NaN, giữ dấu của đầu vào. Trả về mảng cùng shape.
+  2. `quantize_per_tensor(w)`: một scale cho cả tensor, `scale = max|w| / 448`, trả về
+     `(round_to_e4m3(w / scale), scale)`. Tensor toàn 0 dùng `scale = 1.0`.
+  3. `quantize_per_channel(w)`: với `w` hai chiều, mỗi **hàng** một scale, trả về `(q, scales)` với `scales`
+     dạng `(rows, 1)` để `q * scales` xấp xỉ `w`. Hàng toàn 0 dùng scale 1.
+
+  Không dùng thư viện FP8 có sẵn (`ml_dtypes`, `torch.float8_*`), không sửa mảng đầu vào. Code phải vectorized:
+  một test làm tròn một triệu phần tử trong thời gian giới hạn.
+files: [fp8.py]
+hints:
+  - "`np.frexp(a)` trả về `(m, e)` với `a = m · 2^e`, `m` trong [0,5; 1): số mũ của bậc nhị phân chứa `a` là `e - 1`, chính xác tuyệt đối."
+  - "Trong bậc [2^k, 2^(k+1)) có 8 số E4M3 cách nhau 2^(k-3). Dưới 2^-6 thì khoảng cách giữ nguyên 2^-9: chỉ cần chặn k ở -6."
+  - "`np.round` làm tròn hòa về chẵn: chia cho khoảng cách, `np.round`, nhân lại. Sau đó mới bão hòa ở 448."

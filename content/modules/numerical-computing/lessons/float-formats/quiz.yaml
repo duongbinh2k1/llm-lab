@@ -90,10 +90,10 @@ questions:
     type: single
     prompt: Lý do chính khiến BF16 thay FP16 trong training model lớn là gì?
     options:
-      - "BF16 chính xác hơn FP16"
-      - "BF16 có phạm vi như FP32, nên gradient và activation hiếm khi tràn hay chìm về 0"
-      - "BF16 tốn ít bộ nhớ hơn FP16"
-      - "BF16 không bị làm tròn khi cộng"
+      - "BF16 có 10 bit định trị như FP16 nhưng làm tròn chính xác hơn trên tensor core"
+      - "BF16 có phạm vi như FP32, nên gradient hiếm khi tràn hay chìm"
+      - "BF16 chỉ cần 1 byte mỗi tham số, nên model lớn vừa bộ nhớ GPU"
+      - "BF16 cộng dồn không làm tròn nên tổng gradient luôn chính xác"
     answer: 1
     explanation: >-
       BF16 giữ 8 bit mũ của FP32, nên phạm vi tới khoảng 3,4e38 và xuống tới khoảng 1e-38 (normal). Training
@@ -112,3 +112,63 @@ questions:
       theo 2^30). Bằng FP32 thì gấp đôi, 32 GB, nằm ngoài bộ nhớ của nhiều GPU 24 GB. Ở module perf-modeling,
       con số 16 GB này là lượng dữ liệu GPU phải đọc ở mỗi bước decode.
     hint: Số byte mỗi tham số bằng số bit chia 8.
+
+  - id: e4m3-max
+    type: numeric
+    prompt: >-
+      Trong FP8 E4M3 (bias 7, mũ toàn 1 vẫn là số thường), pattern 0 1110 101 (dấu, 4 bit mũ, 3 bit định trị)
+      có giá trị bao nhiêu?
+    answer: 208
+    tolerance_pct: 0
+    explanation: >-
+      Mũ 1110 = 14, mũ thật 14 - 7 = 7. Định trị 101 = 5, nên phần định trị là 1 + 5/8 = 1,625.
+      Giá trị 2^7 × 1,625 = 208. Cũng công thức đó cho pattern lớn nhất 0 1111 110: 2^8 × 1,75 = 448.
+    hint: Giống FP16, chỉ khác số bit và bias.
+
+  - id: fp8-roles
+    type: matching
+    prompt: Nối mỗi thành phần với vai trò của nó khi huấn luyện hoặc chạy model bằng FP8.
+    pairs:
+      - left: "E4M3"
+        right: "Weight và activation trong forward pass"
+      - left: "E5M2"
+        right: "Gradient, cần phạm vi rộng hơn độ chính xác"
+      - left: "Scale FP32"
+        right: "Đưa max |w| về 448 trước khi làm tròn"
+      - left: "E8M0"
+        right: "Scale lũy thừa của 2 cho mỗi khối 32 phần tử trong MXFP8"
+    explanation: >-
+      E4M3 có thêm một bit định trị, đủ cho weight và activation vốn được scale cẩn thận. Gradient trải trên
+      nhiều bậc độ lớn nên cần 5 bit mũ của E5M2. Cả hai đều cần một scale cao độ chính xác đi kèm. MX dùng
+      scale E8M0 (chỉ có mũ) vì nhân với lũy thừa của 2 chỉ là cộng vào số mũ.
+
+  - id: fp8-scale
+    type: numeric
+    prompt: >-
+      Một tensor có max |w| = 3,5, lượng tử hóa per-tensor sang E4M3 với s = max|w| / 448. Phần tử w = 0,05
+      sau khi lượng tử hóa rồi giải lượng tử (q · s) có giá trị bao nhiêu? Ghi 6 chữ số thập phân.
+    answer: 0.050781
+    tolerance_abs: 0.000001
+    tolerance_pct: 0
+    explanation: >-
+      s = 3,5 / 448 = 0,0078125. w / s = 6,4. Trong bậc [4, 8) các số E4M3 cách nhau 4 / 8 = 0,5, nên 6,4
+      làm tròn về 6,5. Giải lượng tử: 6,5 × 0,0078125 = 0,05078125, sai 1,6%. Đáp án 0,05 là quên làm tròn;
+      0,046875 là làm tròn về 6, tức nhầm khoảng cách thành 1.
+    hint: Chia cho s, tìm khoảng cách giữa các số E4M3 quanh kết quả, làm tròn, nhân lại.
+
+  - id: fp8-outlier
+    type: single
+    prompt: >-
+      Một hàng weight bị nhân 50 lần. Với scale per-tensor, sai số trên các hàng còn lại của INT8 tăng từ 0,9%
+      lên 33%, còn của FP8 E4M3 gần như giữ nguyên 2,6%. Vì sao?
+    options:
+      - "Vì FP8 lưu scale bằng FP32 còn INT8 phải lưu scale bằng một số nguyên 8 bit"
+      - "Vì sai số tương đối của FP8 gần như đều trên cả phạm vi normal"
+      - "Vì FP8 có 8 bit định trị còn INT8 chỉ dùng 7 bit cho độ lớn, 1 bit cho dấu"
+      - "Vì FP8 tự loại bỏ các giá trị lớn hơn 448 nên outlier không ảnh hưởng tới scale"
+    answer: 1
+    explanation: >-
+      Với INT8, nấc lượng tử bằng max / 127: outlier gấp 50 làm nấc rộng gấp 50, và gần một nửa weight nhỏ hơn nửa
+      nấc nên thành 0. Với FP8, chia cho scale lớn hơn chỉ dịch các giá trị xuống vài bậc nhị phân; mỗi bậc
+      vẫn có 8 số, nên sai số tương đối không đổi cho tới khi giá trị rơi vào vùng subnormal (dưới 2^-6).
+      Hai định dạng đều 8 bit và đều có thể dùng scale FP32. Giá trị lớn hơn 448 bị kẹp chứ không bị bỏ qua.

@@ -38,8 +38,7 @@ def blocks_of(x, size):
 
 def blocks(*arrays):
     """Explicit blocks of possibly different lengths, streamed the same way."""
-    size = max(len(a) for a in arrays)
-    return Tiles(np.concatenate([np.pad(np.asarray(a, dtype=float), (0, size - len(a)), constant_values=np.nan) for a in arrays]), size) if False else _Explicit(arrays)
+    return _Explicit(arrays)
 
 
 class _Explicit:
@@ -68,7 +67,9 @@ def test_stats_match_logsumexp_for_any_block_size(block_size):
     m, d = online_stats(blocks_of(x, block_size))
     expected = np.max(x) + math.log(np.sum(np.exp(x - np.max(x))))
     assert m == np.max(x), f"m must be the max of all logits, got {m}, expected {np.max(x)}"
-    assert math.isclose(m + math.log(d), expected, rel_tol=1e-12), f"m + log d must be log-sum-exp ({expected}), got {m + math.log(d)}"
+    assert math.isclose(m + math.log(d), expected, rel_tol=1e-12), (
+        f"m + log d must be log-sum-exp ({expected}), got {m + math.log(d)}"
+    )
 
 
 def test_stats_survive_huge_logits_and_a_rising_max():
@@ -87,7 +88,9 @@ def test_online_softmax_matches_the_stable_one(block_size):
     x = np.random.default_rng(0).normal(scale=300.0, size=200)
     got = online_softmax(x, block_size)
     assert np.all(np.isfinite(got)), "online softmax produced inf or nan"
-    assert np.allclose(got, stable_softmax(x), rtol=1e-10, atol=1e-300), "online softmax differs from the stable softmax"
+    assert np.allclose(got, stable_softmax(x), rtol=1e-10, atol=1e-300), (
+        "online softmax differs from the stable softmax"
+    )
 
 
 def test_online_softmax_with_masked_entries():
@@ -105,7 +108,9 @@ def test_attention_row_matches_full_attention(block_size):
     expected = stable_softmax(scores) @ values
     got = attention_row(blocks_of(scores, block_size), blocks_of(values, block_size))
     assert got.shape == (8,), f"one query gives one output vector of shape (8,), got {got.shape}"
-    assert np.allclose(got, expected, rtol=1e-10), f"attention output differs from softmax(s) @ V; max error {np.max(np.abs(got - expected)):.2e}"
+    assert np.allclose(got, expected, rtol=1e-10), (
+        f"attention output differs from softmax(s) @ V; max error {np.max(np.abs(got - expected)):.2e}"
+    )
 
 
 def test_attention_row_with_a_causally_masked_tail():
@@ -113,7 +118,9 @@ def test_attention_row_with_a_causally_masked_tail():
     values = np.arange(12.0).reshape(6, 2)
     got = attention_row(blocks_of(scores, 3), blocks_of(values, 3))
     expected = stable_softmax(scores[:3]) @ values[:3]
-    assert np.allclose(got, expected), f"a fully masked block must not change the output; expected {expected}, got {got}"
+    assert np.allclose(got, expected), (
+        f"a fully masked block must not change the output; expected {expected}, got {got}"
+    )
 
 
 def test_attention_row_with_large_scores():

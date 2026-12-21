@@ -87,19 +87,75 @@ BF16 ("brain float") được thiết kế cho deep learning: giữ nguyên 8 bi
 
 :::question bf16-training
 
-:::note
-Các định dạng 8 bit (FP8) dùng cùng công thức cho số normal và subnormal, với vài ngoại lệ. E4M3 (4 bit mũ, 3 bit định trị) bỏ vô cực để mở rộng phạm vi: chỉ pattern toàn 1 là NaN, và số lớn nhất là 448. E4M3 dùng cho weight và activation (forward pass, cả khi training lẫn inference), E5M2 (5 bit mũ, 2 bit định trị) cho gradient vì cần phạm vi rộng hơn. Các module về quantization quay lại chủ đề này.
-:::
-
-## Bộ nhớ của model
-
-Số byte của một tham số bằng số bit chia 8, nên trọng số của model chiếm $N \times \text{byte/tham số}$. Đây là phép tính đầu tiên của mọi ước lượng inference: trọng số phải nằm vừa trong bộ nhớ GPU, và ở mỗi bước decode, GPU phải đọc lại toàn bộ chúng.
-
-:::question model-memory
-
 Bây giờ hãy tự viết bộ giải mã: từ 16 bit, tính giá trị của một số FP16, đúng với mọi trường hợp ở trên.
 
 :::exercise decode-float16
+
+## FP8: E4M3 và E5M2
+
+Từ thế hệ Hopper (H100), tensor core nhân ma trận trực tiếp ở 8 bit, nhanh gấp đôi BF16, và weight hay KV cache lưu bằng FP8 chỉ tốn một nửa bộ nhớ. Với 8 bit, không thể vừa có phạm vi rộng vừa có độ chính xác, nên NVIDIA, Arm và Intel đề xuất (2022), rồi chuẩn OCP OFP8 (2023) chuẩn hóa, hai biến thể:
+
+| | E4M3 | E5M2 |
+|---|---|---|
+| Bit (dấu, mũ, định trị) | 1, 4, 3 | 1, 5, 2 |
+| Bias | 7 | 15 |
+| Số lớn nhất | 448 | 57344 |
+| Normal nhỏ nhất | $2^{-6} \approx 0{,}0156$ | $2^{-14} \approx 6{,}1 \times 10^{-5}$ |
+| Subnormal nhỏ nhất | $2^{-9} \approx 0{,}00195$ | $2^{-16} \approx 1{,}5 \times 10^{-5}$ |
+| Epsilon | $2^{-3} = 0{,}125$ | $2^{-2} = 0{,}25$ |
+| Vô cực | không có | có (như IEEE) |
+| NaN | chỉ S.1111.111 | mũ toàn 1, định trị khác 0 |
+
+E5M2 chính là FP16 cắt bớt 8 bit định trị, nên các quy tắc của mục trước áp dụng nguyên vẹn. E4M3 thì phá lệ: nếu giữ mũ toàn 1 cho vô cực và NaN, số lớn nhất chỉ là $1{,}875 \times 2^{7} = 240$. Thay vào đó E4M3 dùng mũ toàn 1 cho số thường, chỉ dành đúng một pattern (định trị cũng toàn 1) cho NaN. Pattern lớn nhất còn lại là S.1111.110, tức $2^{15 - 7} \times (1 + 6/8) = 448$. Không có vô cực, nên khi lượng tử hóa, thư viện thường **bão hòa**: kẹp mọi giá trị vượt 448 về 448, vì một NaN lọt vào sẽ lan khắp phép nhân ma trận.
+
+:::widget float-explorer {"format": "e4m3", "value": 0.1}
+
+Widget này đặt sẵn FP8 E4M3 với 0,1: bạn nhận 0,1015625, sai 1,6%. Gõ 300: bạn nhận 288, vì trong bậc $[256, 448]$ các số cách nhau 32. Gõ 1000: E5M2 cho 1024, còn E4M3 cho NaN. Widget làm theo phép chuyển đổi "không bão hòa" của chuẩn OCP, trong đó giá trị tràn của E4M3 thành NaN vì không có vô cực để thay; code lượng tử hóa thường kẹp về $\pm 448$ trước khi làm tròn, như bài tập cuối bài. Một phép ép kiểu trần như `tensor.to(torch.float8_e4m3fn)` thì không kẹp, nên giá trị tràn vẫn có thể thành NaN.
+
+:::question e4m3-max
+
+:::question fp8-roles
+
+### Scale: đưa dữ liệu vào đúng vùng
+
+Phạm vi động của E4M3 (từ normal nhỏ nhất tới số lớn nhất) chỉ là $448 / 2^{-6} \approx 2{,}9 \times 10^{4}$, so với khoảng $10^{76}$ của BF16. Weight thường cỡ 0,02, nằm sát vùng subnormal của E4M3 nơi độ chính xác tương đối kém dần; activation có thể vượt 448. Vì thế FP8 **luôn đi kèm một scale** lưu bằng FP32:
+
+$$q = \mathrm{round}_{\text{E4M3}}(w / s), \qquad w \approx q \cdot s, \qquad s = \frac{\max |w|}{448}$$
+
+Chọn $s$ như vậy đưa phần tử lớn nhất về đúng 448, tận dụng cả phạm vi. Câu hỏi là một scale cho bao nhiêu phần tử:
+
+- **Per-tensor**: một scale cho cả tensor. Rẻ nhất, là cách của Transformer Engine trên H100.
+- **Per-channel** (per-row): một scale cho mỗi hàng (kênh đầu ra) của weight, hay mỗi token của activation.
+- **Per-block**: một scale cho mỗi khối nhỏ. DeepSeek-V3 huấn luyện bằng FP8 với khối $1 \times 128$ cho activation và $128 \times 128$ cho weight. Chuẩn MX (MXFP8, hỗ trợ trên Blackwell) dùng khối 32 phần tử với scale là một lũy thừa của 2 lưu trong 8 bit (E8M0).
+
+Điều đáng chú ý là FP8 nhạy với outlier **ít hơn** INT8 rất nhiều. Một thí nghiệm với ma trận weight $64 \times 256$, phần tử cỡ 0,02, trong đó hàng 3 bị nhân lên làm outlier. Sai số tương đối trên 63 hàng còn lại:
+
+| Outlier gấp | FP8 per-tensor | FP8 per-channel | INT8 per-tensor | INT8 per-channel |
+|---|---|---|---|---|
+| 1 | 2,6% | 2,6% | 0,9% | 0,7% |
+| 50 | 2,6% | 2,6% | 33% | 0,7% |
+| 10 000 | 3,9% | 2,6% | 100% | 0,7% |
+
+INT8 chia đều khoảng $[-\max, \max]$ thành 255 nấc: outlier gấp 50 lần làm nấc rộng tới mức gần một nửa weight bình thường làm tròn về 0 (gấp 100 lần thì khoảng ba phần tư). FP8 thì có sai số **tương đối** gần như không đổi trên cả phạm vi normal, nên outlier chỉ gây hại khi nó đẩy các giá trị khác xuống tận vùng subnormal (ở đây outlier gấp 1000 lần vẫn chưa thấy khác biệt, phải tới hàng chục nghìn lần). Ngược lại, khi dữ liệu không có outlier, INT8 per-channel chính xác hơn FP8: 8 bit chia đều cho 255 nấc tốt hơn 3 bit định trị. Đây là lý do FP8 hợp với activation (nhiều outlier, phân bố đuôi dài). Với weight thì cả hai đều phổ biến: lượng tử hóa chỉ weight xuống 4-8 bit thường dùng số nguyên (GPTQ, AWQ), còn khi cả weight lẫn activation đều 8 bit (W8A8) để nhân trên tensor core FP8, weight cũng ở E4M3.
+
+Hai cách chọn scale theo thời gian:
+
+- **Delayed scaling**: dùng max của các bước trước (amax history, mặc định của Transformer Engine là 1024 bước), không cần đọc tensor hai lần. Bản đầu của Transformer Engine dùng cách này. Vì max lấy từ quá khứ, tensor hiện tại có thể vượt 448, nên ở đây việc kẹp mới thật sự cần.
+- **Current scaling**: tính max của chính tensor hiện tại. Chính xác hơn, tốn thêm một lượt reduction.
+
+:::question fp8-scale
+
+:::question fp8-outlier
+
+Bài tập dưới đây làm phép làm tròn E4M3 bằng NumPy, rồi so sánh per-tensor với per-channel trên một ma trận có outlier.
+
+:::exercise quantize-fp8
+
+## Bộ nhớ của model
+
+Số byte của một tham số bằng số bit chia 8 (FP8 là 1 byte, cộng phần rất nhỏ cho các scale), nên trọng số của model chiếm $N \times \text{byte/tham số}$. Đây là phép tính đầu tiên của mọi ước lượng inference: trọng số phải nằm vừa trong bộ nhớ GPU, và ở mỗi bước decode, GPU phải đọc lại toàn bộ chúng.
+
+:::question model-memory
 
 ## Tóm tắt
 
@@ -107,5 +163,7 @@ Bây giờ hãy tự viết bộ giải mã: từ 16 bit, tính giá trị của
 - Mũ toàn 0 là số 0 hoặc subnormal (không bit ẩn), mũ toàn 1 là vô cực hoặc NaN.
 - Bit mũ quyết định phạm vi, bit định trị quyết định độ chính xác; khoảng cách giữa hai số liên tiếp tỉ lệ với độ lớn.
 - BF16 có phạm vi của FP32 với độ chính xác thấp hơn FP16, nên thay FP16 trong training.
+- FP8 E4M3 (max 448, không vô cực, bão hòa) dùng cho weight và activation, E5M2 (max 57344) thường dùng cho gradient; với scale theo khối nhỏ, DeepSeek-V3 dùng E4M3 cho mọi tensor. FP8 luôn đi kèm một scale FP32: per-tensor, per-channel hoặc per-block.
+- Định dạng float có sai số tương đối gần như đều, nên chịu outlier tốt hơn số nguyên cùng số bit; số nguyên chính xác hơn khi dữ liệu không có outlier.
 
 Bài tiếp theo xem điều gì xảy ra khi **cộng** các số đã bị làm tròn: thứ tự cộng bắt đầu quan trọng.
