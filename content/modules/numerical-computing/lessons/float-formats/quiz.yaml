@@ -1,0 +1,114 @@
+questions:
+  - id: fp16-bias
+    type: numeric
+    prompt: FP16 có 5 bit mũ. Bias của nó là bao nhiêu?
+    answer: 15
+    tolerance_pct: 0
+    explanation: >-
+      bias = 2^(e-1) - 1 = 2^4 - 1 = 15. Trường mũ lưu số không dấu từ 0 tới 31; trừ bias cho mũ thật từ -14
+      tới 15 (bỏ 0 và 31 vì chúng dành cho giá trị đặc biệt). Đáp án 16 là quên trừ 1; với FP32 và BF16
+      (8 bit mũ) bias là 127.
+    hint: Công thức là 2^(e-1) - 1.
+
+  - id: decode-pattern
+    type: numeric
+    prompt: >-
+      Bit pattern FP16 `1 10001 0100000000` (dấu, mũ, định trị) có giá trị bao nhiêu?
+      Nhập một số thực, có thể âm.
+    answer: -5
+    tolerance_pct: 0
+    explanation: >-
+      Dấu 1 là âm. Mũ 10001 = 17, mũ thật 17 - 15 = 2, nên thừa số 2^2 = 4. Định trị 0100000000 = 256,
+      nên 1 + 256/1024 = 1,25. Giá trị: -4 × 1,25 = -5. Lỗi hay gặp là quên bit ẩn (ra -1) hoặc quên trừ bias
+      (ra -163840).
+    hint: Làm từng trường như bảng ví dụ giải mã ra 3 ở trên.
+
+  - id: nan-patterns
+    type: multi
+    prompt: Những bit pattern FP16 nào (viết dạng hex, 16 bit) là NaN?
+    options:
+      - "0x7C00"
+      - "0x7E00"
+      - "0xFC01"
+      - "0x0001"
+    answer: [1, 2]
+    explanation: >-
+      NaN là mũ toàn 1 (0x7C00 sau khi bỏ dấu) với định trị khác 0. 0x7E00 có định trị 0x200 nên là NaN; 0xFC01
+      là NaN có bit dấu 1 (dấu của NaN không có ý nghĩa số học). 0x7C00 có định trị 0 nên là +inf. 0x0001 có mũ
+      toàn 0 nên là subnormal nhỏ nhất, 2^-24.
+
+  - id: fp16-max
+    type: numeric
+    prompt: Số hữu hạn lớn nhất FP16 biểu diễn được là bao nhiêu? Nhập số nguyên, không dấu phân cách hàng nghìn.
+    answer: 65504
+    tolerance_pct: 0
+    explanation: >-
+      Mũ lớn nhất dùng được là 30 (31 dành cho vô cực và NaN), tức 2^(30-15) = 2^15. Định trị toàn 1 cho
+      1 + 1023/1024 = 2 - 2^-10. Tích là (2 - 2^-10) × 32768 = 65504. Đáp án 65535 là nhầm với số nguyên không
+      dấu 16 bit; 65536 là quên rằng định trị không đạt tới 2.
+
+  - id: gap-2048
+    type: numeric
+    prompt: Trong đoạn [2048, 4096), hai số FP16 liên tiếp cách nhau bao nhiêu?
+    answer: 2
+    tolerance_pct: 0
+    explanation: >-
+      2048 = 2^11, nên khoảng cách là 2^(11 - 10) = 2: đoạn này chỉ chứa 2048, 2050, 2052, ... Vì thế
+      np.float16(2048) + np.float16(1) vẫn là 2048 (2049 nằm đúng giữa và làm tròn về định trị chẵn). Mọi bộ
+      đếm hay phép cộng dồn bằng FP16 đều gặp bức tường này.
+    hint: Trong [2^k, 2^(k+1)) có đúng 2^f số cách đều nhau.
+
+  - id: format-traits
+    type: matching
+    prompt: Nối mỗi định dạng với đặc điểm nổi bật của nó.
+    pairs:
+      - left: FP32
+        right: 23 bit định trị, khoảng 7 chữ số thập phân
+      - left: FP16
+        right: Phạm vi hẹp, tràn khi vượt 65504, cần loss scaling khi training
+      - left: BF16
+        right: Cùng 8 bit mũ với FP32, chỉ 7 bit định trị
+    explanation: >-
+      FP32 là chuẩn tham chiếu: 23 bit định trị cho khoảng 7,2 chữ số tin được. FP16 cân bằng hơn giữa mũ và
+      định trị (5 và 10), chính xác hơn BF16 nhưng phạm vi hẹp, nên gradient nhỏ chìm về 0 nếu không loss
+      scaling. BF16 giữ phạm vi FP32 và chấp nhận độ chính xác chỉ khoảng 2,4 chữ số.
+
+  - id: precision-order
+    type: ordering
+    prompt: Sắp các định dạng theo epsilon từ nhỏ nhất (chính xác nhất) tới lớn nhất.
+    items:
+      - FP64 (52 bit định trị)
+      - FP32 (23 bit định trị)
+      - FP16 (10 bit định trị)
+      - BF16 (7 bit định trị)
+    explanation: >-
+      Epsilon = 2^-f chỉ phụ thuộc số bit định trị: 2^-52, 2^-23, 2^-10, 2^-7. BF16 đứng cuối dù cũng 16 bit
+      như FP16, vì nó dành 3 bit cho mũ thay vì cho định trị. Sắp theo phạm vi thì thứ tự khác hẳn: FP16 có
+      phạm vi hẹp nhất.
+
+  - id: bf16-training
+    type: single
+    prompt: Lý do chính khiến BF16 thay FP16 trong training model lớn là gì?
+    options:
+      - "BF16 chính xác hơn FP16"
+      - "BF16 có phạm vi như FP32, nên gradient và activation hiếm khi tràn hay chìm về 0"
+      - "BF16 tốn ít bộ nhớ hơn FP16"
+      - "BF16 không bị làm tròn khi cộng"
+    answer: 1
+    explanation: >-
+      BF16 giữ 8 bit mũ của FP32, nên phạm vi tới khoảng 3,4e38 và xuống tới khoảng 1e-38 (normal). Training
+      vì thế không cần loss scaling, và đổi qua lại với FP32 rất rẻ. BF16 kém chính xác hơn FP16 (7 so với 10
+      bit định trị), cùng 2 byte nên không tiết kiệm bộ nhớ hơn, và mọi phép tính float đều làm tròn.
+
+  - id: model-memory
+    type: numeric
+    prompt: >-
+      Một model 8 tỉ tham số lưu trọng số bằng BF16. Trọng số chiếm bao nhiêu GB (1 GB = 10^9 byte)?
+    answer: 16
+    unit: GB
+    tolerance_pct: 2
+    explanation: >-
+      BF16 dùng 16 bit = 2 byte mỗi tham số, nên 8 × 10^9 × 2 = 16 × 10^9 byte = 16 GB (khoảng 14,9 GiB nếu tính
+      theo 2^30). Bằng FP32 thì gấp đôi, 32 GB, nằm ngoài bộ nhớ của nhiều GPU 24 GB. Ở module perf-modeling,
+      con số 16 GB này là lượng dữ liệu GPU phải đọc ở mỗi bước decode.
+    hint: Số byte mỗi tham số bằng số bit chia 8.

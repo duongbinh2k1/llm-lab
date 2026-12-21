@@ -1,0 +1,18 @@
+id: decode-float16
+title: Giải mã số FP16 từ bit
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `decode_float16(bits)` trong `float16.py`: nhận một số nguyên `bits` từ 0 tới 65535 là bit pattern
+  của một số FP16, trả về giá trị của nó dưới dạng `float` của Python.
+
+  Phải đúng với **mọi** 65536 bit pattern: số normal, subnormal, `+0.0` và `-0.0`, `inf`, `-inf` và NaN
+  (trả `math.nan`). `bits` nằm ngoài khoảng 0..65535 thì raise `ValueError`.
+
+  Tự tính bằng các phép toán số nguyên và lũy thừa của 2. **Không** dùng `numpy`, `struct` hay thư viện nào
+  khác để giải mã giúp; test sẽ so kết quả của bạn với NumPy trên cả 65536 trường hợp.
+files: [float16.py]
+hints:
+  - "Tách trường bằng dịch bit và mặt nạ: dấu là `bits >> 15`, mũ là `(bits >> 10) & 0x1F`, định trị là `bits & 0x3FF`."
+  - "Mũ 0 là số 0 hoặc subnormal: giá trị là (-1)^s × 2^-14 × F/1024, không có bit ẩn."
+  - "Để có -0.0 đúng dấu, nhân kết quả với -1.0 thay vì trả về hằng số 0.0, hoặc dùng `math.copysign`."

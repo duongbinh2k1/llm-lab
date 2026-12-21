@@ -1,0 +1,19 @@
+id: debug-accumulation
+title: Tổng FP32 lệch dần
+kind: debug
+runner: python
+instructions: |
+  `accumulate.py` cộng dồn một dãy số FP32, ví dụ loss của từng bước để báo cáo cuối epoch. Với vài chục phần tử
+  thì đúng, nhưng với một triệu phần tử thì tổng lệch rõ. Bấm **Run** để thấy độ lệch, rồi sửa `total(values)`.
+
+  Yêu cầu:
+  - Mọi phép cộng vẫn làm bằng `np.float32`, kết quả trả về là `np.float32`: không đổi sang FP64, không gọi
+    `np.sum`, `math.fsum` hay hàm cộng có sẵn nào (một test đọc mã nguồn để kiểm tra). Cộng Kahan hay cộng
+    theo cặp đều được.
+  - Sai số tương đối so với tổng chính xác dưới `1e-6` với một triệu phần tử.
+  - Không sửa mảng đầu vào; mảng rỗng cho `0`.
+files: [accumulate.py]
+hints:
+  - Vấn đề không nằm ở từng phép cộng mà ở chỗ sai số của chúng dồn lại. Phần nào của mỗi số đang bị mất khi cộng vào một tổng lớn?
+  - "Cộng Kahan: giữ thêm một biến FP32 `c` lưu phần bị làm tròn mất, trừ nó khỏi phần tử tiếp theo."
+  - "Mọi biến trung gian, kể cả biến bù, phải là `np.float32`: một `astype`, một `np.float64` hay `float(...)` lọt vào là phép cộng chạy ở FP64."

@@ -1,0 +1,10 @@
+id: rounding-and-nonassociativity
+title: Làm tròn và tính không kết hợp
+summary: Mỗi phép toán float làm tròn một chút; thứ tự cộng đổi thì kết quả đổi, và inference theo batch cảm nhận được điều đó.
+estimated_minutes: 60
+objectives:
+  - Ước lượng sai số làm tròn của một phép toán từ epsilon của định dạng.
+  - Giải thích vì sao (a + b) + c có thể khác a + (b + c), và vì sao cộng số lớn với số nhỏ làm mất số nhỏ.
+  - So sánh sai số của cộng tuần tự, cộng theo cặp và cộng Kahan, và sửa được một vòng cộng dồn mất độ chính xác.
+  - Giải thích vì sao cùng một prompt có thể cho logit khác nhau khi batch size thay đổi.
+exercises: [debug-accumulation]

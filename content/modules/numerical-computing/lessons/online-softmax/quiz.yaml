@@ -1,0 +1,70 @@
+questions:
+  - id: online-steps
+    type: ordering
+    prompt: Sắp các bước xử lý một logit mới x (đã có m và d của các logit trước) theo đúng thứ tự.
+    items:
+      - "Tính m' = max(m, x)"
+      - "Nhân d với exp(m - m')"
+      - "Gán m = m'"
+      - "Cộng exp(x - m) vào d"
+    explanation: >-
+      Max mới phải có trước, vì bước co giãn dùng nó. Co giãn d phải đứng trước phép gán m = m', vì nó cần m
+      cũ: gán trước thì exp(m - m') luôn là 1 và tổng cũ không bao giờ được sửa. Phép cộng cuối dùng m đã là
+      max mới, nên phải đứng sau phép gán; nó cũng phải sau bước co giãn, nếu không phần mới bị co giãn nhầm.
+
+  - id: online-value
+    type: numeric
+    prompt: >-
+      Online softmax đọc lần lượt x = 1, 3, 2. Sau khi đọc cả ba, mẫu số d (theo max hiện tại m = 3) bằng bao
+      nhiêu? Làm tròn 3 chữ số thập phân.
+    answer: 1.503
+    tolerance_abs: 0.002
+    tolerance_pct: 0
+    explanation: >-
+      Sau x = 1: m = 1, d = 1. Gặp x = 3, max tăng: d = 1 · e^(1-3) + e^0 = 0,1353 + 1 = 1,1353, m = 3. Gặp
+      x = 2, max không đổi: d = 1,1353 + e^(2-3) = 1,1353 + 0,3679 = 1,5032. Kiểm tra: tính thẳng
+      e^-2 + e^0 + e^-1 cũng ra 1,5032, và log(1,5032) + 3 ≈ 3,408 là log-sum-exp của [1, 3, 2]. Đáp án 2,368
+      (= 1 + 1 + e^-1) là quên co giãn d cũ khi max tăng.
+    hint: Viết d theo m = 3 ở cuối, hoặc làm từng bước với công thức cập nhật.
+
+  - id: merge-properties
+    type: multi
+    prompt: Những phát biểu nào đúng về phép gộp thống kê (m, d) của hai khối?
+    options:
+      - "Về mặt toán học, gộp A với B rồi với C cho cùng kết quả như gộp B với C rồi với A"
+      - "Vì vậy các khối có thể được xử lý song song rồi gộp theo cây"
+      - "Với float, kết quả gộp theo mọi thứ tự giống nhau đến từng bit"
+      - "Khối có m = -inf và d = 0 không làm thay đổi kết quả khi gộp, nếu xử lý đúng trường hợp max là -inf"
+    answer: [0, 1, 3]
+    explanation: >-
+      Phép gộp kết hợp và giao hoán trên số thực, nên mọi cây gộp cho cùng kết quả, và đó là điều cho phép
+      song song hóa. Với float thì mỗi thứ tự làm tròn khác nhau, nên kết quả chỉ gần bằng nhau (bài trước).
+      (-inf, 0) là phần tử trung hòa: nó đóng góp 0 · e^(-inf - m) = 0, miễn là code không tính -inf - (-inf).
+
+  - id: score-matrix-memory
+    type: numeric
+    prompt: >-
+      Ngữ cảnh 32768 token, ma trận điểm attention đầy đủ N × N của một head lưu bằng FP32. Nó chiếm bao nhiêu
+      GiB (1 GiB = 2^30 byte)?
+    answer: 4
+    unit: GiB
+    tolerance_pct: 1
+    explanation: >-
+      32768^2 = 2^30 phần tử, mỗi phần tử 4 byte, tổng 2^32 byte = 4 GiB, cho một head của một layer, một
+      sequence. Một model có 32 head thì 128 GiB cho một layer: vượt bộ nhớ của hầu hết GPU, mà đó mới là một layer
+      và một sequence. Ghi rồi đọc lại chừng đó từ HBM cũng quá chậm; FlashAttention chỉ giữ từng khối nhỏ trong SRAM.
+    hint: 32768 là 2 mũ bao nhiêu?
+
+  - id: flash-why
+    type: single
+    prompt: Online softmax giúp FlashAttention điều gì?
+    options:
+      - "Giảm số phép nhân dấu phẩy động từ O(N^2) xuống O(N)"
+      - "Tính đầu ra attention theo từng khối key/value mà không cần ghi ma trận điểm N × N ra bộ nhớ chính"
+      - "Bỏ được phép trừ max nên nhanh hơn"
+      - "Cho kết quả chính xác hơn softmax ổn định"
+    answer: 1
+    explanation: >-
+      Số phép toán vẫn là O(N^2); cái giảm là lưu lượng bộ nhớ. Nhờ co giãn được phần đã tính khi max thay đổi,
+      FlashAttention chỉ cần một khối điểm trong SRAM tại một lúc, và ghi ra HBM duy nhất đầu ra. Trừ max vẫn
+      còn, chỉ là theo max tạm thời. Kết quả bằng softmax ổn định trong giới hạn làm tròn, không chính xác hơn.

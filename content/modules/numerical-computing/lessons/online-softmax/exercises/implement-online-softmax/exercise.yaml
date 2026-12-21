@@ -1,0 +1,22 @@
+id: implement-online-softmax
+title: Online softmax và attention một lượt
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành ba hàm trong `online_softmax.py`. Mọi khối là mảng NumPy 1 chiều (FP64 là đủ).
+
+  1. `online_stats(blocks)`: nhận một **iterable** các khối logit, đọc **đúng một lượt**, trả về `(m, d)` với
+     `m` là max của mọi logit và `d = Σ exp(x - m)`. `blocks` có thể là generator: không được đọc lại, không
+     được gom tất cả vào một mảng.
+  2. `online_softmax(x, block_size)`: softmax của vector `x`, dùng `online_stats` trên các khối dài
+     `block_size` rồi chuẩn hóa. Phải khớp softmax ổn định, kể cả logit rất lớn hay rất âm.
+  3. `attention_row(score_blocks, value_blocks)`: tổng có trọng số `Σ softmax(s)_j · v_j` cho một query,
+     đọc từng cặp khối (điểm dạng `(b,)`, value dạng `(b, d)`) **đúng một lượt**, như vòng lặp trong của
+     FlashAttention. Trả về vector dạng `(d,)`.
+
+  Khối có thể chứa `-inf` (bị mask), kể cả khối toàn `-inf`; giả sử mỗi lần gọi có ít nhất một logit hữu hạn.
+files: [online_softmax.py]
+hints:
+  - "Bắt đầu từ `m = -inf`, `d = 0`. Với mỗi khối: max mới `m2 = max(m, khối.max())`, rồi `d = d·exp(m - m2) + Σ exp(khối - m2)`."
+  - "Khối toàn -inf có max là -inf: bỏ qua nó (đóng góp bằng 0). Nếu không, `-inf - (-inf)` sinh NaN."
+  - "`attention_row`: giữ thêm `acc` (dạng `(d,)`), co giãn nó bằng cùng thừa số `exp(m - m2)` với `d`, rồi cộng `exp(s - m2) @ v`."

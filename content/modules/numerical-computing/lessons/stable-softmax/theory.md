@@ -19,7 +19,7 @@ Hai tính chất cần nhớ: mọi phần tử dương, và tổng bằng 1. Ph
 
 ## Vì sao bản ngây thơ hỏng
 
-Máy tính không lưu được số thực tùy ý. Số lớn nhất float32 biểu diễn được là khoảng $3{,}4 \times 10^{38}$. Hàm mũ vượt mức đó rất sớm: $e^{x}$ tràn thành `inf` khi $x > \ln(3{,}4 \times 10^{38}) \approx 88{,}72$.
+Như bài `float-formats` đã cho thấy, mỗi định dạng có một số lớn nhất: với float32 là khoảng $3{,}4 \times 10^{38}$. Hàm mũ vượt mức đó rất sớm: $e^{x}$ tràn thành `inf` khi $x > \ln(3{,}4 \times 10^{38}) \approx 88{,}72$.
 
 Logit vài trăm hay vài nghìn không hiếm: chỉ cần một lớp chưa được chuẩn hóa tốt, hoặc một temperature nhỏ. Trước khi đọc tiếp, hãy tự đoán xem softmax ngây thơ làm gì với logit cỡ đó.
 
@@ -31,7 +31,7 @@ Với $x = [1000, 1001]$, cả hai $e^{x_i}$ đều là `inf`, và phép chia ch
 
 :::question exp-overflow-fp32
 
-Với float16, ngưỡng còn thấp hơn nhiều. Số lớn nhất float16 là 65504, nên logit chỉ hơn 11 một chút đã tràn. Đây là lý do mixed precision (ví dụ autocast của PyTorch) tính softmax trong float32 kể cả khi phần còn lại của model chạy bằng float16.
+Với float16, ngưỡng còn thấp hơn nhiều. Số lớn nhất float16 là 65504 (bài `float-formats`), nên logit chỉ hơn 11 một chút đã tràn. Đây là lý do mixed precision (ví dụ autocast của PyTorch) tính softmax trong float32 kể cả khi phần còn lại của model chạy bằng float16.
 
 :::question exp-overflow-fp16
 
@@ -51,6 +51,10 @@ Chọn $c = \max_j x_j$ cho ta hai bảo đảm cùng lúc:
 - Phần tử lớn nhất đóng góp đúng $e^0 = 1$ vào mẫu số, nên mẫu số $\ge 1$: **không thể chia cho 0**.
 
 Những số hạng rất nhỏ vẫn có thể làm tròn về 0, nhưng điều đó vô hại: xác suất thật của chúng còn nhỏ hơn số float dương nhỏ nhất.
+
+Thử tự tay: kéo thanh "Cộng c vào mọi logit" để dịch cả ba logit đi cùng một lượng. Cột "trừ max" đứng yên, đúng như phép biến đổi trên hứa. Cột "ngây thơ" hỏng ngay khi logit lớn nhất vượt khoảng 88,7 với FP32; đổi sang FP16 để thấy nó hỏng sớm hơn rất nhiều. Kéo c về phía âm để thấy kiểu hỏng thứ hai, 0 / 0.
+
+:::widget softmax-playground {"logits": [1, 2, 3], "shift": 0, "format": "fp32"}
 
 :::question shift-invariance
 

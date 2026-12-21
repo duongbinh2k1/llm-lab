@@ -1,0 +1,9 @@
+id: float-formats
+title: Định dạng số thực dấu phẩy động
+summary: Một số float được lưu bằng những bit nào, và vì sao FP32, FP16, BF16 khác nhau về phạm vi và độ chính xác.
+estimated_minutes: 60
+objectives:
+  - Giải mã tay một bit pattern FP16 thành giá trị, kể cả subnormal, vô cực và NaN.
+  - Tính được số lớn nhất, epsilon và khoảng cách giữa hai số liên tiếp của một định dạng từ số bit mũ và định trị.
+  - Giải thích vì sao BF16 thay FP16 trong training, và định dạng ảnh hưởng thế nào tới bộ nhớ của model.
+exercises: [decode-float16]

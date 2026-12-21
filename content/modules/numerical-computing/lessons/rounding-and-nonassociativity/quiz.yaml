@@ -1,0 +1,90 @@
+questions:
+  - id: assoc-output
+    type: code_output
+    prompt: Đoạn Python sau in ra gì (float của Python là FP64)?
+    code: |
+      a = (0.1 + 0.2) + 0.3
+      b = 0.1 + (0.2 + 0.3)
+      print(a)
+      print(b)
+      print(a == b)
+    answers:
+      - "0.6000000000000001\n0.6\nFalse"
+    explanation: >-
+      0,1 + 0,2 làm tròn thành 0,30000000000000004 (số FP64 gần nhất với tổng thật), cộng thêm 0,3 cho
+      0,6000000000000001. Còn 0,2 + 0,3 làm tròn đúng về 0,5, cộng 0,1 cho số FP64 gần 0,6 nhất, in ra 0.6.
+      Hai thứ tự, hai lần làm tròn trung gian khác nhau, hai kết quả. Python in số ngắn nhất đọc lại đúng giá
+      trị, nên chênh lệch ở bit cuối hiện ra thành ...0001.
+
+  - id: float32-counter
+    type: numeric
+    prompt: >-
+      Một biến FP32 bắt đầu từ 0, được cộng thêm 1.0 hai mươi triệu lần (mỗi lần làm tròn về FP32). Giá trị
+      cuối cùng là bao nhiêu? Nhập số nguyên, không dấu phân cách hàng nghìn.
+    answer: 16777216
+    tolerance_pct: 0
+    explanation: >-
+      FP32 có 24 bit chính xác (23 bit định trị + bit ẩn), nên đếm đúng tới 2^24 = 16777216. Ở đó khoảng cách
+      giữa hai số liên tiếp là 2; cộng 1 cho kết quả nằm đúng giữa 16777216 và 16777218, làm tròn về định trị
+      chẵn là 16777216. Từ đó biến đứng yên mãi, dù còn hơn ba triệu lần cộng. Đáp án 20000000 là quên rằng
+      mỗi lần cộng đều làm tròn.
+    hint: Số nguyên lớn nhất mà mọi số nhỏ hơn nó đều biểu diễn chính xác được trong FP32 là 2 mũ bao nhiêu?
+
+  - id: growth-rate
+    type: single
+    prompt: Trong trường hợp xấu nhất, sai số của vòng cộng tuần tự n số tăng theo n như thế nào?
+    options:
+      - "Không đổi theo n"
+      - "Tỉ lệ với log n"
+      - "Tỉ lệ với n"
+      - "Tỉ lệ với n bình phương"
+    answer: 2
+    explanation: >-
+      Mỗi bước cộng mới gây một sai số tương đối tới u trên tổng hiện tại, và có n bước, nên chặn trên là
+      khoảng n · u · Σ|x_i|. Thực tế sai số làm tròn thường triệt tiêu một phần nên tăng chậm hơn (gần √n),
+      nhưng chặn trên vẫn là tuyến tính. log n là của cộng theo cặp; gần như không đổi là của Kahan.
+
+  - id: kahan-steps
+    type: ordering
+    prompt: Sắp các phép tính trong thân vòng lặp Kahan theo đúng thứ tự (s là tổng, c là phần bù, x là phần tử mới).
+    items:
+      - "y = x - c"
+      - "t = s + y"
+      - "c = (t - s) - y"
+      - "s = t"
+    explanation: >-
+      Trước tiên bù phần đã mất ở bước trước vào phần tử mới (y). Rồi cộng, đây là phép có làm tròn (t). Sau
+      đó đo phần bị làm tròn mất: t - s là lượng thực sự được cộng vào, trừ y ra còn đúng sai số. Cập nhật s
+      cuối cùng, vì bước tính c còn cần giá trị s cũ. Gán s = t trước khi tính c thì c luôn bằng -y.
+
+  - id: kahan-c
+    type: single
+    prompt: Trong cộng Kahan, biến c chứa gì sau mỗi vòng lặp?
+    options:
+      - "Tổng các phần tử đã cộng, tính bằng FP64"
+      - "Phần của y bị làm tròn mất khi cộng vào s, mang sang để bù ở bước sau"
+      - "Số lần phép cộng bị tràn số"
+      - "Giá trị lớn nhất đã gặp, để trừ trước khi cộng"
+    answer: 1
+    explanation: >-
+      c = (t - s) - y là hiệu giữa lượng thực sự được cộng vào tổng và lượng muốn cộng: chính là sai số làm
+      tròn của phép cộng vừa rồi (đổi dấu). Bước sau trừ c khỏi phần tử mới, trả lại phần đã mất. Kahan không
+      dùng độ chính xác cao hơn: mọi biến vẫn là FP32 nếu dữ liệu là FP32. Trừ max là mẹo của softmax, không
+      liên quan.
+
+  - id: nondeterminism-sources
+    type: multi
+    prompt: >-
+      Cùng một model, cùng prompt, greedy decoding. Những thay đổi nào có thể làm logit lệch nhau ở vài bit cuối?
+    options:
+      - "Request được ghép vào batch lớn hơn, kernel matmul chọn cách chia trục K khác"
+      - "Một reduction song song dùng atomicAdd, thứ tự cộng phụ thuộc luồng nào xong trước"
+      - "Chạy trên một GPU khác kiến trúc, với kernel khác"
+      - "Chạy lại y hệt trên cùng GPU, cùng batch size, với kernel có thứ tự cộng cố định"
+    answer: [0, 1, 2]
+    explanation: >-
+      Cả ba thay đổi đầu đều đổi thứ tự cộng dồn, nên đổi kết quả làm tròn. Split-K khác nhau theo kích thước
+      bài toán, atomicAdd cộng theo thứ tự các luồng hoàn thành, và GPU khác chạy kernel khác. Trường hợp cuối
+      là tất định: cùng phép tính, cùng thứ tự, cùng phần cứng cho cùng từng bit. Trong inference thực tế, batch
+      size thay đổi theo tải mới là nguồn khác biệt phổ biến nhất, vì kernel thường được viết tất định nhưng
+      không bất biến theo batch.
