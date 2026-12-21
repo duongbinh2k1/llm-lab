@@ -96,6 +96,68 @@ Milestone: ước lượng TTFT/TPOT trên GPU của bạn rồi so với số �
 | Tối ưu hiệu năng | bài tập `benchmark` |
 | Kết nối lý thuyết và thực tế | cặp `numeric` (ước lượng) rồi `benchmark` (đo) |
 
-## Thứ tự viết các module tiếp theo (gợi ý)
+## Kế hoạch đầy đủ theo thứ tự học
 
-Theo mức "phụ thuộc xuôi dòng" của lộ trình: `micrograd-autograd` (mục 5) → `tokenization-bpe` (8.1) → `rope-positional` (8.2) → `mini-gpt` (8, project) → `sampling` (8.5) → `cuda-basics` (15) → `triton-kernels` (16) → `inference-loop` (17) → `paged-kv-cache` (18) → `continuous-batching` (19) → `quantization` (21) → `mini-engine` (25). Mỗi module mới theo công thức ở [09](09-extension-guide.md) mục 2.
+Mỗi mục được chia thành các section con (số thập phân), mỗi section con một module viết kỹ theo chuẩn của ba module mẫu: 3-6 bài, mỗi bài lý thuyết chi tiết (khoảng 1500-2500 từ, có ví dụ tính tay và số đo thật), ít nhất 6 câu hỏi thuộc ≥ 3 loại, 1-2 bài tập có test ẩn, review độc lập trước khi commit. Thứ tự viết là thứ tự học: không bài nào dùng kiến thức chưa được dạy ở bài trước nó. Hai module đã viết trước (2.6, 8.3-8.6) được rà lại khi các module nền xong, để thêm liên kết ngược.
+
+Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu với file lộ trình gốc khi có; bảng dưới là phạm vi tối thiểu.
+
+| Section | Module | Bài (dự kiến) | Runner |
+|---|---|---|---|
+| 0.1 | `linux-shell` | (đã xong) processes-and-signals, files-and-streams, shell-scripting | python (chạy bash) |
+| 0.2 | `git-internals` | objects-and-commits, branches-merge-rebase | python (chạy git) |
+| 0.3 | `python-environments` | packaging-and-venv, containers-and-gpu | python |
+| 1.1 | `complexity-data-structures` | complexity-and-amortization, arrays-and-cache, hash-tables, heaps-and-priority-queues, trees-and-tries | python, cpp |
+| 1.2 | `algorithms` | sorting-and-searching, graphs-and-topological-order, dynamic-programming | python |
+| 1.3 | `cpp-memory` | stack-heap-pointers, raii-and-smart-pointers, value-and-move-semantics | cpp |
+| 1.4 | `modern-cpp` | templates-and-stl, lambdas-and-algorithms, threads-and-atomics | cpp |
+| 2.1 | `linear-algebra` | vectors-and-similarity, matrices-and-matmul, broadcasting-and-einsum, rank-svd-low-rank | python |
+| 2.2 | `calculus-optimization` | derivatives-and-chain-rule, gradients-and-jacobians, gradient-descent | python |
+| 2.3 | `probability-information` | random-variables-and-distributions, estimation-and-mle, entropy-cross-entropy-kl, sampling | python |
+| 2.6 | `numerical-computing` | (đã xong) | python |
+| 3.1 | `numpy-arrays` | memory-layout-strides-views, vectorization | python |
+| 3.2 | `pandas-data` | dataframes-and-groupby, cleaning-and-joins | python |
+| 3.3 | `statistics-experiments` | confidence-and-bootstrap, hypothesis-tests, benchmarking-statistics | python |
+| 4.1 | `linear-models` | linear-regression, logistic-regression, regularization | python |
+| 4.2 | `model-evaluation` | splits-and-cross-validation, metrics, bias-variance | python |
+| 4.3 | `trees-ensembles` | decision-trees, random-forests-and-boosting | python |
+| 4.4 | `unsupervised-learning` | k-means, pca | python |
+| 5.1 | `micrograd-autograd` | computational-graphs, reverse-mode-autodiff, tensor-autograd | python |
+| 5.2 | `neural-networks` | mlp-and-activations, initialization-and-normalization, optimizers-sgd-adam | python |
+| 5.3 | `pytorch-training` | tensors-and-modules, training-loop-and-data, mixed-precision-and-checkpointing | python |
+| 6.1 | `cnn-vision` (OPTIONAL) | convolution, cnn-architectures | python |
+| 7.1 | `tokenization-bpe` | text-to-tokens, byte-pair-encoding, tokenizer-pitfalls | python |
+| 7.2 | `embeddings-language-models` | n-gram-models-and-perplexity, word-embeddings, neural-language-models | python |
+| 8.1 | `positional-encoding-rope` | sinusoidal-and-learned, rope | python |
+| 8.2 | `transformer-block` | layernorm-rmsnorm, mlp-swiglu, residual-and-decoder-block | python |
+| 8.3-8.6 | `attention-kv-cache` | (đã xong) | python |
+| 8.7 | `mini-gpt` | assembling-gpt, training-a-small-gpt | python |
+| 8.8 | `sampling-decoding` | greedy-temperature-top-k-top-p, beam-and-constraints | python |
+| 9.1 | `pretraining-scaling` | data-and-tokens, compute-6nd, scaling-laws | python |
+| 9.2 | `fine-tuning-lora` | full-fine-tuning, lora-and-qlora | python |
+| 9.3 | `post-training` | sft, reward-models-rlhf, dpo-and-grpo | python |
+| 10.1 | `retrieval` | embeddings-for-search, ann-indexes | python |
+| 10.2 | `rag-pipelines` | chunking-and-retrieval, evaluation-of-rag | python |
+| 10.3 | `agents-tools` | tool-calling, agent-loops | python |
+| 11.1 | `data-engineering` | formats-parquet-arrow, data-pipelines | python |
+| 12.1 | `mlops` | experiment-tracking, model-registry-and-deployment | python |
+| 13.1 | `gpu-architecture` | sms-warps-threads, memory-hierarchy, tensor-cores | python |
+| 14 | `perf-modeling` | (xem Module 3 ở trên) | python, cpp |
+| 15.1 | `cuda-basics` | kernels-and-indexing, memory-and-transfers | cpp (CUDA) |
+| 15.2 | `cuda-optimization` | coalescing-and-shared-memory, reductions, tiled-matmul | cpp (CUDA) |
+| 16.1 | `triton-kernels` | triton-programming-model, fused-softmax, triton-matmul | python |
+| 17.1 | `inference-loop` | prefill-decode-loop, latency-metrics | python |
+| 18.1 | `paged-kv-cache` | paged-attention, prefix-caching | python |
+| 19.1 | `continuous-batching` | static-vs-continuous, schedulers-and-preemption, chunked-prefill | python |
+| 20.1 | `inference-optimizations` | speculative-decoding, cuda-graphs-and-fusion | python |
+| 21.1 | `quantization` | int8-int4-basics, gptq-awq, kv-cache-quantization | python |
+| 22.1 | `advanced-serving` | disaggregated-prefill-decode, multi-lora-serving, structured-output | python |
+| 23.1 | `parallelism` | collectives, data-tensor-pipeline, expert-parallelism | python |
+| 24.1 | `alternative-hardware` (OPTIONAL) | tpu-and-accelerators | python |
+| 25.1 | `mini-engine` | engine-architecture, building-the-engine | python |
+| 26.1 | `distributed-systems` | consistency-and-consensus, load-balancing-and-routing | python |
+| 27.1 | `production-llm` | observability-and-slos, cost-and-capacity | python |
+| 28-30 | `research-practice` | reading-papers, reproducing-results, contributing-to-open-source | python |
+| 31 | `capstone` | (project) | python |
+
+Các module 15-16 và phần đo thật của 13-25 cần GPU: chỉ viết sau khi C0 qua nghiệm thu GPU trên máy thật.

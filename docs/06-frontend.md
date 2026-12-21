@@ -9,7 +9,7 @@ React + TypeScript + Vite, build ra file tĩnh, backend phục vụ. Mục tiêu
 | Build, dev server | Vite | Dev server proxy `/api` và `/api/terminal` (ws) về backend |
 | Routing | React Router | Backend đã có fallback `index.html` cho route client |
 | Dữ liệu từ API | TanStack Query | Cache, invalidate sau khi ghi tiến độ |
-| Editor code | Monaco Editor, đóng gói cục bộ | Chỉ grammar Python và C++; tải khi mở bài tập đầu tiên, không qua CDN |
+| Editor code | Monaco Editor, đóng gói cục bộ | Chỉ grammar Python, C++ và shell, chọn theo đuôi của từng file (`editorLanguage`): một bài tập runner python có thể có file `.sh`; tải khi mở bài tập đầu tiên, không qua CDN |
 | Terminal | `@xterm/xterm` + `@xterm/addon-fit` | Nối WebSocket `/api/terminal`; màu lấy từ token `--ansi-*` |
 | Markdown | react-markdown + remark-gfm + remark-math + rehype-katex | Directive tách trước khi render (`features/lesson/theory.ts`), cùng luật với `backend/app/content/directives.py`. Không có `rehype-raw`: HTML thô hiện thành chữ |
 | Tô màu code | Shiki cho code tĩnh, Monaco cho editor | Cả hai lấy màu từ cùng bộ token `--syntax-*` (ADR-014); grammar Shiki tải theo từng ngôn ngữ khi cần |
