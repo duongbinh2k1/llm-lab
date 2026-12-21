@@ -1,6 +1,6 @@
 # 07. Môi trường lab (Podman trên WSL2 + GPU NVIDIA)
 
-> **Lưu ý:** các lệnh và Containerfile dưới đây là **thiết kế tham chiếu, chưa được chạy thử**. Tên gói, tag image, phiên bản driver thay đổi theo thời gian; kiểm tra tài liệu chính thức của NVIDIA, Podman, PyTorch khi dựng. Mỗi bước có lệnh kiểm tra đi kèm để biết đã đúng chưa.
+> **Trạng thái:** `container/Containerfile`, `container/lab.sh`, `container/lab.ps1` đã có (C0). Image đã build và chạy thử trên Podman (macOS, base Ubuntu 24.04 + PyTorch CPU, không GPU); chuỗi kiểm tra GPU (`./container/lab.sh doctor`) còn phải chạy trên Windows + WSL2 + GPU thật. Tên gói, tag image, phiên bản driver thay đổi theo thời gian; mỗi bước có lệnh kiểm tra đi kèm.
 
 ## Nguyên tắc
 
@@ -27,94 +27,71 @@
 
 ## Image
 
-Hai giai đoạn build: dựng frontend bằng Node, rồi runtime trên image CUDA.
+`container/Containerfile`, build từ gốc repo bằng `./container/lab.sh build`. Ba giai đoạn:
 
-```Dockerfile
-# container/Containerfile  (phác thảo)
+| Giai đoạn | Nội dung |
+|---|---|
+| `web` | `node:22` chạy `npm ci` + `npm run build` → `frontend/dist` |
+| `runtime` | `nvidia/cuda:13.2.1-devel-ubuntu24.04` (cần `nvcc`, header; bản `runtime` không đủ), Python 3.12 của Ubuntu, một venv `/opt/venv`: trước tiên `torch==2.16.0` từ index `cu132` (Triton đi kèm; lớp riêng để sửa `uv.lock` không tải lại torch), rồi `uv sync --frozen --no-dev --no-install-project --inexact` từ `backend/uv.lock` (gói nào lock cũng ghim thì về đúng bản trong lock) và `uv pip check`; công cụ terminal (`gdb`, `valgrind`, `tmux`, `htop`, `cmake`, `git`). Người dùng `lab` uid 1000. Đây là image chạy lab |
+| `test` | `runtime` + nhóm dev của uv + `backend/tests`; `./container/lab.sh test` chạy pytest trên Linux, gồm test dọn session của terminal (cần `/proc`) |
 
-# ---- Giai đoạn 1: build frontend ----
-FROM docker.io/library/node:<lts> AS web
-WORKDIR /web
-COPY frontend/package*.json ./
-RUN npm ci
-COPY frontend/ ./
-RUN npm run build                      # → /web/dist
-
-# ---- Giai đoạn 2: runtime ----
-FROM docker.io/nvidia/cuda:<ver>-devel-ubuntu24.04
-ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      python3 python3-venv python3-pip build-essential cmake git curl \
-      gdb valgrind htop tmux \
-    && rm -rf /var/lib/apt/lists/*
-
-# môi trường Python riêng
-RUN python3 -m venv /opt/venv
-ENV PATH=/opt/venv/bin:$PATH
-
-# PyTorch bản CUDA (chọn đúng index theo CUDA của image)
-RUN pip install torch --index-url https://download.pytorch.org/whl/<cuXXX>
-COPY backend/requirements.txt /tmp/
-RUN pip install -r /tmp/requirements.txt   # fastapi, uvicorn, pydantic, pyyaml, numpy, pytest, ...
-
-# người dùng thường, UID khớp với user WSL (xem --userns bên dưới)
-RUN useradd -m -u 1000 lab
-WORKDIR /app
-COPY backend/ /app/backend/
-COPY --from=web /web/dist /app/frontend/dist
-
-ENV LAB_CONTENT_DIR=/app/content LAB_DATA_DIR=/data LAB_WORKSPACE_DIR=/workspace \
-    LAB_FRONTEND_DIST=/app/frontend/dist PYTHONPATH=/app/backend
-USER lab
-EXPOSE 8000
-HEALTHCHECK CMD curl -fsS http://127.0.0.1:8000/api/health || exit 1
-CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
-```
-
-Ghi chú:
-- Dùng bản `devel` của image CUDA vì cần `nvcc`, header; bản `runtime` không đủ cho bài CUDA.
-- `--host 0.0.0.0` **bên trong** container là bình thường; cô lập nằm ở chỗ cổng chỉ được publish lên `127.0.0.1` của máy chủ (bên dưới).
-- Triton đi kèm bản PyTorch tương ứng; kiểm tra `python -c "import triton"` sau khi build.
-- Thêm Nsight (Compute/Systems) hoặc công cụ khác vào image nếu cần, **sau khi kiểm tra** chúng chạy được trên WSL2 (xem "Giới hạn đã biết").
+- Một venv cho cả server lẫn code người học: bài tập import `numpy`, `pytest`, `torch` từ đúng môi trường đó. Venv thuộc root nên người học không làm hỏng gói của server; cần thêm gói thì tạo venv riêng trong `/workspace` (`python -m venv --system-site-packages .venv`).
+- Image base theo tag, không theo digest: build lại có thể nhận bản vá. Muốn dựng lại y hệt thì truyền `tên@sha256:…` qua `LAB_BASE_IMAGE`.
+- Phiên bản đổi bằng build arg, không sửa file: `LAB_BASE_IMAGE`, `LAB_TORCH_INDEX`, `LAB_TORCH_VERSION`. Driver Windows phải hỗ trợ CUDA của image (`nvidia-smi` dòng "CUDA Version" ≥ 13.2); driver cũ hơn thì build cặp cũ hơn, ví dụ `LAB_BASE_IMAGE=docker.io/nvidia/cuda:13.0.3-devel-ubuntu24.04 LAB_TORCH_INDEX=https://download.pytorch.org/whl/cu130 LAB_TORCH_VERSION=2.14.1`. Máy không có GPU NVIDIA (thử trên macOS): `LAB_BASE_IMAGE=docker.io/library/ubuntu:24.04 LAB_TORCH_INDEX=https://download.pytorch.org/whl/cpu`.
+- `uvicorn --host 0.0.0.0 --workers 1` **bên trong** container: cô lập nằm ở chỗ cổng chỉ publish lên `127.0.0.1` của máy chủ; một worker vì giới hạn terminal và số lượt chạy nằm trong tiến trình.
+- `HEALTHCHECK` gọi `/api/health` với Host `127.0.0.1`, qua được middleware chỉ-localhost (build với `--format docker`, vì định dạng OCI bỏ qua HEALTHCHECK). Podman rootless chạy healthcheck bằng timer systemd: WSL không bật `systemd=true` thì `status` mãi là `starting`; `lab.sh` không dựa vào nó mà tự gọi `/api/health`.
+- Nội dung không nằm trong image: `content/` là bind mount chỉ đọc, sửa từ ngoài, tải lại trang là thấy.
+- Thêm Nsight (Compute/Systems) hoặc công cụ khác **sau khi kiểm tra** chúng chạy được trên WSL2 (xem "Giới hạn đã biết").
 
 ## Chạy
 
+`./container/lab.sh up` (WSL) hoặc `.\container\lab.ps1 up` (PowerShell, gọi `lab.sh` trong WSL). Lệnh tương đương:
+
 ```bash
 podman run -d --name lab \
-  --device nvidia.com/gpu=all \
-  --userns=keep-id \
-  -p 127.0.0.1:8000:8000 \
-  --shm-size=2g \
   --init \
-  --memory=24g --cpus=8 --pids-limit=4096 \
-  -v "$PWD/content:/app/content:ro" \
-  -v "$PWD/data:/data" \
-  -v "$PWD/workspace:/workspace" \
+  --userns=keep-id:uid=1000,gid=1000 \
+  -p 127.0.0.1:8000:8000 \
+  --shm-size=2g --memory=<3/4 RAM> --cpus=<tối đa 8> --pids-limit=4096 \
+  --security-opt no-new-privileges --cap-drop ALL \
+  -v "$PWD/content:/app/content:ro,z" \
+  -v "$PWD/data:/data:z" \
+  -v "$PWD/workspace:/workspace:z" \
   -v lab-cache:/home/lab/.cache \
+  --device nvidia.com/gpu=all \
   localhost/llm-lab:latest
 ```
 
 | Tùy chọn | Vì sao |
 |---|---|
-| `--device nvidia.com/gpu=all` | Cấp GPU qua CDI |
-| `--userns=keep-id` | File tạo trong bind mount thuộc user WSL của bạn, không bị lệch quyền |
+| `--device nvidia.com/gpu=all` | Cấp GPU qua CDI. `LAB_GPU_DEVICE=` (rỗng) để chạy không GPU |
+| `--userns=keep-id:uid=1000,gid=1000` | User WSL của bạn thành `lab` (uid 1000) trong container, nên file tạo trong bind mount thuộc về bạn, dù uid của bạn ngoài kia là gì |
 | `-p 127.0.0.1:8000:8000` | Chỉ máy này truy cập được; trình duyệt Windows vào `http://localhost:8000` |
 | `--shm-size=2g` | PyTorch DataLoader và nhiều thư viện cần `/dev/shm` lớn hơn mặc định |
-| `--init` | Tiến trình init (tini) làm PID 1, dọn tiến trình mồ côi do code bài tập để lại |
-| `--memory`, `--cpus`, `--pids-limit` | Chặn code bài tập ăn hết máy; chỉnh theo máy bạn (đừng đặt sát tổng RAM). **Bắt buộc**: backend không tự giới hạn RAM và số tiến trình |
+| `--init` | Tiến trình init làm PID 1, dọn tiến trình mồ côi (job `setsid` từ terminal, code bài tập) |
+| `--memory`, `--cpus`, `--pids-limit` | Chặn code bài tập ăn hết máy. Mặc định theo máy WSL (có thể bị `.wslconfig` giới hạn): 3/4 RAM, tối đa 8 CPU; chỉnh bằng `LAB_MEMORY`, `LAB_CPUS`, `LAB_PIDS`. **Bắt buộc**: backend không tự giới hạn RAM và số tiến trình |
+| `--security-opt no-new-privileges`, `--cap-drop ALL` | Shell và code bài tập chạy ở đây: không leo quyền qua binary setuid, không capability nào. `gdb`, `valgrind` vẫn chạy (đã kiểm) |
 | `content:ro` | Nội dung chỉ đọc từ phía lab; bạn sửa nội dung từ ngoài container |
 | `data`, `workspace` | Tiến độ và file làm việc tồn tại qua các lần dựng lại |
-| `lab-cache` | Cache pip/Hugging Face, tránh tải lại model và wheel |
+| `lab-cache` | Cache pip/Hugging Face của người học (`~/.cache`), tránh tải lại model và wheel |
+| `:z` | Gắn nhãn SELinux nếu distro có; không SELinux thì vô hại |
 
-Kiểm tra sau khi chạy:
-1. `curl -s http://127.0.0.1:8000/api/health` trả `status: ok`.
-2. `podman exec lab nvidia-smi` thấy GPU.
-3. `podman exec lab python -c "import torch; print(torch.cuda.is_available())"` in `True`.
-4. Mở `http://localhost:8000`, vào `/lab` xem panel thông tin máy.
+Trên Windows: chạy `lab.ps1` từ đường dẫn `\\wsl$` có thể bị execution policy chặn; `Unblock-File .\container\lab.ps1` một lần. Tham số cho `lab.sh` trông như switch PowerShell (`-v`, `-d`) đặt sau `--`.
 
-## Script điều khiển
+Các lệnh của `lab.sh`: `build`, `up` (build nếu chưa có image, chờ `/api/health`), `down` (`data/`, `workspace/` còn nguyên), `restart`, `status`, `shell` (bash trong lab, ở `/workspace`), `logs [-f]`, `test`, `doctor`, `reset-data` (xóa `data/`, phải gõ `delete` để xác nhận, từ chối khi lab đang chạy). Mọi thiết lập đổi được bằng biến môi trường cùng tên ở đầu script (`LAB_PORT`, `LAB_IMAGE`, …).
 
-`container/lab.sh` (WSL) với các lệnh: `build`, `up`, `down`, `restart`, `shell`, `logs`, `reset-data` (xóa `data/`, hỏi xác nhận), `doctor` (chạy các bước kiểm tra ở trên). `container/lab.ps1` là lớp mỏng trên Windows gọi `wsl -- ./container/lab.sh <lệnh>` để bạn không phải mở terminal WSL.
+## Kiểm tra (`./container/lab.sh doctor`)
+
+Chạy từng bước, in `ok`/`FAIL` kèm vài dòng lỗi:
+
+1. Repo nằm trong hệ file WSL, không dưới `/mnt/<ổ>`.
+2. Podman chạy rootless.
+3. `nvidia-smi` trên máy chủ thấy GPU; `nvidia-ctk cdi list` có `nvidia.com/gpu=all`.
+4. `GET /api/health` trả lời trên `127.0.0.1:8000`.
+5. `data/` và `workspace/` ghi được từ trong lab.
+6. Trong lab: `nvidia-smi`, `nvcc --version`, `torch.cuda.is_available()` là `True`, `import triton`.
+
+Sau đó mở `http://localhost:8000/lab`: panel "Máy" hiện GPU, terminal gõ `nvidia-smi` thấy GPU.
 
 ## Chế độ phát triển
 
@@ -123,7 +100,7 @@ Hai chế độ, chọn theo việc đang làm:
 | Việc | Cách |
 |---|---|
 | Viết nội dung | Sửa file trong `content/` từ editor bất kỳ; tải lại trang là thấy (backend đọc lại file mỗi request) |
-| Sửa backend | Mount thêm `backend/` vào container và chạy `uvicorn --reload`; hoặc chạy backend trực tiếp trong venv của WSL, trỏ `LAB_*` tới thư mục repo |
+| Sửa backend | Chạy backend trực tiếp trong venv của WSL (`make dev`), trỏ `LAB_*` tới thư mục repo; `./container/lab.sh build && ./container/lab.sh restart` để đưa thay đổi vào lab |
 | Sửa frontend | `npm run dev` (Vite) trên WSL; proxy `/api` và `/api/terminal` về backend; chỉ build lại khi cần phát hành |
 
 Khi chạy backend **ngoài** container (chế độ phát triển), bài tập sẽ chạy trên máy WSL chứ không trong lab; chỉ dùng chế độ này để dev giao diện và logic, không để làm bài thật.

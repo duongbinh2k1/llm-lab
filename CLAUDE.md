@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Stages **B0 (backend)**, **B1 (template lesson `content/modules/numerical-computing/lessons/stable-softmax`, the model for every future lesson)** **F0 (frontend shell: Dashboard and Roadmap on real data)**, **F1 (lesson, module and notes pages)** and **F2 (Lab page: terminal over `/api/terminal`, scratchpad, machine panel)** are done, except F2's `nvidia-smi` acceptance, which needs the real container (C0); see `docs/12-build-plan.md` for the stages that follow (C0 → N1 → N2). Do not start a stage before the previous one meets its acceptance criteria. Not built yet: Containerfile and `container/` scripts (C0), widgets (registry empty until N1), the remaining lessons. `content/roadmap.yaml` is a provisional skeleton: its tags/topics/projects/milestones must be replaced with the original roadmap's text.
+Stages **B0 (backend)**, **B1 (template lesson `content/modules/numerical-computing/lessons/stable-softmax`, the model for every future lesson)** **F0 (frontend shell: Dashboard and Roadmap on real data)**, **F1 (lesson, module and notes pages)** and **F2 (Lab page: terminal over `/api/terminal`, scratchpad, machine panel)** and **C0 (container: `container/Containerfile`, `lab.sh`, `lab.ps1`)** are done in code; their GPU acceptance (`./container/lab.sh doctor`, `nvidia-smi` in the Lab terminal) still has to pass on the real Windows + WSL2 + NVIDIA machine. See `docs/12-build-plan.md` for what follows (N1 → N2). Do not start a stage before the previous one meets its acceptance criteria. Not built yet: widgets (registry empty until N1), the remaining lessons. `content/roadmap.yaml` is a provisional skeleton: its tags/topics/projects/milestones must be replaced with the original roadmap's text.
 
 The design docs (`docs/`, Vietnamese, indexed by `docs/README.md`) are the spec. Read the relevant doc before implementing; when a decision changes, update the doc and `docs/adr/0001-decisions.md` in the same change.
 
@@ -28,6 +28,8 @@ make test         # pytest
 make content      # python -m app.tools.verify_content (add --no-run to skip executing exercises)
 make dev          # uvicorn app.main:create_app --factory --reload on 127.0.0.1:8000
 ```
+
+Container (docs/07, from WSL; `container/lab.ps1 <cmd>` from PowerShell): `./container/lab.sh build|up|down|restart|status|shell|logs|test|doctor|reset-data`. `test` runs the backend suite inside the Linux test image (the only place the terminal's `/proc` session-cleanup test runs). Settings are `LAB_*` env vars at the top of `lab.sh`; on a machine without an NVIDIA GPU use `LAB_GPU_DEVICE= LAB_BASE_IMAGE=docker.io/library/ubuntu:24.04 LAB_TORCH_INDEX=https://download.pytorch.org/whl/cpu`.
 
 Single test (from `backend/`): `.venv/bin/pytest tests/test_grading.py::TestNumeric::test_parse`. Verify another tree: `.venv/bin/python -m app.tools.verify_content --content-dir tests/fixtures/content`.
 
