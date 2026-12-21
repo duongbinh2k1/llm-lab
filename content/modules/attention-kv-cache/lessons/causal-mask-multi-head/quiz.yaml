@@ -1,0 +1,108 @@
+questions:
+  - id: leak-symptom
+    type: single
+    prompt: >-
+      Bạn train một decoder nhỏ. Training loss tụt xuống 0,02 sau vài trăm bước, validation loss cũng thấp như
+      vậy, nhưng văn bản sinh ra từng token một là vô nghĩa. Nguyên nhân khả dĩ nhất là gì?
+    options:
+      - Learning rate quá cao
+      - Mask nhân quả sai hoặc thiếu, nên mỗi vị trí nhìn thấy token nó cần dự đoán
+      - Tokenizer quá nhỏ
+      - Thiếu dropout nên model overfit
+    answer: 1
+    explanation: >-
+      Loss thấp bất thường ở **cả** training lẫn validation, cộng với sinh văn bản hỏng, là dấu hiệu kinh điển
+      của rò rỉ tương lai: khi đánh giá theo cách teacher forcing, đáp án nằm sẵn trong đầu vào nên model chỉ
+      việc chép; khi sinh thì không có gì để chép. Learning rate quá cao làm loss dao động hoặc phân kỳ, không
+      làm nó thấp bất thường. Overfit thì validation loss phải cao hơn hẳn training loss. Tokenizer không gây
+      ra kiểu loss gần 0.
+
+  - id: tril-output
+    type: code_output
+    prompt: Đoạn code sau in ra gì?
+    code: |
+      import numpy as np
+      print(np.tril(np.ones((4, 4), dtype=int)))
+    answers:
+      - "[[1 0 0 0]\n [1 1 0 0]\n [1 1 1 0]\n [1 1 1 1]]"
+    explanation: >-
+      np.tril giữ phần tam giác dưới, kể cả đường chéo, và đặt 0 phía trên. Hàng i (query ở vị trí i) có số 1
+      ở các cột 0..i: token i nhìn được chính nó và mọi token trước. Đó đúng là mask nhân quả (1 = được nhìn).
+      np.triu cho phần tam giác trên, tức là mask "chỉ nhìn tương lai".
+
+  - id: offset-mask
+    type: numeric
+    prompt: >-
+      Prefill theo khúc: có n_q = 3 query mới và n_k = 8 key (5 token đã cache cộng 3 token mới). Mask nhân quả
+      đúng có bao nhiêu phần tử True?
+    answer: 21
+    tolerance_pct: 0
+    explanation: >-
+      Ba query nằm ở vị trí tuyệt đối 5, 6 và 7 (các vị trí cuối). Query ở vị trí p nhìn key 0..p, tức p + 1
+      key: 6 + 7 + 8 = 21. Đó là np.tril(np.ones((3, 8)), k=5). Đáp án 6 là np.tril không có độ lệch (query
+      đầu chỉ nhìn key 0, rồi 0..1, 0..2), một lỗi hay gặp khi lần đầu cài KV cache.
+    hint: Query thứ i của khúc nằm ở vị trí i + (n_k − n_q).
+
+  - id: mask-facts
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - Điểm bị mask phải được đặt thành −∞ (hoặc một số đủ âm) trước softmax
+      - Đặt trọng số bị mask về 0 sau softmax, không chuẩn hóa lại, vẫn cho đúng kết quả
+      - Đặt điểm bị mask bằng 0 trước softmax cũng cho trọng số bằng 0 ở đó
+      - Một hàng mà mọi điểm đều là −∞ cho NaN nếu softmax chỉ trừ max rồi exp
+      - Với mask nhân quả đúng, đổi token ở vị trí 7 không làm thay đổi đầu ra ở các vị trí 0 tới 6
+    answer: [0, 3, 4]
+    explanation: >-
+      e^(−∞) = 0 là cách duy nhất để một vị trí nhận trọng số đúng bằng 0 mà các vị trí còn lại vẫn có tổng 1.
+      Đặt về 0 sau softmax làm tổng nhỏ hơn 1 (phải chuẩn hóa lại). Điểm 0 cho trọng số e^(0 − m) > 0, nên vị
+      trí đó vẫn được trộn vào. Hàng toàn −∞ có max −∞, và −∞ − (−∞) là NaN. Phát biểu cuối chính là
+      perturbation test: đầu ra ở vị trí i chỉ phụ thuộc token 0..i, ở mọi layer.
+
+  - id: heads-why
+    type: single
+    prompt: So với một head có d_head = d_model, dùng H head mỗi head d_model / H mang lại điều gì?
+    options:
+      - Ít tham số hơn H lần
+      - Ít FLOP hơn H lần
+      - Mỗi token có H phân phối chú ý độc lập, nên có thể cùng lúc lấy nhiều loại thông tin từ những vị trí khác nhau
+      - Không cần mask nhân quả nữa
+    answer: 2
+    explanation: >-
+      Tham số (4·d_model²) và FLOP (8N·d_model² cho phép chiếu, 4N²·d_model cho lõi) không đổi theo H: nhiều
+      head chỉ là cắt cùng một ma trận thành nhiều phần. Cái thay đổi là mỗi head có softmax riêng, nên một
+      head có thể dồn trọng số vào token ngay trước trong khi head khác nhìn vào chủ ngữ ở xa. Mask nhân quả
+      áp cho mọi head như nhau.
+
+  - id: split-shapes
+    type: matching
+    prompt: >-
+      Với x dạng (B, N, d_model), H head và d_head = d_model / H, nối mỗi tensor với kích thước của nó.
+    pairs:
+      - left: "x @ w_q"
+        right: "(B, N, d_model)"
+      - left: "(x @ w_q).reshape(B, N, H, d_head)"
+        right: "(B, N, H, d_head)"
+      - left: "q sau transpose(0, 2, 1, 3)"
+        right: "(B, H, N, d_head)"
+      - left: "Ma trận điểm của mọi head"
+        right: "(B, H, N, N)"
+      - left: "w_o"
+        right: "(d_model, d_model)"
+    explanation: >-
+      Phép chiếu giữ nguyên hình dạng x. reshape tách trục cuối (d_model số của một token) thành (H, d_head),
+      không di chuyển dữ liệu. transpose đưa trục head lên trước trục token để mỗi head là một "batch" riêng
+      cho phép nhân ma trận. Điểm của mỗi head là N × N. w_o nhận các head đã ghép lại (d_model) và trả về
+      d_model.
+
+  - id: mha-params
+    type: numeric
+    prompt: >-
+      GPT-2 small có d_model = 768 và 12 head. Một layer attention có bao nhiêu tham số trong bốn ma trận W_Q,
+      W_K, W_V, W_O (bỏ qua bias)? Nhập số nguyên, không dấu phân cách hàng nghìn.
+    answer: 2359296
+    tolerance_pct: 0
+    explanation: >-
+      4 · 768² = 4 · 589.824 = 2.359.296. Số head không xuất hiện trong phép tính: 12 head mỗi head 64 chiều dùng
+      đúng các ma trận 768 × 768 đó, chỉ cắt cột khác đi. Với 12 layer, phần attention của GPT-2 small là
+      khoảng 28,3 triệu tham số, chưa tới một phần tư trong 124 triệu (phần lớn còn lại là MLP và embedding).

@@ -1,0 +1,11 @@
+id: attention-variants
+title: "Các biến thể attention: MQA, GQA, MLA, sliding window"
+summary: Decode bị giới hạn bởi việc đọc K và V từ bộ nhớ, và mỗi biến thể attention là một cách cắt bớt lượng đó mà giữ chất lượng.
+estimated_minutes: 120
+objectives:
+  - Giải thích vì sao decode bị giới hạn bởi băng thông bộ nhớ, và vì sao số KV head quyết định chi phí đó.
+  - So sánh MHA, MQA, GQA về số KV head, dung lượng cache và chất lượng, và nêu model thật dùng mỗi loại.
+  - Cài GQA bằng cách cho mỗi nhóm query head dùng chung một KV head, đúng thứ tự nhóm.
+  - Mô tả MLA (nén K, V vào một vector latent, RoPE tách riêng, hấp thụ ma trận) và tính mức tiết kiệm của nó.
+  - Giải thích sliding window attention, cache bị chặn trên, và vùng nhìn tăng theo số layer.
+exercises: [implement-gqa]

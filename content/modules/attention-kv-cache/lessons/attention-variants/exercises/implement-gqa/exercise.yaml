@@ -1,0 +1,25 @@
+id: implement-gqa
+title: Grouped-query attention và sliding window
+kind: implement
+runner: python
+instructions: |
+  `gqa.py` đã có `attention(q, k, v, mask)` đúng. Hoàn thành ba hàm, không vòng lặp Python theo head:
+
+  1. `repeat_kv(x, n_rep)`: `x` dạng `(..., G, n, d)` thành `(..., G·n_rep, n, d)`; head `h` của kết quả là
+     KV head `h // n_rep` (các head **liên tiếp** dùng chung một KV head).
+  2. `sliding_window_mask(n_q, n_k, window)`: mảng `bool` `(n_q, n_k)`. Các query là `n_q` vị trí **cuối**
+     trong `n_k` vị trí (như mask nhân quả bài trước). Query ở vị trí tuyệt đối `i` được nhìn key `j` khi
+     `i - window < j <= i`, tức là `window` key gần nhất kể cả chính nó. `window` ≥ 1.
+  3. `grouped_query_attention(q, k, v, causal=True, window=None)`: `q` dạng `(..., H, n_q, d)`, `k` và `v`
+     dạng `(..., G, n_k, d)` với `H` chia hết cho `G` (nếu không, `raise ValueError`). Query head `h` dùng KV
+     head `h // (H // G)`. Khi `causal=True`, dùng mask nhân quả, hoặc mask sliding window nếu có `window`.
+     Khi `causal=False` thì không mask; `window` khác `None` mà `causal=False` là lỗi (`ValueError`). Trả về
+     `(..., H, n_q, d)`.
+
+  `G = H` phải cho đúng MHA, `G = 1` cho đúng MQA.
+files: [gqa.py]
+hints:
+  - "`np.repeat(x, n_rep, axis=-3)` cho `[kv0, kv0, kv1, kv1]`; `np.tile` cho `[kv0, kv1, kv0, kv1]`, sai thứ tự nhóm."
+  - "Vị trí tuyệt đối: `pos_q = np.arange(n_q)[:, None] + (n_k - n_q)`, `pos_k = np.arange(n_k)[None, :]`."
+  - "Mask nhân quả là trường hợp `window` vô hạn: `pos_k <= pos_q`."
+  - "Không bắt buộc, nhưng đáng thử: thay vì lặp K, V, `reshape` q thành `(..., G, H // G, n_q, d)` và thêm một trục độ dài 1 vào k, v: broadcasting dùng chung K mà không chép."

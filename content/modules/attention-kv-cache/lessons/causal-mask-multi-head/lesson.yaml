@@ -1,0 +1,11 @@
+id: causal-mask-multi-head
+title: Mask nhân quả và multi-head attention
+summary: Vì sao decoder không được nhìn tương lai, cách cài mask (cả khi số query khác số key), và cách tách, ghép nhiều head mà không trộn lẫn token.
+estimated_minutes: 120
+objectives:
+  - Giải thích vì sao training song song mọi vị trí cần mask nhân quả, và nhận ra triệu chứng khi mask sai.
+  - Dựng mask nhân quả cho cả trường hợp số query khác số key (prefill theo khúc, decode có cache).
+  - Kết hợp mask nhân quả với mask padding, và xử lý hàng bị mask toàn bộ.
+  - Tách d_model thành H head và ghép lại bằng reshape và transpose đúng thứ tự.
+  - Đếm tham số và FLOP của một layer multi-head attention, và giải thích vì sao nhiều head không đắt hơn một head lớn.
+exercises: [debug-causal-mask, implement-multi-head]

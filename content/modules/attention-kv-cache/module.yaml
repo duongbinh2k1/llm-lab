@@ -1,0 +1,12 @@
+id: attention-kv-cache
+title: Attention & KV Cache
+summary: KV cache lớn cỡ nào, và vì sao GQA, MLA ra đời.
+section: attention-kv-cache
+tag: CORE
+estimated_hours: 10
+prerequisites: [numerical-computing]
+lessons: [scaled-dot-product-attention, causal-mask-multi-head, attention-variants, kv-cache-mechanics, kv-cache-sizing]
+milestones:
+  - Tự viết lại scaled dot-product attention, mask nhân quả và multi-head bằng NumPy mà không nhìn code mẫu.
+  - Cài decode có KV cache cho kết quả trùng khớp decode không cache.
+  - Tính đúng dung lượng KV cache của một model thật (MHA, GQA, MLA) ở nhiều độ dài ngữ cảnh và batch.

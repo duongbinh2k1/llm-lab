@@ -72,8 +72,15 @@ phases:
       - id: transformer
         title: "8. Transformer Architecture"
         tag: CORE
-        summary: Attention, positional encoding, kiến trúc decoder-only.
-        topics: [attention, RoPE, KV cache, sampling]
+        summary: Positional encoding, khối decoder-only hoàn chỉnh, sampling. Attention và KV cache ở mục 8.3-8.6.
+        topics: [positional encoding, RoPE, decoder-only block, sampling]
+      - id: attention-kv-cache
+        title: "8.3-8.6 Attention & KV Cache"
+        tag: CORE
+        summary: Scaled dot-product attention, mask nhân quả, multi-head, MQA/GQA/MLA và KV cache.
+        topics: [attention, causal mask, multi-head, GQA, MLA, KV cache]
+        project: Tự viết attention và GQA, cài decode có KV cache khớp decode không cache, tính bộ nhớ KV cache.
+        module: attention-kv-cache
       - id: llm-training
         title: "9. LLM Training & Post-training"
         tag: CORE

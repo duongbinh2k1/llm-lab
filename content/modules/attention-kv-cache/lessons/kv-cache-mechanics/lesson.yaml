@@ -1,0 +1,11 @@
+id: kv-cache-mechanics
+title: KV cache hoạt động thế nào
+summary: Vì sao K, V của token cũ không bao giờ đổi, prefill và decode khác nhau ra sao, và cách cài một KV cache cho kết quả trùng khớp với việc tính lại từ đầu.
+estimated_minutes: 130
+objectives:
+  - Chứng minh rằng với mask nhân quả, K và V của các token cũ không đổi khi chuỗi dài thêm, và suy ra cần cache gì, không cần cache gì.
+  - Viết vòng lặp sinh có cache gồm prefill và decode, đúng vị trí, đúng mask cho cả khúc nhiều token.
+  - Phân biệt prefill (compute-bound, quyết định TTFT) với decode (memory-bound, quyết định thời gian mỗi token), và ước lượng cận dưới thời gian một bước decode.
+  - Chọn cách bố trí bộ nhớ cache (cấp phát trước, không nối mảng), và giải thích vì sao kết quả có cache chỉ trùng khớp tới sai số làm tròn.
+  - Cài KVCache và decode có cache cho một Transformer nhỏ, trùng khớp bản không cache.
+exercises: [implement-kv-cache]

@@ -1,0 +1,25 @@
+id: debug-causal-mask
+title: Attention nhân quả để lộ tương lai
+kind: debug
+runner: python
+instructions: |
+  `causal.py` có một attention nhân quả chạy được, trả về đúng kích thước, nhưng **sai**: đầu ra ở vị trí đầu
+  thay đổi khi ta sửa token ở cuối câu. Có **ba lỗi**, nằm trong ba hàm. Tìm và sửa cả ba, không viết lại từ
+  đầu.
+
+  Yêu cầu của từng hàm:
+
+  - `softmax(x, axis=-1)`: softmax ổn định theo trục `axis`, mỗi lát theo trục đó có tổng 1.
+  - `causal_mask(n_q, n_k)`: mảng `bool` dạng `(n_q, n_k)`, `True` khi query được nhìn key. Các query là
+    `n_q` vị trí **cuối cùng** trong `n_k` vị trí (decode có cache, prefill theo khúc), nên `n_q` có thể nhỏ
+    hơn `n_k`.
+  - `causal_attention(q, k, v)`: attention có mask nhân quả, `q` dạng `(..., n_q, d)`, `k` dạng
+    `(..., n_k, d)`, `v` dạng `(..., n_k, d_v)`, trả về `(..., n_q, d_v)`.
+
+  Chạy file để xem một kiểm tra rò rỉ: đổi token cuối và so sánh đầu ra ở token đầu.
+files: [causal.py]
+hints:
+  - "In `causal_mask(4, 4)` ra: hàng 0 (token đầu) phải chỉ có một `True`, ở cột 0."
+  - "In `causal_mask(2, 5)`: query đầu của khúc nằm ở vị trí 3, nên được nhìn 4 key. Xem tham số `k` của `np.tril`."
+  - "Điểm 0 vẫn cho trọng số e^(0 - max) > 0. Vị trí bị cấm cần điểm -inf."
+  - "Thử `softmax(np.array([[1., 2.], [3., 5.]]))` và kiểm tra tổng từng hàng. `e.sum(axis=axis)` mất một trục; broadcast lại theo trục nào?"

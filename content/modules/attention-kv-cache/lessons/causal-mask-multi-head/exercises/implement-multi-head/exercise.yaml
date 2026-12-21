@@ -1,0 +1,23 @@
+id: implement-multi-head
+title: Multi-head attention
+kind: implement
+runner: python
+instructions: |
+  `multihead.py` đã có sẵn `attention(q, k, v, mask)` và `causal_mask(n_q, n_k)` đúng (như hai bài trước).
+  Hoàn thành ba hàm còn lại, không vòng lặp Python theo head hay theo batch:
+
+  1. `split_heads(x, n_heads)`: `x` dạng `(..., n, d_model)` thành `(..., n_heads, n, d_head)` với
+     `d_head = d_model // n_heads`. Head `h` chứa các cột `h·d_head` tới `(h+1)·d_head` của `x`. Nếu
+     `d_model` không chia hết cho `n_heads` thì `raise ValueError`.
+  2. `merge_heads(x)`: phép ngược của `split_heads`: `(..., n_heads, n, d_head)` thành
+     `(..., n, n_heads·d_head)`.
+  3. `multi_head_attention(x, w_q, w_k, w_v, w_o, n_heads, causal=True)`: chiếu `x` bằng `w_q`, `w_k`, `w_v`
+     (mỗi ma trận `d_model × d_model`), tách head, chạy `attention` (có mask nhân quả khi `causal=True`), ghép
+     head, nhân `w_o`. Trả về mảng cùng dạng với `x`.
+
+  `x` có thể có hoặc không có trục batch: `(n, d_model)` hay `(batch, n, d_model)`.
+files: [multihead.py]
+hints:
+  - "Tách trục cuối trước: `x.reshape(*x.shape[:-1], n_heads, d_head)` cho `(..., n, H, d_head)`. Sau đó đổi chỗ hai trục `n` và `H`."
+  - "`np.swapaxes(a, -3, -2)` hay `np.moveaxis` chạy được với mọi số trục batch; `transpose(0, 2, 1, 3)` chỉ đúng khi có đúng một trục batch."
+  - "Ghép: đổi chỗ lại hai trục đó, rồi `reshape(*shape[:-3], n, H * d_head)`."

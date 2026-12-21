@@ -1,0 +1,28 @@
+id: implement-attention
+title: Scaled dot-product attention bằng NumPy
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành hai hàm trong `attention.py`. Chỉ dùng NumPy, **không vòng lặp Python** (`for`, `while`,
+  comprehension) trong hai hàm này: mọi trục batch và head phải chạy bằng broadcasting.
+
+  1. `softmax(x, axis=-1)`: softmax ổn định theo trục `axis` (trừ max trước `exp`). Phần tử `-inf` nhận
+     trọng số đúng bằng 0. Không được sửa mảng đầu vào.
+  2. `scaled_dot_product_attention(q, k, v, mask=None)`: với `q` dạng `(..., n_q, d_k)`, `k` dạng
+     `(..., n_k, d_k)`, `v` dạng `(..., n_k, d_v)` (các trục `...` giống nhau hoặc broadcast được), trả về
+     `(out, weights)`:
+     - `weights = softmax(q kᵀ / √d_k)` theo trục key, dạng `(..., n_q, n_k)`;
+     - `out = weights @ v`, dạng `(..., n_q, d_v)`.
+
+     `mask`, nếu có, là mảng `bool` broadcast được tới `(..., n_q, n_k)`: `True` là query **được** nhìn
+     key đó, `False` là bị cấm (trọng số đúng bằng 0). Một query bị cấm nhìn **mọi** key (bài sau chỉ ra
+     khi nào điều đó xảy ra) phải cho trọng số toàn 0 và đầu ra 0, không phải NaN.
+
+  Đầu vào 2 chiều (không batch) cũng phải chạy. Kết quả phải đúng cả khi điểm rất lớn (không NaN).
+files: [attention.py]
+hints:
+  - "Chỉ chuyển vị hai trục cuối: `k.swapaxes(-1, -2)`. `k.T` đảo ngược mọi trục của mảng 4 chiều."
+  - "Rút gọn theo trục với `keepdims=True` (`x.max(axis=axis, keepdims=True)`) để phép trừ và phép chia broadcast đúng theo hàng."
+  - "Mask: `np.where(mask, scores, -np.inf)` trước softmax. Đặt 0 thay vì -inf là sai: e⁰ = 1 vẫn là một trọng số dương."
+  - "Với `-inf`, `x - max` vẫn là `-inf` và `exp` cho đúng 0, miễn là max của hàng hữu hạn."
+  - "Hàng toàn `-inf` có max `-inf`, và `-inf - (-inf)` là NaN. Thay max không hữu hạn bằng 0 (`np.where(np.isfinite(m), m, 0)`), rồi chia an toàn khi tổng bằng 0 (`np.divide(..., where=...)`)."

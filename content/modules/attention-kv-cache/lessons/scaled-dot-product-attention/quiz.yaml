@@ -1,0 +1,121 @@
+questions:
+  - id: score-shape
+    type: numeric
+    prompt: >-
+      Q có dạng (2, 8, 3, 128), K có dạng (2, 8, 4096, 128), V có dạng (2, 8, 4096, 64), theo thứ tự (batch,
+      head, token, chiều). Tensor trọng số P = softmax(QKᵀ / √d_k) có bao nhiêu phần tử? Nhập số nguyên, không
+      dấu phân cách hàng nghìn.
+    answer: 196608
+    tolerance_pct: 0
+    explanation: >-
+      P có dạng (2, 8, 3, 4096): hai trục đầu là batch và head, giữ nguyên; mỗi trong 3 query có một trọng số
+      cho mỗi trong 4096 key. 2 · 8 · 3 · 4096 = 196.608. Chiều d_k = 128 bị "ăn" bởi tích vô hướng, còn d_v = 64
+      chỉ xuất hiện ở đầu ra O, dạng (2, 8, 3, 64). Đáp án 2 · 8 · 3 · 128 nhầm P với Q; đáp án 2 · 8 · 4096²
+      là trường hợp có 4096 query chứ không phải 3. Đây đúng là hình dạng của bước decode với KV cache: vài
+      query mới, rất nhiều key cũ.
+    hint: Hai trục cuối của P là (số query, số key).
+
+  - id: worked-output
+    type: numeric
+    prompt: >-
+      Trong ví dụ tính tay (q = (1, 1), k₁ = (1, 0), k₂ = (0, 2), k₃ = (1, 1)), nếu **quên chia √d_k**, trọng
+      số w₁ của key thứ nhất bằng bao nhiêu? Làm tròn 3 chữ số thập phân.
+    answer: 0.155
+    tolerance_abs: 0.002
+    tolerance_pct: 0
+    explanation: >-
+      Điểm thô là (1, 2, 2). Trừ max 2: (−1, 0, 0), exp cho (0,3679; 1; 1), tổng 2,3679, nên w₁ = 0,3679 /
+      2,3679 ≈ 0,1554. Có chia √2 thì w₁ ≈ 0,1978. Bỏ phép chia làm các điểm tản rộng hơn, nên key kém khớp
+      nhất mất thêm trọng số: đây là hiệu ứng bão hòa, ở mức nhẹ vì d_k chỉ là 2.
+    hint: Điểm thô là 1, 2, 2. Trừ max rồi exp.
+
+  - id: scaling-std
+    type: numeric
+    prompt: >-
+      Các thành phần của q và k độc lập, trung bình 0, phương sai 1, và d_k = 64. Độ lệch chuẩn của điểm thô
+      q · k (chưa chia) bằng bao nhiêu?
+    answer: 8
+    tolerance_pct: 0
+    tolerance_abs: 0.01
+    explanation: >-
+      Var(q · k) = Σ Var(q_i k_i) = d_k · E[q_i²] E[k_i²] = 64, vì các số hạng độc lập và mỗi tích có phương
+      sai 1. Độ lệch chuẩn là √64 = 8. Chia cho √d_k = 8 đưa nó về đúng 1. Đáp án 64 là phương sai, không phải
+      độ lệch chuẩn.
+    hint: Phương sai của tổng các biến độc lập bằng tổng các phương sai.
+
+  - id: why-scale
+    type: single
+    prompt: Lý do chính để chia điểm cho √d_k là gì?
+    options:
+      - Để tổng mỗi hàng của ma trận trọng số bằng 1
+      - Để exp không bị tràn số, thay cho việc trừ max trong softmax
+      - Để điểm có phương sai cỡ 1 bất kể d_k, tránh softmax bão hòa thành gần one-hot làm gradient gần bằng 0
+      - Để giảm số FLOP của phép nhân QKᵀ
+    answer: 2
+    explanation: >-
+      Var(q · k) = d_k, nên với d_k lớn các điểm tản rất rộng và softmax dồn gần hết trọng số vào một key; khi
+      đó đạo hàm p_i(δ_ij − p_j) gần 0 và W_Q, W_K khó học. Tổng hàng bằng 1 là do softmax, có chia hay không
+      cũng vậy. Phép chia không thay được việc trừ max: điểm sau khi chia vẫn có thể đủ lớn để exp tràn, nhất
+      là ở FP16. Phép chia còn tốn thêm (rất ít) FLOP chứ không giảm.
+
+  - id: transpose-shapes
+    type: code_output
+    prompt: Đoạn code sau in ra gì?
+    code: |
+      import numpy as np
+      k = np.zeros((2, 3, 4, 5))
+      print(k.T.shape)
+      print(k.swapaxes(-1, -2).shape)
+    answers:
+      - "(5, 4, 3, 2)\n(2, 3, 5, 4)"
+    explanation: >-
+      Với mảng nhiều hơn 2 chiều, .T đảo ngược thứ tự **mọi** trục, nên (2, 3, 4, 5) thành (5, 4, 3, 2): batch
+      và head bị đẩy xuống cuối. swapaxes(-1, -2) chỉ đổi hai trục cuối, đúng thứ ta cần cho Kᵀ trong attention
+      theo batch và head. NumPy còn có k.mT (từ bản 2.0) làm đúng việc này.
+
+  - id: attention-properties
+    type: multi
+    prompt: Với attention không mask, P = softmax(QKᵀ / √d_k) và O = PV, những phát biểu nào đúng?
+    options:
+      - Mỗi hàng của P có tổng bằng 1
+      - Mỗi cột của P có tổng bằng 1
+      - Hoán vị các token đầu vào (cùng một hoán vị cho X) thì các hàng của O hoán vị theo đúng cách đó
+      - Mỗi phần tử O[i, c] nằm giữa giá trị nhỏ nhất và lớn nhất của cột c trong V
+      - Nhân mọi điểm với 2 không làm thay đổi P, vì softmax chỉ phụ thuộc thứ tự của điểm
+    answer: [0, 2, 3]
+    explanation: >-
+      Softmax chạy theo hàng (trục key), nên mỗi hàng là một phân phối, tổng 1; cột thì không có ràng buộc gì.
+      Attention equivariant với hoán vị: nó không biết thứ tự, đó là lý do cần positional encoding. Mỗi hàng
+      của O là trung bình có trọng số dương, tổng 1, của các hàng V, nên từng thành phần nằm trong [min, max]
+      của cột tương ứng. Softmax bất biến khi **cộng** một hằng số, không phải khi **nhân**: nhân 2 làm phân
+      phối nhọn hơn, chính là hiệu ứng của √d_k.
+
+  - id: crossover-length
+    type: numeric
+    prompt: >-
+      Một layer có d_model = 4096, attention **nhân quả**, và kernel bỏ qua hẳn phần bị mask (chỉ tính nửa dưới
+      của ma trận điểm, như FlashAttention làm). Phần lõi attention vì thế chỉ tốn một nửa 4N²·d_model FLOP; bốn
+      phép chiếu Q, K, V, O vẫn tốn 8N·d_model². Với độ dài N bằng bao nhiêu thì hai phần này bằng nhau?
+    answer: 16384
+    tolerance_pct: 0
+    explanation: >-
+      2N²d = 8Nd² ⇔ N = 4d = 16.384. Mask nhân quả, nếu kernel thật sự bỏ qua phần bị cấm, đẩy điểm giao lên gấp
+      đôi so với attention đầy đủ (N = 2d = 8.192). Ngắn hơn thì các phép chiếu (và MLP, thường còn lớn hơn)
+      chiếm phần lớn FLOP; dài hơn thì phần N² thống trị và tăng theo bình phương. Đây là lý do các kỹ thuật cho
+      ngữ cảnh dài (FlashAttention, sliding window, sparse attention) quan trọng ở hàng chục nghìn token. Đáp án
+      8.192 quên mất nửa bị bỏ qua.
+    hint: Giải phương trình ½ · 4N²d = 8Nd² theo N.
+
+  - id: compute-order
+    type: ordering
+    prompt: Sắp các bước tính attention cho một layer theo đúng thứ tự.
+    items:
+      - "Tính Q = XW_Q, K = XW_K, V = XW_V"
+      - "Tính điểm S = QKᵀ / √d_k"
+      - "Trừ max của mỗi hàng khỏi hàng đó rồi lấy exp"
+      - "Chia mỗi hàng cho tổng của nó để được P"
+      - "Tính O = PV"
+    explanation: >-
+      Mỗi bước dùng kết quả của bước trước: điểm cần Q và K; max theo hàng cần cả hàng điểm; chuẩn hóa cần tổng
+      các exp; đầu ra cần trọng số đã chuẩn hóa và V. Trong FlashAttention, các bước 2 tới 5 được trộn lại theo
+      từng khối key bằng online softmax, nhưng phép tính toán học vẫn là chuỗi này.

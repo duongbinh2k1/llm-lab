@@ -1,0 +1,34 @@
+id: implement-kv-size
+title: Tính KV cache từ config.json
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành ba hàm trong `kv_size.py`. `config` là dict đọc từ `config.json` của một model trên Hugging Face
+  (chỉ những khóa liên quan), ví dụ của Llama 3 8B:
+
+  ```python
+  {"hidden_size": 4096, "num_hidden_layers": 32, "num_attention_heads": 32, "num_key_value_heads": 8}
+  ```
+
+  1. `kv_elements_per_token(config)`: số phần tử KV cache mỗi token, **cộng trên mọi layer**.
+     - Attention thường: `2 × num_hidden_layers × num_key_value_heads × head_dim`.
+       `num_key_value_heads` thiếu hoặc `None` nghĩa là MHA (bằng `num_attention_heads`). `head_dim` lấy từ
+       khóa `head_dim` nếu có (khác `None`), không thì `hidden_size // num_attention_heads`. Nếu
+       `num_attention_heads` không chia hết cho `num_key_value_heads` thì `raise ValueError`.
+     - MLA (config có khóa `kv_lora_rank`): `num_hidden_layers × (kv_lora_rank + qk_rope_head_dim)`, bất kể
+       `num_key_value_heads` ghi gì.
+  2. `kv_cache_bytes(config, seq_len, batch=1, dtype="bf16")`: tổng byte cho `batch` chuỗi dài `seq_len`.
+     Byte mỗi phần tử theo `BYTES_PER_ELEMENT`; `dtype` không có trong bảng thì `raise ValueError`. Nếu config có
+     `sliding_window` (khác `None`) và **không** có `"use_sliding_window": False`, mỗi chuỗi chỉ giữ
+     `min(seq_len, sliding_window)` token. `seq_len` và `batch` phải là số nguyên dương, không thì
+     `raise ValueError`.
+     Giả định: mọi layer giống nhau. Các model xen kẽ layer cửa sổ và layer toàn cục (Gemma 2, Gemma 3) nằm
+     ngoài phạm vi bài này: với chúng phải tính riêng từng loại layer.
+  3. `max_sequences(config, seq_len, budget_bytes, dtype="bf16")`: số chuỗi dài `seq_len` tối đa có cache vừa
+     trong `budget_bytes` byte (số nguyên, làm tròn xuống).
+files: [kv_size.py]
+hints:
+  - "Llama 3 8B: 2 × 32 × 8 × 128 = 65.536 phần tử mỗi token, tức 131.072 byte ở BF16."
+  - "`config.get(\"head_dim\") or config[\"hidden_size\"] // config[\"num_attention_heads\"]` xử lý cả khóa thiếu lẫn giá trị `None`."
+  - "DeepSeek-V3 có cả `num_key_value_heads: 128` lẫn `kv_lora_rank: 512`: kiểm tra MLA trước."
+  - "Qwen2.5 ghi `sliding_window: 131072` nhưng `use_sliding_window: false`: cửa sổ đó không được dùng."

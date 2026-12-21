@@ -1,0 +1,11 @@
+id: scaled-dot-product-attention
+title: Scaled dot-product attention
+summary: Q, K, V là gì, vì sao chia cho căn d_k, softmax theo trục nào, và attention tốn bao nhiêu phép tính, bao nhiêu bộ nhớ.
+estimated_minutes: 110
+objectives:
+  - Giải thích attention như một phép tra cứu mềm trên bảng key-value, và vai trò riêng của Q, K, V.
+  - Viết đúng công thức softmax(QKᵀ / √d_k) V kèm kích thước của mọi ma trận trung gian.
+  - Chứng minh phương sai của q·k bằng d_k, và giải thích vì sao không chia √d_k thì softmax bão hòa và gradient biến mất.
+  - Ước lượng FLOP và bộ nhớ của attention theo N và d, và chỉ ra từ độ dài nào phần N² chiếm ưu thế.
+  - Cài attention bằng NumPy chạy được trên batch và nhiều head, không vòng lặp Python, khớp tham chiếu.
+exercises: [implement-attention]

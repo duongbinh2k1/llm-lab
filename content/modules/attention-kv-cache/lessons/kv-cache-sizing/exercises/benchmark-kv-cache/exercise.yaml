@@ -1,0 +1,27 @@
+id: benchmark-kv-cache
+title: Dự đoán rồi đo lợi ích của KV cache
+kind: benchmark
+runner: python
+instructions: |
+  `model.py` có `TinyDecoder` của bài trước, `kv.py` có sẵn `KVCache`, `forward_with_cache` và bản không cache
+  `generate_uncached` dùng làm baseline (cả hai file chỉ đọc).
+  Hoàn thành `decode.py`:
+
+  1. `token_passes(prompt_len, n_new, use_cache)`: tổng số lượt token đi qua model (mỗi layer) khi sinh
+     `n_new` token greedy từ một prompt dài `prompt_len`: không cache thì mỗi bước chạy lại cả chuỗi; có cache
+     thì prefill một lần rồi mỗi bước một token. Token cuối cùng sinh ra không bao giờ được đưa lại vào model.
+  2. `predicted_speedup(prompt_len, n_new)`: tỉ lệ số lượt token không cache trên có cache, tức tốc độ tăng
+     **nếu** thời gian tỉ lệ với số lượt token.
+  3. `generate_cached(model, prompt, n_new)`: greedy có cache, cho đúng cùng chuỗi token với
+     `generate_uncached`, không gọi `model.forward`: prefill prompt **một lần**, rồi mỗi bước đưa đúng một
+     token vào model.
+
+  Test ẩn đo cả hai bản trong **cùng một lần chạy** (prompt 32 token, sinh 128 token, model 4 layer,
+  d_model 128) và yêu cầu bản có cache nhanh hơn ít nhất **3 lần**. Bấm Run để in tốc độ đo được cạnh tốc độ dự
+  đoán, rồi giải thích chênh lệch bằng mô hình chi phí trong bài.
+files: [decode.py]
+hints:
+  - "Không cache: bước s (s = 0..n_new-1) chạy prompt_len + s token. Có cache: prompt_len, rồi n_new - 1 lần một token."
+  - "`generate_cached`: tạo `KVCache(c.n_layers, c.n_heads, c.max_len, c.head_dim)`, `logits = forward_with_cache(model, prompt, cache)`, rồi mỗi bước chọn argmax và đưa token vừa chọn vào (trừ bước cuối)."
+  - "Đo được thấp hơn dự đoán nhiều là bình thường: mỗi bước có một chi phí cố định (gọi hàm, tạo mảng nhỏ) không giảm theo số token."
+timeout_s: 60

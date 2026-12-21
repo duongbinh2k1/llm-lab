@@ -1,0 +1,109 @@
+questions:
+  - id: bytes-per-token
+    type: numeric
+    prompt: >-
+      config.json của Qwen2.5 14B ghi `hidden_size: 5120`, `num_hidden_layers: 48`, `num_attention_heads: 40`,
+      `num_key_value_heads: 8`, không có `head_dim`. KV cache BF16 tốn bao nhiêu byte mỗi token? Nhập số
+      nguyên, không dấu phân cách hàng nghìn.
+    answer: 196608
+    tolerance_pct: 0
+    explanation: >-
+      d_head = 5120 / 40 = 128. Byte mỗi token = 2 × 48 layer × 8 KV head × 128 × 2 byte = 196.608 byte = 192 KiB.
+      Số query head (40) chỉ dùng để suy ra d_head; nó không xuất hiện trong công thức. Đáp án 983.040 dùng 40
+      head thay cho 8 KV head, tức tính như MHA.
+    hint: "2 × layer × KV head × d_head × byte mỗi phần tử, với d_head = hidden_size / num_attention_heads."
+
+  - id: config-reading
+    type: matching
+    prompt: Nối mỗi chi tiết trong config.json với cách tính KV cache đúng.
+    pairs:
+      - left: "Không có khóa num_key_value_heads"
+        right: "Số KV head bằng num_attention_heads (MHA)"
+      - left: "hidden_size 5120, 32 head, head_dim: 128"
+        right: "d_head là 128, không phải 160"
+      - left: "sliding_window: 131072 cùng use_sliding_window: false"
+        right: "Cache toàn bộ ngữ cảnh, không giới hạn theo cửa sổ"
+      - left: "kv_lora_rank: 512, qk_rope_head_dim: 64"
+        right: "576 phần tử mỗi token mỗi layer, bất kể số KV head"
+      - left: "num_key_value_heads: 1"
+        right: "MQA: 2 × d_head phần tử mỗi token mỗi layer"
+    explanation: >-
+      Các model MHA cũ không ghi num_key_value_heads vì nó bằng số head. Mistral NeMo đặt head_dim riêng, nên chia
+      hidden_size cho số head là sai. Qwen2.5 ghi một cửa sổ nhưng tắt nó. DeepSeek-V3 dùng MLA: mỗi token mỗi
+      layer lưu một latent 512 chiều và một key RoPE 64 chiều dùng chung cho mọi head. MQA (Falcon 7B) chỉ có một
+      K và một V mỗi layer.
+
+  - id: budget-sequences
+    type: numeric
+    prompt: >-
+      Llama 3 70B (320 KiB mỗi token ở BF16) chạy trên nhiều GPU, tổng ngân sách còn lại cho KV cache là 100 GiB.
+      Nếu lưu cache ở **FP8**, tối đa bao nhiêu chuỗi 32K token chạy đồng thời?
+    answer: 20
+    tolerance_pct: 0
+    explanation: >-
+      Ở FP8 mỗi token tốn 160 KiB. Một chuỗi 32.768 token tốn 160 KiB × 32.768 = 5 GiB. 100 GiB / 5 GiB = 20
+      chuỗi. Ở BF16 chỉ được 10. Đáp án 10 quên đổi sang FP8.
+    hint: Byte mỗi chuỗi = byte mỗi token × số token. FP8 là 1 byte mỗi phần tử.
+
+  - id: batch-step-time
+    type: numeric
+    prompt: >-
+      Llama 3 8B (16 · 10⁹ byte trọng số BF16, cache 1 GiB mỗi chuỗi 8K) decode một batch **16** chuỗi, mỗi chuỗi
+      đã có 8K token trong cache, trên GPU 3,35 TB/s. Cận dưới thời gian một bước decode là bao nhiêu mili giây?
+      Làm tròn 1 chữ số thập phân. (1 GiB = 2³⁰ byte, 1 TB = 10¹² byte.)
+    answer: 9.9
+    tolerance_abs: 0.1
+    tolerance_pct: 0
+    explanation: >-
+      Byte phải đọc = 16 · 10⁹ (trọng số, đọc một lần cho cả batch) + 16 × 2³⁰ ≈ 17,18 · 10⁹ (KV cache, riêng từng
+      chuỗi) = 33,18 · 10⁹. Chia cho 3,35 · 10¹² byte/s được khoảng 9,9 ms, tức tối đa khoảng 1.600 token/s cho cả
+      batch. Đáp án 4,8 bỏ quên KV cache; đáp án 81 đọc trọng số riêng cho từng chuỗi.
+
+  - id: shrink-facts
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - Llama 3 70B có cache mỗi token chỉ gấp 2,5 lần Llama 3 8B dù có gấp gần 9 lần tham số
+      - Muốn lưu KV cache ở FP8 thì phải huấn luyện lại model
+      - Với batch lớn và ngữ cảnh dài, đọc KV cache có thể chiếm phần lớn thời gian mỗi bước decode
+      - Sliding window làm giảm số byte KV cache của mỗi token
+      - Chia sẻ prefix chỉ có lợi khi nhiều request có chung phần đầu prompt
+    answer: [0, 2, 4]
+    explanation: >-
+      Hai model cùng 8 KV head và d_head 128; chỉ số layer khác (80 so với 32), nên tỉ lệ là 2,5. Lượng tử hóa
+      KV cache áp dụng được cho model đã huấn luyện, chỉ cần scale (FP8 thường chỉ một scale cho mỗi tensor).
+      Trọng số được chia sẻ trong batch còn KV cache thì không, nên với batch lớn, ngữ cảnh dài, phần KV lấn át.
+      Sliding window không đổi byte mỗi token: nó chặn số token phải giữ ở mức W. Chia sẻ prefix lưu một bản
+      cache cho phần đầu chung, nên chỉ có lợi khi phần đầu đó tồn tại.
+
+  - id: predict-speedup
+    type: numeric
+    prompt: >-
+      Prompt 32 token, sinh 128 token greedy. Nếu thời gian tỉ lệ với số lượt token đi qua model, KV cache làm việc
+      sinh nhanh lên bao nhiêu lần? Làm tròn 1 chữ số thập phân.
+    answer: 76.9
+    tolerance_abs: 0.1
+    tolerance_pct: 0
+    explanation: >-
+      Không cache: 128 × 32 + 128 × 127 / 2 = 4.096 + 8.128 = 12.224 lượt token. Có cache: 32 (prefill) + 127 (mỗi
+      bước decode một token, trừ token cuối) = 159. Tỉ lệ 12.224 / 159 ≈ 76,9. Đây là cận trên; bài benchmark cho
+      thấy số đo thật thấp hơn nhiều.
+    hint: Không cache, bước s chạy 32 + s token, s = 0..127.
+
+  - id: measured-gap
+    type: single
+    prompt: >-
+      Trong bài benchmark, tốc độ tăng đo được chỉ vài lần, xa dưới con số dự đoán bằng cách đếm token ở câu
+      trước. Giải thích nào đúng nhất?
+    options:
+      - Cache bị cấp phát lại mỗi bước nên mất phần lớn lợi ích
+      - Bản có cache phải tính lại các key cũ ở mỗi layer
+      - Mỗi lần gọi model có một chi phí cố định không giảm theo số token, và với model nhỏ chi phí đó chiếm phần lớn thời gian của bản có cache
+      - NumPy tự lưu lại kết quả của bản không cache giữa các bước
+    answer: 2
+    explanation: >-
+      Cả hai bản đều gọi model 128 lần. Bản có cache gần như chỉ còn chi phí cố định mỗi lần gọi (gọi hàm Python,
+      tạo mảng, khởi động phép nhân nhỏ); bản không cache có thêm phần tỉ lệ với số token, nhưng một lượt 160 token
+      chỉ tốn khoảng chục lần một lượt 1 token. Mô hình t ≈ a × số lần gọi + c × số lượt token với a ≈ 0,35 ms,
+      c ≈ 0,018 ms dự đoán tỉ lệ khoảng 5,5, cùng cỡ với số đo (thường 5-8 lần tùy máy). KVCache có sẵn ghi tại chỗ, không cấp phát lại, và
+      NumPy không lưu kết quả giữa các lần gọi.

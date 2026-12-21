@@ -1,0 +1,77 @@
+questions:
+  - id: variant-kv-heads
+    type: matching
+    prompt: Một model có 32 query head. Nối mỗi biến thể attention với thứ nó lưu trong KV cache cho mỗi token, mỗi layer.
+    pairs:
+      - left: MHA
+        right: K và V của 32 KV head
+      - left: GQA với 8 nhóm
+        right: K và V của 8 KV head, mỗi KV head phục vụ 4 query head
+      - left: MQA
+        right: K và V của 1 KV head dùng chung cho cả 32 query head
+      - left: MLA
+        right: Một vector latent cộng một key RoPE dùng chung, K và V của từng head được suy ra từ đó
+    explanation: >-
+      MHA có một KV head cho mỗi query head. GQA chia 32 query head thành 8 nhóm liên tiếp, mỗi nhóm 4 head dùng
+      chung một KV head. MQA là trường hợp G = 1. MLA không lưu K hay V của head nào: nó lưu c_t (512 chiều với
+      DeepSeek-V3) và một key RoPE 64 chiều; điểm được tính thẳng với c_t sau khi hấp thụ W_UK vào query.
+
+  - id: query-to-kv
+    type: numeric
+    prompt: >-
+      GQA với 32 query head và 8 KV head, đánh số từ 0 theo quy ước chuẩn (Hugging Face, vLLM). Query head số 13
+      dùng KV head số mấy?
+    answer: 3
+    tolerance_pct: 0
+    explanation: >-
+      Mỗi nhóm có 32 / 8 = 4 query head liên tiếp: head 0-3 dùng KV 0, 4-7 dùng KV 1, 8-11 dùng KV 2, 12-15
+      dùng KV 3. Công thức là 13 // 4 = 3. Đáp án 5 (= 13 mod 8) là kiểu ghép xen kẽ, tương ứng với np.tile
+      thay vì np.repeat: sai với trọng số của model thật.
+    hint: Số query head mỗi nhóm là H / G.
+
+  - id: why-gqa-faster
+    type: single
+    prompt: Vì sao GQA làm bước decode nhanh hơn MHA rõ rệt, dù số FLOP của attention gần như không đổi?
+    options:
+      - Vì GQA có ít tham số hơn nên model nhỏ hơn hẳn
+      - Vì GQA không cần mask nhân quả khi decode
+      - Vì GQA bỏ được phép softmax
+      - Vì decode bị giới hạn bởi việc đọc KV cache từ bộ nhớ, và GQA đọc ít hơn H/G lần, mỗi byte đọc vào được dùng cho H/G query head
+    answer: 3
+    explanation: >-
+      Mỗi token mới phải đọc K và V của mọi token cũ ở mọi layer; với mỗi phần tử đọc vào chỉ có vài FLOP, nên
+      thời gian do băng thông bộ nhớ quyết định. GQA lưu và đọc ít hơn H/G lần, và mỗi phần tử K được nhân với
+      H/G query. Tham số chỉ giảm chút ít (W_K và W_V nhỏ lại; W_Q, W_O và MLP giữ nguyên). Softmax vẫn còn
+      nguyên. Khi decode một token, mask nhân quả vốn đã không cần, ở cả MHA lẫn GQA.
+
+  - id: mla-ratio
+    type: numeric
+    prompt: >-
+      DeepSeek-V3 có 61 layer dùng MLA (576 phần tử mỗi token mỗi layer) và 671 tỉ tham số. Llama 3 70B có 80
+      layer dùng GQA với 8 KV head, head dim 128. Cùng ở BF16, KV cache mỗi token của Llama 3 70B gấp bao nhiêu
+      lần của DeepSeek-V3? Làm tròn 1 chữ số thập phân.
+    answer: 4.7
+    tolerance_abs: 0.1
+    tolerance_pct: 0
+    explanation: >-
+      Llama 3 70B: 2 × 80 × 8 × 128 = 163.840 phần tử mỗi token. DeepSeek-V3: 61 × 576 = 35.136 phần tử. Tỉ lệ
+      163.840 / 35.136 ≈ 4,66, không phụ thuộc kiểu phần tử. Model lớn gần gấp 10 lần lại có cache mỗi token nhỏ
+      hơn gần 5 lần: kích thước KV cache do kiến trúc attention quyết định, không phải số tham số. Đáp án 3,6
+      so sánh từng layer mà quên số layer khác nhau (2048 / 576).
+    hint: Nhân số phần tử mỗi layer với số layer của từng model rồi chia.
+
+  - id: sliding-facts
+    type: multi
+    prompt: Một model 32 layer dùng sliding window attention cửa sổ W = 4096 ở mọi layer. Những phát biểu nào đúng?
+    options:
+      - Cache của mỗi layer chỉ cần giữ tối đa 4096 token gần nhất
+      - Đầu ra ở vị trí 10.000 không thể chịu ảnh hưởng gì từ token ở vị trí 0
+      - Qua L layer, thông tin có thể lan xa tối đa khoảng L × 4096 vị trí
+      - Chi phí attention cho mỗi token mới là O(W) thay vì O(N)
+      - Sliding window làm giảm số tham số của model
+    answer: [0, 2, 3]
+    explanation: >-
+      Mỗi query chỉ nhìn W key gần nhất, nên cache là một bộ đệm vòng W ô, và mỗi token mới chỉ tốn O(W). Nhưng
+      thông tin vẫn lan gián tiếp: token 4095 nhìn được token 0 ở layer 1, rồi token 8190 nhìn được token 4095
+      ở layer 2, và cứ thế; vị trí 10.000 nhận được ảnh hưởng của token 0 từ layer 3 trở đi. Mask không có tham
+      số, nên số tham số không đổi.

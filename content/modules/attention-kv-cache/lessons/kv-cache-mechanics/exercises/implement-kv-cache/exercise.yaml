@@ -1,0 +1,28 @@
+id: implement-kv-cache
+title: Decode có KV cache
+kind: implement
+runner: python
+instructions: |
+  `model.py` (chỉ đọc) có `TinyDecoder`: một decoder 2 layer, 4 head, với các khối dựng sẵn `embed`, `qkv`,
+  `attend`, `finish`, `logits`, và `forward` là bản tham chiếu tính lại cả chuỗi. Hoàn thành `kv_decode.py`:
+
+  1. `KVCache`: hai mảng `keys`, `values` dạng `(n_layers, n_heads, max_len, head_dim)` đã cấp phát sẵn, và
+     `length` là số token đã có trong cache.
+     - `write(layer, k, v)`: ghi `k`, `v` dạng `(n_heads, n, head_dim)` của `layer` vào các vị trí
+       `length .. length + n - 1`, trả về keys và values của vị trí `0 .. length + n - 1` của layer đó (view,
+       không chép). Vượt `max_len` thì `raise ValueError`. Không đổi `length`.
+     - `advance(n)`: tăng `length` thêm `n`, gọi **một lần** sau khi đã ghi đủ mọi layer.
+     - Ghi thẳng vào hai mảng có sẵn: không `np.concatenate`, không tạo mảng mới mỗi bước.
+  2. `forward_with_cache(model, tokens, cache)`: logits `(n, vocab)` cho `tokens`, là các token đứng ngay sau
+     `len(cache)` token đã cache. Chạy được cho prefill (nhiều token, cache rỗng), một khúc, hay một token
+     decode, và cập nhật cache.
+  3. `generate(model, prompt, n_new)` với `use_cache=True`: greedy như bản không cache có sẵn, nhưng chỉ
+     prefill prompt **một lần**, rồi mỗi bước đưa đúng **một** token mới vào model. Không gọi `model.forward`.
+
+  Kết quả phải trùng khớp với bản không cache: cùng logits (sai khác < 1e-10) và cùng chuỗi token.
+files: [kv_decode.py]
+hints:
+  - "Token mới đứng ở vị trí `len(cache)`: `model.embed(tokens, len(cache))`. Dùng vị trí 0 mỗi bước là lỗi hay gặp."
+  - "Mỗi layer: `q, k, v = model.qkv(layer, x)`, `keys, values = cache.write(layer, k, v)`, rồi `model.attend(q, keys, values, mask)` và `model.finish(layer, x, heads)`."
+  - "Mask cho n query mới và len(cache) + n key là `causal_mask(n, len(cache) + n)`: query là các vị trí cuối."
+  - "Token cuối cùng sinh ra không cần đưa lại vào model: không ai cần logits sau nó."

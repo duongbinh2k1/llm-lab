@@ -1,0 +1,88 @@
+questions:
+  - id: why-cache-valid
+    type: single
+    prompt: Điều gì cho phép giữ nguyên K và V của các token cũ khi chuỗi dài thêm một token?
+    options:
+      - Mask nhân quả, vì nó làm trạng thái ẩn của mỗi vị trí, ở mọi layer, chỉ phụ thuộc các token từ đầu tới vị trí đó
+      - Trọng số W_K và W_V không đổi trong lúc inference
+      - Softmax chuẩn hóa mỗi hàng thành tổng 1
+      - Positional embedding của token cũ không đổi
+    answer: 0
+    explanation: >-
+      Trọng số cố định là cần nhưng chưa đủ: K của vị trí i ở layer ℓ được tính từ trạng thái ẩn x_i ở layer ℓ,
+      và trạng thái đó là kết quả của attention ở các layer dưới. Không có mask nhân quả (như trong encoder), x_i
+      phụ thuộc cả token mới, nên mọi K, V phải tính lại. Mask đảm bảo bằng quy nạp rằng x_i chỉ phụ thuộc
+      t_1..t_i. Softmax và positional embedding không liên quan tới tính chất này.
+
+  - id: projection-count
+    type: numeric
+    prompt: >-
+      Prompt có 100 token. Ta sinh 100 token: prefill sinh token thứ nhất, rồi 99 bước decode. Nếu **không**
+      dùng cache (mỗi bước chạy lại cả chuỗi), tổng cộng bao nhiêu lượt token đi qua một layer? Nhập số nguyên,
+      không dấu phân cách hàng nghìn.
+    answer: 14950
+    tolerance_pct: 0
+    explanation: >-
+      Bước s (s = 0..99) xử lý 100 + s token: tổng 100 · 100 + (0 + 1 + ... + 99) = 10.000 + 4.950 = 14.950. Có
+      cache thì là 100 (prefill) + 99 (mỗi bước decode một token) = 199, ít hơn khoảng 75 lần. Đáp án 15.150 chạy
+      thêm một bước cho token cuối cùng, nhưng token đó không bao giờ cần đưa lại vào model.
+    hint: Bước s đưa vào 100 + s token. Cộng từ s = 0 tới 99.
+
+  - id: decode-step-order
+    type: ordering
+    prompt: Sắp các bước của một lượt decode có cache (một token mới) theo đúng thứ tự, nhìn ở một layer bất kỳ.
+    items:
+      - "Nhúng token mới với vị trí bằng số token đã có trong cache"
+      - "Tính q, k, v của token mới ở layer này"
+      - "Ghi k, v vào cache của layer này"
+      - "Tính attention của q với mọi key, value trong cache của layer này"
+      - "Sau layer cuối, tăng độ dài cache thêm 1 và tính logits"
+    explanation: >-
+      Embedding là đầu vào của layer đầu tiên, và phải dùng vị trí tuyệt đối. k, v được ghi trước khi tính
+      attention, vì query mới phải nhìn được cả chính nó (đường chéo của mask nhân quả). Độ dài cache chỉ tăng
+      sau khi mọi layer đã ghi, để mọi layer ghi vào cùng một vị trí. Logits chỉ có sau layer cuối.
+
+  - id: prefill-or-decode
+    type: text
+    prompt: >-
+      Giai đoạn nào của inference xử lý nhiều token song song bằng phép nhân ma trận × ma trận, thường bị giới
+      hạn bởi khả năng tính toán, và quyết định thời gian tới token đầu tiên (TTFT)? Gõ tên giai đoạn bằng tiếng
+      Anh.
+    answers: [prefill]
+    regex: "pre[- ]?fill(ing)?( (phase|stage))?|prompt processing"
+    explanation: >-
+      Prefill đưa cả prompt qua model một lần: trọng số đọc một lần được dùng cho mọi token prompt, đủ phép tính
+      để GPU bận rộn (compute-bound). Decode xử lý một token mỗi chuỗi mỗi bước, đọc toàn bộ trọng số và KV
+      cache chỉ để nhân với một vector (memory-bound), và quyết định thời gian giữa các token (TPOT/ITL).
+
+  - id: decode-lower-bound
+    type: numeric
+    prompt: >-
+      Một model 8 tỉ tham số ở BF16 chạy decode với batch 1 trên GPU có băng thông bộ nhớ 3,35 TB/s (H100 SXM).
+      Bỏ qua KV cache và mọi chi phí khác, thời gian tối thiểu cho một bước decode là bao nhiêu mili giây? Làm
+      tròn 1 chữ số thập phân. (1 TB = 10¹² byte.)
+    answer: 4.8
+    tolerance_abs: 0.1
+    tolerance_pct: 0
+    explanation: >-
+      Trọng số chiếm 8 · 10⁹ · 2 = 16 · 10⁹ byte, và mỗi bước phải đọc hết. 16 · 10⁹ / 3,35 · 10¹² ≈ 4,78 ms,
+      tức tối đa khoảng 209 token mỗi giây cho một chuỗi, dù GPU còn rảnh gần như toàn bộ khả năng tính toán.
+      Đáp án 2,4 quên rằng BF16 là 2 byte mỗi tham số. Con số thật thường cao hơn cận này 10-30% vì không
+      kernel nào đạt trọn băng thông.
+    hint: Thời gian ≥ số byte phải đọc / băng thông.
+
+  - id: cache-facts
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - Bước decode một token không cần mask nhân quả, vì cache chỉ chứa quá khứ và chính token đó
+      - Query của các token cũ cũng phải được lưu trong cache
+      - Token mới phải được nhúng ở vị trí bằng số token đã có trong cache
+      - Nối K mới vào cache bằng np.concatenate mỗi bước làm tổng lượng dữ liệu bị chép tăng bậc hai theo số token sinh ra
+      - Trên GPU với BF16, kết quả có cache và không cache luôn giống nhau tới từng bit
+    answer: [0, 2, 3]
+    explanation: >-
+      Một query mới nhìn mọi key trong cache, và tất cả đều ở vị trí ≤ vị trí của nó, nên mask toàn True. Query
+      cũ không bao giờ dùng lại. Vị trí sai là lỗi im lặng kinh điển. Mỗi lần nối chép cả cache cũ: bước t chép
+      t vector, tổng khoảng T²/2. Kết quả chỉ trùng khớp về toán học; các phép nhân ma trận khác hình dạng cộng
+      theo thứ tự khác nhau, nên lệch ở bit cuối, và đôi khi đủ để đổi argmax.
