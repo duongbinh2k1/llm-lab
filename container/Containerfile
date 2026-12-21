@@ -1,0 +1,101 @@
+# The lab image (docs/07-lab-environment.md): backend, built frontend and the learner's toolchain in one.
+# Build from the repository root through container/lab.sh (`./container/lab.sh build`), which passes the
+# build arguments below. Stages: web (frontend) -> runtime (the image you run) -> test (runtime + dev tools).
+
+ARG NODE_IMAGE=docker.io/library/node:22-bookworm-slim
+# `devel`, not `runtime`: CUDA exercises need nvcc and headers. The host driver must support this CUDA
+# version (`nvidia-smi` shows "CUDA Version"); for an older driver build with an older pair, e.g.
+# BASE_IMAGE=docker.io/nvidia/cuda:13.0.3-devel-ubuntu24.04 TORCH_INDEX=.../whl/cu130 TORCH_VERSION=2.14.1.
+ARG BASE_IMAGE=docker.io/nvidia/cuda:13.2.1-devel-ubuntu24.04
+# Same uv as the one that wrote backend/uv.lock.
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.6.17
+# Tags, not digests: rebuilding later may pick up patched base layers. For a bit-for-bit rebuild, pass
+# the images as name@sha256:... (lab.sh: LAB_BASE_IMAGE).
+
+FROM ${UV_IMAGE} AS uv
+
+# ---- frontend -------------------------------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# ---- runtime --------------------------------------------------------------------------------------------
+FROM ${BASE_IMAGE} AS runtime
+ARG TORCH_INDEX=https://download.pytorch.org/whl/cu132
+ARG TORCH_VERSION=2.16.0
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    PYTHONUNBUFFERED=1 \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    VIRTUAL_ENV=/opt/venv \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH=/opt/venv/bin:$PATH
+
+# The venv at /opt/venv is root-owned on purpose: learners cannot break the server's packages. For extra
+# packages, make a venv in /workspace (`python -m venv --system-site-packages .venv`).
+# Ubuntu 24.04 ships Python 3.12, which the backend requires. python3-dev: Triton and C++ extensions
+# compile against Python.h. The rest is the learner's terminal toolbox.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        python3 python3-dev python3-venv \
+        build-essential cmake git curl ca-certificates \
+        gdb valgrind htop tmux less vim-tiny procps \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=uv /uv /usr/local/bin/uv
+
+# One venv serves the server and the learner's code alike (exercises import numpy, pytest, torch).
+# PyTorch first, in its own layer: the multi-GB download then depends only on the build arguments,
+# not on uv.lock.
+RUN uv venv /opt/venv --python /usr/bin/python3 \
+    && uv pip install "torch==${TORCH_VERSION}" --index-url "${TORCH_INDEX}"
+# Then the locked dependencies. --inexact keeps torch (it is not in the lock); anything torch pulled in
+# that the lock also pins is brought back to the locked version. `pip check` proves the result coherent.
+COPY backend/pyproject.toml backend/uv.lock /app/backend/
+RUN cd /app/backend \
+    && uv sync --frozen --no-dev --no-install-project --inexact \
+    && uv pip check
+
+# The base image's `ubuntu` user holds uid 1000; the lab user takes it, and `--userns=keep-id:uid=1000`
+# (lab.sh) maps the host user onto it so files in the bind mounts keep the host owner.
+RUN if id ubuntu >/dev/null 2>&1; then userdel --remove ubuntu; fi \
+    && groupadd --gid 1000 lab \
+    && useradd --create-home --uid 1000 --gid 1000 --shell /bin/bash lab \
+    && mkdir -p /data /workspace /app/content /home/lab/.cache \
+    && chown lab:lab /data /workspace /home/lab/.cache
+
+COPY backend/app /app/backend/app
+COPY --from=web /web/dist /app/frontend/dist
+
+# Content, data and workspace are bind mounts (lab.sh); the paths below are where they land.
+ENV LAB_CONTENT_DIR=/app/content \
+    LAB_DATA_DIR=/data \
+    LAB_WORKSPACE_DIR=/workspace \
+    LAB_FRONTEND_DIST=/app/frontend/dist \
+    LAB_SHELL=/bin/bash
+
+USER lab
+WORKDIR /app/backend
+EXPOSE 8000
+# Host header 127.0.0.1 passes the localhost-only middleware.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+    CMD curl -fsS http://127.0.0.1:8000/api/health || exit 1
+# 0.0.0.0 inside the container is fine: lab.sh publishes the port on the host's 127.0.0.1 only.
+# One worker: the terminal limit and the run semaphore live in this process (docs/04).
+CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+
+# ---- test: runtime + dev tools; runs the backend suite on Linux, where the terminal's session cleanup
+# (/proc) is exercised (`./container/lab.sh test`). Never the image you run the lab from.
+FROM runtime AS test
+USER root
+# --inexact keeps torch, which is not in the lock file.
+RUN cd /app/backend && uv sync --frozen --no-install-project --inexact
+COPY backend/tests /app/backend/tests
+USER lab
+CMD ["pytest", "-p", "no:cacheprovider"]

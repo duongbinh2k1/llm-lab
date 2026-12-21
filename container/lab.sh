@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+# Control the lab container (docs/07-lab-environment.md). Run from WSL, any directory:
+#   ./container/lab.sh <build|up|down|restart|status|shell|logs|test|doctor|reset-data> [options]
+# Every setting below can be overridden by an environment variable of the same name.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly ROOT
+
+IMAGE="${LAB_IMAGE:-localhost/llm-lab:latest}"
+TEST_IMAGE="${LAB_TEST_IMAGE:-localhost/llm-lab-test:latest}"
+NAME="${LAB_CONTAINER:-lab}"
+PORT="${LAB_PORT:-8000}"
+DATA_DIR="${LAB_HOST_DATA_DIR:-$ROOT/data}"
+WORKSPACE_DIR="${LAB_HOST_WORKSPACE_DIR:-$ROOT/workspace}"
+CACHE_VOLUME="${LAB_CACHE_VOLUME:-lab-cache}"
+# Resource caps are mandatory: the backend limits CPU time and file size per run, not RAM or process count.
+# Defaults fit the machine (the WSL VM may be capped by .wslconfig): 3/4 of its RAM, at most 8 CPUs.
+default_memory() { awk '/^MemTotal:/ { printf "%dm", $2 * 3 / 4 / 1024 }' /proc/meminfo 2>/dev/null || true; }
+default_cpus() { local n; n="$(nproc 2>/dev/null || echo 8)"; if [ "$n" -gt 8 ]; then n=8; fi; echo "$n"; }
+MEMORY="${LAB_MEMORY:-$(default_memory)}"
+CPUS="${LAB_CPUS:-$(default_cpus)}"
+PIDS="${LAB_PIDS:-4096}"
+SHM="${LAB_SHM:-2g}"
+# Empty to run without a GPU (the lab still works; CUDA exercises and the GPU panel do not).
+GPU_DEVICE="${LAB_GPU_DEVICE-nvidia.com/gpu=all}"
+# Image build arguments; see the top of container/Containerfile. Empty means the Containerfile default.
+BASE_IMAGE="${LAB_BASE_IMAGE:-}"
+TORCH_INDEX="${LAB_TORCH_INDEX:-}"
+TORCH_VERSION="${LAB_TORCH_VERSION:-}"
+readonly IMAGE TEST_IMAGE NAME PORT DATA_DIR WORKSPACE_DIR CACHE_VOLUME MEMORY CPUS PIDS SHM GPU_DEVICE \
+  BASE_IMAGE TORCH_INDEX TORCH_VERSION
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'lab: %s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 not found${2:+: $2}"; }
+exists() { podman container exists "$NAME"; }
+running() { [ "$(podman container inspect --format '{{.State.Running}}' "$NAME" 2>/dev/null)" = "true" ]; }
+
+usage() {
+  cat <<EOF
+Usage: ./container/lab.sh <command>
+
+  build        build the lab image ($IMAGE)
+  up           start the lab at http://localhost:$PORT (builds the image if missing)
+  down         stop and remove the container; data/ and workspace/ stay
+  restart      down, then up
+  status       container state and health
+  shell        bash inside the running lab
+  logs [-f]    server logs
+  test         build the test image and run the backend test suite on Linux
+  doctor       check the host, the GPU and the running lab step by step
+  reset-data   delete data/ (progress, notes), after confirmation
+EOF
+}
+
+build_target() {
+  local target="$1" tag="$2"
+  local args=(--file "$ROOT/container/Containerfile" --target "$target" --tag "$tag")
+  if [ -n "$BASE_IMAGE" ]; then args+=(--build-arg "BASE_IMAGE=$BASE_IMAGE"); fi
+  if [ -n "$TORCH_INDEX" ]; then args+=(--build-arg "TORCH_INDEX=$TORCH_INDEX"); fi
+  if [ -n "$TORCH_VERSION" ]; then args+=(--build-arg "TORCH_VERSION=$TORCH_VERSION"); fi
+  need podman
+  # docker format: OCI images drop HEALTHCHECK.
+  podman build --format docker "${args[@]}" "$ROOT"
+}
+
+cmd_build() { build_target runtime "$IMAGE"; }
+
+cmd_up() {
+  need podman
+  need curl
+  [ -n "$MEMORY" ] || die "cannot read /proc/meminfo; set LAB_MEMORY (e.g. LAB_MEMORY=16g)"
+  if running; then say "lab is already running: http://localhost:$PORT"; return; fi
+  if exists; then podman rm "$NAME" >/dev/null; fi
+  podman image exists "$IMAGE" || cmd_build
+  mkdir -p "$DATA_DIR" "$WORKSPACE_DIR"
+
+  local args=(
+    --detach --name "$NAME"
+    --init
+    # The host user becomes uid 1000 ("lab") inside, so files in the bind mounts keep their host owner.
+    --userns=keep-id:uid=1000,gid=1000
+    # 127.0.0.1 only: nothing outside this machine reaches the lab.
+    --publish "127.0.0.1:$PORT:8000"
+    --shm-size "$SHM" --memory "$MEMORY" --cpus "$CPUS" --pids-limit "$PIDS"
+    # Learner code and the shell run here: no setuid escalation, no capabilities.
+    --security-opt no-new-privileges --cap-drop ALL
+    --volume "$ROOT/content:/app/content:ro,z"
+    --volume "$DATA_DIR:/data:z"
+    --volume "$WORKSPACE_DIR:/workspace:z"
+    --volume "$CACHE_VOLUME:/home/lab/.cache"
+  )
+  if [ -n "$GPU_DEVICE" ]; then args+=(--device "$GPU_DEVICE"); fi
+  podman run "${args[@]}" "$IMAGE" >/dev/null
+  wait_healthy
+  say "lab is up: http://localhost:$PORT"
+}
+
+readonly START_TIMEOUT_S=60
+wait_healthy() {
+  local attempt
+  for attempt in $(seq 1 "$START_TIMEOUT_S"); do
+    if curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1; then return; fi
+    running || { podman logs --tail 30 "$NAME" >&2; die "the lab exited while starting (logs above)"; }
+    sleep 1
+  done
+  die "the lab did not answer on port $PORT within $START_TIMEOUT_S s; see ./container/lab.sh logs"
+}
+
+cmd_down() {
+  need podman
+  if exists; then podman rm --force --time 10 "$NAME" >/dev/null; say "lab stopped"; else say "lab is not running"; fi
+}
+
+cmd_status() {
+  need podman
+  exists || { say "lab: not created"; return; }
+  podman ps --all --filter "name=^${NAME}\$" --format '{{.Names}}  {{.Status}}  {{.Ports}}'
+}
+
+cmd_shell() {
+  need podman
+  running || die "lab is not running (./container/lab.sh up)"
+  podman exec --interactive --tty --workdir /workspace "$NAME" bash
+}
+
+cmd_logs() { need podman; podman logs "$@" "$NAME"; }
+
+cmd_test() {
+  build_target test "$TEST_IMAGE"
+  # No bind mounts: the suite uses its own temp dirs and copies of the fixture tree.
+  podman run --rm --init "$TEST_IMAGE"
+}
+
+cmd_reset_data() {
+  [ -d "$DATA_DIR" ] || { say "nothing to delete: $DATA_DIR does not exist"; return; }
+  if running; then die "stop the lab first (./container/lab.sh down): it holds the database open"; fi
+  local answer
+  read -r -p "Delete $DATA_DIR (progress, quiz answers, notes)? This cannot be undone. Type 'delete': " answer
+  [ "$answer" = "delete" ] || { say "kept"; return; }
+  rm -rf -- "$DATA_DIR"
+  say "deleted $DATA_DIR"
+}
+
+# ---- doctor -------------------------------------------------------------------------------------------
+FAILED=0
+check() {
+  local label="$1"; shift
+  local output
+  if output="$("$@" 2>&1)"; then
+    printf '  ok    %s\n' "$label"
+  else
+    FAILED=1
+    printf '  FAIL  %s\n' "$label"
+    if [ -n "$output" ]; then printf '%s\n' "$output" | tail -n 5 | sed 's/^/        /'; fi
+  fi
+  return 0
+}
+
+on_wsl_fs() { case "$ROOT" in /mnt/[a-z]/*) return 1 ;; *) return 0 ;; esac; }
+host_gpu() { nvidia-smi --query-gpu=name,driver_version --format=csv,noheader; }
+rootless() { [ "$(podman info --format '{{.Host.Security.Rootless}}')" = "true" ]; }
+cdi_gpu() { nvidia-ctk cdi list | grep -F "$GPU_DEVICE"; }
+health() { curl -fsS "http://127.0.0.1:$PORT/api/health"; }
+in_lab() { podman exec "$NAME" "$@"; }
+torch_cuda() { in_lab python -c 'import sys, torch; ok = torch.cuda.is_available(); print(torch.__version__, "cuda", torch.version.cuda, "available", ok); sys.exit(0 if ok else 1)'; }
+triton() { in_lab python -c 'import triton; print(triton.__version__)'; }
+writable() { in_lab sh -c 'for d in /data /workspace; do t="$d/.lab-doctor"; touch "$t" && rm "$t" || exit 1; done'; }
+
+cmd_doctor() {
+  need podman
+  need curl
+  say "Host"
+  check "project lives in the WSL file system, not /mnt/<drive>" on_wsl_fs
+  check "podman runs rootless" rootless
+  if [ -n "$GPU_DEVICE" ]; then
+    check "nvidia-smi sees a GPU on the host" host_gpu
+    check "CDI spec lists $GPU_DEVICE (nvidia-ctk cdi list)" cdi_gpu
+  fi
+  say "Lab container"
+  if ! running; then
+    printf '  FAIL  container %s is not running (./container/lab.sh up)\n' "$NAME"
+    exit 1
+  fi
+  check "GET /api/health answers on 127.0.0.1:$PORT" health
+  check "data/ and workspace/ are writable from the lab" writable
+  if [ -n "$GPU_DEVICE" ]; then
+    check "nvidia-smi inside the lab" in_lab nvidia-smi
+    check "nvcc inside the lab" in_lab nvcc --version
+    check "PyTorch sees CUDA" torch_cuda
+    check "Triton imports" triton
+  fi
+  if [ "$FAILED" -ne 0 ]; then say "Some checks failed (details under each)."; exit 1; fi
+  say "All checks passed. Open http://localhost:$PORT/lab"
+}
+
+main() {
+  local command="${1:-}"
+  if [ $# -gt 0 ]; then shift; fi
+  case "$command" in
+    build) cmd_build ;;
+    up) cmd_up ;;
+    down) cmd_down ;;
+    restart) cmd_down; cmd_up ;;
+    status) cmd_status ;;
+    shell) cmd_shell ;;
+    logs) cmd_logs "$@" ;;
+    test) cmd_test ;;
+    doctor) cmd_doctor ;;
+    reset-data) cmd_reset_data ;;
+    -h | --help | help | "") usage ;;
+    *) usage >&2; exit 2 ;;
+  esac
+}
+
+main "$@"

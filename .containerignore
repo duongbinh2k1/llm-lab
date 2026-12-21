@@ -1,0 +1,16 @@
+# Build context is the repository root (container/lab.sh). Keep out what is large, local or secret.
+.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/.import_linter_cache
+frontend/dist
+data
+workspace
+.DS_Store
+**/.env*
+*.pem
+*.key
