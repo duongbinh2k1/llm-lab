@@ -1,0 +1,84 @@
+questions:
+  - id: noise-sources
+    type: multi
+    prompt: Những yếu tố nào làm thời gian đo được của cùng một hàm, cùng input, thay đổi giữa các lần chạy?
+    options:
+      - "CPU tăng xung (turbo) rồi giảm xung khi nóng lên"
+      - "Lần đầu chạy phải nạp dữ liệu vào cache và khởi tạo lười các thư viện"
+      - "Bộ gom rác của Python chạy vào giữa một lần đo"
+      - "Hàm được gọi với cùng một input nên luôn thực hiện cùng số lệnh máy, vì vậy thời gian là hằng số"
+      - "Tiến trình khác trên máy và bộ lập lịch của hệ điều hành"
+    answer: [0, 1, 2, 4]
+    explanation: >-
+      Cùng số lệnh không có nghĩa cùng thời gian: tần số CPU, trạng thái cache và bộ nhớ, hệ điều hành và runtime đều
+      thay đổi giữa các lần. Hầu hết các nguồn này chỉ cộng thêm thời gian, nên phân phối lệch phải.
+
+  - id: gpu-timing
+    type: single
+    prompt: Đoạn nào đo đúng thời gian chạy của phép nhân ma trận trên GPU bằng PyTorch?
+    options:
+      - "start = perf_counter(); z = x @ y; elapsed = perf_counter() - start"
+      - "synchronize(); start = perf_counter(); z = x @ y; synchronize(); elapsed = perf_counter() - start (sau warmup, lặp nhiều lần)"
+      - "start = perf_counter(); z = x @ y; synchronize(); elapsed = perf_counter() - start, chỉ cần chạy một lần"
+      - "z = x @ y; start = perf_counter(); synchronize(); elapsed = perf_counter() - start"
+    answer: 1
+    explanation: >-
+      Lệnh CUDA bất đồng bộ: không đồng bộ thì chỉ đo thời gian đưa kernel vào hàng đợi. Phải đồng bộ trước khi bắt đầu
+      (để không tính việc còn tồn từ trước) và sau khi kết thúc. Một lần đo duy nhất còn dính chi phí khởi tạo của lần
+      gọi đầu; cần warmup và nhiều lần đo. Đồng bộ sau khi gọi rồi mới bấm giờ thì chỉ đo phần còn lại của kernel.
+
+  - id: statistic-choice
+    type: matching
+    prompt: Nối mỗi câu hỏi với con số nên báo.
+    pairs:
+      - left: "Cách viết mới của một vòng lặp nhỏ có nhanh hơn cách cũ không, khi đo trên máy yên tĩnh?"
+        right: "Min"
+      - left: "Chạy 1 triệu job này mỗi ngày thì tốn bao nhiêu giờ máy?"
+        right: "Trung bình"
+      - left: "Người dùng của API có bị chờ quá 2 giây trong những lần tệ không?"
+        right: "p99"
+      - left: "Lần chạy điển hình mất bao lâu, khi có vài lần đo bị GC làm chậm hẳn?"
+        right: "Median"
+    explanation: >-
+      Min loại nhiễu cộng thêm khi so hai cài đặt; trung bình quyết định tổng chi phí; phân vị cao mô tả đuôi mà người
+      dùng gặp; median bền với vài giá trị ngoại lai.
+
+  - id: fanout-tail
+    type: numeric
+    prompt: >-
+      Một request gọi song song 100 shard và phải chờ tất cả. Mỗi lời gọi độc lập nhau và có cùng phân phối độ trễ.
+      Xác suất (phần trăm) cả 100 lời gọi đều nhanh hơn p99 của chúng là bao nhiêu?
+    answer: 36.6
+    tolerance_pct: 1
+    explanation: >-
+      0,99^100 = 0,366. Gần hai phần ba số request gặp ít nhất một lời gọi chậm hơn p99, nên với fan-out lớn, đuôi của
+      từng lời gọi trở thành độ trễ điển hình của request.
+
+  - id: quantile-ranks
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      from scipy import stats
+
+      n, q = 1000, 0.99
+      low = int(stats.binom.ppf(0.025, n, q))
+      high = int(stats.binom.ppf(0.975, n, q)) + 1
+      print(low, high)
+    answers: ["983 997"]
+    explanation: >-
+      Số lần đo dưới p99 thật theo Bin(1000; 0,99). Khoảng 95 % cho p99 là từ giá trị thứ 983 tới thứ 997 (đếm từ 1)
+      trong 1 000 lần đo đã sắp xếp, và phủ p99 thật ít nhất 95 % số lần, với bất kỳ phân phối nào.
+
+  - id: benchmark-steps
+    type: ordering
+    prompt: Sắp xếp các bước của một phép so sánh hiệu năng hai phiên bản theo đúng thứ tự.
+    items:
+      - "Chọn trước ngưỡng chậm đi đáng quan tâm (ví dụ 5 %) và số lần đo"
+      - "Chạy warmup không tính giờ cho cả hai phiên bản"
+      - "Đo nhiều vòng, mỗi vòng chạy hai phiên bản theo thứ tự ngẫu nhiên"
+      - "Tính tỉ số median kèm khoảng tin cậy bootstrap"
+      - "Chỉ báo chậm đi nếu cận dưới của khoảng vượt 1 + ngưỡng"
+    explanation: >-
+      Ngưỡng và số lần đo chọn trước khi nhìn dữ liệu (bài 2: chọn sau là tự lừa mình). Warmup loại chi phí lần đầu; đo
+      đan xen triệt tiêu trôi; khoảng tin cậy cho biết ước lượng chắc tới đâu; quyết định cần cả ý nghĩa thực tế lẫn
+      ý nghĩa thống kê.

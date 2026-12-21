@@ -1,0 +1,37 @@
+id: bench-compare
+title: Bộ đo hiệu năng có thanh sai số
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `bench.py` bằng NumPy, và `scipy.stats` chỉ cho `stats.binom.ppf`. `check_level` và
+  `as_times` (có sẵn) kiểm tra đầu vào: thời gian phải dương, hữu hạn, ít nhất 2 giá trị; sai thì
+  `ValueError`. Không sửa dữ liệu vào.
+
+  - `measure(fns, rounds, warmup, seed, clock)`: `fns` ánh xạ tên tới một hàm không tham số. Trước
+    hết chạy `warmup` lượt warmup, mỗi lượt gọi lần lượt mọi hàm theo thứ tự của `fns` (a, b, a, b…),
+    **không** đọc đồng hồ. Rồi `rounds` vòng:
+    vòng nào cũng gọi mỗi hàm đúng một lần theo thứ tự `rng.permutation(len(fns))` (một hoán vị
+    mới cho mỗi vòng, `rng = np.random.default_rng(seed)`), thời gian của một lần gọi là `clock()`
+    sau trừ `clock()` trước. Trả về dict tên → mảng `rounds` thời gian. `ValueError` nếu `fns`
+    rỗng, `rounds < 1` hay `warmup < 0`. Test truyền một đồng hồ giả vào `clock`.
+  - `quantile_ci(samples, q, level)`: `(np.quantile(samples, q), cận dưới, cận trên)`, với cận là
+    thống kê thứ tự: hạng (đếm từ 1) `low = binom.ppf((1 − level)/2, n, q)` và
+    `high = binom.ppf((1 + level)/2, n, q) + 1` trong mẫu đã sắp xếp. `ValueError` nếu `low < 1`
+    hay `high > n` (quá ít mẫu), hay `q` hoặc `level` ngoài (0, 1).
+  - `speedup_ci(baseline, candidate, n_boot, level, seed)`: `median(baseline) / median(candidate)`
+    (lớn hơn 1 khi bản mới nhanh hơn) kèm khoảng bootstrap percentile. Làm đúng như sau:
+    `rng = np.random.default_rng(seed)`; lấy chỉ số cho baseline trước,
+    `rng.integers(0, nb, size=(n_boot, nb))`, rồi cho candidate,
+    `rng.integers(0, nc, size=(n_boot, nc))`; tỉ số median của từng hàng; phân vị
+    `(1 − level)/2` và `(1 + level)/2` bằng `np.quantile`. Không lặp Python theo `n_boot`.
+    `ValueError` nếu `n_boot < 1` hay `level` ngoài (0, 1).
+  - `is_regression(baseline, candidate, threshold, level, n_boot, seed)`: `True` chỉ khi cận dưới
+    của khoảng cho `median(candidate) / median(baseline)`, tính bằng
+    `speedup_ci(candidate, baseline, ...)`, **lớn hơn hẳn** `1 + threshold`. `ValueError` nếu
+    `threshold < 0`.
+files: [bench.py]
+hints:
+  - "measure: dict tên → np.empty(rounds); trong mỗi vòng, for i in rng.permutation(len(names)): name = names[i]."
+  - "quantile_ci: x = np.sort(...); phần tử hạng k (đếm từ 1) là x[k − 1]. int(stats.binom.ppf(...)) cho hạng."
+  - "speedup_ci: np.median(base[idx], axis=1) cho n_boot median trong một phép tính."
+  - "is_regression: đổi chỗ hai đối số khi gọi speedup_ci để được tỉ số mới / cũ."

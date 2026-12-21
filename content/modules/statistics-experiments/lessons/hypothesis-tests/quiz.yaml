@@ -1,0 +1,89 @@
+questions:
+  - id: mcnemar-counts
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      a = [1, 1, 0, 1, 0, 1, 1, 0]   # model A: right (1) or wrong (0) on 8 questions
+      b = [1, 0, 1, 1, 0, 0, 0, 1]   # model B on the same questions
+      only_a = sum(x == 1 and y == 0 for x, y in zip(a, b))
+      only_b = sum(x == 0 and y == 1 for x, y in zip(a, b))
+      print(only_a, only_b, only_a + only_b)
+    answers: ["3 2 5"]
+    explanation: >-
+      Câu 2, 6, 7 chỉ A đúng; câu 3 và 8 chỉ B đúng; câu 1, 4 cả hai đúng và câu 5 cả hai sai. McNemar chỉ dùng 5 câu
+      bất đồng: dưới H0, số câu nghiêng về B theo Bin(5, 1/2). Ba câu hai mô hình đồng ý không mang thông tin về việc ai
+      giỏi hơn.
+
+  - id: pvalue-meaning
+    type: multi
+    prompt: So sánh hai mô hình cho p = 0,03. Những phát biểu nào đúng?
+    options:
+      - "Có 3 % xác suất hai mô hình thật ra như nhau"
+      - "Nếu hai mô hình thật ra như nhau, một khác biệt ít nhất lớn như vậy xuất hiện với xác suất 3 %"
+      - "Khác biệt giữa hai mô hình là lớn"
+      - "Khi H0 đúng, một kiểm định đúng cho p < 0,05 trong khoảng 5 % số lần"
+      - "Lặp lại thí nghiệm sẽ cho p < 0,05 với xác suất 97 %"
+    answer: [1, 3]
+    explanation: >-
+      p-value tính giả sử H0 đúng; nó không phải xác suất của H0, không đo độ lớn hiệu ứng (n rất lớn làm khác biệt nhỏ
+      xíu cũng có ý nghĩa), và không phải xác suất lặp lại được. Dưới H0, p phân phối đều trên [0, 1], nên P(p < 0,05) =
+      0,05: đó chính là kiểm soát lỗi loại I.
+
+  - id: sample-size-order
+    type: ordering
+    prompt: >-
+      Sắp xếp các thiết kế theo số câu hỏi cần cho mỗi mô hình (kiểm định hai tỉ lệ độc lập, hai phía), từ ít nhất tới
+      nhiều nhất.
+    items:
+      - "70 % → 80 %, α = 0,05, power 80 %"
+      - "70 % → 75 %, α = 0,05, power 80 %"
+      - "70 % → 72 %, α = 0,05, power 80 %"
+      - "70 % → 72 %, α = 0,05, power 90 %"
+      - "70 % → 72 %, α = 0,01, power 80 %"
+    explanation: >-
+      291; 1 248; 8 077; 10 813; 12 018. Cỡ mẫu tỉ lệ nghịch với bình phương hiệu ứng: hiệu 2 điểm cần gấp khoảng 28 lần
+      hiệu 10 điểm. Đòi power cao hơn hay α chặt hơn đều làm tăng (z_{1−α/2} + z_{1−β})².
+
+  - id: test-choice
+    type: matching
+    prompt: Nối mỗi tình huống với kiểm định phù hợp nhất.
+    pairs:
+      - left: "Hai mô hình, đúng/sai trên cùng 1 000 câu hỏi"
+        right: "McNemar"
+      - left: "Thời gian chạy của hai cài đặt trên cùng 50 input, mỗi input đo cả hai"
+        right: "t-test cặp, hay hoán vị đổi dấu trên các hiệu"
+      - left: "Điểm của hai nhóm người chấm khác nhau, cỡ nhóm khác nhau, phương sai khác nhau"
+        right: "Welch t-test"
+      - left: "Độ trễ của hai server độc lập, đuôi rất dày, nhiều giá trị ngoại lai"
+        right: "Mann–Whitney U"
+    explanation: >-
+      Dữ liệu cặp đúng/sai: McNemar, chỉ dùng các câu bất đồng. Hiệu số cặp liên tục: t-test cặp hay hoán vị đổi dấu.
+      Hai nhóm độc lập, phương sai khác: Welch chứ không phải Student. Đuôi dày: kiểm định dựa trên thứ hạng giữ được
+      power mà t-test mất.
+
+  - id: family-error
+    type: numeric
+    prompt: >-
+      So mô hình mới với mô hình cũ trên 10 task độc lập, không task nào thật sự khác, mỗi task kiểm định ở mức 0,05.
+      Xác suất (phần trăm) có ít nhất một task "có ý nghĩa" là bao nhiêu?
+    answer: 40.1
+    tolerance_pct: 1
+    explanation: >-
+      1 − 0,95^10 = 0,401, tức 40,1 %. Với 20 task là 64 %. Holm hay Bonferroni đưa xác suất này về mức không quá 5 % (FWER);
+      Benjamini–Hochberg kiểm soát tỉ lệ phát hiện sai (FDR) thay vì xác suất có bất kỳ lỗi nào.
+
+  - id: peeking
+    type: single
+    prompt: >-
+      Một nhóm chạy đánh giá A/B, xem p-value sau mỗi 100 câu và dừng ngay khi p < 0,05, tối đa 1 000 câu. Hai mô hình
+      thật ra giống hệt nhau. Điều gì xảy ra?
+    options:
+      - "Không sao: mỗi lần xem vẫn là một kiểm định đúng ở mức 5 %, nên tỉ lệ dương tính giả vẫn là 5 %"
+      - "Tỉ lệ dương tính giả tăng lên nhiều (mô phỏng 10 lần nhìn: khoảng 19,5 %), vì mỗi lần nhìn thêm một cơ hội để nhiễu vượt ngưỡng"
+      - "Tỉ lệ dương tính giả giảm, vì dừng sớm dùng ít câu hỏi hơn"
+      - "Kiểm định mất power nhưng tỉ lệ dương tính giả không đổi"
+    answer: 1
+    explanation: >-
+      Mức 5 % chỉ đúng cho một kiểm định với cỡ mẫu cố định trước. Dừng khi lần đầu thấy p < 0,05 là lấy cực tiểu của
+      nhiều p-value tương quan, nên lỗi loại I tăng gần gấp bốn. Cần phương pháp tuần tự (phân bổ α qua các lần nhìn)
+      nếu muốn dừng sớm.

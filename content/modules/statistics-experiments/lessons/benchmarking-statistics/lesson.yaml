@@ -1,0 +1,11 @@
+id: benchmarking-statistics
+title: Thống kê cho benchmark hiệu năng
+summary: "Đo thời gian sao cho tin được: nguồn nhiễu (tần số CPU, bộ nhớ đệm, tiến trình khác, GC, GPU bất đồng bộ), warmup, độ phân giải đồng hồ, phân phối lệch phải và chọn min, median hay phân vị; đo đan xen để triệt tiêu trôi; khoảng tin cậy không tham số cho phân vị bằng thống kê thứ tự; tỉ số tốc độ kèm khoảng bootstrap, và phát hiện chậm đi trong CI mà không báo động giả."
+estimated_minutes: 100
+objectives:
+  - Liệt kê các nguồn nhiễu khi đo thời gian trên CPU và GPU, và cách giảm từng nguồn.
+  - Chọn min, median hay phân vị cao tùy câu hỏi đang trả lời, và giải thích vì sao trung bình dễ gây hiểu lầm.
+  - Thiết kế phép đo đan xen ngẫu nhiên có warmup, và giải thích vì sao nó triệt tiêu trôi chậm.
+  - Tính khoảng tin cậy cho một phân vị từ thống kê thứ tự, và biết cần bao nhiêu mẫu cho p99.
+  - Báo tỉ số tốc độ kèm khoảng tin cậy và quyết định có chậm đi hay không với một ngưỡng thực tế.
+exercises: [bench-compare]

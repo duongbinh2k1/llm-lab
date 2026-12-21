@@ -1,0 +1,91 @@
+questions:
+  - id: ci-meaning
+    type: single
+    prompt: >-
+      Một báo cáo ghi "accuracy 62,4 % (95 % CI 58,1–66,5 %)". Phát biểu nào đúng với cách hiểu tần suất của khoảng tin
+      cậy?
+    options:
+      - "Có 95 % xác suất accuracy thật nằm giữa 58,1 % và 66,5 %"
+      - "95 % câu hỏi trong benchmark có accuracy giữa 58,1 % và 66,5 %"
+      - "Thủ tục tạo ra khoảng này, áp dụng cho nhiều tập câu hỏi độc lập, cho các khoảng chứa accuracy thật 95 % số lần"
+      - "Nếu chạy lại đúng 500 câu này, 95 % số lần accuracy sẽ rơi vào khoảng đó"
+    answer: 2
+    explanation: >-
+      Xác suất 95 % thuộc về thủ tục (độ phủ), không thuộc về một khoảng đã tính xong: accuracy thật là một hằng số, nằm
+      trong khoảng này hoặc không. Khoảng nói về việc chọn câu hỏi, không nói về từng câu, cũng không nói về việc chạy lại
+      cùng các câu đó (với mô hình tất định, chạy lại cho đúng 62,4 %).
+
+  - id: wald-failures
+    type: multi
+    prompt: Khoảng Wald p̂ ± 1,96·√(p̂(1−p̂)/n) cho kết quả không đáng tin trong những trường hợp nào?
+    options:
+      - "Tỉ lệ từ chối trả lời 1 trên 50 lần thử"
+      - "0 lỗi trên 20 lần chạy một bài test"
+      - "Accuracy 50 % trên 10 000 câu hỏi"
+      - "Accuracy 98 % trên 100 câu hỏi"
+    answer: [0, 1, 3]
+    explanation: >-
+      Wald hỏng khi n nhỏ hoặc p gần 0 hay 1: đo được, n = 50 và p = 0,02 chỉ phủ 63,5 % thay vì 95 %, và 0/20 cho khoảng
+      [0; 0]. Ở p = 0,5 với n lớn thì Wald và Wilson gần như trùng nhau. Wilson giữ độ phủ gần 95 % ở mọi trường hợp trên.
+
+  - id: bootstrap-pitfalls
+    type: multi
+    prompt: Bootstrap percentile (lấy mẫu lại từng phần tử có hoàn lại) KHÔNG cho khoảng đáng tin trong trường hợp nào?
+    options:
+      - "Khoảng cho max của độ trễ từ 30 lần đo"
+      - "Khoảng cho accuracy trên 1 000 câu hỏi theo 100 bài đọc, mỗi bài 10 câu"
+      - "Khoảng cho median độ trễ từ 5 000 lần đo độc lập"
+      - "Khoảng cho trung bình của 15 giá trị rất lệch phải"
+    answer: [0, 1, 3]
+    explanation: >-
+      Mẫu lấy lại không bao giờ vượt quá max của mẫu gốc, nên bootstrap không thấy được đuôi. Lấy lại từng câu bỏ qua tương
+      quan trong cụm: phải lấy lại cả bài đọc. Với mẫu nhỏ và lệch, bootstrap chỉ thấy những giá trị đã có (đo với 20 giá
+      trị log-normal: phủ khoảng 86 %). Median từ 5 000 lần đo độc lập là trường hợp bootstrap làm tốt.
+
+  - id: design-effect
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      m, rho = 10, 0.3          # 10 questions per passage, intra-cluster correlation 0.3
+      design_effect = 1 + (m - 1) * rho
+      print(round(design_effect, 2), round(design_effect ** 0.5, 2), round(1000 / design_effect))
+    answers: ["3.7 1.92 270"]
+    explanation: >-
+      Phương sai thật gấp 3,7 lần phương sai giả định độc lập, nên sai số chuẩn ngây thơ nhỏ hơn thật 1,92 lần, và 1 000
+      câu hỏi chỉ mang lượng thông tin của khoảng 270 câu độc lập.
+
+  - id: paired-vs-overlap
+    type: single
+    prompt: >-
+      Hai mô hình chạy trên cùng 1 000 câu hỏi; khoảng 95 % của từng mô hình chồng lên nhau. Kết luận nào đúng?
+    options:
+      - "Hai mô hình không khác nhau có ý nghĩa thống kê, vì hai khoảng chồng nhau"
+      - "Chưa kết luận được: phải tính khoảng cho hiệu trên từng câu, vốn thường hẹp hơn nhiều vì hai mô hình cùng đúng, cùng sai trên nhiều câu"
+      - "Mô hình có accuracy cao hơn chắc chắn tốt hơn, vì hai mô hình chạy trên cùng câu"
+      - "Phải chạy lại trên một tập câu hỏi khác để có hai mẫu độc lập"
+    answer: 1
+    explanation: >-
+      Var(b − a) = Var(a) + Var(b) − 2 Cov(a, b). Trên cùng câu hỏi, hiệp phương sai dương lớn, nên khoảng cặp hẹp hơn
+      khoảng tính từ hai phương sai riêng (mô phỏng trong bài: 0,68 lần khi độ khó thay đổi nhiều). Hai khoảng chồng nhau
+      vẫn có thể đi với một hiệu có ý nghĩa.
+
+  - id: ci-width-order
+    type: ordering
+    prompt: Sắp xếp các kết quả accuracy theo nửa độ rộng khoảng 95 % (Wald, câu hỏi độc lập), từ hẹp nhất tới rộng nhất.
+    items:
+      - "n = 10 000, p̂ = 0,5"
+      - "n = 1 000, p̂ = 0,9"
+      - "n = 1 000, p̂ = 0,5"
+      - "n = 100, p̂ = 0,5"
+    explanation: >-
+      1,96·√(p(1−p)/n): 0,98 điểm; 1,86 điểm; 3,10 điểm; 9,8 điểm. p(1 − p) lớn nhất ở 0,5, nên ở cùng n thì 90 % hẹp
+      hơn 50 %; còn n thì tác động theo căn bậc hai: gấp 10 lần số câu chỉ hẹp đi khoảng 3,2 lần.
+
+  - id: se-accuracy
+    type: numeric
+    prompt: >-
+      Một mô hình đạt accuracy 80 % trên 400 câu hỏi độc lập. Sai số chuẩn của accuracy là bao nhiêu điểm phần trăm?
+    answer: 2
+    tolerance_pct: 2
+    explanation: >-
+      SE = √(0,8 · 0,2 / 400) = √0,0004 = 0,02, tức 2 điểm phần trăm; khoảng 95 % là khoảng ±3,9 điểm.

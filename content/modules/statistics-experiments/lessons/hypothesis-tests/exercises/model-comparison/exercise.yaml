@@ -1,0 +1,31 @@
+id: model-comparison
+title: Hai mô hình có khác nhau thật không
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `compare.py` bằng NumPy, và `scipy.stats` chỉ cho phân phối (`stats.binom.cdf`,
+  `stats.norm.ppf`): không gọi các hàm kiểm định hay hiệu chỉnh dựng sẵn. `as_pair` và `as_pvalues`
+  (có sẵn) kiểm tra đầu vào và báo `ValueError`. Không sửa dữ liệu vào.
+
+  - `paired_permutation_test(a, b, n_perm, seed)`: p-value hai phía cho trung bình của `b − a` bằng
+    0, bằng cách đổi dấu ngẫu nhiên các hiệu. Làm đúng như sau, để kết quả tái lập được:
+    `rng = np.random.default_rng(seed)`, `signs = rng.choice((-1.0, 1.0), size=(n_perm, n))`, một
+    lần đổi là cực đoan khi `|mean(signs · d)| ≥ |mean(d)| − TIE_TOLERANCE`, và
+    `p = (số lần cực đoan + 1) / (n_perm + 1)`. Không lặp Python theo lần đổi. `ValueError` nếu
+    `n_perm < 1`.
+  - `mcnemar_exact(a_correct, b_correct)`: trả về `(only_a, only_b, p)`: số câu chỉ A đúng, số câu
+    chỉ B đúng, và p-value hai phía chính xác `min(1, 2 · P(Bin(only_a + only_b, 1/2) ≤ min(only_a, only_b)))`;
+    `p = 1.0` khi không có câu bất đồng. Đầu vào là mảng bool hay 0/1 cùng độ dài; giá trị khác thì
+    `ValueError`.
+  - `holm(pvalues)` và `benjamini_hochberg(pvalues)`: mảng p-value đã hiệu chỉnh, **theo thứ tự đầu
+    vào**, không vượt quá 1.
+  - `samples_needed(p_base, p_new, alpha, power)`: số câu hỏi mỗi mô hình cho kiểm định z hai tỉ lệ
+    độc lập, hai phía, theo công thức trong bài, làm tròn **lên**. `ValueError` nếu một tham số
+    ngoài (0, 1) hay `p_base == p_new`.
+files: [compare.py]
+hints:
+  - "Hoán vị: (signs * d).mean(axis=1) cho cả n_perm trung bình trong một phép tính."
+  - "McNemar: đếm (a == 1) & (b == 0) và (a == 0) & (b == 1) bằng np.count_nonzero."
+  - "Holm: order = np.argsort(p, kind='stable'); nhân p[order] với m, m − 1, …, 1; np.maximum.accumulate; rồi đặt lại về vị trí cũ bằng result[order] = adjusted."
+  - "BH: nhân p[order] với m / (1, 2, …, m); lấy cực tiểu tích lũy từ cuối: np.minimum.accumulate(x[::-1])[::-1]."
+  - "Cỡ mẫu: math.ceil của công thức; z = stats.norm.ppf(1 − alpha / 2) và stats.norm.ppf(power)."

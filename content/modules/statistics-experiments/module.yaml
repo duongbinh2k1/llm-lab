@@ -1,0 +1,12 @@
+id: statistics-experiments
+title: Thống kê cho thí nghiệm và benchmark
+summary: "Đặt thanh sai số cho kết quả đánh giá mô hình (khoảng tin cậy, Wilson, bootstrap, dữ liệu theo cụm, so sánh cặp), kiểm định giả thuyết đúng cách (p-value, power, cỡ mẫu, kiểm định hoán vị, McNemar, so sánh nhiều lần, nhìn trộm), và đo hiệu năng sao cho con số đáng tin (nhiễu, warmup, đo đan xen, khoảng tin cậy cho phân vị và tỉ số tốc độ)."
+section: statistics-experiments
+tag: CORE
+estimated_hours: 5
+prerequisites: [probability-information, pandas-data]
+lessons: [confidence-and-bootstrap, hypothesis-tests, benchmarking-statistics]
+milestones:
+  - Báo cáo accuracy của một mô hình kèm khoảng tin cậy đúng cho cỡ mẫu nhỏ, tỉ lệ gần 0 hay 1, câu hỏi theo cụm, và hiệu giữa hai mô hình trên cùng tập.
+  - Quyết định hai mô hình có khác nhau thật không bằng kiểm định cặp, hiệu chỉnh khi so sánh nhiều task, và tính trước cần bao nhiêu mẫu.
+  - Đo hai cài đặt xen kẽ nhau, báo median, p99 và tỉ số tốc độ kèm khoảng tin cậy, và chỉ báo chậm đi khi dữ liệu đủ chắc.

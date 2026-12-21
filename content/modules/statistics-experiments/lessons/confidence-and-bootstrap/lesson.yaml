@@ -1,0 +1,11 @@
+id: confidence-and-bootstrap
+title: Khoảng tin cậy và bootstrap
+summary: "Một con số đánh giá chỉ là một mẫu: phân phối mẫu, sai số chuẩn và định lý giới hạn trung tâm; khoảng t; khoảng cho tỉ lệ (Wald hỏng ở đâu, Wilson); bootstrap và khi nào nó cũng hỏng; câu hỏi theo cụm làm sai số chuẩn bị đánh giá thấp; so sánh hai mô hình trên cùng tập bằng hiệu cặp."
+estimated_minutes: 100
+objectives:
+  - Phân biệt độ lệch chuẩn của dữ liệu và sai số chuẩn của một ước lượng, và tính sai số chuẩn của một accuracy.
+  - Giải thích đúng ý nghĩa của khoảng tin cậy 95 % và độ phủ (coverage).
+  - Dùng khoảng t cho trung bình, khoảng Wilson cho tỉ lệ, và biết khi nào khoảng Wald cho kết quả sai.
+  - Dựng khoảng bootstrap percentile vector hóa, và nhận ra các trường hợp bootstrap không đáng tin.
+  - Tính sai số chuẩn theo cụm khi câu hỏi không độc lập, và sai số của hiệu hai mô hình trên cùng tập bằng hiệu cặp.
+exercises: [error-bars]

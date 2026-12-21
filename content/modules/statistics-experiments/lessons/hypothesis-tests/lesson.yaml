@@ -1,0 +1,11 @@
+id: hypothesis-tests
+title: Kiểm định giả thuyết và so sánh mô hình
+summary: "Kiểm định giả thuyết như một quy trình ra quyết định: giả thuyết không, p-value và những cách hiểu sai, lỗi loại I và II, power và cỡ mẫu cần thiết; kiểm định hoán vị, Welch, kiểm định cặp và McNemar cho hai mô hình trên cùng câu hỏi; so sánh nhiều lần (Bonferroni, Holm, Benjamini–Hochberg); nhìn trộm kết quả và các cách tự lừa mình."
+estimated_minutes: 110
+objectives:
+  - Phát biểu giả thuyết không, tính và đọc đúng một p-value, và kể được các cách hiểu sai phổ biến.
+  - Liên hệ mức ý nghĩa, power, cỡ hiệu ứng và cỡ mẫu, và tính số mẫu cần để thấy một khác biệt cho trước.
+  - "Chọn kiểm định phù hợp: hoán vị, Welch, kiểm định cặp, McNemar, Mann–Whitney."
+  - Kiểm soát lỗi khi so sánh nhiều task bằng Holm (FWER) hay Benjamini–Hochberg (FDR).
+  - Nhận ra vì sao nhìn trộm và dừng sớm, chọn chỉ số sau khi xem dữ liệu làm tăng lỗi loại I.
+exercises: [model-comparison]

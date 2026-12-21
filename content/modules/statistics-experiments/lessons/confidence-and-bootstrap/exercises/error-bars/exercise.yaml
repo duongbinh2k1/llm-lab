@@ -1,0 +1,34 @@
+id: error-bars
+title: Thanh sai số cho kết quả đánh giá
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `error_bars.py` bằng NumPy, và `scipy.stats` chỉ để lấy phân vị (`stats.norm.ppf`,
+  `stats.t.ppf`): không gọi các hàm dựng sẵn khoảng tin cậy của scipy. Mọi hàm nhận mức tin cậy
+  `level` trong (0, 1) (dùng `check_level`, có sẵn) và không sửa dữ liệu vào. Dùng `as_vector` (có
+  sẵn) để đổi dữ liệu thành mảng float64 1 chiều và báo `ValueError` khi quá ngắn hay có NaN. Các
+  hàm trả về khoảng có dạng `(ước lượng, cận dưới, cận trên)`, trừ `wilson_interval`.
+
+  - `wilson_interval(successes, n, level)`: khoảng Wilson `(cận dưới, cận trên)` cho tỉ lệ
+    `successes / n`, nằm trong [0, 1]. `ValueError` nếu `n < 1` hay `successes` ngoài `[0, n]`.
+  - `mean_ci(values, level)`: trung bình kèm khoảng t, `mean ± t(n−1) · s / √n` với `s` tính theo
+    `ddof=1`. Cần ít nhất 2 giá trị.
+  - `clustered_mean_ci(values, clusters, level)`: trung bình của mọi giá trị, sai số chuẩn theo cụm
+    `SE² = Σ_c (Σ_{i∈c} (x_i − x̄))² / n²` và khoảng chuẩn `mean ± z · SE`. `clusters` là một nhãn
+    (số hay chuỗi) cho mỗi giá trị, các phần tử của một cụm không cần đứng liền nhau.
+    `ValueError` nếu số nhãn khác số giá trị. Không lặp Python theo phần tử hay theo cụm.
+  - `paired_difference(a, b, level)`: hiệu trung bình `b − a` trên từng cặp, kèm khoảng t của các
+    hiệu. `a`, `b` có thể là mảng bool. `ValueError` nếu khác độ dài.
+  - `bootstrap_ci(values, statistic, n_boot, level, seed)`: khoảng bootstrap percentile.
+    `statistic(matrix, axis=1)` rút gọn mỗi hàng (như `np.mean`, `np.median`). Lấy mẫu lại đúng
+    như sau, để kết quả tái lập được: `rng = np.random.default_rng(seed)`, chỉ số
+    `rng.integers(0, n, size=(n_boot, n))`, gọi `statistic` **một lần** trên cả ma trận, rồi lấy
+    phân vị `(1 − level) / 2` và `(1 + level) / 2` bằng `np.quantile` (mặc định). Ước lượng là
+    `statistic` trên mẫu gốc. `ValueError` nếu `n_boot < 1`.
+files: [error_bars.py]
+hints:
+  - "z cho mức tin cậy level: stats.norm.ppf(0.5 + level / 2); hệ số t: stats.t.ppf(0.5 + level / 2, n - 1)."
+  - "Wilson: tâm (p + z²/2n) / (1 + z²/n), nửa độ rộng z·√(p(1−p)/n + z²/4n²) / (1 + z²/n). Kẹp kết quả vào [0, 1] để tránh sai số làm tròn."
+  - "Cụm: np.unique(clusters, return_inverse=True) cho chỉ số cụm 0..k−1; np.bincount(index, weights=x - x.mean()) cộng phần dư theo cụm."
+  - "paired_difference là mean_ci của (b − a) sau khi đổi cả hai sang float."
+  - "bootstrap: x[idx] với idx có hình (n_boot, n) cho cả ma trận mẫu lấy lại trong một phép chọn chỉ số."

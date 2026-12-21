@@ -125,6 +125,13 @@ phases:
         topics: [DataFrame, dtypes, loc/iloc, label alignment, Copy-on-Write, groupby, transform, pivot_table, macro vs micro, Simpson's paradox, missing values, nullable dtypes, to_numeric, to_datetime, deduplication, merge validate, melt, hash split, data leakage, category, Parquet, chunked reading, mergeable statistics]
         project: Báo cáo đánh giá model × task với so sánh cặp, đường ống làm sạch một tập SFT có chia train/validation bằng hash, thống kê log request theo chunk với bộ nhớ cố định.
         module: pandas-data
+      - id: statistics-experiments
+        title: "3.3 Thống kê cho thí nghiệm và benchmark"
+        tag: CORE
+        summary: Thanh sai số cho kết quả đánh giá, kiểm định giả thuyết đúng cách, và đo hiệu năng tin được.
+        topics: [standard error, confidence interval, coverage, Wilson interval, bootstrap, clustered standard errors, paired difference, p-value, power, sample size, permutation test, McNemar, Welch t-test, multiple comparisons, Holm, Benjamini-Hochberg, peeking, warmup, interleaving, order statistics, quantile confidence interval, speedup ratio, regression detection]
+        project: Báo cáo đánh giá có thanh sai số và so sánh cặp, quyết định model mới có tốt hơn trên nhiều task với hiệu chỉnh so sánh nhiều lần, và bộ đo hiệu năng đan xen báo tỉ số tốc độ kèm khoảng tin cậy.
+        module: statistics-experiments
       - id: classical-ml
         title: "4. Classical Machine Learning"
         tag: CORE
