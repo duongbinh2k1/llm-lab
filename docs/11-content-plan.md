@@ -111,7 +111,7 @@ Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu vớ
 | 1.2 | `algorithms` | (đã xong) sorting-and-searching, graphs-and-topological-order, shortest-paths, dynamic-programming | python |
 | 1.3 | `cpp-memory` | (đã xong) stack-heap-pointers, lifetime-and-undefined-behavior, raii-and-smart-pointers, value-and-move-semantics | cpp |
 | 1.4 | `modern-cpp` | (đã xong) templates-and-stl, lambdas-and-algorithms, threads-and-synchronization, atomics-and-memory-order | cpp |
-| 2.1 | `linear-algebra` | vectors-and-similarity, matrices-and-matmul, broadcasting-and-einsum, rank-svd-low-rank | python |
+| 2.1 | `linear-algebra` | (đã xong) vectors-and-similarity, matrices-and-matmul, broadcasting-and-einsum, rank-svd-low-rank | python |
 | 2.2 | `calculus-optimization` | derivatives-and-chain-rule, gradients-and-jacobians, gradient-descent | python |
 | 2.3 | `probability-information` | random-variables-and-distributions, estimation-and-mle, entropy-cross-entropy-kl, sampling | python |
 | 2.6 | `numerical-computing` | (đã xong) | python |
