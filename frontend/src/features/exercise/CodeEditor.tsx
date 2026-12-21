@@ -14,7 +14,8 @@ type Props = {
   readOnly?: boolean;
   onChange: (file: string, code: string) => void;
   onRun: () => void;
-  onCheck: () => void;
+  /** Ctrl/Cmd+Shift+Enter; left out where there is nothing to check (the scratchpad). */
+  onCheck?: () => void;
 };
 
 type Loaded = { monaco: typeof Monaco; editor: Monaco.editor.IStandaloneCodeEditor };
@@ -29,6 +30,7 @@ function modelUri(monaco: typeof Monaco, scope: string, file: string): Monaco.Ur
 /**
  * The code editor: one Monaco model per file, kept across tab switches so undo history survives.
  * Ctrl/Cmd+Enter runs, Ctrl/Cmd+Shift+Enter checks (docs/06).
+ * Monaco itself is shared: the scratchpad uses this same component.
  */
 export function CodeEditor(props: Props) {
   const { scope, files, active, language, label, readOnly = false } = props;
@@ -74,7 +76,7 @@ export function CodeEditor(props: Props) {
           latest.current.onRun();
         });
         editor.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Enter, () => {
-          latest.current.onCheck();
+          latest.current.onCheck?.();
         });
         loaded.current = { monaco, editor };
         setState("ready");

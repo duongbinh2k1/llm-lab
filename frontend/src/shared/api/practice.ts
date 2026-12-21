@@ -1,4 +1,4 @@
-/** Writes that a learner makes inside a lesson. Progress writes refetch what they change; run/hints/solution do not. */
+/** Writes that a learner makes inside a lesson or the Lab. Progress writes refetch what they change; run/hints/solution/scratch do not. */
 import { useMutation } from "@tanstack/react-query";
 import { apiGet, apiPath, apiSend } from "./client";
 import { useInvalidateProgress } from "./queries";
@@ -51,5 +51,13 @@ export function useHint(module: string, lesson: string, exercise: string) {
 export function useSolution(module: string, lesson: string, exercise: string) {
   return useMutation({
     mutationFn: () => apiGet<SolutionView>(lessonPath(module, lesson, "exercises", exercise, "solution")),
+  });
+}
+
+/** Free-form code from the Lab scratchpad; never touches progress. */
+export function useRunScratch() {
+  return useMutation({
+    mutationFn: ({ language, code }: { language: string; code: string }) =>
+      apiSend<ProcessResult>("POST", "/scratch/run", { language, code }),
   });
 }

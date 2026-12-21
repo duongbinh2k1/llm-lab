@@ -20,7 +20,7 @@ export const routes: RouteObject[] = [
         path: "modules/:module/lessons/:lesson",
         lazy: async () => ({ Component: (await import("@/features/lesson")).LessonPage }),
       },
-      { path: "lab", lazy: async () => ({ Component: (await import("@/features/placeholder")).LabPlaceholder }) },
+      { path: "lab", lazy: async () => ({ Component: (await import("@/features/lab")).LabPage }) },
       { path: "notes", lazy: async () => ({ Component: (await import("@/features/notes")).NotesPage }) },
       { path: "*", element: <NotFound /> },
     ],

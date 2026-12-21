@@ -37,6 +37,26 @@
   --syntax-token-inserted: #116329;
   --syntax-token-deleted: #82071e;
   --syntax-token-changed: #953800;
+  /* Terminal ANSI palette (ADR-013: the terminal follows the light theme). Every colour is text, so each one
+     reaches 4.5:1 on --bg; on a light background "bright" means darker, not lighter. */
+  --ansi-black: #24292f;
+  --ansi-red: #cf222e;
+  --ansi-green: #116329;
+  --ansi-yellow: #7d4e00;
+  --ansi-blue: #0969da;
+  --ansi-magenta: #8250df;
+  --ansi-cyan: #1b7c83;
+  --ansi-white: #6e7781;
+  --ansi-bright-black: #57606a;
+  --ansi-bright-red: #a40e26;
+  --ansi-bright-green: #1a7f37;
+  --ansi-bright-yellow: #633c01;
+  --ansi-bright-blue: #0550ae;
+  --ansi-bright-magenta: #6639ba;
+  --ansi-bright-cyan: #0e6a73;
+  --ansi-bright-white: #5b636e;
+  --terminal-selection: #cfe3ff;
+  --terminal-h: 560px;
   --ok: #16a34a;
   --ok-bg: #f3fbf6;
   --ok-text: #14532d;
@@ -116,6 +136,7 @@
   --page-wide: 1400px;
   --practice-w: 560px;
   --drawer-w: 420px;
+  --lab-side-w: 340px;
   --measure: 72ch;
   --editor-h: 360px;
   --output-max-h: 280px;

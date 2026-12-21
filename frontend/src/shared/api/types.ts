@@ -34,6 +34,9 @@ export type TestCaseResult = Schemas["TestCaseResult"];
 export type HintView = Schemas["HintView"];
 export type SolutionView = Schemas["SolutionView"];
 
+export type SystemView = Schemas["SystemView"];
+export type GpuInfo = Schemas["GpuInfo"];
+
 export type NotesView = Schemas["NotesView"];
 export type NoteEntry = Schemas["NoteEntry"];
 export type NoteView = Schemas["NoteView"];

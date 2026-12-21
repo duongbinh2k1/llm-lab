@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPath, apiSend } from "./client";
-import type { DashboardView, LessonView, ModuleView, RoadmapView } from "./types";
+import type { DashboardView, LessonView, ModuleView, RoadmapView, SystemView } from "./types";
 
 /** Query keys in one place, so a progress write can invalidate exactly these (docs/06, "Quy ước dữ liệu"). */
 export const queryKeys = {
@@ -10,6 +10,7 @@ export const queryKeys = {
   lesson: (module: string, lesson: string) => ["lesson", module, lesson] as const,
   notes: ["notes"] as const,
   note: (module: string, lesson: string) => ["note", module, lesson] as const,
+  system: ["system"] as const,
 };
 
 export function useDashboard() {
@@ -39,6 +40,15 @@ export function useLesson(module: string, lesson: string) {
   return useQuery({
     queryKey: queryKeys.lesson(module, lesson),
     queryFn: ({ signal }) => apiGet<LessonView>(apiPath("modules", module, "lessons", lesson), signal),
+  });
+}
+
+/** The machine the lab runs on. The backend caches its probe for 15 s, so a refresh is cheap. */
+export function useSystem() {
+  return useQuery({
+    queryKey: queryKeys.system,
+    queryFn: ({ signal }) => apiGet<SystemView>("/system", signal),
+    staleTime: 60_000,
   });
 }
 

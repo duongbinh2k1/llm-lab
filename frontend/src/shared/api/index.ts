@@ -6,6 +6,7 @@ export {
   useHint,
   useMarkRead,
   useRunExercise,
+  useRunScratch,
   useSolution,
 } from "./practice";
 export {
@@ -17,5 +18,6 @@ export {
   useModule,
   useRoadmap,
   useSetMilestone,
+  useSystem,
 } from "./queries";
 export type * from "./types";

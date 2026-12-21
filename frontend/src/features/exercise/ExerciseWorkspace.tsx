@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import type { ExerciseView } from "@/shared/api";
+import { MOD_KEY, TAB_TRAP_KEY } from "@/shared/lib/platform";
 import { Markdown } from "@/shared/markdown";
 import { Button, Tabs, tabPanelProps } from "@/shared/ui";
 import { Hints, Solution } from "./Assist";
@@ -11,10 +12,6 @@ import styles from "./Exercise.module.css";
 
 type Props = { module: string; lesson: string; exercise: ExerciseView; onClose?: () => void };
 
-const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
-const SHORTCUT = IS_MAC ? "⌘" : "Ctrl";
-/** Monaco's "toggle Tab moves focus" binding differs per platform. */
-const TAB_TRAP_KEY = IS_MAC ? "Ctrl+Shift+M" : "Ctrl+M";
 
 /** The practice panel for one exercise: instructions, editor, Run/Check, results, hints and solution. */
 export function ExerciseWorkspace({ module, lesson, exercise, onClose }: Props) {
@@ -25,7 +22,7 @@ export function ExerciseWorkspace({ module, lesson, exercise, onClose }: Props) 
   const language = editorLanguage(exercise.runner);
   const fileNames = Object.keys(session.files);
   const editable = session.isEditable(session.active);
-  const help = `${SHORTCUT}+Enter chạy thử · ${SHORTCUT}+Shift+Enter kiểm tra · ${TAB_TRAP_KEY} để phím Tab rời khỏi editor`;
+  const help = `${MOD_KEY}+Enter chạy thử · ${MOD_KEY}+Shift+Enter kiểm tra · ${TAB_TRAP_KEY} để phím Tab rời khỏi editor`;
   const resetButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
