@@ -1,0 +1,12 @@
+id: dtypes-and-memmap
+title: dtype, bộ nhớ và memmap
+summary: "Chọn dtype cho dữ liệu và ngân sách bộ nhớ, tràn số nguyên và quy tắc ép kiểu của NumPy 2, byte order và định dạng tệp (raw, .npy, safetensors), memory mapping và page cache, ghi tệp nguyên tử, và đọc batch ngẫu nhiên từ các shard token lớn hơn RAM."
+estimated_minutes: 90
+objectives:
+  - Chọn dtype nhỏ nhất đúng cho token id, nhãn, mặt nạ và trọng số, và tính dung lượng tương ứng.
+  - Nhận ra tràn số nguyên âm thầm, và dự đoán dtype kết quả theo quy tắc ép kiểu của NumPy 2.
+  - Viết và đọc một định dạng nhị phân có header, với byte order cố định.
+  - Giải thích memory mapping, page cache và chi phí của lần đọc đầu tiên.
+  - Ghi tệp nguyên tử bằng tệp tạm và os.replace.
+  - Lấy batch huấn luyện ngẫu nhiên từ một shard token mà không đọc cả shard vào bộ nhớ.
+exercises: [token-shards]

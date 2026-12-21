@@ -1,0 +1,83 @@
+questions:
+  - id: python-loop-cost
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "np.vectorize(f)(x) chạy f trong mã C nên nhanh như một ufunc"
+      - "Duyệt for v in arr trên một ndarray tạo một đối tượng NumPy scalar cho mỗi phần tử"
+      - "Mỗi lời gọi NumPy có chi phí cố định cỡ một micro giây, nên trên mảng rất nhỏ nó có thể chậm hơn Python thuần"
+      - "Vòng lặp Python chậm chủ yếu vì phép nhân số thực của Python kém chính xác"
+      - "Lặp Python trên một số ít khối lớn, mỗi khối xử lý bằng NumPy, thường chấp nhận được"
+    answer: [1, 2, 4]
+    explanation: >-
+      np.vectorize chỉ là vòng lặp Python bọc quanh f (đo được 120 ms cho một triệu phần tử, chậm hơn cả vòng lặp tay).
+      Chậm là do thông dịch, tra kiểu và cấp phát đối tượng cho mỗi phần tử, không phải do độ chính xác. Chi phí cố định
+      của mỗi lời gọi NumPy chia đều cho số phần tử, nên lặp trên ít khối lớn vẫn nhanh.
+
+  - id: keepdims
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      x = np.ones((4, 5, 6))
+      print(x.sum(axis=1).shape, x.sum(axis=1, keepdims=True).shape)
+    answers: ["(4, 6) (4, 1, 6)"]
+    explanation: >-
+      Rút gọn theo trục 1 bỏ trục đó; keepdims=True giữ nó với kích thước 1, nên kết quả broadcast ngược lại được với x,
+      ví dụ x / x.sum(axis=1, keepdims=True).
+
+  - id: scatter-add
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      out = np.zeros(3); ids = np.array([0, 2, 2, 2])
+      out[ids] += 1
+      acc = np.zeros(3); np.add.at(acc, ids, 1)
+      print(out.tolist(), acc.tolist())
+    answers: ["[1.0, 0.0, 1.0] [1.0, 0.0, 3.0]"]
+    explanation: >-
+      out[ids] += 1 là out[ids] = out[ids] + 1: đọc, cộng rồi ghi, nên ô 2 xuất hiện ba lần vẫn chỉ nhận một lần cộng.
+      np.add.at cộng không đệm, mỗi lần xuất hiện cộng một lần. Gom gradient của embedding cần đúng phép sau.
+
+  - id: loop-patterns
+    type: matching
+    prompt: Nối mỗi việc với hàm NumPy phù hợp nhất.
+    pairs:
+      - left: "Đếm số lần mỗi token id xuất hiện trong 5 triệu id"
+        right: "np.bincount"
+      - left: "Lấy 50 logit lớn nhất trong 50 000 mà không sắp xếp hết"
+        right: "np.argpartition"
+      - left: "Tìm khoảng chứa mỗi giá trị trong một dãy biên đã sắp"
+        right: "np.searchsorted"
+      - left: "Max chạy từ đầu dãy tới mỗi vị trí"
+        right: "np.maximum.accumulate"
+    explanation: >-
+      bincount đếm trong O(n) (7 ms cho 5 triệu id, nhanh hơn np.unique 10 lần). argpartition là O(n) rồi chỉ sắp k phần
+      tử. searchsorted tìm nhị phân trên dãy đã sắp. accumulate giữ mọi kết quả trung gian của một phép rút gọn.
+
+  - id: broadcast-memory
+    type: numeric
+    prompt: >-
+      A có shape (1000, 64), B có shape (2000, 64), đều float64. Mảng tạm A[:, None, :] − B[None, :, :] chiếm bao nhiêu
+      MB (1 MB = 10⁶ byte)?
+    answer: 1024
+    tolerance_pct: 0.5
+    explanation: >-
+      Shape (1000, 2000, 64) là 128 triệu phần tử × 8 byte = 1024 MB, trong khi kết quả (1000, 2000) chỉ 16 MB. Khai
+      triển ‖a‖² + ‖b‖² − 2 a·b chỉ cần cỡ kích thước kết quả.
+
+  - id: temporaries
+    type: single
+    prompt: >-
+      a là mảng float64 80 MB. Cách nào tính (2a + 3)·a + 1 với bộ nhớ đỉnh nhỏ nhất (tính cả kết quả)?
+    options:
+      - "r = 2.0 * a * a + 3.0 * a + 1.0"
+      - "t = 2.0 * a; r = t + 3.0; r = r * a; r = r + 1.0"
+      - "r = a * 2.0; r += 3.0; r *= a; r += 1.0"
+      - "r = np.vectorize(lambda v: (2 * v + 3) * v + 1)(a)"
+    answer: 2
+    explanation: >-
+      Ghi tại chỗ chỉ cấp phát một mảng kết quả: đỉnh 80 MB. Biểu thức đầu có đỉnh 160 MB: NumPy tái dùng các mảng tạm không
+      tên (temporary elision), nhưng hai nhánh 2.0·a·a và 3.0·a phải cùng tồn tại. Dạng thứ hai giữ t bằng tên nên không
+      mảng nào được tái dùng: đỉnh 240 MB. np.vectorize vừa chậm vừa tạo đối tượng Python cho từng phần tử.

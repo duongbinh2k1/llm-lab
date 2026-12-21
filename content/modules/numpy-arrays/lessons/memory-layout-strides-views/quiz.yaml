@@ -1,0 +1,85 @@
+questions:
+  - id: strides-arithmetic
+    type: numeric
+    prompt: >-
+      Một mảng float64 liền mạch thứ tự C có shape (4, 5, 6). Stride của trục đầu tiên là bao nhiêu byte?
+    answer: 240
+    tolerance_pct: 0
+    explanation: >-
+      Stride trục cuối là 8 byte (một float64), trục giữa 6 · 8 = 48, trục đầu 5 · 48 = 240: sang phần tử kế theo trục
+      đầu phải bỏ qua cả một khối 5 × 6 phần tử.
+
+  - id: strides-of-a-view
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      x = np.zeros((3, 4), dtype=np.float32)
+      y = x.T[::2]
+      print(y.shape, y.strides, y.flags.c_contiguous)
+    answers: ["(2, 3) (8, 16) False"]
+    explanation: >-
+      x có strides (16, 4). x.T có shape (4, 3), strides (4, 16). Lấy [::2] theo trục đầu: shape (2, 3), stride trục đầu
+      nhân đôi thành 8. Đọc theo thứ tự C phải nhảy 16 byte giữa hai phần tử kề nhau nên không liền mạch.
+
+  - id: view-or-copy
+    type: multi
+    prompt: Với x = np.arange(12).reshape(3, 4), những biểu thức nào trả về một view dùng chung bộ nhớ với x?
+    options:
+      - "x[1:, ::2]"
+      - "x[[0, 2]]"
+      - "x.T"
+      - "x[x > 5]"
+      - "x.reshape(2, 6)"
+      - "x.flatten()"
+    answer: [0, 2, 4]
+    explanation: >-
+      Slicing cơ bản và transpose chỉ đổi strides. x liền mạch nên reshape(2, 6) làm được bằng view. Fancy indexing và
+      mặt nạ bool luôn chép vì các chỉ số tùy ý không mô tả được bằng một stride. flatten luôn chép (ravel mới trả view khi
+      có thể).
+
+  - id: reshape-needs-copy
+    type: multi
+    prompt: >-
+      t là một tensor PyTorch shape (B, H, T, D) liền mạch, với H, T, D > 1. Sau u = t.transpose(1, 2) (shape (B, T, H, D)),
+      những cách nào gộp hai trục cuối thành (B, T, H · D) mà không báo lỗi?
+    options:
+      - "u.view(B, T, H * D)"
+      - "u.reshape(B, T, H * D)"
+      - "u.contiguous().view(B, T, H * D)"
+      - "u.view(B, T, H * D).contiguous()"
+    answer: [1, 2]
+    explanation: >-
+      Sau transpose, strides của u (tính bằng phần tử) là (H·T·D, D, T·D, 1). Gộp H với D chỉ được khi stride của H bằng
+      D · stride của D = D, nhưng nó là T·D, nên view báo lỗi. reshape tự chép khi cần; contiguous().view chép rồi tạo
+      view. Hai cách cho cùng kết quả và cùng chi phí.
+
+  - id: aliasing
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      v = np.arange(5)
+      v[1:] += v[:-1]
+      print(v.tolist())
+    answers: ["[0, 1, 3, 5, 7]"]
+    explanation: >-
+      Hai vế chồng lấp nhau, nên NumPy dùng một bản tạm: kết quả như thể vế phải được chép trước. Mỗi phần tử cộng giá trị
+      cũ của phần tử trước nó: [0, 0+1, 1+2, 2+3, 3+4]. Không phải tổng tích lũy [0, 1, 3, 6, 10]. PyTorch báo lỗi với
+      phép này.
+
+  - id: torch-equivalents
+    type: matching
+    prompt: Nối mỗi phép của PyTorch với hành vi bộ nhớ của nó.
+    pairs:
+      - left: "t.view(shape)"
+        right: "Chỉ tạo view; báo lỗi nếu cần chép"
+      - left: "t.reshape(shape)"
+        right: "Tạo view nếu được, không thì chép"
+      - left: "t.expand(shape)"
+        right: "View với stride 0 ở các trục được kéo dài"
+      - left: "t.repeat(n, m)"
+        right: "Luôn chép dữ liệu ra vùng nhớ mới"
+    explanation: >-
+      view tương ứng np.reshape(copy=False), reshape tương ứng np.reshape, expand tương ứng np.broadcast_to, repeat
+      tương ứng np.tile. Dùng expand thay vì repeat khi chỉ cần đọc: không tốn bộ nhớ.

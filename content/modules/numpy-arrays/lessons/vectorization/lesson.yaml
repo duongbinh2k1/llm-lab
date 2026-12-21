@@ -1,0 +1,12 @@
+id: vectorization
+title: Vector hóa
+summary: "Vì sao vòng lặp Python chậm và vector hóa nhanh, ufunc, rút gọn theo trục và các phương thức accumulate, reduceat, at, bảng chuyển các mẫu vòng lặp thành phép NumPy, mảng tạm và bộ nhớ đỉnh, khi broadcasting làm nổ bộ nhớ, chia khối, và các thuật toán tuần tự không vector hóa được."
+estimated_minutes: 100
+objectives:
+  - Giải thích chi phí của một vòng lặp Python trên từng phần tử, và chi phí cố định của mỗi lời gọi NumPy.
+  - Dùng ufunc, rút gọn theo trục với keepdims, accumulate, reduceat và at.
+  - Chuyển các mẫu vòng lặp thường gặp (điều kiện, đếm, gom nhóm, top-k, mặt nạ) thành phép NumPy.
+  - Ước lượng và giảm bộ nhớ đỉnh của một biểu thức, và tránh mảng tạm khổng lồ do broadcasting.
+  - Chia khối khi kết quả quá lớn, và nhận ra các phụ thuộc tuần tự không vector hóa được.
+  - Kiểm chứng một phiên bản vector hóa bằng một tham chiếu vòng lặp trước khi đo tốc độ.
+exercises: [vectorize-ops]

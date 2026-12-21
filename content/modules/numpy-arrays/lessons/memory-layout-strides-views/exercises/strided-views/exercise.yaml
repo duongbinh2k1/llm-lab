@@ -1,0 +1,31 @@
+id: strided-views
+title: View bằng số học trên stride
+kind: implement
+runner: python
+instructions: |
+  Một ndarray là một vùng nhớ cộng với `shape` và `strides` (bước nhảy tính bằng **byte**). Hoàn
+  thành `views.py` bằng chính số học đó, không gọi `np.reshape`, `np.broadcast_to` hay
+  `sliding_window_view` trong lời giải:
+
+  - `contiguous_strides(shape, itemsize, order="C")`: strides của một mảng mới cấp phát, theo thứ
+    tự `"C"` (trục cuối nhanh nhất) hay `"F"` (trục đầu nhanh nhất). `ValueError` với thứ tự khác.
+    (Với trục kích thước 0 thì cách chọn stride không quan trọng; test không kiểm tra trường hợp đó.)
+  - `reshape_strides(shape, strides, itemsize, new_shape)`: strides để nhìn **cùng vùng nhớ** với
+    `new_shape` (thứ tự C), hay `None` nếu reshape bắt buộc phải chép. `ValueError` nếu số phần tử
+    khác nhau hay `new_shape` có kích thước âm. Test so với `np.reshape(x, new_shape, copy=False)`
+    trên vài nghìn view ngẫu nhiên (slice có bước dương và âm, trục broadcast có stride 0,
+    transpose), kể cả các trục kích thước 1 và mảng rỗng. Một test đọc mã nguồn `views.py` và từ
+    chối các tên `reshape`, `broadcast_to`, `broadcast_arrays`, `sliding_window_view`.
+  - `broadcast_view(x, shape)`: view **chỉ đọc** của `x` mở rộng tới `shape` bằng
+    `numpy.lib.stride_tricks.as_strided`, stride 0 ở các trục được kéo dài hay thêm vào.
+    `ValueError` nếu không broadcast được.
+  - `sliding_windows(x, window, step=1)`: view chỉ đọc `(n_windows, window)` của một mảng một
+    chiều, hàng `i` là `x[i*step : i*step + window]`; đúng cả khi `x` không liền mạch.
+    `ValueError` nếu `x` không một chiều, `window` hay `step` không dương, hay `window` dài hơn `x`.
+files: [views.py]
+hints:
+  - "contiguous_strides: đi từ trục nhanh nhất ra ngoài, stride của trục này bằng stride của trục trong nhân với kích thước trục trong."
+  - "reshape_strides: bỏ các trục kích thước 1 của shape cũ (stride của chúng vô nghĩa). Rồi gom trục cũ và trục mới thành từng nhóm có cùng tích kích thước: nhân thêm trục vào phía nhỏ hơn cho tới khi hai tích bằng nhau."
+  - "Một nhóm trục cũ chỉ tách lại được nếu chúng liền nhau: strides[k] == dims[k+1] * strides[k+1] với mọi cặp trong nhóm. Trục cuối của nhóm mới nhận stride của trục cuối nhóm cũ, các trục trước nhân dần lên."
+  - "Các trục mới kích thước 1 còn lại ở cuối nhận một stride bất kỳ, ví dụ stride của trục ngay trước hoặc itemsize."
+  - "as_strided(x, shape=..., strides=..., writeable=False). sliding_windows: strides = (step * x.strides[0], x.strides[0])."

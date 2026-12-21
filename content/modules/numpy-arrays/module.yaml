@@ -1,0 +1,12 @@
+id: numpy-arrays
+title: Mảng NumPy
+summary: "ndarray từ bên trong: bố trí bộ nhớ, stride và view, vector hóa thay cho vòng lặp Python, dtype và bộ nhớ, và memmap để đọc các shard token lớn hơn RAM."
+section: numpy-arrays
+tag: CORE
+estimated_hours: 5
+prerequisites: [linear-algebra, probability-information, numerical-computing]
+lessons: [memory-layout-strides-views, vectorization, dtypes-and-memmap]
+milestones:
+  - Tự tính strides cho reshape không chép, broadcast và cửa sổ trượt, khớp với NumPy trên mọi loại view.
+  - Vector hóa top-k, tổng theo nhóm, khoảng cách giữa mọi cặp và trung bình trượt, có kiểm tra thời gian và bộ nhớ đỉnh.
+  - Ghi và đọc các shard token có header bằng memmap, ghi nguyên tử, và lấy batch huấn luyện ngẫu nhiên mà không nạp cả shard.

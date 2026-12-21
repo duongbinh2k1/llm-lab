@@ -1,0 +1,33 @@
+id: vectorize-ops
+title: Năm phép toán không vòng lặp
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `vectorized.py` chỉ bằng NumPy, **không** lặp Python theo phần tử hay theo hàng.
+  Một số test so thời gian với một cách làm chậm đo trong cùng lần chạy, hay đo bộ nhớ đỉnh bằng
+  `tracemalloc`.
+
+  - `pairwise_sq_dists(a, b)`: bình phương khoảng cách Euclid giữa mọi hàng của `a` `(n, d)` và
+    `b` `(m, d)`, kết quả float64 `(n, m)` (kể cả khi đầu vào là float32), không bao giờ âm. Không
+    được tạo mảng tạm `(n, m, d)`: bộ nhớ đỉnh phải dưới 4 lần kích thước kết quả; và phải nhanh hơn
+    nhiều so với một vòng lặp theo hàng của `a`. `ValueError` nếu shape không hợp.
+  - `topk(x, k)`: `k` giá trị lớn nhất theo trục cuối và chỉ số của chúng, lớn nhất trước, với `x`
+    bao nhiêu chiều cũng được (ít nhất một), kiểu số nào cũng được, kể cả số nguyên không dấu.
+    Thứ tự giữa các giá trị bằng nhau không quy định. Phải nhanh hơn một nửa thời gian `np.argsort`
+    toàn bộ. `ValueError` nếu `x` là scalar hay `k` ngoài `[1, n]`.
+  - `segment_sum(values, segment_ids, num_segments)`: `out[s]` là tổng các hàng `values[i]` có
+    `segment_ids[i] == s`, đoạn rỗng bằng 0; `values` có thể một chiều hay nhiều chiều. Kết quả
+    là float64 (hay kiểu rộng hơn nếu `values` rộng hơn). `ValueError` nếu số id khác số hàng hay
+    có id ngoài `[0, num_segments)`.
+  - `padding_mask(lengths, max_len=None)`: mặt nạ bool `(batch, max_len)`, `True` ở các vị trí
+    `t < lengths[i]`; `max_len` mặc định là độ dài lớn nhất. `ValueError` nếu `lengths` không một
+    chiều, có độ dài âm hay lớn hơn `max_len`.
+  - `rolling_mean(x, window)`: trung bình mọi đoạn liên tiếp dài `window` của mảng một chiều, chi
+    phí không tăng theo `window`, chính xác cả với float32 quanh 10⁶. `ValueError` nếu không hợp.
+files: [vectorized.py]
+hints:
+  - "pairwise: ‖a − b‖² = ‖a‖² + ‖b‖² − 2 a·b. Một phép a @ b.T, cộng hai vector chuẩn bình phương qua broadcasting, rồi np.maximum(..., 0)."
+  - "topk: np.argpartition(x, n − k, axis=-1)[..., n − k:] cho k chỉ số lớn nhất chưa sắp; chỉ sắp k phần tử đó, và dùng np.take_along_axis để lấy giá trị theo chỉ số. Đừng sắp theo −x: với uint8, −200 quay vòng thành 56."
+  - "segment_sum: out[ids] += values bỏ mất các id lặp lại (mỗi ô chỉ được ghi một lần). np.add.at(out, ids, values) thì cộng dồn; np.bincount(ids, weights=...) cũng được cho từng cột."
+  - "padding_mask: so sánh np.arange(max_len) với lengths[:, None] qua broadcasting."
+  - "rolling_mean: tổng tích lũy c với c[0] = 0, rồi (c[w:] − c[:-w]) / w. Cộng dồn trong float64 (np.cumsum(x, dtype=np.float64))."

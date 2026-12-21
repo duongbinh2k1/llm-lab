@@ -1,0 +1,12 @@
+id: memory-layout-strides-views
+title: Bố trí bộ nhớ, stride và view
+summary: "Giải phẫu một ndarray (vùng nhớ, dtype, shape, strides, offset, base), khi nào một phép toán tạo view và khi nào chép, quy tắc reshape không chép, tính liền mạch và hiệu năng, stride 0 và stride tricks, aliasing khi ghi tại chỗ, view giữ sống bộ nhớ, và cách PyTorch làm y hệt."
+estimated_minutes: 90
+objectives:
+  - Tính địa chỉ của một phần tử từ shape, strides và offset, và đọc được strides của một view.
+  - Dự đoán phép nào tạo view và phép nào chép, rồi kiểm chứng bằng np.shares_memory.
+  - Giải thích khi nào reshape cần chép, và vì sao .view của PyTorch báo lỗi sau transpose.
+  - Đo ảnh hưởng của tính liền mạch lên hiệu năng, và biết khi nào cần gọi ascontiguousarray hay .contiguous().
+  - Dùng stride 0 và as_strided để tạo view không tốn bộ nhớ (broadcast, cửa sổ trượt), và biết rủi ro của chúng.
+  - Nhận ra lỗi aliasing khi ghi tại chỗ và rò rỉ bộ nhớ do view giữ sống mảng gốc.
+exercises: [strided-views]

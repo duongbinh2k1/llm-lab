@@ -111,6 +111,13 @@ phases:
         tag: CORE
         summary: Xử lý, phân tích và trực quan hóa dữ liệu.
         topics: [NumPy, pandas, visualization, statistics]
+      - id: numpy-arrays
+        title: "3.1 Mảng NumPy"
+        tag: CORE
+        summary: ndarray từ bên trong (stride, view, copy), vector hóa, dtype và bộ nhớ, memmap cho dữ liệu lớn hơn RAM.
+        topics: [ndarray, strides, views vs copies, contiguity, as_strided, aliasing, ufuncs, reductions, np.add.at, argpartition, temporaries, chunking, dtypes, NEP 50 promotion, integer overflow, byte order, .npy, safetensors, mmap, page cache, atomic writes]
+        project: Tính strides cho reshape không chép và cửa sổ trượt khớp NumPy, vector hóa năm phép có kiểm tra thời gian và bộ nhớ, dựng định dạng shard token đọc bằng memmap.
+        module: numpy-arrays
       - id: classical-ml
         title: "4. Classical Machine Learning"
         tag: CORE

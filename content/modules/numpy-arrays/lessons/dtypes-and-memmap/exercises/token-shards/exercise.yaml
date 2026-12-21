@@ -1,0 +1,32 @@
+id: token-shards
+title: Shard token trên đĩa và memmap
+kind: implement
+runner: python
+instructions: |
+  Một tập dữ liệu huấn luyện đã tokenize được lưu thành các **shard**: một header 256 byte (32 số
+  int64 little-endian: `[MAGIC, VERSION, itemsize, n_tokens, vocab_size, 0, ...]`) rồi tới các
+  token id liền nhau. Các hằng số đã có sẵn trong `shards.py`. Hoàn thành:
+
+  - `token_dtype(vocab_size)`: dtype little-endian không dấu nhỏ nhất chứa được mọi id trong
+    `[0, vocab_size)`: `<u2` hay `<u4`. `ValueError` nếu `vocab_size` ngoài `[1, 2**32]`.
+  - `write_shard(path, tokens, vocab_size)`: kiểm tra `tokens` (mảng số nguyên một chiều, id trong
+    `[0, vocab_size)`, `vocab_size` hợp lệ, không thì `ValueError` và không tạo tệp nào), rồi ghi **nguyên tử**: ghi vào
+    một tệp tạm cùng thư mục, rồi `os.replace` đè lên `path`. Nếu có lỗi, shard cũ còn nguyên và
+    tệp tạm bị xóa. Byte order luôn little-endian, bất kể máy.
+  - `open_shard(path)`: trả về `np.memmap` **chỉ đọc** của phần token, không đọc cả tệp vào bộ
+    nhớ. `ValueError` nếu tệp ngắn hơn header, sai magic, sai version, itemsize không phải 2 hay
+    4, hay kích thước tệp khác đúng `HEADER_BYTES + n_tokens * itemsize`.
+  - `get_batch(tokens, batch_size, block_size, rng)`: `batch_size` cửa sổ ngẫu nhiên, mỗi cửa sổ
+    `block_size + 1` token liên tiếp; trả về `x` (các token đầu) và `y` (dịch sang trái một
+    token), cả hai int64 shape `(batch_size, block_size)`. Mọi vị trí bắt đầu hợp lệ đều phải có
+    thể được chọn, kể cả cửa sổ kết thúc ở token cuối. `ValueError` nếu `batch_size` hay
+    `block_size` không dương, hay shard không có quá `block_size` token.
+
+  Test đo bộ nhớ đỉnh khi mở một shard 20 triệu token và lấy một batch: phải dưới 2 MB.
+files: [shards.py]
+hints:
+  - "np.dtype('<u2') là uint16 little-endian; tokens.astype(dtype).tobytes() cho đúng các byte cần ghi."
+  - "Kiểm tra mọi thứ trước khi mở tệp nào. Tệp tạm: path.with_name(path.name + '.tmp'); bọc phần ghi trong try/finally và xóa tệp tạm (unlink(missing_ok=True)) ở finally."
+  - "Đọc header: np.fromfile(path, dtype='<i8', count=32). So kích thước tệp (os.path.getsize) với HEADER_BYTES + n_tokens * itemsize."
+  - "np.memmap(path, dtype=..., mode='r', offset=HEADER_BYTES, shape=(n_tokens,))."
+  - "get_batch: starts = rng.integers(0, n − block_size, batch_size) (cận trên không tính); tokens[starts[:, None] + np.arange(block_size + 1)] chỉ đọc đúng các trang chứa các cửa sổ đó."

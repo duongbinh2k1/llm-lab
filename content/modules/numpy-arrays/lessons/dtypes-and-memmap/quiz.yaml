@@ -1,0 +1,83 @@
+questions:
+  - id: shard-size
+    type: numeric
+    prompt: >-
+      Một kho dữ liệu có 1 tỉ token, tokenizer có từ vựng 128 256 token. Lưu bằng dtype nhỏ nhất đúng, phần token chiếm
+      bao nhiêu GB (1 GB = 10⁹ byte)?
+    answer: 4
+    tolerance_pct: 0
+    explanation: >-
+      128 256 > 65 536 nên uint16 không đủ; cần uint32, 4 byte mỗi token: 4 GB. Với từ vựng 50 257 (GPT-2) thì uint16
+      là đủ: 2 GB. int64 mặc định sẽ là 8 GB.
+
+  - id: uint16-overflow
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      a = np.array([65535, 7], dtype=np.uint16)
+      print((a + 1).tolist(), (a + 1).dtype)
+    answers: ["[0, 8] uint16"]
+    explanation: >-
+      Số Python 1 là "yếu" nên kết quả giữ kiểu uint16, và 65535 + 1 quay vòng về 0, không có cảnh báo nào với phép toán
+      trên mảng.
+
+  - id: promotion-rules
+    type: multi
+    prompt: Trong NumPy 2, những phát biểu nào đúng? (x32 là một mảng float32; ids, a, b là các mảng uint16)
+    options:
+      - "x32 * 0.5 vẫn là float32"
+      - "x32 + np.float64(0.5) vẫn là float32"
+      - "ids * 65536 báo OverflowError"
+      - "a.astype(np.int64) * 65536 + b là cách đúng để mã hóa các cặp id (a, b)"
+      - "Cộng hai mảng int8 có giá trị 100 cho 200"
+    answer: [0, 2, 3]
+    explanation: >-
+      Số Python là yếu: x32 * 0.5 giữ float32, ids * 65536 báo lỗi vì 65536 không vừa uint16. Scalar NumPy np.float64 là
+      mạnh và nâng kết quả lên float64. Đổi sang int64 trước khi nhân thì không tràn. 100 + 100 trong int8 quay vòng
+      thành −56.
+
+  - id: memmap-behaviour
+    type: single
+    prompt: >-
+      Bạn mở một tệp token 40 GB bằng np.memmap trên máy 16 GB RAM rồi lấy một batch ngẫu nhiên. Điều gì xảy ra?
+    options:
+      - "MemoryError ngay khi mở, vì tệp lớn hơn RAM"
+      - "Mở gần như tức thì; lấy batch chỉ đọc từ đĩa các trang chứa các cửa sổ được chọn"
+      - "Mở mất vài phút vì phải đọc cả tệp vào page cache trước"
+      - "Mỗi lần đánh chỉ số đọc lại cả tệp từ đĩa"
+    answer: 1
+    explanation: >-
+      mmap chỉ ánh xạ tệp vào không gian địa chỉ ảo; không byte nào được đọc cho tới khi bị chạm. Mỗi trang chạm lần đầu
+      gây một page fault và được đọc vào page cache, các lần sau đọc từ RAM, và hệ điều hành tự bỏ các trang ít dùng khi
+      thiếu bộ nhớ.
+
+  - id: atomic-write
+    type: single
+    prompt: Cách nào bảo đảm một shard đang được ghi không bao giờ bị người đọc thấy ở trạng thái ghi dở?
+    options:
+      - "Ghi thẳng vào path, rồi gọi f.flush() sau mỗi khối"
+      - "Ghi vào một tệp tạm cùng thư mục, đóng nó, rồi os.replace(tmp, path)"
+      - "Ghi vào /tmp rồi shutil.copy sang path"
+      - "Ghi thẳng vào path rồi ghi header sau cùng"
+    answer: 1
+    explanation: >-
+      Đổi tên trong cùng hệ thống tệp là nguyên tử trên POSIX: người đọc thấy tệp cũ hoặc tệp mới đầy đủ. flush không ngăn
+      người đọc thấy tệp đang ghi dở. Sao chép từ /tmp (thường là hệ thống tệp khác) vẫn ghi dần vào path. Ghi header sau
+      cùng vẫn để lộ một tệp có header cũ hay rỗng trong lúc ghi.
+
+  - id: dtype-choice
+    type: matching
+    prompt: Nối mỗi loại dữ liệu với dtype hợp lý nhất để lưu nó.
+    pairs:
+      - left: "Token id với từ vựng 50 257 trên đĩa"
+        right: "uint16"
+      - left: "Chỉ số đưa vào nn.Embedding của PyTorch"
+        right: "int64"
+      - left: "Tổng chạy của 10⁸ số float32"
+        right: "float64"
+      - left: "Byte UTF-8 của văn bản thô"
+        right: "uint8"
+    explanation: >-
+      Lưu bằng dtype nhỏ nhất đúng (uint16 cho từ vựng ≤ 65 536, uint8 cho byte), tính bằng dtype đủ rộng: nn.Embedding
+      nhận chỉ số int64 (hay int32), còn tổng chạy cần float64 để không mất chữ số.
