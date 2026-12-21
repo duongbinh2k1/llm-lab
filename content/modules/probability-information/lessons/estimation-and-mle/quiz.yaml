@@ -1,0 +1,82 @@
+questions:
+  - id: sample-variance-bias
+    type: numeric
+    prompt: >-
+      Dữ liệu có phương sai thật σ² = 4. Lấy mẫu n = 10 giá trị và tính phương sai chia cho n (np.var mặc định). Kỳ vọng
+      của ước lượng này là bao nhiêu?
+    answer: 3.6
+    tolerance_pct: 0.5
+    explanation: >-
+      Phương sai chia cho n có kỳ vọng (n − 1)/n · σ² = 9/10 · 4 = 3,6: chệch xuống, vì độ lệch được đo tới trung bình mẫu,
+      điểm gần dữ liệu nhất. Chia cho n − 1 (ddof=1, hiệu chỉnh Bessel) cho ước lượng không chệch.
+
+  - id: categorical-mle
+    type: numeric
+    prompt: >-
+      Sau token "the", ba token tiếp theo được quan sát với số lần đếm 5, 0 và 3 (từ vựng chỉ có ba token). Với làm trơn
+      add-1 (Laplace), xác suất của token thứ hai (chưa từng thấy) là bao nhiêu?
+    answer: 0.0909
+    tolerance_pct: 1
+    explanation: >-
+      (c + k) / (N + kV) = (0 + 1) / (8 + 3) = 1/11 ≈ 0,0909. MLE thuần cho 0/8 = 0: gặp cặp này trong dữ liệu mới thì NLL
+      bằng vô cùng. Làm trơn chuyển một phần xác suất từ các sự kiện đã thấy sang các sự kiện chưa thấy.
+
+  - id: bigram-counts
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      t = np.array([0, 1, 1, 0, 1])
+      c = np.bincount(t[:-1] * 2 + t[1:], minlength=4).reshape(2, 2)
+      print(c.tolist(), (c / c.sum(1, keepdims=True))[1].tolist())
+    answers: ["[[0, 2], [1, 1]] [0.5, 0.5]"]
+    explanation: >-
+      Các cặp liên tiếp là (0, 1), (1, 1), (1, 0), (0, 1), mã hóa thành 1, 3, 2, 1. Đếm được c[0, 1] = 2, c[1, 1] = 1,
+      c[1, 0] = 1. Hàng 1 có tổng 2 nên MLE của p(· | 1) là [0,5; 0,5].
+
+  - id: mle-and-loss
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "Cực tiểu cross-entropy loss trung bình trên các token là cực đại log-likelihood của dữ liệu huấn luyện"
+      - "MLE luôn cho ước lượng không chệch"
+      - "Cực tiểu sai số bình phương là MLE khi giả thiết nhiễu Gaussian với phương sai cố định"
+      - "MLE của một phân phối categorical là số lần đếm chia cho tổng số quan sát"
+      - "NLL trên tập huấn luyện là ước lượng không chệch của NLL trên dữ liệu mới"
+    answer: [0, 2, 3]
+    explanation: >-
+      Loss trung bình chỉ khác log-likelihood âm một hằng số chia. MLE của phương sai Gaussian chia cho n, chệch. Log-mật độ
+      Gaussian là −(x − μ)²/(2σ²) cộng hằng số nên MLE là bình phương tối thiểu. Đếm rồi chuẩn hóa là MLE categorical. NLL
+      trên tập huấn luyện chệch về phía lạc quan, vì tham số được chọn để làm chính nó nhỏ: phải đo trên dữ liệu giữ lại.
+
+  - id: regularization-as-prior
+    type: matching
+    prompt: Nối mỗi kỹ thuật với cách nhìn Bayes tương ứng của nó.
+    pairs:
+      - left: "Làm trơn add-k cho phân phối categorical"
+        right: "Prior Dirichlet trên các xác suất"
+      - left: "Điều chuẩn L2 (weight decay với SGD)"
+        right: "Prior Gaussian tâm 0 trên trọng số"
+      - left: "Điều chuẩn L1"
+        right: "Prior Laplace tâm 0 trên trọng số"
+      - left: "Không điều chuẩn gì"
+        right: "MLE, tức prior phẳng"
+    explanation: >-
+      MAP cực đại log-likelihood cộng log-prior. Log của prior Gaussian là −‖θ‖²/(2σ²), tức L2; log của prior Laplace là
+      −|θ|/b, tức L1. Prior Dirichlet là liên hợp của categorical, và kỳ vọng hậu nghiệm của nó cộng một số giả đếm vào
+      mọi ô. Prior phẳng không thêm gì nên MAP trùng MLE.
+
+  - id: validation-protocol
+    type: single
+    prompt: >-
+      Bạn thử 6 giá trị của k cho làm trơn add-k. Nên chọn k thế nào để con số NLL báo cáo cuối cùng đáng tin?
+    options:
+      - "Chọn k có NLL thấp nhất trên tập huấn luyện"
+      - "Chọn k có NLL thấp nhất trên tập test, rồi báo cáo NLL test đó"
+      - "Chọn k có NLL thấp nhất trên tập validation, rồi đo NLL trên tập test một lần với k đó"
+      - "Luôn dùng k = 1 vì đó là làm trơn Laplace chuẩn"
+    answer: 2
+    explanation: >-
+      Trên tập huấn luyện, k = 0 (MLE) luôn thắng. Chọn trên tập test rồi báo cáo chính con số đó là lạc quan có hệ thống:
+      đã chọn cả phần may mắn của nhiễu. Validation dùng để chọn, test chỉ đo một lần ở cuối. k = 1 thường quá mạnh khi
+      từ vựng lớn, như bảng đo trong bài.

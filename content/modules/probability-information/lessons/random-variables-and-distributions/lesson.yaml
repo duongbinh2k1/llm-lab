@@ -1,0 +1,13 @@
+id: random-variables-and-distributions
+title: Biến ngẫu nhiên, phân phối và luật số lớn
+summary: "Biến ngẫu nhiên và phân phối, kỳ vọng và phương sai, các phân phối hay gặp, xác suất có điều kiện, quy tắc chuỗi và định lý Bayes, làm việc trong không gian log, luật số lớn và định lý giới hạn trung tâm, sai số chuẩn khi đánh giá mô hình, và thống kê theo luồng."
+estimated_minutes: 100
+objectives:
+  - Mô tả đầu ra của một mô hình ngôn ngữ như một phân phối categorical trên từ vựng.
+  - Tính kỳ vọng và phương sai, dùng tính tuyến tính và quy tắc cộng phương sai của biến độc lập.
+  - Giải thích vì sao attention chia cho √d và các trọng số được khởi tạo với phương sai 1/d.
+  - Áp dụng quy tắc chuỗi của xác suất và định lý Bayes.
+  - Giải thích vì sao luôn cộng log-xác suất thay vì nhân xác suất.
+  - Dùng định lý giới hạn trung tâm để tính sai số chuẩn của một kết quả đánh giá, và biết khi nào hai mô hình thật sự khác nhau.
+  - Tính trung bình và phương sai theo luồng mà không mất độ chính xác, và gộp kết quả từ nhiều worker.
+exercises: [running-stats]

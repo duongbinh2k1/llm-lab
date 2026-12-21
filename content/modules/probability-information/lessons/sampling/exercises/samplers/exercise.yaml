@@ -1,0 +1,30 @@
+id: samplers
+title: Ba cách lấy mẫu một token
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `samplers.py`, chỉ dùng NumPy và chỉ lấy số ngẫu nhiên từ `rng` truyền vào (cùng
+  seed phải cho cùng kết quả, kể cả khi trạng thái ngẫu nhiên toàn cục của NumPy thay đổi). Hãy
+  **vector hóa**, không lặp Python qua từng mẫu: test lấy hàng trăm nghìn mẫu.
+
+  - `sample_categorical(probs, rng, size)`: lấy `size` mẫu bằng cách nghịch đảo CDF với
+    `np.cumsum` và `np.searchsorted`. Nhận cả trọng số chưa chuẩn hóa; không bao giờ trả về một
+    chỉ số có xác suất 0, kể cả khi CDF float32 làm tròn xuống dưới 1 (test dùng một `rng` giả trả về số lớn nhất
+    nhỏ hơn 1). `ValueError` nếu `probs`
+    không phải mảng một chiều khác rỗng, không âm, tổng dương.
+  - `gumbel_max(logits, rng, size)`: `argmax(logits + g)` với `g = -log(-log(u))`, mỗi mẫu một
+    hàng nhiễu. Đúng với logits cỡ 1000 và `-inf` (token bị che), không cảnh báo log của 0.
+    `ValueError` nếu không có logit hữu hạn nào.
+  - `speculative_accept(p, q, drafts, rng)`: các token nháp được lấy từ `q`; giữ mỗi token `x`
+    với xác suất `min(1, p[x] / q[x])`, token bị từ chối được thay bằng một mẫu từ
+    `max(0, p - q)` đã chuẩn hóa. Trả về `(tokens, accepted)`, không sửa `drafts`.
+    `ValueError` nếu `p`, `q` khác hình dạng, nếu `drafts` không phải mảng số nguyên một chiều
+    với các id trong `[0, V)`, hay nếu một token nháp có `q = 0`.
+
+  Test kiểm tra phân phối bằng kiểm định chi bình phương với seed cố định.
+files: [samplers.py]
+hints:
+  - "searchsorted(cdf, u, side='right') trả về chỉ số đầu tiên có cdf > u: một ô xác suất 0 có cdf bằng ô trước nó nên không bao giờ thắng."
+  - "Nhân u với cdf[-1] thay vì giả sử tổng bằng 1: vừa nhận trọng số chưa chuẩn hóa, vừa không bao giờ vượt quá ô cuối khi tổng bị làm tròn."
+  - "Gumbel: lấy u trong [tiny, 1) bằng rng.uniform(np.finfo(np.float64).tiny, 1.0, size=...) để log không bao giờ gặp 0."
+  - "speculative_accept: rng.random(n) < min(1, p[drafts] / q[drafts]) cho mảng accepted; các vị trí bị từ chối lấy mẫu một lượt từ phần dư bằng sample_categorical."

@@ -1,0 +1,79 @@
+questions:
+  - id: surprisal
+    type: numeric
+    prompt: Mô hình gán xác suất 1/32 cho token thật sự xuất hiện. Token đó mang bao nhiêu bit thông tin?
+    answer: 5
+    tolerance_pct: 0
+    explanation: >-
+      −log₂(1/32) = log₂ 32 = 5 bit. Tính bằng nat là ln 32 ≈ 3,47: đó là đóng góp của token này vào cross-entropy loss.
+
+  - id: entropy-by-hand
+    type: numeric
+    prompt: Entropy (tính bằng bit) của phân phối (1/2, 1/4, 1/8, 1/8) là bao nhiêu?
+    answer: 1.75
+    tolerance_pct: 0
+    explanation: >-
+      ½ · 1 + ¼ · 2 + ⅛ · 3 + ⅛ · 3 = 0,5 + 0,5 + 0,375 + 0,375 = 1,75 bit. Mã 0, 10, 110, 111 đạt đúng độ dài trung
+      bình đó, ít hơn 2 bit của mã độ dài cố định.
+
+  - id: kl-properties
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "KL(p ‖ q) = H(p, q) − H(p), nên cực tiểu cross-entropy theo q là cực tiểu KL(p ‖ q)"
+      - "KL(p ‖ q) = KL(q ‖ p) với mọi p, q"
+      - "Nếu q gán xác suất 0 cho một kết quả mà p gán xác suất dương thì KL(p ‖ q) là vô cùng"
+      - "Cross-entropy loss của một mô hình ngôn ngữ hoàn hảo bằng 0"
+      - "Entropy của phân phối đều trên V kết quả là log V, lớn nhất trong mọi phân phối trên V kết quả"
+    answer: [0, 2, 4]
+    explanation: >-
+      H(p) không phụ thuộc q nên hai bài toán cực tiểu trùng nhau. KL không đối xứng. Số hạng p log(p/0) là vô cùng. Một
+      mô hình hoàn hảo đạt H(p, p) = H(p), entropy của chính ngôn ngữ, dương vì văn bản có độ bất định thật. Phân phối
+      đều có entropy lớn nhất.
+
+  - id: kl-asymmetry
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      p = np.array([0.5, 0.5]); q = np.array([0.9, 0.1])
+      kl = lambda a, b: float((a * np.log(a / b)).sum())
+      print(round(kl(p, q), 3), round(kl(q, p), 3))
+    answers: ["0.511 0.368"]
+    explanation: >-
+      KL(p ‖ q) = 0,5 ln(0,5/0,9) + 0,5 ln(0,5/0,1) = −0,294 + 0,805 = 0,511. KL(q ‖ p) = 0,9 ln 1,8 + 0,1 ln 0,2
+      = 0,529 − 0,161 = 0,368. Hai chiều khác nhau: KL không phải khoảng cách.
+
+  - id: forward-vs-reverse
+    type: single
+    prompt: >-
+      Phân phối thật có hai đỉnh tách biệt, còn mô hình chỉ biểu diễn được một Gaussian. Cực tiểu KL(p_thật ‖ q_mô hình),
+      như MLE làm, cho kết quả thế nào?
+    options:
+      - "Gaussian khớp chính xác một đỉnh và bỏ đỉnh kia"
+      - "Gaussian rộng phủ cả hai đỉnh, đặt nhiều xác suất vào vùng giữa nơi dữ liệu gần như không có"
+      - "Không xác định, vì KL vô cùng với mọi Gaussian"
+      - "Gaussian tâm ở một đỉnh nhưng rộng gấp đôi"
+    answer: 1
+    explanation: >-
+      KL thuận phạt nặng mọi chỗ p > 0 mà q ≈ 0, nên q phải phủ cả hai đỉnh: mode covering. Đo trong bài: tâm 0, độ lệch
+      chuẩn 2,06 (khớp mômen). KL ngược KL(q ‖ p) mới cho phương án đầu, mode seeking. KL hữu hạn vì Gaussian dương ở mọi nơi.
+
+  - id: perplexity
+    type: numeric
+    prompt: Loss validation của một mô hình là 2,0 nat mỗi token. Perplexity của nó là bao nhiêu?
+    answer: 7.389
+    tolerance_pct: 0.5
+    explanation: >-
+      PPL = e^loss = e² ≈ 7,39: mô hình bất định như khi chọn đều trong khoảng 7,4 token ở mỗi bước. Loss tính bằng bit
+      thì perplexity là 2^loss; hai cách cho cùng một số.
+
+  - id: bits-per-byte
+    type: numeric
+    prompt: >-
+      Một mô hình có loss 2,4 nat mỗi token, với tokenizer trung bình 4 byte UTF-8 mỗi token. Đổi sang bits per byte.
+    answer: 0.866
+    tolerance_pct: 1
+    explanation: >-
+      2,4 nat = 2,4 / ln 2 ≈ 3,46 bit mỗi token, chia cho 4 byte mỗi token: 0,866 bit mỗi byte. Đại lượng này so sánh được
+      giữa các tokenizer khác nhau; perplexity mỗi token thì không.

@@ -53,16 +53,20 @@ questions:
 
   - id: adamw-order
     type: ordering
-    prompt: Sắp xếp các việc trong một lần gọi AdamW.step() theo đúng thứ tự.
+    prompt: >-
+      Một bước huấn luyện dùng AdamW và gradient clipping. Sắp xếp các việc sau theo thứ tự mà mỗi việc cần kết quả của
+      việc đứng trước nó.
     items:
-      - "Tăng bộ đếm bước t lên 1"
-      - "Nhân trọng số với (1 − lr · weight_decay)"
-      - "Cập nhật m và v bằng gradient của loss"
+      - "loss.backward(): tính gradient"
+      - "Cắt gradient theo chuẩn toàn cục"
+      - "Cập nhật m và v bằng gradient đã cắt"
       - "Chia m và v cho (1 − β₁ᵗ) và (1 − β₂ᵗ)"
       - "Trừ lr · m̂ / (√v̂ + ε) khỏi trọng số"
     explanation: >-
-      t phải tăng trước vì bias correction dùng nó (bước đầu có t = 1, nếu không 1 − β⁰ = 0). Decay áp trực tiếp lên
-      trọng số, tách khỏi gradient, như torch.optim.AdamW. Rồi cập nhật trung bình động, hiệu chỉnh, và bước Adam.
+      Clipping cần gradient đầy đủ, và phải xong trước khi gradient đi vào m và v: cắt sau đó thì không có tác dụng.
+      Bias correction cần m và v của bước này, và bước cập nhật cần m̂, v̂. Weight decay tách rời của AdamW không có trong
+      danh sách vì nó chỉ cần trọng số, nên có thể chạy ở bất kỳ đâu trước khi trừ (PyTorch chạy nó trước khi cập nhật
+      m và v).
 
   - id: schedule-and-clipping
     type: code_output

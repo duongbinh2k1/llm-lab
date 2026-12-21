@@ -1,0 +1,95 @@
+questions:
+  - id: variance-of-dot
+    type: numeric
+    prompt: >-
+      q và k là hai vector 256 chiều, mọi thành phần độc lập, trung bình 0, phương sai 1. Độ lệch chuẩn của tích vô
+      hướng q · k (chưa chia cho √d) là bao nhiêu?
+    answer: 16
+    tolerance_pct: 0
+    explanation: >-
+      Mỗi số hạng qᵢkᵢ có trung bình 0 và phương sai E[qᵢ²]E[kᵢ²] = 1. Tổng của 256 số hạng độc lập có phương sai 256,
+      nên độ lệch chuẩn là √256 = 16. Chia cho √d = 16 đưa nó về 1: đó là phép chia trong scaled dot-product attention.
+
+  - id: expectation-rules
+    type: multi
+    prompt: Những phát biểu nào đúng với mọi biến ngẫu nhiên X, Y có kỳ vọng và phương sai hữu hạn?
+    options:
+      - "E[X + Y] = E[X] + E[Y], kể cả khi X và Y phụ thuộc nhau"
+      - "Var(X + Y) = Var(X) + Var(Y)"
+      - "Var(3X + 5) = 9 Var(X)"
+      - "E[XY] = E[X] E[Y]"
+      - "Var(X) = E[X²] − E[X]²"
+    answer: [0, 2, 4]
+    explanation: >-
+      Tính tuyến tính của kỳ vọng luôn đúng. Cộng phương sai chỉ đúng khi X, Y không tương quan (ví dụ độc lập); tổng
+      quát phải cộng thêm 2 Cov(X, Y). Hằng số cộng không đổi phương sai, hệ số nhân bình phương lên. E[XY] = E[X]E[Y]
+      cũng cần X, Y không tương quan. Công thức cuối đúng về toán, dù tính bằng số thực thì có thể mất hết chữ số.
+
+  - id: distributions
+    type: matching
+    prompt: Nối mỗi đại lượng với phân phối mô tả nó.
+    pairs:
+      - left: "Mô hình trả lời đúng hay sai một câu hỏi"
+        right: "Bernoulli"
+      - left: "Số câu trả lời đúng trên 1000 câu hỏi độc lập"
+        right: "Binomial"
+      - left: "Token tiếp theo do một LLM sinh ra"
+        right: "Categorical"
+      - left: "Trung bình của rất nhiều đại lượng độc lập nhỏ"
+        right: "Gần chuẩn (Gaussian)"
+    explanation: >-
+      Một câu là một phép thử hai kết quả: Bernoulli. Tổng của n phép thử Bernoulli độc lập: Binomial. Softmax của logits
+      cho một PMF trên V giá trị: Categorical. Định lý giới hạn trung tâm làm trung bình của nhiều đại lượng độc lập gần
+      chuẩn, bất kể phân phối của từng đại lượng.
+
+  - id: bayes
+    type: numeric
+    prompt: >-
+      1% tài liệu trong một kho dữ liệu là độc hại. Bộ lọc gắn cờ 99% tài liệu độc hại và gắn cờ nhầm 1% tài liệu sạch.
+      Một tài liệu bị gắn cờ: xác suất nó thật sự độc hại là bao nhiêu (số từ 0 tới 1)?
+    answer: 0.5
+    tolerance_pct: 1
+    explanation: >-
+      p(cờ) = 0,99 · 0,01 + 0,01 · 0,99 = 0,0198. Theo Bayes, p(độc hại | cờ) = 0,99 · 0,01 / 0,0198 = 0,5. Trong 10 000
+      tài liệu: 99 tài liệu độc hại bị bắt và 99 tài liệu sạch bị gắn nhầm. Tỉ lệ nền thấp kéo xác suất hậu nghiệm xuống.
+
+  - id: chain-rule-of-probability
+    type: single
+    prompt: Một mô hình ngôn ngữ tự hồi quy tính xác suất của chuỗi ba token (x₁, x₂, x₃) thế nào?
+    options:
+      - "p(x₁) · p(x₂) · p(x₃), vì các token độc lập"
+      - "p(x₁) · p(x₂ | x₁) · p(x₃ | x₁, x₂)"
+      - "p(x₃ | x₁, x₂), vì chỉ token cuối cần dự đoán"
+      - "p(x₁ | x₂, x₃) · p(x₂ | x₃) · p(x₃)"
+    answer: 1
+    explanation: >-
+      Quy tắc chuỗi của xác suất đúng với mọi phân phối, không cần giả thiết độc lập. Mô hình tự hồi quy học từng thừa số
+      p(xₜ | x₍<ₜ₎), mỗi vị trí nhìn vào mọi token trước nó. Phân tích theo thứ tự ngược (phương án cuối) cũng đúng về toán,
+      nhưng không phải cách một mô hình sinh từ trái sang phải dùng.
+
+  - id: log-space
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import math
+      p = [0.1] * 400
+      prod = 1.0
+      for x in p:
+          prod *= x
+      print(prod, round(sum(math.log(x) for x in p), 1))
+    answers: ["0.0 -921.0"]
+    explanation: >-
+      0,1⁴⁰⁰ = 10⁻⁴⁰⁰, nhỏ hơn số float64 dương nhỏ nhất (khoảng 5 · 10⁻³²⁴), nên tích tràn dưới về đúng 0.0. Tổng các log
+      là 400 · ln 0,1 = 400 · (−2,302585) ≈ −921,0, một số bình thường. Vì vậy xác suất của một chuỗi luôn được tính bằng
+      tổng log-xác suất.
+
+  - id: eval-std-error
+    type: numeric
+    prompt: >-
+      Một mô hình đạt 80% trên một benchmark 500 câu hỏi. Theo xấp xỉ chuẩn, nửa độ rộng của khoảng tin cậy 95% là bao
+      nhiêu điểm phần trăm?
+    answer: 3.5
+    tolerance_pct: 2
+    explanation: >-
+      SE = √(p(1 − p)/n) = √(0,8 · 0,2 / 500) ≈ 0,0179, tức 1,79 điểm. Nửa độ rộng 95% là 1,96 · 1,79 ≈ 3,5 điểm: khoảng
+      tin cậy là 76,5% tới 83,5%. Một mô hình khác đạt 82% trên cùng benchmark chưa chắc đã tốt hơn.

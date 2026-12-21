@@ -1,0 +1,13 @@
+id: probability-information
+title: Xác suất và lý thuyết thông tin
+summary: "Biến ngẫu nhiên và phân phối, ước lượng và MLE, entropy, cross-entropy và KL, và lấy mẫu: ngôn ngữ để mô tả mô hình ngôn ngữ, hàm mất mát của nó và cách nó sinh văn bản."
+section: probability-information
+tag: CORE
+estimated_hours: 7
+prerequisites: [calculus-optimization]
+lessons: [random-variables-and-distributions, estimation-and-mle, entropy-cross-entropy-kl, sampling]
+milestones:
+  - Tính sai số chuẩn và khoảng tin cậy của một kết quả đánh giá, và tính trung bình, phương sai theo luồng có thể gộp từ nhiều worker.
+  - Ước lượng một mô hình bigram bằng MLE, làm trơn nó và chọn hệ số làm trơn trên tập validation.
+  - Tính entropy, cross-entropy, KL, perplexity và bits per byte ổn định từ logits.
+  - Lấy mẫu một token bằng nghịch đảo CDF và Gumbel-max, và cài đặt quy tắc chấp nhận của speculative decoding.

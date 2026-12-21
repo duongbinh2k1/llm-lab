@@ -1,0 +1,29 @@
+id: information-measures
+title: Entropy, cross-entropy, KL và perplexity
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `info.py`, chỉ dùng NumPy. Mọi đại lượng tính bằng **nat** (log tự nhiên), theo
+  **trục cuối**, nên một mảng `(batch, V)` cho ra một giá trị cho mỗi hàng. `_check_distribution`
+  (đã viết sẵn) báo `ValueError` nếu đầu vào không phải phân phối; hãy gọi nó.
+
+  - `entropy(p)`: quy ước `0 · log 0 = 0`.
+  - `cross_entropy(p, q)` và `kl_divergence(p, q)`: bằng `inf` ở những hàng mà `q` gán xác suất 0
+    cho một kết quả mà `p` gán xác suất dương; các hàng khác vẫn hữu hạn. Một `q` rất nhỏ
+    (subnormal, cỡ 1e−310) không được làm tràn số: tính `log p − log q`, đừng chia `p / q`.
+  - `kl_from_logits(logits_p, logits_q)`: KL giữa hai softmax, tính trong không gian log bằng
+    `log_softmax` đã viết sẵn (mục 2.6), đúng với logits cỡ ±5000 và với logit `-inf` (token bị che),
+    và không bao giờ âm (kể cả `kl_divergence`: sai số làm tròn có thể cho −1e−16).
+    `ValueError` nếu một hàng không có logit hữu hạn nào.
+  - `perplexity(token_log_probs)`: `exp` của NLL trung bình. `ValueError` nếu mảng rỗng hay có
+    log-xác suất dương.
+  - `bits_per_byte(total_nll_nats, n_bytes)`: đổi NLL tổng (nat) của một văn bản sang bit trên
+    mỗi byte UTF-8. `ValueError` nếu `n_bytes <= 0`.
+
+  Test biến mọi `RuntimeWarning` của NumPy (chia cho 0, log của 0, tràn số) thành lỗi.
+files: [info.py]
+hints:
+  - "0 · log 0 không cảnh báo: thay các p = 0 bằng 1 trước khi lấy log (log 1 = 0), ví dụ np.where(p > 0, p, 1.0)."
+  - "Đánh dấu các hàng không thể: np.any((p > 0) & (q == 0), axis=-1), rồi np.where(impossible, np.inf, giá trị)."
+  - "kl_from_logits: KL = Σ exp(log_p) · (log_p − log_q), chỉ lấy ở các vị trí p > 0 (np.subtract(..., where=p > 0) tránh −inf − (−inf)). Kẹp về ≥ 0 vì sai số làm tròn."
+  - "Đổi nat sang bit: chia cho ln 2."

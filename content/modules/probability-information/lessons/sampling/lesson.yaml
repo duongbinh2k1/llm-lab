@@ -1,0 +1,12 @@
+id: sampling
+title: Lấy mẫu và Monte Carlo
+summary: "Ước lượng Monte Carlo và sai số của nó, lấy mẫu bằng nghịch đảo CDF, mẹo Gumbel-max, lấy mẫu loại bỏ và quy tắc chấp nhận của speculative decoding, lấy mẫu theo trọng số quan trọng, và seed cùng tính tái lập."
+estimated_minutes: 100
+objectives:
+  - Ước lượng một kỳ vọng bằng Monte Carlo và biết sai số giảm theo 1/√n.
+  - Lấy mẫu từ một phân phối categorical bằng nghịch đảo CDF, đúng cả ở các trường hợp biên.
+  - Giải thích và dùng mẹo Gumbel-max để lấy mẫu thẳng từ logits.
+  - Chứng minh quy tắc chấp nhận của speculative decoding cho ra đúng phân phối của mô hình lớn, và tính tỉ lệ chấp nhận.
+  - Dùng importance sampling, và nhận ra nó trong các phương pháp học tăng cường của LLM.
+  - Quản lý seed để kết quả tái lập được, và biết giới hạn của việc đó trên GPU.
+exercises: [samplers]

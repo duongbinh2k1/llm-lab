@@ -1,0 +1,91 @@
+questions:
+  - id: monte-carlo-error
+    type: numeric
+    prompt: >-
+      Một ước lượng Monte Carlo với 10 000 mẫu có sai số chuẩn 0,02. Để sai số chuẩn còn 0,002, phải tăng số mẫu lên bao nhiêu lần?
+    answer: 100
+    tolerance_pct: 0
+    explanation: >-
+      Sai số chuẩn là σ/√n. Giảm 10 lần cần √n tăng 10 lần, tức n tăng 100 lần: từ 10 000 lên 1 000 000 mẫu.
+
+  - id: inverse-cdf
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      cdf = np.cumsum([0.1, 0.0, 0.6, 0.3])
+      print(np.searchsorted(cdf, [0.05, 0.1, 0.65, 0.95], side="right").tolist())
+    answers: ["[0, 2, 2, 3]"]
+    explanation: >-
+      cdf = [0,1; 0,1; 0,7; 1,0]. side="right" trả về chỉ số đầu tiên có cdf > u: 0,05 → 0; 0,1 → 2 (cả hai ô đầu đều
+      bằng 0,1, nên token 1 xác suất 0 bị bỏ qua); 0,65 → 2; 0,95 → 3.
+
+  - id: gumbel
+    type: multi
+    prompt: Những phát biểu nào đúng về mẹo Gumbel-max, argmax(z + g) với g = −log(−log u)?
+    options:
+      - "Mỗi chỉ số i được chọn với xác suất đúng bằng softmax(z)ᵢ"
+      - "Phải trừ max của logits trước, nếu không exp sẽ tràn số"
+      - "Một logit bằng −∞ không bao giờ được chọn"
+      - "Chỉ cần một số ngẫu nhiên u cho mọi chỉ số"
+      - "Lấy k chỉ số có z + g lớn nhất cho k mẫu không hoàn lại"
+    answer: [0, 2, 4]
+    explanation: >-
+      Gumbel-max cho đúng phân phối softmax mà không tính exp nào, nên không có gì để tràn. −∞ cộng một số hữu hạn vẫn là
+      −∞. Mỗi chỉ số cần một nhiễu độc lập: dùng chung một u thì mọi chỉ số bị cộng cùng một hằng số và argmax luôn là
+      logit lớn nhất. Gumbel-top-k lấy mẫu không hoàn lại.
+
+  - id: speculative-acceptance
+    type: numeric
+    prompt: >-
+      Mô hình lớn cho p = (0,6; 0,3; 0,1), mô hình nháp cho q = (0,2; 0,2; 0,6) trên ba token. Tỉ lệ token nháp được chấp
+      nhận là bao nhiêu?
+    answer: 0.5
+    tolerance_pct: 0
+    explanation: >-
+      β = Σ min(p, q) = 0,2 + 0,2 + 0,1 = 0,5, bằng 1 − TV(p, q) với TV = ½(0,4 + 0,1 + 0,5) = 0,5. Mô hình nháp đặt 0,6
+      vào token thứ ba mà mô hình lớn chỉ cho 0,1, nên phần lớn các lần đề xuất token đó bị từ chối.
+
+  - id: speculative-residual
+    type: single
+    prompt: >-
+      Với cùng p = (0,6; 0,3; 0,1) và q = (0,2; 0,2; 0,6), khi một token nháp bị từ chối, token thay thế được lấy từ phân
+      phối nào?
+    options:
+      - "p = (0,6; 0,3; 0,1)"
+      - "(0,8; 0,2; 0)"
+      - "(1/3; 1/3; 1/3)"
+      - "q = (0,2; 0,2; 0,6)"
+    answer: 1
+    explanation: >-
+      Phần dư là max(0, p − q) = (0,4; 0,1; 0), chuẩn hóa thành (0,8; 0,2; 0). Lấy từ p sẽ sai: những token đã được chấp
+      nhận phần min(p, q) sẽ bị đếm hai lần, và đầu ra không còn phân phối p.
+
+  - id: importance-sampling
+    type: multi
+    prompt: Những phát biểu nào đúng về importance sampling, ước lượng E_p[f] bằng trung bình của f(x) p(x)/q(x) với x ~ q?
+    options:
+      - "Ước lượng không chệch khi q(x) > 0 ở mọi nơi p(x)f(x) khác 0"
+      - "Luôn có phương sai nhỏ hơn lấy mẫu trực tiếp từ p"
+      - "Khi p và q khác nhau nhiều, một vài trọng số rất lớn có thể chi phối ước lượng"
+      - "Tỉ số π_θ / π_old trong PPO là một trọng số quan trọng"
+    answer: [0, 2, 3]
+    explanation: >-
+      Chọn q tốt (đặt mẫu vào vùng quan trọng) giảm phương sai rất nhiều, như ví dụ P(X > 4); chọn q tồi có thể làm phương
+      sai lớn hơn, thậm chí vô hạn. Vì vậy PPO cắt tỉ số π_θ / π_old vào [1 − ε, 1 + ε].
+
+  - id: seeds
+    type: single
+    prompt: >-
+      Bạn đặt torch.manual_seed(0) và chạy cùng một bước huấn luyện hai lần trên GPU, nhưng loss khác nhau ở chữ số thứ
+      bảy. Nguyên nhân có khả năng nhất là gì?
+    options:
+      - "Seed không được áp dụng cho GPU"
+      - "Một số kernel GPU cộng số thực theo thứ tự khác nhau mỗi lần chạy, và phép cộng số thực không kết hợp"
+      - "Bộ sinh số ngẫu nhiên của PyTorch có lỗi"
+      - "Dropout luôn ngẫu nhiên bất kể seed"
+    answer: 1
+    explanation: >-
+      torch.manual_seed đặt seed cho CPU và mọi GPU, và dropout theo seed đó. Sai khác nhỏ ở cuối thường đến từ các kernel
+      không xác định (phép cộng nguyên tử, một số thuật toán cuDNN): (a + b) + c khác a + (b + c) trong số thực.
+      torch.use_deterministic_algorithms(True) loại bỏ chúng, với cái giá về tốc độ.

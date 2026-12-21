@@ -1,0 +1,25 @@
+id: running-stats
+title: Trung bình và phương sai theo luồng, gộp kết quả và khoảng tin cậy
+kind: implement
+runner: python
+instructions: |
+  `stats.py` có `RunningStats`, một dataclass **bất biến** giữ số phần tử `count`, trung bình
+  `mean` và `m2`, tổng bình phương độ lệch so với trung bình. Hoàn thành:
+
+  - `update(values)`: trả về một `RunningStats` **mới** sau khi thấy thêm mọi phần tử của mảng
+    (shape bất kỳ, kể cả rỗng). Cộng dồn trong float64.
+  - `merge(other)`: gộp thống kê của hai tập dữ liệu rời nhau, như thể đã thấy chúng cùng lúc
+    (đây là cách gộp số liệu từ nhiều GPU hay nhiều worker).
+  - `variance(ddof=0)`: `ddof=0` cho phương sai tổng thể, `ddof=1` cho phương sai mẫu.
+    `ValueError` nếu `ddof < 0` hay không có hơn `ddof` phần tử.
+  - `mean_confidence_interval(values, z=1.96)`: khoảng `trung bình ± z · s / √n`, với `s` là độ
+    lệch chuẩn **mẫu**. `ValueError` nếu có ít hơn 2 phần tử.
+
+  Test đưa vào các số quanh 10⁹: công thức E[x²] − E[x]² cho ra một số vô nghĩa (0, số âm, hay
+  hàng trăm) thay vì khoảng 1.
+files: [stats.py]
+hints:
+  - "update: tính trung bình và m2 của riêng batch (tổng bình phương độ lệch so với trung bình batch), rồi merge với self."
+  - "merge (Chan và cộng sự): n = nₐ + n_b, δ = mean_b − meanₐ, mean = meanₐ + δ · n_b / n, m2 = m2ₐ + m2_b + δ² · nₐ · n_b / n."
+  - "Một trong hai bên rỗng thì trả về bên kia: tránh chia cho 0."
+  - "Dataclass frozen: tạo đối tượng mới bằng RunningStats(count, mean, m2), không gán thuộc tính."

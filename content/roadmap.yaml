@@ -88,6 +88,13 @@ phases:
         topics: [derivatives, chain rule, computational graph, backpropagation, reverse-mode autodiff, finite differences, gradient, Jacobian, vector-Jacobian product, Hessian, gradient descent, condition number, momentum, SGD, Adam, AdamW, learning rate schedule, gradient clipping]
         project: Viết một engine autograd nhỏ, backprop viết tay cho một MLP bằng NumPy, và SGD, AdamW, gradient clipping, lịch warmup + cosine khớp với torch.optim.
         module: calculus-optimization
+      - id: probability-information
+        title: "2.3 Xác suất và lý thuyết thông tin"
+        tag: CORE
+        summary: Biến ngẫu nhiên và phân phối, luật số lớn và CLT, MLE và làm trơn, entropy, cross-entropy, KL, perplexity, và lấy mẫu.
+        topics: [random variable, PMF, PDF, CDF, expectation, variance, Bayes, chain rule of probability, log-probabilities, law of large numbers, central limit theorem, standard error, Welford, estimator bias, MLE, MAP, add-k smoothing, entropy, cross-entropy, KL divergence, perplexity, bits per byte, label smoothing, Monte Carlo, inverse CDF, Gumbel-max, rejection sampling, speculative decoding, importance sampling, seeds]
+        project: Thống kê theo luồng có khoảng tin cậy, mô hình bigram MLE có làm trơn, các đại lượng thông tin từ logits, và ba bộ lấy mẫu kiểm chứng bằng chi bình phương.
+        module: probability-information
       - id: numerical-computing
         title: "2.6 Numerical Computing"
         tag: CORE

@@ -1,0 +1,12 @@
+id: estimation-and-mle
+title: Ước lượng, MLE và làm trơn
+summary: "Ước lượng thống kê, độ chệch và phương sai, hàm hợp lý và ước lượng hợp lý cực đại (MLE) cho Bernoulli, Gaussian và categorical, vì sao huấn luyện mô hình ngôn ngữ là MLE, MLE quá khớp thế nào, MAP và làm trơn, và chọn siêu tham số trên tập validation."
+estimated_minutes: 100
+objectives:
+  - Phân biệt độ chệch và phương sai của một ước lượng, và giải thích hiệu chỉnh Bessel.
+  - Viết hàm log-likelihood và suy ra MLE cho Bernoulli, Gaussian và categorical.
+  - Giải thích vì sao cực tiểu hóa cross-entropy loss của một mô hình ngôn ngữ chính là MLE.
+  - Nhận ra MLE quá khớp, đặc biệt với các sự kiện chưa thấy, và đo nó trên dữ liệu giữ lại.
+  - Diễn giải làm trơn add-k và weight decay như MAP với một phân phối tiên nghiệm.
+  - Chọn siêu tham số trên tập validation mà không làm rò rỉ tập test.
+exercises: [bigram-mle]

@@ -1,0 +1,26 @@
+id: bigram-mle
+title: Mô hình bigram bằng MLE và làm trơn add-k
+kind: implement
+runner: python
+instructions: |
+  Một mô hình bigram dự đoán token tiếp theo chỉ từ token ngay trước nó: một ma trận `probs`
+  cỡ `(V, V)` với `probs[a, b] = p(b | a)`. Hoàn thành `bigram.py`, chỉ dùng NumPy:
+
+  - `count_bigrams(tokens, vocab_size)`: ma trận đếm int64, `counts[a, b]` là số lần `b` đứng
+    ngay sau `a`. **Không** lặp Python qua các token: test đếm 5 triệu token và đòi chậm hơn
+    không quá 15 lần một lời gọi `np.bincount` trong cùng lần chạy. `ValueError` nếu `tokens` không phải mảng
+    số nguyên một chiều, hay có id ngoài `[0, vocab_size)`.
+  - `fit_bigram(counts, k=0.0)`: chuẩn hóa từng hàng của `counts + k`. Với `k = 0` đó là MLE;
+    một hàng chưa từng xuất hiện (tổng bằng 0) thì trả về phân phối đều. Không được có cảnh báo
+    chia cho 0. `ValueError` nếu `k < 0`.
+  - `nll_per_token(probs, tokens)`: trung bình của `-log p(x_t | x_{t-1})` qua mọi bước chuyển,
+    tính bằng nat. Trả về `inf` (không cảnh báo) nếu có bước chuyển xác suất 0; `ValueError` nếu
+    ít hơn 2 token, hay token không phải số nguyên trong `[0, V)`.
+  - `choose_smoothing(train, valid, vocab_size, candidates)`: `k` trong `candidates` cho NLL thấp
+    nhất trên `valid`, chọn `k` nhỏ nhất nếu bằng nhau. Đếm một lần rồi dùng lại cho mọi `k`.
+files: [bigram.py]
+hints:
+  - "Đổi mỗi cặp (a, b) thành một số a · V + b, đếm bằng np.bincount(..., minlength=V * V), rồi reshape(V, V). Đổi sang int64 trước khi nhân để không tràn."
+  - "fit_bigram: np.divide(x, totals, out=..., where=totals > 0) chỉ chia ở các hàng có tổng dương; out khởi tạo bằng 1 / V cho các hàng còn lại."
+  - "nll_per_token: probs[tokens[:-1], tokens[1:]] lấy cả dãy xác suất bằng một phép đánh chỉ số."
+  - "choose_smoothing: min của các cặp (nll, k) chọn nll nhỏ nhất, rồi k nhỏ nhất khi nll bằng nhau."

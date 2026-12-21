@@ -1,0 +1,12 @@
+id: entropy-cross-entropy-kl
+title: Entropy, cross-entropy, KL và perplexity
+summary: "Lượng thông tin và entropy, liên hệ giữa dự đoán và nén, cross-entropy và vì sao nó là loss của mô hình ngôn ngữ, KL divergence và sự bất đối xứng của nó (mode covering và mode seeking), perplexity và bits per byte, label smoothing, và thông tin tương hỗ."
+estimated_minutes: 100
+objectives:
+  - Tính lượng thông tin và entropy bằng bit hay nat, và giải thích entropy như độ dài mã trung bình tối thiểu.
+  - Giải thích vì sao loss của mô hình ngôn ngữ là một cross-entropy, và vì sao nó không thể xuống dưới entropy của dữ liệu.
+  - Phân biệt KL thuận và KL ngược, và nhận ra chúng ở huấn luyện MLE, distillation và RLHF.
+  - Đổi giữa loss, perplexity và bits per byte, và biết khi nào hai con số perplexity so sánh được với nhau.
+  - Giải thích tác dụng và cái giá của label smoothing.
+  - Tính các đại lượng này ổn định từ logits.
+exercises: [information-measures]
