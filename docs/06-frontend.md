@@ -10,7 +10,7 @@ React + TypeScript + Vite, build ra file tĩnh, backend phục vụ. Mục tiêu
 | Routing | React Router | Backend đã có fallback `index.html` cho route client |
 | Dữ liệu từ API | TanStack Query | Cache, invalidate sau khi ghi tiến độ |
 | Editor code | Monaco Editor, đóng gói cục bộ | Chỉ grammar Python và C++; tải khi mở bài tập đầu tiên, không qua CDN |
-| Terminal | xterm.js + addon-fit | Nối WebSocket `/api/terminal` |
+| Terminal | `@xterm/xterm` + `@xterm/addon-fit` | Nối WebSocket `/api/terminal`; màu lấy từ token `--ansi-*` |
 | Markdown | react-markdown + remark-gfm + remark-math + rehype-katex | Directive tách trước khi render (`features/lesson/theory.ts`), cùng luật với `backend/app/content/directives.py`. Không có `rehype-raw`: HTML thô hiện thành chữ |
 | Tô màu code | Shiki cho code tĩnh, Monaco cho editor | Cả hai lấy màu từ cùng bộ token `--syntax-*` (ADR-014); grammar Shiki tải theo từng ngôn ngữ khi cần |
 | Biểu đồ/widget | SVG viết tay hoặc d3 cho widget; không kéo thư viện biểu đồ nặng nếu không cần | |
@@ -36,7 +36,9 @@ frontend/src/
 │   │   ├── QuestionCard.tsx
 │   │   └── questions/       # một body mỗi loại câu hỏi + registry.ts
 │   ├── exercise/            # Monaco (monacoSetup.ts), nháp, Run/Check, kết quả test, gợi ý, lời giải
-│   ├── terminal/
+│   ├── terminal/            # xterm.js + WebSocket (protocol.ts, useTerminalSession.ts)
+│   ├── scratch/             # scratchpad Python/C++, dùng CodeEditor của exercise
+│   ├── lab/                 # trang /lab: ghép terminal, scratch, system
 │   ├── notes/
 │   ├── widgets/             # widget tương tác + registry.ts
 │   └── system/              # panel thông tin máy/GPU
@@ -45,7 +47,7 @@ frontend/src/
     ├── ui/                  # tokens.css và MỌI control: Button, IconButton, Checkbox, ChoiceGroup, Select, TextInput, TextArea, Tabs, ReorderList...
     ├── markdown/            # Markdown (prose / compact / inline), CodeBlock, tô màu Shiki
     ├── hooks/
-    └── lib/                 # tiện ích thuần
+    └── lib/                 # tiện ích thuần: routes, tokens (đọc token màu), platform (phím tắt theo hệ điều hành), storage (localStorage)
 ```
 
 **Quy tắc phụ thuộc:** `features/*` được import `shared/*`. `shared/*` không import `features/*`. Một feature muốn dùng cái của feature khác thì qua **export công khai** (`index.ts`) của feature đó, hoặc đưa phần dùng chung xuống `shared/`.
@@ -84,6 +86,16 @@ Chi tiết hành vi:
 - Nháp code lưu trong `localStorage` theo ref bài tập để không mất khi tải lại; có nút "Đặt lại về starter" (hỏi xác nhận). Nháp hỏng hoặc chứa file lạ bị bỏ qua; chỉ file trong `editable` được gửi.
 - Phím tắt: `Ctrl+Enter` (⌘ trên Mac) = Run, `Ctrl+Shift+Enter` = Check; `Ctrl+M` để phím Tab rời editor.
 - Monaco tải khi mở bài tập đầu tiên (một chunk riêng); lý thuyết và câu hỏi không phải chờ nó.
+
+### Trang Lab
+
+- Hai tab "Terminal" và "Scratchpad", tab đang mở nằm trong URL (`?tool=scratch`). Mỗi công cụ mount lần đầu được hiện (xterm phải đo một phần tử đang hiển thị; scratchpad kéo theo Monaco), sau đó giữ mount khi ẩn: đổi tab không giết shell và không mất lịch sử cuộn. Rời trang Lab thì shell bị đóng.
+- Terminal: trạng thái kết nối (đang kết nối, đã kết nối, đã ngắt kèm lý do theo mã đóng), "Phiên mới" (shell mới, nhận focus), "Xóa màn hình", tùy chọn chế độ trình đọc màn hình của xterm. Shell đầu tiên không tự lấy focus khi tải trang. Phiên đã ngắt không nhận gõ.
+- Màu terminal từ token `--ansi-*`: mọi màu đạt 4.5:1 trên `--bg` (có test); trên nền sáng, "bright" là đậm hơn. Kích thước khung: `--terminal-h`, cột bên `--lab-side-w`.
+- Scratchpad dùng `CodeEditor` và `RunOutput` do feature `exercise` export qua `index.ts`.
+- Tab trong terminal mặc định gửi vào shell (tự hoàn thành). Cùng phím với Monaco (Ctrl+M, trên Mac Ctrl+Shift+M) bật/tắt để Tab chuyển focus ra ngoài; dòng hướng dẫn dưới terminal nói trạng thái hiện tại.
+- Scratchpad: chọn Python hoặc C++, mã của từng ngôn ngữ lưu trong localStorage, `⌘/Ctrl+Enter` chạy (`POST /scratch/run`), không tính tiến độ.
+- Panel "Máy" (`GET /system`): GPU trước tiên, rồi PyTorch/CUDA, Python, CPU, RAM, hệ thống, công cụ (`g++`, `nvcc`, `cmake`). Có nút làm mới.
 
 ### Quy ước của lý thuyết
 

@@ -79,6 +79,13 @@ Biên dịch C++ có timeout tối thiểu 30 giây (biên dịch template nặn
 
 Terminal là shell thật trên pty, chạy với quyền của user trong container, thư mục gốc là `workspace/`. Nó không có sandbox riêng; chính container là sandbox. Đây là lý do cổng chỉ publish trên `127.0.0.1` và WebSocket cũng bị middleware Origin/Host chặn.
 
+- Không áp rlimit của `process.py`: terminal được phép chạy việc dài (huấn luyện, profiler). RAM, PID, GPU giới hạn ở mức container.
+- Tối đa `LAB_MAX_TERMINALS` shell cùng lúc, để các tab bị quên không cộng dồn.
+- Shell có session riêng ngay từ lúc fork (`start_new_session`), rồi một shim nhận pty làm terminal điều khiển và `exec` shell; không dùng `preexec_fn`. Nhờ vậy Ctrl+C và job control chạy đúng, và nhóm tiến trình của shell luôn gửi tín hiệu được.
+- Khi đọc pty không kịp gửi (client chậm), backend ngừng đọc thay vì đệm vô hạn; shell khi đó bị chặn ở lệnh ghi như trên terminal thật. Input chờ shell đọc tối đa 1 MiB. Nhận input không bao giờ chờ shell, nên client rời đi luôn được phát hiện.
+- Đóng kết nối: SIGHUP (bash chuyển cho các job), chờ 1 giây, SIGKILL shell, rồi SIGKILL **mọi tiến trình còn trong session của shell** (đọc `/proc`, Linux), kể cả job nền bỏ qua SIGHUP hay chạy bằng `nohup`. Chỉ tiến trình rời session (`setsid`, tmux) mới sống tiếp; đó là cách chạy việc dài qua khi đóng tab. Việc dọn này chạy cả khi server tắt giữa chừng.
+- Container nên chạy với `--init` để tiến trình mồ côi (từ `setsid`) được thu dọn (C0).
+
 ## Middleware localhost
 
 `api/security.py` áp cho cả HTTP và WebSocket:

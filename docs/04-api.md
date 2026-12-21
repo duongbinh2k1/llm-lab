@@ -79,13 +79,18 @@ Hình dạng `answer` theo loại câu hỏi:
 |---|---|---|
 | GET | `/system` | Python, CPU, RAM, GPU (`nvidia-smi`), PyTorch/CUDA, g++/nvcc/cmake. Cache 15 giây |
 | GET | `/health` | `{status, question_types, runners}` |
-| WS | `/terminal` | Shell tương tác (xem dưới). **Chưa cài đặt**, thuộc chặng F2 |
+| WS | `/terminal` | Shell tương tác (xem dưới) |
 
 ### WebSocket `/terminal`
 
 - Server → client: **bytes** thô từ pty (đưa thẳng vào xterm.js).
 - Client → server: **text**; chuỗi thường là phím gõ; chuỗi JSON `{"resize":[cols,rows]}` để đổi kích thước.
-- Mỗi kết nối một shell riêng, chạy trong `workspace/`; đóng kết nối thì shell bị dọn.
+- Mỗi kết nối một shell riêng (`LAB_SHELL`, mặc định `/bin/bash`) trên pty, chạy trong `workspace/`, `TERM=xterm-256color`. Kích thước ban đầu 80x24; client gửi `resize` ngay khi mở.
+- Một chuỗi là object JSON có khóa `resize` thì là lệnh điều khiển, không bao giờ được gõ vào shell; nếu sai (số ngoài 1–1000 cột, 1–500 dòng, sai kiểu, thừa khóa) thì bị bỏ qua. Mọi chuỗi khác là phím gõ. Frame nhị phân từ client bị bỏ qua.
+- Input chưa được đọc tối đa 1 MiB (dán khối lớn vào chương trình không đọc stdin); quá mức thì phần mới bị bỏ và server in dòng `[lab] input dropped…` vào terminal.
+- Đóng kết nối thì shell bị dọn: SIGHUP như khi đóng cửa sổ terminal, sau 1 giây SIGKILL; rồi SIGKILL mọi tiến trình còn trong session của shell (xem [05](05-execution-security.md), "Terminal"). Shell tự thoát (kể cả khi job nền còn giữ pty) thì kết nối đóng.
+- Mã đóng: `1000` shell đã thoát; `1013` đã mở đủ `LAB_MAX_TERMINALS` terminal (mặc định 4), thử lại sau; `1011` không mở được shell (thiếu `workspace/`, hết pty), lý do ở `reason`; `1008` Host/Origin bị middleware chặn.
+- Số terminal đếm trong một tiến trình: chạy uvicorn một worker (mặc định của `make dev` và container).
 
 ## Lỗi
 

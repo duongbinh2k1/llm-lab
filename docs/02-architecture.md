@@ -131,6 +131,8 @@ Mọi cấu hình đi qua `settings.py`, đọc từ biến môi trường `LAB_
 | `LAB_FRONTEND_DIST` | `<repo>/frontend/dist` | Bản build frontend |
 | `LAB_RUN_TIMEOUT_S` | `20` | Giới hạn thời gian một lần chạy |
 | `LAB_MAX_CONCURRENT_RUNS` | `2` | Số lần chạy code đồng thời tối đa |
+| `LAB_SHELL` | `/bin/bash` | Shell mà terminal ở trang Lab chạy |
+| `LAB_MAX_TERMINALS` | `4` | Số terminal mở cùng lúc tối đa |
 | `LAB_ALLOWED_ORIGINS` | (rỗng) | Origin trình duyệt được phép thêm, phân cách bằng dấu phẩy (Vite dev server) |
 
 Không module nào được tự ghép đường dẫn hay đọc `os.environ`; chỉ `settings.py` làm việc đó.
