@@ -4,14 +4,20 @@
  * one line here. Each widget validates its own props and never calls the API.
  */
 import { createElement, type ComponentType, type ReactElement } from "react";
+import { AttentionMatrix } from "./attention-matrix/AttentionMatrix";
+import { CacheGrowth } from "./cache-growth/CacheGrowth";
 import type { WidgetProps } from "./contract";
 import { FloatExplorer } from "./float-explorer/FloatExplorer";
+import { KvCacheCalculator } from "./kv-cache-calculator/KvCacheCalculator";
 import { SoftmaxPlayground } from "./softmax-playground/SoftmaxPlayground";
 
 export type { WidgetProps } from "./contract";
 
 export const WIDGETS: Readonly<Record<string, ComponentType<WidgetProps>>> = {
+  "attention-matrix": AttentionMatrix,
+  "cache-growth": CacheGrowth,
   "float-explorer": FloatExplorer,
+  "kv-cache-calculator": KvCacheCalculator,
   "softmax-playground": SoftmaxPlayground,
 };
 

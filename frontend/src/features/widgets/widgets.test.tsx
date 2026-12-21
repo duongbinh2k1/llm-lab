@@ -113,3 +113,109 @@ describe("softmax-playground", () => {
     expect(rows()[1]).toHaveTextContent("0,731059");
   });
 });
+
+describe("attention-matrix", () => {
+  it("shows softmax weights, masks the future and reacts to the scale", async () => {
+    render(<WidgetSlot name="attention-matrix" props={{ tokens: ["a", "b", "c"], dk: 256, causal: true }} />);
+    const grid = screen.getByRole("table");
+    expect(within(grid).getAllByText("bị mask")).toHaveLength(3); // the strict upper triangle of 3 × 3
+    const firstRow = within(grid).getAllByRole("row")[1];
+    if (!firstRow) throw new Error("row");
+    expect(within(firstRow).getByText("1")).toBeInTheDocument(); // the first query only sees itself
+
+    const spread = () => screen.getByText("Độ lệch chuẩn của điểm").nextElementSibling?.textContent ?? "";
+    const scaled = Number(spread().replace(",", "."));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Chia cho √d_k" }));
+    // sqrt(256) = 16; both readouts are rounded to 2 decimals, so the ratio is only close.
+    expect(Number(spread().replace(",", ".")) / scaled).toBeCloseTo(16, 0);
+  });
+
+  it("falls back to defaults on unusable props", () => {
+    render(<WidgetSlot name="attention-matrix" props={{ tokens: "x", dk: 3 }} />);
+    expect(screen.getByRole("button", { name: "64" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("columnheader", { name: "mèo" })).toBeInTheDocument();
+  });
+});
+
+describe("kv-cache-calculator", () => {
+  it("sizes Llama 3 8B and compares it with MHA and MQA", () => {
+    render(<WidgetSlot name="kv-cache-calculator" props={{ preset: "llama-3-8b", context: 8192 }} />);
+    expect(screen.getByText("128 KiB", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText(/= 2 × 32 layer × 8 KV head × 128 × 2 byte = 131\.072 byte/)).toBeInTheDocument();
+    expect(screen.getAllByText("1 GiB")).toHaveLength(2); // one sequence, and the batch of one
+    expect(screen.getByText("60 sequence")).toBeInTheDocument(); // 60 GiB / 1 GiB
+    expect(screen.getByText("512 KiB · ×4")).toBeInTheDocument();
+  });
+
+  it("switches to custom when a model field is edited, and reports invalid input per field", async () => {
+    render(<WidgetSlot name="kv-cache-calculator" props={{}} />);
+    const kv = screen.getByRole("textbox", { name: "KV head" });
+    await userEvent.clear(kv);
+    await userEvent.type(kv, "32");
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("Tự nhập");
+    expect(screen.getAllByText("512 KiB").length).toBeGreaterThan(0);
+    await userEvent.clear(kv);
+    await userEvent.type(kv, "5");
+    expect(screen.getByText("Số query head phải chia hết cho số KV head.")).toBeInTheDocument();
+    expect(screen.getByText(/Sửa các ô đang báo lỗi/)).toBeInTheDocument();
+  });
+
+  it("shows the MLA fields and its saving for DeepSeek-V3", async () => {
+    render(<WidgetSlot name="kv-cache-calculator" props={{ preset: "deepseek-v3", dtype: "bf16" }} />);
+    expect(screen.getByRole("textbox", { name: "Latent d_c" })).toHaveValue("512");
+    expect(screen.queryByRole("textbox", { name: "KV head" })).not.toBeInTheDocument();
+    expect(screen.getByText("68,63 KiB", { selector: "strong" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "FP8" }));
+    expect(screen.getByText("34,31 KiB", { selector: "strong" })).toBeInTheDocument();
+  });
+});
+
+describe("cache-growth", () => {
+  it("fills one cache slot per decode step and counts the work saved", () => {
+    render(<WidgetSlot name="cache-growth" props={{ prompt: 4, generate: 6, layers: 2 }} />);
+    expect(screen.getByText(/Prefill: cả 4 token prompt/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("slider", { name: "Bước" }), { target: { value: "3" } });
+    expect(screen.getByText(/Decode 3: chỉ đưa g3 vào model, sinh ra g4/)).toBeInTheDocument();
+    expect(screen.getAllByText(/7 trên 9 vị trí K và V đã có; bước này ghi vị trí 7/)).toHaveLength(2);
+    const row = screen.getByRole("rowheader", { name: "Vector K, V tính mới, không cache" }).closest("tr");
+    if (!row) throw new Error("row");
+    // Steps 0..3 without a cache re-project 4 + 5 + 6 + 7 tokens, on each of the 2 layers.
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["14", "44"]);
+  });
+
+  it("plays to the last step and stops", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<WidgetSlot name="cache-growth" props={{ prompt: 2, generate: 3 }} />);
+      await userEvent.click(screen.getByRole("button", { name: "Chạy" }));
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(screen.getByText(/Decode 2/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Chạy lại" })).toHaveAttribute("aria-pressed", "false");
+      // The last generated token is never fed back, so the cache ends one short of every token.
+      expect(screen.getAllByText(/4 trên 4 vị trí K và V đã có/)).toHaveLength(2); // one summary per layer
+      await userEvent.click(screen.getByRole("button", { name: "Chạy lại" }));
+      expect(screen.getByText(/Prefill: cả 2 token prompt/)).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(await screen.findByText(/Decode 1/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops playing when the learner moves the slider", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<WidgetSlot name="cache-growth" props={{ prompt: 2, generate: 6 }} />);
+      await userEvent.click(screen.getByRole("button", { name: "Chạy" }));
+      expect(screen.getByRole("button", { name: "Dừng" })).toHaveAttribute("aria-pressed", "true");
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(await screen.findByText(/Decode 1/)).toBeInTheDocument();
+      fireEvent.change(screen.getByRole("slider", { name: "Bước" }), { target: { value: "0" } });
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(screen.getByText(/Prefill/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Chạy" })).toHaveAttribute("aria-pressed", "false");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
