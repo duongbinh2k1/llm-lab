@@ -105,7 +105,7 @@ Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu vớ
 | Section | Module | Bài (dự kiến) | Runner |
 |---|---|---|---|
 | 0.1 | `linux-shell` | (đã xong) processes-and-signals, files-and-streams, shell-scripting | python (chạy bash) |
-| 0.2 | `git-internals` | objects-and-commits, branches-merge-rebase | python (chạy git) |
+| 0.2 | `git-internals` | (đã xong) objects-and-commits, branches-merge-rebase, history-and-recovery | python (chạy git) |
 | 0.3 | `python-environments` | packaging-and-venv, containers-and-gpu | python |
 | 1.1 | `complexity-data-structures` | complexity-and-amortization, arrays-and-cache, hash-tables, heaps-and-priority-queues, trees-and-tries | python, cpp |
 | 1.2 | `algorithms` | sorting-and-searching, graphs-and-topological-order, dynamic-programming | python |
