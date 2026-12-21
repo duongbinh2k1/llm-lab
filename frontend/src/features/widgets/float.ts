@@ -7,22 +7,34 @@
  * to nearest with ties to even, like IEEE 754 hardware.
  */
 
+/**
+ * How the all-ones exponent is used. "ieee": infinity (fraction 0) and NaN (any other fraction), as in FP32,
+ * FP16, BF16 and FP8 E5M2. "nan-only": FP8 E4M3 (OCP "E4M3FN"), which gives up infinity to gain range: the
+ * all-ones exponent holds normal numbers, and only the all-ones pattern is NaN.
+ */
+export type Specials = "ieee" | "nan-only";
+
 export type FloatFormat = {
   id: FormatId;
   label: string;
+  /** For tight controls such as the format switcher. */
+  shortLabel: string;
   exponentBits: number;
   fractionBits: number;
+  specials: Specials;
 };
 
-export type FormatId = "fp32" | "fp16" | "bf16";
+export type FormatId = "fp32" | "fp16" | "bf16" | "e5m2" | "e4m3";
 
 export const FORMATS: Readonly<Record<FormatId, FloatFormat>> = {
-  fp32: { id: "fp32", label: "FP32", exponentBits: 8, fractionBits: 23 },
-  fp16: { id: "fp16", label: "FP16", exponentBits: 5, fractionBits: 10 },
-  bf16: { id: "bf16", label: "BF16", exponentBits: 8, fractionBits: 7 },
+  fp32: { id: "fp32", label: "FP32", shortLabel: "FP32", exponentBits: 8, fractionBits: 23, specials: "ieee" },
+  fp16: { id: "fp16", label: "FP16", shortLabel: "FP16", exponentBits: 5, fractionBits: 10, specials: "ieee" },
+  bf16: { id: "bf16", label: "BF16", shortLabel: "BF16", exponentBits: 8, fractionBits: 7, specials: "ieee" },
+  e5m2: { id: "e5m2", label: "FP8 E5M2", shortLabel: "E5M2", exponentBits: 5, fractionBits: 2, specials: "ieee" },
+  e4m3: { id: "e4m3", label: "FP8 E4M3", shortLabel: "E4M3", exponentBits: 4, fractionBits: 3, specials: "nan-only" },
 };
 
-export const FORMAT_IDS: readonly FormatId[] = ["fp32", "fp16", "bf16"];
+export const FORMAT_IDS = ["fp32", "fp16", "bf16", "e5m2", "e4m3"] as const satisfies readonly FormatId[];
 
 export function isFormatId(value: unknown): value is FormatId {
   return typeof value === "string" && Object.hasOwn(FORMATS, value);
@@ -35,6 +47,16 @@ export type Fields = { sign: number; exponent: number; fraction: number };
 export const totalBits = (f: FloatFormat): number => 1 + f.exponentBits + f.fractionBits;
 export const bias = (f: FloatFormat): number => 2 ** (f.exponentBits - 1) - 1;
 const maxExponentField = (f: FloatFormat): number => 2 ** f.exponentBits - 1;
+const maxFraction = (f: FloatFormat): number => 2 ** f.fractionBits - 1;
+export const hasInfinity = (f: FloatFormat): boolean => f.specials === "ieee";
+/**
+ * The bit pattern, without sign, of the largest finite magnitude: just below the all-ones exponent in IEEE-style
+ * formats, just below the single all-ones NaN pattern otherwise.
+ */
+const maxFinitePattern = (f: FloatFormat): number =>
+  hasInfinity(f) ? maxExponentField(f) * 2 ** f.fractionBits - 1 : 2 ** (f.exponentBits + f.fractionBits) - 2;
+/** The bit pattern without its sign bit. */
+const magnitudeBits = (f: FloatFormat, bits: number): number => bits % 2 ** (f.exponentBits + f.fractionBits);
 /** The exponent of the smallest normal number (also the scale of subnormals). */
 const minExponent = (f: FloatFormat): number => 1 - bias(f);
 
@@ -52,7 +74,12 @@ function pack(f: FloatFormat, { sign, exponent, fraction }: Fields): number {
 
 export function classify(f: FloatFormat, bits: number): FloatClass {
   const { exponent, fraction } = fields(f, bits);
-  if (exponent === maxExponentField(f)) return fraction === 0 ? "infinity" : "nan";
+  const allOnesExponent = exponent === maxExponentField(f);
+  if (hasInfinity(f)) {
+    if (allOnesExponent) return fraction === 0 ? "infinity" : "nan";
+  } else if (allOnesExponent && fraction === maxFraction(f)) {
+    return "nan";
+  }
   if (exponent === 0) return fraction === 0 ? "zero" : "subnormal";
   return "normal";
 }
@@ -92,13 +119,20 @@ function binaryExponent(a: number): number {
   return e;
 }
 
-/** The bit pattern of the format value nearest to `value` (ties to even); too large becomes infinity. */
+/**
+ * The bit pattern of the format value nearest to `value` (ties to even). Too large becomes infinity, or NaN in
+ * a format without infinity (the OCP FP8 spec's non-saturating conversion; quantization code clamps first).
+ */
 export function encode(f: FloatFormat, value: number): number {
-  if (Number.isNaN(value)) return pack(f, { sign: 0, exponent: maxExponentField(f), fraction: 2 ** (f.fractionBits - 1) });
+  const nan = (sign: number) =>
+    hasInfinity(f)
+      ? pack(f, { sign, exponent: maxExponentField(f), fraction: 2 ** (f.fractionBits - 1) })
+      : pack(f, { sign, exponent: maxExponentField(f), fraction: maxFraction(f) });
+  if (Number.isNaN(value)) return nan(0);
   const sign = value < 0 || Object.is(value, -0) ? 1 : 0;
   const a = Math.abs(value);
-  const infinity = pack(f, { sign, exponent: maxExponentField(f), fraction: 0 });
-  if (a === Infinity) return infinity;
+  const overflow = hasInfinity(f) ? pack(f, { sign, exponent: maxExponentField(f), fraction: 0 }) : nan(sign);
+  if (a === Infinity) return overflow;
   if (a === 0) return pack(f, { sign, exponent: 0, fraction: 0 });
 
   // Count in steps of the spacing at this magnitude (never finer than the subnormal step). For a normal
@@ -108,8 +142,8 @@ export function encode(f: FloatFormat, value: number): number {
   const exponent = Math.max(binaryExponent(a), minExponent(f));
   const steps = roundHalfEven(a / 2 ** (exponent - f.fractionBits));
   const magnitude = (exponent - minExponent(f)) * 2 ** f.fractionBits + steps;
-  // Above the largest finite value: overflow to infinity, as round-to-nearest does.
-  if (magnitude >= maxExponentField(f) * 2 ** f.fractionBits) return infinity;
+  // Rounded past the largest finite value: overflow, as round-to-nearest does.
+  if (magnitude > maxFinitePattern(f)) return overflow;
   return sign * 2 ** (f.exponentBits + f.fractionBits) + magnitude;
 }
 
@@ -121,17 +155,20 @@ export function round(f: FloatFormat, value: number): number {
 /** Largest finite value, smallest positive normal and subnormal, and the gap after 1 (machine epsilon). */
 export function limits(f: FloatFormat): { max: number; minNormal: number; minSubnormal: number; epsilon: number } {
   return {
-    max: (2 - 2 ** -f.fractionBits) * 2 ** bias(f),
+    max: decode(f, maxFinitePattern(f)),
     minNormal: 2 ** minExponent(f),
     minSubnormal: 2 ** (minExponent(f) - f.fractionBits),
     epsilon: 2 ** -f.fractionBits,
   };
 }
 
-/** Distance from a finite value to the next larger magnitude in this format (one unit in the last place). */
+/**
+ * Distance from a finite value to the next larger magnitude in this format (one unit in the last place); null
+ * when there is none: NaN, infinity, and the largest finite value, whose successor is infinity or NaN.
+ */
 export function ulp(f: FloatFormat, bits: number): number | null {
   const kind = classify(f, bits);
-  if (kind === "nan" || kind === "infinity") return null;
+  if (kind === "nan" || kind === "infinity" || magnitudeBits(f, bits) === maxFinitePattern(f)) return null;
   const { exponent } = fields(f, bits);
   return 2 ** (Math.max(exponent, 1) - bias(f) - f.fractionBits);
 }

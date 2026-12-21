@@ -2,7 +2,7 @@ import { useState } from "react";
 import { cx } from "@/shared/lib/cx";
 import { SegmentedControl, Slider } from "@/shared/ui";
 import type { WidgetProps } from "../contract";
-import { FORMAT_IDS, FORMATS, isFormatId, round, type FloatFormat, type FormatId } from "../float";
+import { FORMATS, round, type FloatFormat, type FormatId } from "../float";
 import { formatShort } from "../format";
 import { failure, naiveSoftmax, shiftIsExact, stableSoftmax, type Failure, type SoftmaxRun } from "./softmax";
 import styles from "./SoftmaxPlayground.module.css";
@@ -14,7 +14,15 @@ const SHIFT_STEP = 5;
 const MAX_LOGITS = 6;
 const DEFAULT_LOGITS = [1, 2, 3];
 
-type Settings = { format: FormatId; logits: number[]; shift: number };
+/** Softmax runs in FP32, FP16 or BF16 in practice; the FP8 formats are storage formats, not for softmax. */
+const SOFTMAX_FORMAT_IDS = ["fp32", "fp16", "bf16"] as const satisfies readonly FormatId[];
+type SoftmaxFormatId = (typeof SOFTMAX_FORMAT_IDS)[number];
+
+function isSoftmaxFormat(value: unknown): value is SoftmaxFormatId {
+  return SOFTMAX_FORMAT_IDS.some((id) => id === value);
+}
+
+type Settings = { format: SoftmaxFormatId; logits: number[]; shift: number };
 
 function clamp(v: number, limit: number): number {
   return Math.min(Math.max(v, -limit), limit);
@@ -29,7 +37,7 @@ function initialSettings(props: WidgetProps["props"]): Settings {
       : DEFAULT_LOGITS;
   const shift =
     typeof props.shift === "number" && Number.isFinite(props.shift) ? clamp(Math.round(props.shift / SHIFT_STEP) * SHIFT_STEP, SHIFT_RANGE) : 0;
-  return { format: isFormatId(props.format) ? props.format : "fp32", logits, shift };
+  return { format: isSoftmaxFormat(props.format) ? props.format : "fp32", logits, shift };
 }
 
 const FAILURE_TEXT: Readonly<Record<Exclude<Failure, null>, string>> = {
@@ -56,7 +64,7 @@ export function SoftmaxPlayground({ props }: WidgetProps) {
         <SegmentedControl
           label="Định dạng"
           value={settings.format}
-          options={FORMAT_IDS.map((id) => ({ value: id, label: FORMATS[id].label }))}
+          options={SOFTMAX_FORMAT_IDS.map((id) => ({ value: id, label: FORMATS[id].label }))}
           onChange={(id) => {
             setSettings((s) => ({ ...s, format: id }));
           }}

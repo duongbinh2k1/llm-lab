@@ -15,6 +15,7 @@ import {
   parseNumber,
   toggleBit,
   totalBits,
+  hasInfinity,
   ulp,
   type FloatClass,
   type FloatFormat,
@@ -76,7 +77,7 @@ export function FloatExplorer({ props }: WidgetProps) {
         <SegmentedControl
           label="Định dạng"
           value={state.format}
-          options={FORMAT_IDS.map((id) => ({ value: id, label: FORMATS[id].label }))}
+          options={FORMAT_IDS.map((id) => ({ value: id, label: FORMATS[id].shortLabel }))}
           onChange={(id) => {
             // Keep the number, not the bits: the same value, rounded into the new format.
             setState((s) => {
@@ -165,7 +166,8 @@ function formula(format: FloatFormat, bits: number): string {
   const frac = `${String(fraction)}/2^${String(format.fractionBits)}`;
   if (kind === "normal") return `(−1)^${String(sign)} × 2^(${String(exponent)} − ${String(bias(format))}) × (1 + ${frac})`;
   if (kind === "subnormal" || kind === "zero") return `(−1)^${String(sign)} × 2^(1 − ${String(bias(format))}) × (0 + ${frac})`;
-  return kind === "infinity" ? "mũ toàn bit 1, định trị 0: vô cực" : "mũ toàn bit 1, định trị khác 0: NaN";
+  if (kind === "infinity") return "mũ toàn bit 1, định trị 0: vô cực";
+  return hasInfinity(format) ? "mũ toàn bit 1, định trị khác 0: NaN" : "mũ và định trị toàn bit 1: NaN (E4M3 không có vô cực)";
 }
 
 function Readout({ format, bits, typed }: { format: FloatFormat; bits: number; typed: number | null }) {
@@ -175,6 +177,7 @@ function Readout({ format, bits, typed }: { format: FloatFormat; bits: number; t
   const kind = classify(format, bits);
   const error = typed !== null && Number.isFinite(typed) && Number.isFinite(value) ? value - typed : null;
   const { max, epsilon } = limits(format);
+  const overflowed = typed !== null && Number.isFinite(typed) && !Number.isFinite(value);
   return (
     <dl className={styles.readout}>
       <dt>Giá trị lưu được</dt>
@@ -196,11 +199,27 @@ function Readout({ format, bits, typed }: { format: FloatFormat; bits: number; t
           </dd>
         </>
       )}
-      {gap !== null && (
+      {overflowed && (
+        <>
+          <dt>Tràn số</dt>
+          <dd className={styles.mono}>
+            vượt {formatShort(max)} → {kind === "nan" ? "NaN (định dạng này không có vô cực)" : "vô cực"}
+          </dd>
+        </>
+      )}
+      {gap !== null ? (
         <>
           <dt>Tới số kế tiếp</dt>
           <dd className={styles.mono}>{formatShort(gap)}</dd>
         </>
+      ) : (
+        kind !== "nan" &&
+        kind !== "infinity" && (
+          <>
+            <dt>Tới số kế tiếp</dt>
+            <dd className={styles.mono}>không có: đây là số lớn nhất</dd>
+          </>
+        )
       )}
       <dt>Giới hạn {format.label}</dt>
       <dd className={styles.mono}>
