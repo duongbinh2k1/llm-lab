@@ -68,7 +68,7 @@ Frontend: `frontend/src/{app,features,shared}`; features are self-contained and 
 
 - **Answers never reach the browser before answering.** Each grader declares `private_fields`; lessons go through `grader.public_view()`. A test must iterate the whole registry checking no `answer`/`answers`/`regex`/`pairs` leak.
 - **Hidden tests are written last** into the temp run dir (starter → learner files → `tests/`), and learners may only overwrite files listed in `files:` (else 422). `safe_join` rejects absolute paths, `..`, escaping symlinks; 512 KB per file.
-- An exercise passes only if ≥1 test ran, all passed, no timeout. Zero tests = fail.
+- An exercise passes only if ≥1 test ran, all passed, no timeout. Zero tests = fail. A C++ test program that crashes or exits non-zero fails even after printing `[PASS]` lines.
 - Never use `preexec_fn` (unsafe in the threaded server); rlimits are applied by an exec shim. Concurrent runs are capped by `LAB_MAX_CONCURRENT_RUNS`. Content mistakes (unknown question `type`/`runner`, missing module) raise `ContentError`, not `InvalidInput`.
 - Process limits (`execution/process.py`): wall-clock timeout with `SIGKILL` of the `setsid` group, `RLIMIT_CPU = timeout*4+10`, 200 MB `RLIMIT_FSIZE`, no core, stdout/err cut at 60k chars, stdin `/dev/null`. RAM/PIDs/GPU are limited at container level. C++ compile timeout ≥ 30 s.
 - The Lab terminal (`execution/terminal.py`, ADR-015) is the one process without rlimits: a shell on a pty in its own session (`start_new_session` + a shim taking the controlling tty), capped at `LAB_MAX_TERMINALS`; on close SIGHUP, then SIGKILL of the shell and everything left in its session. The protocol and pump live in `services/terminal.py`; the router only adapts the WebSocket.

@@ -63,7 +63,7 @@ class Runner(Protocol):
 | `python` | `python <entry>` | `python -m pytest -q --junitxml=... <test_entry hoặc tests>`; đọc JUnit XML ra từng test case |
 | `cpp` | `g++ -std=c++20 -O2 -pthread -I. <flags> <entry> -o program` rồi chạy | biên dịch `test_entry` (mặc định `tests/test_main.cpp`), chạy, đọc các dòng `[PASS]`/`[FAIL]` |
 
-Một bài **pass** khi: có ít nhất một test, mọi test pass, tiến trình không timeout. "Không có test nào" là **fail**, để lỗi cú pháp trong file test không bị tính nhầm là pass.
+Một bài **pass** khi: có ít nhất một test, mọi test pass, tiến trình không timeout. "Không có test nào" là **fail**, để lỗi cú pháp trong file test không bị tính nhầm là pass. Với C++, chương trình test crash hay thoát với mã khác 0 cũng là **fail** (thêm một kết quả `test program exit` báo tín hiệu hay mã thoát), kể cả khi nó đã in vài dòng `[PASS]` trước khi dừng.
 
 Biên dịch C++ có timeout tối thiểu 30 giây (biên dịch template nặng có thể lâu hơn timeout chạy).
 

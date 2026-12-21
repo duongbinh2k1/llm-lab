@@ -56,6 +56,7 @@ Công cụ dòng lệnh ở `backend/app/tools/verify_content.py`. Trả mã tho
 - `safe_join` chặn `../`, đường dẫn tuyệt đối, symlink thoát ra ngoài.
 - File người học không ghi đè được `tests/`.
 - Bài không có test nào → fail.
+- Chương trình test C++ crash (tín hiệu) hay thoát mã khác 0 sau vài dòng `[PASS]` → fail.
 
 **Tiến độ**
 - Trả lời sai rồi đúng → `passed` giữ nguyên sau khi sai lại.

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.domain.errors import ContentError, InvalidInput
+from app.domain.execution import TestCaseResult
 from app.execution.base import RunOptions
 from app.execution.cpp_runner import CppRunner, parse_results
 from app.execution.process import OUTPUT_LIMIT_CHARS, TRUNCATION_NOTICE, ProcessLimits, run_process
@@ -150,6 +151,26 @@ class TestCppRunner:
             tmp_path, [{"add.hpp": "int add(int a, int b) { return a + b; }", "tests/test_main.cpp": self.TEST}]
         ) as root:
             assert self.runner.test(root, None, OPTIONS).passed
+
+    def test_crash_after_passing_lines_fails(self, tmp_path: Path) -> None:
+        crashing = (
+            "#include <cstdio>\n#include <cstdlib>\n"
+            'int main() {\n  std::printf("[PASS] first\\n");\n  std::fflush(stdout);\n  std::abort();\n}\n'
+        )
+        with workspace(tmp_path, [{"tests/test_main.cpp": crashing}]) as root:
+            report = self.runner.test(root, None, OPTIONS)
+        assert not report.passed
+        assert report.tests[0] == TestCaseResult(name="first", passed=True)
+        crash = report.tests[-1]
+        assert not crash.passed
+        assert "signal 6" in crash.message
+
+    def test_nonzero_exit_fails(self, tmp_path: Path) -> None:
+        exiting = '#include <cstdio>\nint main() {\n  std::printf("[PASS] only\\n");\n  return 3;\n}\n'
+        with workspace(tmp_path, [{"tests/test_main.cpp": exiting}]) as root:
+            report = self.runner.test(root, None, OPTIONS)
+        assert not report.passed
+        assert "code 3" in report.tests[-1].message
 
     def test_build_error(self, tmp_path: Path) -> None:
         with workspace(tmp_path, [{"add.hpp": "int add(", "tests/test_main.cpp": self.TEST}]) as root:
