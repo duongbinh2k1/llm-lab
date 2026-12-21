@@ -1,0 +1,26 @@
+id: benchmark-matmul-order
+title: Nhân ma trận nhanh gấp ba chỉ bằng thứ tự vòng lặp
+kind: benchmark
+runner: cpp
+entry: main.cpp
+timeout_s: 120
+flags: [-O3]
+files: [matmul.hpp]
+instructions: |
+  `matmul.hpp` tính `C = A * B` cho ma trận `n × n` kiểu `float`, lưu theo hàng (phần tử
+  `(i, j)` ở vị trí `i * n + j`), theo thứ tự vòng lặp `i, j, p` của định nghĩa. Nó đúng
+  nhưng chậm.
+
+  Viết lại `matmul` (giữ nguyên chữ ký) sao cho:
+
+  - kết quả đúng với mọi `n ≥ 1` (sai số nhỏ do thứ tự cộng khác nhau được chấp nhận), `C`
+    bị ghi đè hoàn toàn dù trước đó chứa gì, `A` và `B` không bị sửa;
+  - với `n = 512`, nhanh hơn ít nhất **3 lần** so với bản `i, j, p`, đo trong **cùng một lần
+    chạy** trên cùng dữ liệu (lấy lần nhanh nhất trong 3 lần, xen kẽ hai bản).
+
+  Không đa luồng, không thư viện ngoài, không intrinsics: chỉ sắp lại vòng lặp (và tiling nếu
+  muốn). Bài được biên dịch với `-O3` để GCC được phép vector hóa vòng trong cùng (bài học giải
+  thích vì sao `-O2` thì không). Run in GFLOP/s của hai bản ở n = 128, 256, 512.
+hints:
+  - "Vòng trong cùng nên đi theo chỉ số làm địa chỉ tăng 1 ở cả hai mảng nó đọc và ghi. Chỉ số nào là cột của cả B và C?"
+  - "Thứ tự i, p, j cộng dồn vào C[i][j], nên phải đặt C về 0 trước (std::fill)."

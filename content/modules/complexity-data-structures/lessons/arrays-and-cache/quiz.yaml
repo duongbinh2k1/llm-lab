@@ -1,0 +1,94 @@
+questions:
+  - id: memory-latency
+    type: ordering
+    prompt: Sắp các nơi CPU lấy một giá trị theo độ trễ, từ nhanh nhất tới chậm nhất.
+    items:
+      - "Thanh ghi"
+      - "L1 cache"
+      - "L2 cache"
+      - "L3 cache"
+      - "RAM"
+      - "SSD NVMe"
+    explanation: >-
+      Mỗi tầng xuống dưới chậm hơn vài lần và lớn hơn nhiều: thanh ghi 0 chu kỳ, L1 khoảng 1 ns, L2 khoảng 4 ns,
+      L3 khoảng 10 đến 20 ns, RAM 80 đến 100 ns, SSD khoảng 100 µs. Code nhanh là code để phần lớn truy cập rơi vào
+      các tầng trên.
+
+  - id: strides
+    type: numeric
+    prompt: >-
+      `a = np.zeros((64, 1000), dtype=np.float32)`. `a.T.strides[1]` là bao nhiêu byte?
+    answer: 4000
+    tolerance_pct: 0
+    explanation: >-
+      a có stride (4000, 4): sang hàng sau nhảy 1000 × 4 byte. Chuyển vị chỉ đổi chỗ hai stride, không chép dữ
+      liệu: a.T có stride (4, 4000). Đi theo hàng của a.T (tăng chỉ số thứ hai) là nhảy 4000 byte mỗi bước, nên
+      a.T không liền mạch.
+
+  - id: row-vs-column
+    type: single
+    prompt: >-
+      Cộng mọi phần tử của một ma trận float 8192 × 8192 lưu theo hàng. Duyệt theo cột chậm hơn duyệt theo hàng
+      chủ yếu vì sao?
+    options:
+      - "Duyệt theo cột thực hiện nhiều phép cộng hơn vì phải tính địa chỉ i * n + j ở mỗi bước"
+      - "Mỗi bước nhảy 32 KB nên mỗi lần đọc là một cache line khác, dùng 4 trong 64 byte của nó"
+      - "Trình biên dịch không cho phép vòng lặp ngoài chạy trên chỉ số cột của mảng hai chiều"
+      - "Phép cộng số thực theo cột bị làm tròn nhiều hơn nên CPU phải tính lại vài lần mỗi phần tử"
+    answer: 1
+    explanation: >-
+      Số phép tính như nhau. Theo cột, hai phần tử liên tiếp cách nhau 8192 × 4 byte: mỗi lần đọc kéo về một cache
+      line 64 byte nhưng chỉ dùng 4 byte, prefetcher khó theo kịp, và khi quay lại cột kế tiếp thì line đó đã bị
+      đẩy khỏi cache.
+
+  - id: loop-order
+    type: multi
+    prompt: >-
+      So với thứ tự i, j, p, vì sao thứ tự i, p, j (vòng trong cùng chạy j, cộng dồn A[i][p] * B[p][j] vào C[i][j])
+      nhanh hơn nhiều với ma trận lưu theo hàng?
+    options:
+      - "Vòng trong cùng đọc một hàng của B và ghi một hàng của C, đều tuần tự trong bộ nhớ"
+      - "Nó làm ít phép nhân hơn vì A[i][p] chỉ được đọc một lần"
+      - "Các C[i][j] liên tiếp trong vòng trong cùng độc lập với nhau nên trình biên dịch dùng được SIMD"
+      - "A[i][p] nằm trong thanh ghi suốt vòng trong cùng"
+      - "Nó không cần đặt C về 0 trước"
+    answer: [0, 2, 3]
+    explanation: >-
+      Cả hai thứ tự làm đúng n³ phép nhân và cộng. Thứ tự i, p, j đi tuần tự qua B và C, giữ A[i][p] trong thanh
+      ghi, và các phần tử của C trong vòng trong cùng không phụ thuộc nhau nên vector hóa được. Đổi lại nó cộng dồn
+      vào C, nên C phải được đặt về 0 trước.
+
+  - id: aos-soa
+    type: matching
+    prompt: Nối mỗi tình huống với cách bố trí hay cách sửa phù hợp.
+    pairs:
+      - left: "Vòng lặp chỉ cập nhật trường x của một triệu hạt, mỗi hạt có 8 trường"
+        right: "Cấu trúc mảng (SoA): mỗi trường một mảng liền mạch"
+      - left: "Luôn đọc mọi trường của một bản ghi cùng lúc, theo thứ tự ngẫu nhiên"
+        right: "Mảng cấu trúc (AoS): các trường của một bản ghi chung cache line"
+      - left: "Bốn luồng tăng bốn bộ đếm liền nhau trong một mảng int, chạy chậm như dùng chung một biến"
+        right: "Tách các bộ đếm cách nhau ít nhất một cache line"
+      - left: "tensor.view(-1) báo lỗi ngay sau một permute"
+        right: "Gọi .contiguous() trước, hoặc dùng reshape"
+    explanation: >-
+      SoA cho vòng lặp chỉ dùng vài trường đọc trọn từng cache line và dùng SIMD; AoS giữ một bản ghi trong một
+      line khi luôn dùng cả bản ghi. Bốn bộ đếm 4 byte nằm chung một line 64 byte: false sharing. permute chỉ đổi
+      stride, nên view không xếp lại được, còn reshape thì chép khi cần.
+
+  - id: intensity
+    type: single
+    prompt: >-
+      Trên một GPU, phép cộng hai vector float lớn, nằm giữa một chuỗi các phép theo từng phần tử (nhân hệ số, GELU),
+      đạt khoảng 2 TB/s băng thông nhưng chỉ vài phần trăm tốc độ tính toán đỉnh. Cách nào làm chuỗi phép này nhanh
+      hơn?
+    options:
+      - "Dùng kernel tiled với shared memory để mỗi phần tử được dùng lại nhiều lần trong khối"
+      - "Gộp nó với các phép theo từng phần tử đứng trước và sau, để dữ liệu chỉ đi qua bộ nhớ một lần"
+      - "Đổi sang float64 để mỗi lần đọc mang về nhiều thông tin hơn cho mỗi phép tính được thực hiện"
+      - "Tăng số luồng mỗi khối lên tối đa để GPU có nhiều phép tính chạy song song cùng một lúc"
+    answer: 1
+    explanation: >-
+      Cộng vector có cường độ số học rất thấp (một phép cộng cho 12 byte) và mỗi phần tử chỉ dùng một lần, nên
+      không có gì để tiling dùng lại; nó đã bị giới hạn bởi băng thông. Cách duy nhất là đọc ghi ít byte hơn: gộp
+      (fuse) nhiều phép theo phần tử vào một kernel, đúng việc torch.compile hay Triton làm. float64 gấp đôi số
+      byte (ngược lại, chuyển sang bf16 giảm một nửa số byte và cũng giúp).

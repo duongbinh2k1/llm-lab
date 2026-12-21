@@ -1,0 +1,12 @@
+id: complexity-data-structures
+title: Độ phức tạp và cấu trúc dữ liệu
+summary: "Đo và lập luận về chi phí của code (big-O, phân tích khấu hao, bộ nhớ đệm của CPU), rồi các cấu trúc dữ liệu mà mọi hệ thống ML dựa vào: mảng động, bảng băm, heap, cây và trie, đến tận radix tree dùng cho prefix cache của LLM."
+section: complexity-data-structures
+tag: CORE
+estimated_hours: 9
+prerequisites: [python-environments]
+lessons: [complexity-and-amortization, arrays-and-cache, hash-tables, heaps-and-priority-queues, trees-and-tries]
+milestones:
+  - Ước lượng độ phức tạp của một đoạn code, kiểm chứng bằng đo đạc, và tìm ra các thao tác bậc hai ẩn trong code Python.
+  - Giải thích vì sao cùng một số phép tính mà thứ tự duyệt bộ nhớ làm chương trình nhanh chậm khác nhau cả chục lần, và sửa được một vòng lặp đi ngược bộ nhớ đệm.
+  - Tự cài bảng băm địa chỉ mở, binary heap và radix tree, chọn đúng cấu trúc cho từng bài toán, và nối chúng với tokenizer, top-k sampling, prefix cache của LLM.

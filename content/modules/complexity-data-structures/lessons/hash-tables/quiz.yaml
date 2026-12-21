@@ -1,0 +1,83 @@
+questions:
+  - id: birthday
+    type: single
+    prompt: >-
+      Bạn gán cho mỗi văn bản một mã là 32 bit đầu của giá trị băm của nó, với hàm băm rải đều. Khoảng bao nhiêu
+      văn bản thì khả năng có hai văn bản cùng mã vượt 50%?
+    options:
+      - "Khoảng 2 tỉ, tức một nửa số mã 32 bit có thể có"
+      - "Khoảng 77 000, cỡ căn bậc hai của số mã có thể có"
+      - "Khoảng 4,3 tỉ, phải dùng hết mọi mã thì mới trùng"
+      - "Khoảng 65 000 000, cỡ một phần trăm số mã có thể có"
+    answer: 1
+    explanation: >-
+      Nghịch lý ngày sinh: với m giá trị, xác suất trùng vượt 50% sau khoảng 1,18·√m mục. √(2³²) = 65 536, nhân
+      1,18 được khoảng 77 000. Muốn mã gần như không trùng trên hàng tỉ văn bản thì cần 64 bit trở lên.
+
+  - id: probe-count
+    type: numeric
+    prompt: >-
+      Bảng địa chỉ mở dò tuyến tính, hàm băm tốt, hệ số tải 0,75. Theo công thức của Knuth, tra một khóa không có
+      trong bảng cần trung bình bao nhiêu lần dò?
+    answer: 8.5
+    tolerance_pct: 0
+    explanation: >-
+      ½·(1 + 1/(1 − α)²) với α = 0,75: 1/(0,25)² = 16, nên ½·17 = 8,5. Ở α = 0,5 chỉ là 2,5, ở 0,9 là 50,5: lý do
+      bảng giãn ra trước khi đầy.
+
+  - id: tombstone
+    type: ordering
+    prompt: >-
+      Ba khóa A, B, C cùng băm ra ô 5, được chèn theo thứ tự đó vào bảng dò tuyến tính và nằm ở các ô 5, 6, 7. Sau
+      del B (đặt bia mộ), bạn tra C. Sắp các bước của lần tra theo đúng thứ tự.
+    items:
+      - "Tính hash(C) và bắt đầu ở ô 5"
+      - "Ô 5 chứa A, A khác C, dò tiếp"
+      - "Ô 6 là bia mộ, không dừng, dò tiếp"
+      - "Ô 7 chứa C, trả về giá trị"
+    explanation: >-
+      Bia mộ giữ cho dãy dò liền mạch: nếu ô 6 được đặt về trống, lần tra sẽ dừng ở đó và kết luận C không có. Một
+      lần chèn khóa mới có thể dùng lại ô 6, nhưng chỉ sau khi đã dò tới ô trống để chắc khóa chưa có.
+
+  - id: dict-keys
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      d = {1: "a", 1.0: "b", True: "c", "1": "d"}
+      print(len(d), d[1])
+    answers: ["2 c"]
+    explanation: >-
+      1 == 1.0 == True và chúng có cùng giá trị băm, nên là một khóa: khóa giữ đối tượng chèn đầu tiên (1), giá
+      trị bị ghi đè bởi lần gán cuối ("c"). Chuỗi "1" khác số 1. Còn 2 khóa.
+
+  - id: hash-contract
+    type: multi
+    prompt: Những lớp nào dùng làm khóa dict hay phần tử set một cách đúng đắn?
+    options:
+      - "Một dataclass frozen=True có hai trường kiểu int"
+      - "Một lớp định nghĩa __eq__ so sánh trường name, còn __hash__ trả về hash(id(self))"
+      - "Một lớp không định nghĩa __eq__ lẫn __hash__ (so sánh theo danh tính)"
+      - "Một lớp định nghĩa __hash__ từ trường name, và trường name bị sửa sau khi đối tượng đã vào set"
+      - "Một tuple chứa hai chuỗi"
+    answer: [0, 2, 4]
+    explanation: >-
+      Bằng nhau phải cùng giá trị băm, và giá trị băm không được đổi khi đối tượng đang nằm trong bảng. Dataclass
+      frozen và tuple chuỗi băm từ đúng các trường được so sánh và bất biến. Lớp mặc định nhất quán (is và id).
+      Băm theo id nhưng so theo name làm hai đối tượng bằng nhau rơi vào hai ô khác nhau; sửa trường đã băm làm
+      đối tượng bị lạc trong set.
+
+  - id: stable-split
+    type: single
+    prompt: >-
+      Pipeline dữ liệu chạy 8 tiến trình worker, mỗi worker giữ văn bản có `hash(doc_id) % 10 == 0` làm tập
+      validation. Điều gì sai?
+    options:
+      - "Không có gì sai, vì hash của cùng một chuỗi luôn bằng nhau trên mọi máy và mọi phiên bản Python"
+      - "Mỗi tiến trình có muối băm chuỗi riêng, nên tập validation khác nhau giữa các worker và các lần chạy"
+      - "Phép % 10 làm lệch phân phối vì hash của chuỗi luôn là số chẵn trên các máy 64 bit hiện nay"
+      - "hash() chỉ dùng 8 ký tự đầu của chuỗi nên các doc_id cùng tiền tố luôn rơi vào cùng một tập"
+    answer: 1
+    explanation: >-
+      Từ Python 3.3, hash của str và bytes có muối ngẫu nhiên mỗi tiến trình (chống hash flooding). Một văn bản có
+      thể là validation ở worker này và train ở worker khác, và kết quả đổi qua mỗi lần chạy. Dùng hashlib hay một
+      hàm băm có hạt giống cố định.

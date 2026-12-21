@@ -1,0 +1,11 @@
+id: heaps-and-priority-queues
+title: Heap và hàng đợi ưu tiên
+summary: "Heap nhị phân trong một mảng, sift up và sift down, heapify O(n), top-k, trộn k dãy, phá hòa và xóa lười, và chỗ của hàng đợi ưu tiên trong lập lịch request, beam search và sampling."
+estimated_minutes: 95
+objectives:
+  - Biểu diễn heap nhị phân trong mảng và tính chỉ số cha, con.
+  - Cài đặt push bằng sift up và pop bằng sift down, với số phép so sánh tối đa của mỗi thao tác.
+  - Chứng minh heapify từ dưới lên tốn O(n), không quá 2n phép so sánh.
+  - Dùng heap cho top-k, trộn k dãy đã sắp, lập lịch có phá hòa FIFO, và đổi độ ưu tiên bằng xóa lười.
+  - Nhận ra hàng đợi ưu tiên trong server suy luận, beam search, top-k sampling và chính sách đuổi cache.
+exercises: [binary-heap]

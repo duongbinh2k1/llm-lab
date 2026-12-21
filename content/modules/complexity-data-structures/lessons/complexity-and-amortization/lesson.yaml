@@ -1,0 +1,11 @@
+id: complexity-and-amortization
+title: Độ phức tạp và phân tích khấu hao
+summary: "Big-O, Ω, Θ và cách tính chúng, những thao tác Python trông O(1) mà thật ra O(n), kiểm chứng bằng đo đạc, và phân tích khấu hao của mảng động."
+estimated_minutes: 95
+objectives:
+  - Định nghĩa O, Ω, Θ, nói rõ kích thước đầu vào, phân biệt trường hợp xấu nhất, trung bình và khấu hao.
+  - Tính độ phức tạp của vòng lặp lồng nhau, vòng lặp chia đôi và đệ quy đơn giản, cả thời gian lẫn bộ nhớ.
+  - Nhận ra các thao tác O(n) ẩn trong vòng lặp Python (in list, insert(0), slicing, nối chuỗi, torch.cat) và thay chúng.
+  - Kiểm chứng độ phức tạp bằng phép thử tăng gấp đôi và đồ thị log-log, đo đúng cách.
+  - Chứng minh append của mảng động khấu hao O(1) bằng ba cách, và chọn chính sách thu nhỏ tránh đập qua lại.
+exercises: [debug-dynamic-array]

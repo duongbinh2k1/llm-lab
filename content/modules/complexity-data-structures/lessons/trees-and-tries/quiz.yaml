@@ -1,0 +1,101 @@
+questions:
+  - id: bst-shape
+    type: single
+    prompt: >-
+      Bạn chèn các user id 1, 2, 3, …, 100 000 theo thứ tự đó vào một cây tìm kiếm nhị phân không tự cân bằng. Tìm
+      id 100 000 tốn bao nhiêu bước?
+    options:
+      - "Khoảng 17, vì chiều cao của cây nhị phân là log₂ n"
+      - "Khoảng 100 000, vì mỗi nút mới thành con phải của nút trước"
+      - "Khoảng 50 000, vì trung bình phải đi qua một nửa số nút"
+      - "Khoảng 35, vì cây ngẫu nhiên cao khoảng 2 log₂ n"
+    answer: 1
+    explanation: >-
+      Khóa tăng dần nên mỗi khóa mới lớn hơn mọi khóa đã có và luôn đi về bên phải tới tận cùng: cây là một danh
+      sách liên kết cao n. log₂ n chỉ đúng với cây cân bằng; cây ngẫu nhiên cao khoảng 3 log₂ n, nhưng thứ tự này
+      không ngẫu nhiên.
+
+  - id: bisect-bounds
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import bisect
+
+      xs = [10, 20, 20, 20, 30]
+      print(bisect.bisect_left(xs, 20), bisect.bisect_right(xs, 20), bisect.bisect_left(xs, 25))
+    answers: ["1 4 4"]
+    explanation: >-
+      bisect_left trả về vị trí của phần tử đầu tiên ≥ 20 (chỉ số 1), bisect_right vị trí sau phần tử cuối cùng ≤
+      20 (chỉ số 4). Hiệu của chúng, 3, là số lần 20 xuất hiện. 25 không có, chỗ chèn giữ thứ tự là 4.
+
+  - id: btree-height
+    type: numeric
+    prompt: >-
+      Một B+ tree có fanout 500 (mỗi nút tối đa 500 con, giả sử các nút đều đầy). Cần ít nhất bao nhiêu tầng để
+      chứa một tỉ khóa ở tầng lá (tính cả tầng gốc và tầng lá)?
+    answer: 4
+    tolerance_pct: 0
+    explanation: >-
+      Với h tầng, tầng lá có tối đa 500^(h−1) nút, mỗi nút giữ tới 500 khóa: tổng 500^h khóa. 500³ = 1,25·10⁸ chưa
+      đủ, 500⁴ = 6,25·10¹⁰ đủ: 4 tầng. Một cây nhị phân cân bằng cần khoảng 30 tầng, tức 30 lần đọc trang thay vì
+      4 (và 2 tầng trên thường nằm sẵn trong cache).
+
+  - id: greedy-wordpiece
+    type: code_output
+    prompt: >-
+      Tách từ "unable" bằng WordPiece tham lam (lấy tiền tố dài nhất có trong từ vựng, các mảnh không ở đầu từ có
+      tiền tố ##). In ra gì?
+    code: |
+      vocab = {"un", "una", "##able", "##b", "##le"}
+
+      def wordpiece(word):
+          pieces, start = [], 0
+          while start < len(word):
+              for end in range(len(word), start, -1):
+                  piece = word[start:end] if start == 0 else "##" + word[start:end]
+                  if piece in vocab:
+                      break
+              else:
+                  return ["[UNK]"]
+              pieces.append(piece)
+              start = end
+          return pieces
+
+      print(" ".join(wordpiece("unable")))
+    answers: ["una ##b ##le"]
+    explanation: >-
+      Ở đầu từ, tiền tố dài nhất có trong từ vựng là "una", không phải "un". Phần còn lại "ble": không có ##ble,
+      ##bl, chỉ có ##b, rồi "le" thành ##le. Ba mảnh, trong khi "un ##able" chỉ cần hai: tham lam không tối ưu.
+
+  - id: radix-split
+    type: matching
+    prompt: >-
+      Radix tree ban đầu rỗng. Chèn lần lượt các dãy token [1, 2, 3, 4], [1, 2, 3, 9], [1, 5]. Nối mỗi nút của cây
+      kết quả với nhãn của nó.
+    pairs:
+      - left: "Con duy nhất của gốc"
+        right: "[1]"
+      - left: "Con của nút [1] dẫn tới cả hai dãy đầu"
+        right: "[2, 3]"
+      - left: "Lá của dãy thứ nhất"
+        right: "[4]"
+      - left: "Lá của dãy thứ ba"
+        right: "[5]"
+    explanation: >-
+      Dãy đầu là một nút [1, 2, 3, 4]. Dãy thứ hai rẽ sau 3 token: tách thành [1, 2, 3] với hai con [4] và [9]. Dãy
+      thứ ba rẽ sau 1 token: tách [1, 2, 3] thành [1] với con [2, 3] (giữ hai con [4], [9]) và con mới [5].
+
+  - id: prefix-caching
+    type: multi
+    prompt: Những nhận định nào về prefix caching trong server suy luận là đúng?
+    options:
+      - "KV của một token chỉ phụ thuộc token đó và các token trước nó, nên KV của một tiền tố chung dùng lại được"
+      - "Hai prompt chỉ khác nhau ở token đầu tiên vẫn dùng chung được KV của các token phía sau"
+      - "Đặt system prompt và tài liệu cố định lên đầu, câu hỏi thay đổi ở cuối, giúp cache trúng nhiều hơn"
+      - "Với đuổi lá LRU, một tiền tố chung chỉ bị đuổi sau khi mọi nhánh của nó đã bị đuổi"
+      - "vLLM nhận diện một khối chỉ bằng giá trị băm của các token trong khối đó"
+    answer: [0, 2, 3]
+    explanation: >-
+      Attention nhân quả làm KV của token i phụ thuộc vào mọi token ≤ i, nên chỉ tiền tố mới dùng lại được: khác
+      token đầu thì mọi thứ sau đó khác. Một nút trong chỉ thành lá khi hết con. vLLM băm các token của khối cùng
+      giá trị băm của khối trước, để hai khối giống nhau nhưng khác tiền tố không bị nhầm.

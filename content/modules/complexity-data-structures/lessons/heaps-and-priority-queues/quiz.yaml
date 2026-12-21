@@ -1,0 +1,73 @@
+questions:
+  - id: heap-index
+    type: numeric
+    prompt: >-
+      Một heap nhị phân lưu trong mảng, chỉ số bắt đầu từ 0. Nút ở chỉ số 13 có cha ở chỉ số nào?
+    answer: 6
+    tolerance_pct: 0
+    explanation: >-
+      cha(i) = ⌊(i − 1)/2⌋ = ⌊12/2⌋ = 6. Kiểm tra ngược: các con của 6 là 2·6 + 1 = 13 và 2·6 + 2 = 14.
+
+  - id: sift-down
+    type: code_output
+    prompt: >-
+      Min-heap `[1, 3, 2, 7, 4, 5, 9]`. Gọi pop: lấy 1, đưa phần tử cuối lên gốc, rồi sift down. Mảng còn lại là
+      gì? Viết như một list Python.
+    code: |
+      import heapq
+
+      heap = [1, 3, 2, 7, 4, 5, 9]
+      heapq.heappop(heap)
+      print(heap)
+    answers: ["[2, 3, 5, 7, 4, 9]", "[2,3,5,7,4,9]"]
+    explanation: >-
+      9 lên gốc: [9, 3, 2, 7, 4, 5]. Hai con là 3 và 2, con nhỏ hơn là 2 (chỉ số 2), 2 < 9 nên đổi: [2, 3, 9, 7, 4,
+      5]. Ở chỉ số 2, con duy nhất là 5 (chỉ số 5), 5 < 9 nên đổi: [2, 3, 5, 7, 4, 9]. Đổi với con lớn hơn (3) sẽ
+      đặt 3 lên trên 2, sai thứ tự heap.
+
+  - id: heapify-cost
+    type: single
+    prompt: Vì sao xây heap từ dưới lên (sift down từ nút không phải lá cuối cùng về gốc) chỉ tốn O(n)?
+    options:
+      - "Vì mỗi lần sift down chỉ đi đúng một tầng, nên mỗi nút tốn một số phép so sánh không đổi"
+      - "Vì chi phí mỗi nút tỉ lệ với chiều cao của nó, và đa số nút ở gần lá nên có chiều cao nhỏ"
+      - "Vì một nửa số nút là lá, và heapify chỉ cần sắp xếp nửa còn lại của mảng bằng một lượt duyệt"
+      - "Vì sift down dừng ngay khi gặp nút đã đúng thứ tự, mà với dữ liệu thật điều đó gần như luôn xảy ra"
+    answer: 1
+    explanation: >-
+      n/4 nút có chiều cao 1, n/8 có chiều cao 2, …: tổng Σ h·n/2^(h+1) = n, và mỗi tầng tối đa 2 phép so sánh.
+      Đây là chặn trên cho mọi đầu vào, không dựa vào dữ liệu may mắn. Chèn lần lượt (sift up) thì ngược lại: đa
+      số nút nằm sâu nên có đường đi lên dài, O(n log n) xấu nhất.
+
+  - id: topk-heap
+    type: multi
+    prompt: >-
+      Bạn cần 100 điểm số lớn nhất trong một luồng 10 tỉ điểm số, không vừa bộ nhớ. Những nhận định nào đúng?
+    options:
+      - "Dùng một min-heap 100 phần tử, so mỗi điểm mới với đỉnh và thay đỉnh nếu điểm mới lớn hơn"
+      - "Dùng một max-heap 100 phần tử, vì cần các phần tử lớn nhất"
+      - "Thời gian O(n log k) và bộ nhớ O(k), với k = 100"
+      - "Với dữ liệu ngẫu nhiên, đa số điểm chỉ tốn một phép so sánh với đỉnh"
+      - "Phải đọc toàn bộ luồng hai lần: một lần tìm ngưỡng, một lần lọc"
+    answer: [0, 2, 3]
+    explanation: >-
+      Đỉnh của min-heap là phần tử yếu nhất trong 100 phần tử tốt nhất đã thấy: đúng thứ cần so để quyết định loại
+      ai. Max-heap đưa phần tử mạnh nhất lên đỉnh, không giúp gì. Phần tử thứ i lọt top-k với xác suất k/i, nên số
+      lần sift chỉ khoảng k·ln(n/k). Một lượt đọc là đủ.
+
+  - id: tie-break
+    type: matching
+    prompt: Nối mỗi vấn đề khi dùng heapq với cách xử lý chuẩn.
+    pairs:
+      - left: "Đẩy (priority, request_dict) báo TypeError khi hai priority bằng nhau"
+        right: "Thêm bộ đếm tăng dần: (priority, next(counter), request)"
+      - left: "Cần max-heap"
+        right: "Đẩy -priority vào min-heap"
+      - left: "Người dùng hủy một request đang nằm trong heap"
+        right: "Đánh dấu bản ghi hết hiệu lực và bỏ qua khi pop ra"
+      - left: "Trộn 50 file log đã sắp theo thời gian"
+        right: "Heap 50 con trỏ, mỗi lần pop thì đẩy phần tử kế của cùng file"
+    explanation: >-
+      Bộ đếm làm hai priority bằng nhau không bao giờ so tới request và giữ thứ tự vào trước ra trước. heapq chỉ có
+      min-heap. Heap nhị phân không tìm được phần tử bất kỳ, nên hủy hay đổi ưu tiên dùng xóa lười. Trộn k dãy chỉ
+      cần heap cỡ k, O(N log k).

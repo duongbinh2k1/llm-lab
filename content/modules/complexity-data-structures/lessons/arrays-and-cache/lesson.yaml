@@ -1,0 +1,11 @@
+id: arrays-and-cache
+title: Mảng và bộ nhớ đệm
+summary: "Vì sao cùng số phép tính mà nhanh chậm khác nhau cả chục lần: phân cấp bộ nhớ, cache line, stride và tính liền mạch của tensor, thứ tự vòng lặp, tiling, và bố trí dữ liệu."
+estimated_minutes: 100
+objectives:
+  - Mô tả các tầng bộ nhớ, độ trễ của chúng, cache line và prefetcher, và hai kiểu cục bộ.
+  - Đọc stride của mảng NumPy và tensor PyTorch, biết phép nào tạo view không liền mạch và khi nào cần contiguous.
+  - Giải thích vì sao duyệt theo cột, danh sách liên kết và list Python chậm, và vì sao NumPy nhanh.
+  - Chọn thứ tự vòng lặp cho nhân ma trận, giải thích tiling, cường độ số học, và liên hệ với tiling trên GPU.
+  - Chọn giữa mảng cấu trúc và cấu trúc mảng, nhận ra false sharing.
+exercises: [benchmark-matmul-order]

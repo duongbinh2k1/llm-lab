@@ -1,0 +1,26 @@
+id: binary-heap
+title: Min-heap, top-k và trộn k dãy
+kind: implement
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+files: [heap.hpp]
+instructions: |
+  Trong `heap.hpp`, `MinHeap<T, Less>` lưu một heap nhị phân trong `std::vector<T> data_`;
+  `push`, `pop`, `top`, `replace_top` đã có sẵn và dựa trên hai hàm bạn viết. Hoàn thành:
+
+  - `sift_up(i)` và `sift_down(i)`. Mọi so sánh đi qua `less_(a, b)` ("a nhỏ hơn b").
+  - Constructor từ một `std::vector<T>`: heapify từ dưới lên, tối đa `2n` phép so sánh.
+  - `top_k(items, k, less)`: `k` phần tử lớn nhất (theo `less`), lớn nhất trước, `O(n log k)`
+    thời gian và `O(k)` bộ nhớ thêm. Nếu `k` lớn hơn số phần tử, trả về tất cả.
+  - `merge_sorted(lists)`: trộn các dãy `int` đã sắp tăng dần thành một dãy, `O(N log k)`.
+
+  Không dùng `std::priority_queue`, `make_heap`, `push_heap`, `pop_heap`, `sort`,
+  `partial_sort`, `nth_element`, `set`, `map`. Heap phải chạy với kiểu chỉ di chuyển được
+  (`std::unique_ptr`). Test đếm phép so sánh: push không quá `⌊log₂ n⌋ + 1`, pop không quá
+  `2⌊log₂ n⌋ + 2`, top-k trên 200 000 số ngẫu nhiên với `k = 10` không quá `1,1n`. Run chạy một
+  bộ lập lịch nhỏ dùng heap của bạn.
+hints:
+  - "Trong sift_down, chọn con nhỏ hơn trước (một phép so sánh), rồi mới so nó với nút hiện tại (phép thứ hai)."
+  - "Heapify: gọi sift_down cho i từ n/2 - 1 về 0. Với size_t, viết vòng lặp là for (size_t i = n / 2; i-- > 0;)."
+  - "top_k: giữ một MinHeap cỡ k; một phần tử mới chỉ vào heap nếu đỉnh nhỏ hơn nó, bằng replace_top."

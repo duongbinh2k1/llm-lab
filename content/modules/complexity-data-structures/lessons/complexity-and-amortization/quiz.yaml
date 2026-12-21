@@ -1,0 +1,92 @@
+questions:
+  - id: complexity-classes
+    type: matching
+    prompt: Nối mỗi đoạn code (n là độ dài của xs) với độ phức tạp thời gian của nó.
+    pairs:
+      - left: "`while n > 1: n //= 2`"
+        right: "O(log n)"
+      - left: "`total = sum(xs)`"
+        right: "O(n)"
+      - left: "`sorted(xs)`"
+        right: "O(n log n)"
+      - left: "`[(a, b) for a in xs for b in xs if a < b]`"
+        right: "O(n²)"
+      - left: "`xs[len(xs) // 2]`"
+        right: "O(1)"
+    explanation: >-
+      Chia đôi đến khi còn 1 mất log₂ n bước. sum đọc mỗi phần tử một lần. Sắp xếp dựa trên so sánh cần n log n.
+      Hai vòng lồng nhau trên cùng danh sách xét n² cặp, dù điều kiện chỉ giữ lại một nửa. Đọc một ô của mảng
+      theo chỉ số là O(1).
+
+  - id: hidden-quadratic
+    type: multi
+    prompt: >-
+      Mỗi đoạn dưới đây chạy trong một vòng lặp `for i in range(n)`, với các cấu trúc lớn dần tới cỡ n. Những đoạn
+      nào làm cả vòng lặp thành O(n²)?
+    options:
+      - "`if token not in seen_list: seen_list.append(token)`"
+      - "`if token not in seen_set: seen_set.add(token)`"
+      - "`queue.pop(0)` với queue là list"
+      - "`batch = torch.cat([batch, row[None]])`"
+      - "`out.append(row)` rồi một lần `torch.stack(out)` sau vòng lặp"
+    answer: [0, 2, 3]
+    explanation: >-
+      `in` trên list duyệt tuần tự, pop(0) dịch mọi phần tử còn lại, và torch.cat tạo tensor mới chép toàn bộ dữ
+      liệu cũ mỗi lần: mỗi cái O(n) trong một vòng n lần. Tra set là O(1) trung bình. Gom vào list rồi stack một
+      lần chỉ chép mỗi hàng đúng một lần.
+
+  - id: doubling-test
+    type: numeric
+    prompt: >-
+      Một hàm chạy 0,5 giây với n = 10 000. Bạn đo thêm và thấy nó là bậc hai. Với n = 40 000, nó chạy khoảng bao
+      nhiêu giây?
+    answer: 8
+    tolerance_pct: 0
+    explanation: >-
+      n tăng 4 lần thì thời gian bậc hai tăng 4² = 16 lần: 0,5 × 16 = 8 giây. Tuyến tính sẽ là 2 giây, n log n hơi
+      hơn 2 giây.
+
+  - id: amortized-copies
+    type: numeric
+    prompt: >-
+      Mảng động rỗng, dung lượng 0, gấp đôi khi đầy (từ 0 lên 1). Bạn append 1000 phần tử. Tổng cộng bao nhiêu
+      phần tử bị sao chép sang vùng nhớ mới (không tính 1000 lần ghi của chính các append)?
+    answer: 1023
+    tolerance_pct: 0
+    explanation: >-
+      Mở rộng xảy ra khi kích thước là 0, 1, 2, 4, …, 512, chép 0 + 1 + 2 + 4 + … + 512 = 1023 phần tử, dưới 2n.
+      Cộng 1000 lần ghi, tổng 2023 lần ghi, khoảng 2 mỗi append: khấu hao O(1).
+
+  - id: shrink-policy
+    type: single
+    prompt: >-
+      Một mảng động gấp đôi khi đầy. Bạn cho nó thu nhỏ còn một nửa ngay khi kích thước xuống một nửa dung lượng.
+      Điều gì có thể xảy ra?
+    options:
+      - "Không có vấn đề gì, vì thu nhỏ đối xứng với mở rộng nên chi phí khấu hao vẫn là O(1)"
+      - "Append rồi pop xen kẽ ngay ranh giới làm mỗi thao tác sao chép cả mảng, O(n) mỗi lần"
+      - "Bộ nhớ không bao giờ được trả lại, vì kích thước không bao giờ xuống đúng một nửa dung lượng"
+      - "Pop trở thành O(log n) khấu hao, vì số lần thu nhỏ tăng theo log của kích thước"
+    answer: 1
+    explanation: >-
+      Ở kích thước c, dung lượng c (đầy): append lên dung lượng 2c (chép c), pop về c, đúng một nửa 2c, thu nhỏ
+      (chép c), lặp lại mãi. Chỉ thu nhỏ khi còn một phần tư để lại khoảng trễ: cần Θ(c) thao tác giữa hai lần
+      đổi kích thước.
+
+  - id: loop-count
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      n, steps = 64, 0
+      i = 1
+      while i < n:
+          j = 0
+          while j < n:
+              steps += 1
+              j += 8
+          i *= 2
+      print(steps)
+    answers: ["48"]
+    explanation: >-
+      Vòng ngoài nhân đôi i từ 1 tới 32: 6 lần (log₂ 64). Vòng trong đi j = 0, 8, …, 56: 8 lần (n/8). Tổng 6 × 8 =
+      48, tức O(n log n) với hằng số 1/8.

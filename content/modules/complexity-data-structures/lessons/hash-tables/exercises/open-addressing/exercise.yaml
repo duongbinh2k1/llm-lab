@@ -1,0 +1,28 @@
+id: open-addressing
+title: Bảng băm địa chỉ mở
+kind: implement
+runner: python
+entry: run.py
+timeout_s: 90
+files: [hashmap.py]
+instructions: |
+  Hoàn thành `HashMap` trong `hashmap.py`: một bảng băm địa chỉ mở, dò tuyến tính, không dùng
+  `dict`, `set` hay các lớp tương tự. Khung có sẵn ba list song song (`_hashes`, `_keys`,
+  `_values`), hai dấu `EMPTY` và `TOMBSTONE`, `capacity`, `__len__`, `items()`.
+
+  - Ô của khóa `k` bắt đầu ở `hash(k) & (capacity - 1)`; nếu ô đó có khóa khác, thử ô kế tiếp
+    (quay vòng). Hai khóa là một nếu `a is b or a == b` (so giá trị băm trước cho nhanh).
+  - `t[k] = v` chèn hay ghi đè; `t[k]` và `del t[k]` báo `KeyError` nếu không có;
+    `get(k, default=None)`, `k in t`. Giá trị và khóa có thể là `None`.
+  - `del` đặt `TOMBSTONE`. Tìm thì dò qua bia mộ; chèn khóa mới thì dùng lại bia mộ **đầu
+    tiên** trên đường dò, nhưng chỉ sau khi chắc khóa chưa có ở phía sau.
+  - Trước khi chèn một khóa **mới**: nếu `(size + tombstones + 1) * 3 > capacity * 2` thì
+    dựng lại bảng (bỏ hết bia mộ), và chỉ gấp đôi dung lượng nếu riêng các khóa còn sống cần:
+    `(size + 1) * 3 > capacity`. Dung lượng luôn là lũy thừa của 2, ít nhất 8.
+  - `self.probes` tăng 1 mỗi khi một ô được xem trong lúc tìm, chèn, xóa (không tính lúc dựng
+    lại bảng).
+
+  Test so với `dict` trên 30 000 thao tác, ép mọi khóa vào cùng một ô, và đếm `probes`.
+hints:
+  - "Viết một hàm `_find(key, key_hash)` trả về (ô chứa khóa hoặc -1, ô có thể dùng để chèn) và dùng nó cho mọi thao tác."
+  - "Lúc dựng lại bảng, các khóa đã biết là khác nhau nên chỉ cần tìm ô EMPTY đầu tiên, không cần so sánh khóa."

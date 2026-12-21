@@ -1,0 +1,30 @@
+id: prefix-cache
+title: Radix tree cho prefix cache
+kind: implement
+runner: python
+entry: run.py
+timeout_s: 90
+files: [radix.py]
+instructions: |
+  `RadixCache` trong `radix.py` lưu các dãy token trong một radix tree, như prefix cache của
+  một server suy luận. Mỗi `Node` có `label` (tuple token, khác rỗng trừ gốc), `parent`,
+  `children` (dict từ token **đầu tiên** của nhãn con tới nút con) và `last_access`. Các hàm
+  `total_tokens`, `node_count()`, `sequences()` đã có. Viết:
+
+  - `match(tokens)`: độ dài tiền tố dài nhất của `tokens` đã có trong cây. Làm mới
+    `last_access` của mọi nút trên đường đi, kể cả nút chỉ khớp một phần nhãn.
+  - `insert(tokens)`: thêm dãy vào cây, trả về số token đầu đã có sẵn. Khi dãy rẽ nhánh giữa
+    một nhãn, **tách** nút đó làm hai; phần còn lại thành **một** nút lá (một dãy dài không
+    chia sẻ với ai là một nút, không phải mỗi token một nút). Khi dãy kéo dài một lá, lá cũ
+    giữ nguyên và phần thêm là một nút con. Làm mới đường đi tới nút cuối.
+  - `evict(n_tokens)`: lần lượt bỏ **lá** có `last_access` nhỏ nhất (cả nút, giải phóng
+    `len(label)` token) tới khi giải phóng được ít nhất `n_tokens` hoặc cây rỗng; một nút cha
+    hết con thì thành lá và cũng có thể bị bỏ. Trả về số token đã giải phóng. Cần nhanh với
+    hàng trăm nghìn lá (dùng một heap).
+
+  Dùng một đồng hồ logic tăng 1 mỗi lần `match` hay `insert`. Test so với cách tính vét cạn
+  trên hàng trăm dãy ngẫu nhiên và kiểm tra cấu trúc cây.
+hints:
+  - "Viết một hàm đi theo tokens xuống cây, trả về nút cuối đã vào, số token đã khớp, và số token đã khớp trong nhãn của nút đó."
+  - "Tách nút ở vị trí k: tạo nút trên với label[:k], gắn vào cha thay nút cũ, nút cũ giữ label[k:] và thành con của nút trên."
+  - "evict: heapify các lá theo (last_access, id(node), node); mỗi khi một nút cha hết con, đẩy nó vào heap."

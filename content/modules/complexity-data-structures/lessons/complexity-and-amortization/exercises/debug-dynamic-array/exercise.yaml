@@ -1,0 +1,25 @@
+id: debug-dynamic-array
+title: Sửa chính sách dung lượng của một mảng động
+kind: debug
+runner: python
+entry: run.py
+timeout_s: 60
+files: [dynarray.py]
+instructions: |
+  `DynamicArray` trong `dynarray.py` lưu phần tử trong một `Buffer` (file `buffer.py`, chỉ đọc):
+  một vùng nhớ cố định kích thước, mỗi lần ghi vào nó được đếm trong `Buffer.writes`. Kết quả
+  của mọi thao tác đều đúng, nhưng chính sách dung lượng sai theo hai cách mà bài đã nói. Chạy
+  `run.py` để thấy số lần ghi.
+
+  Sửa sao cho đúng chính sách sau, và chỉ thế thôi:
+
+  - `append` khi mảng đầy (kích thước bằng dung lượng): dung lượng mới là gấp đôi (từ 0 lên 1).
+  - Sau mỗi `pop`: nếu dung lượng lớn hơn 1 và kích thước còn lại không quá `capacity // 4`,
+    giảm dung lượng còn một nửa.
+  - Đổi dung lượng nghĩa là tạo `Buffer` mới và chép các phần tử đang dùng sang.
+
+  Test đếm số lần ghi: `n` lần append phải tốn dưới `3n` lần ghi, và append, pop xen kẽ ngay
+  ranh giới không được làm mảng đổi kích thước qua lại. Sửa xong lỗi thứ nhất, chạy lại
+  `run.py`: dòng cuối sẽ cho thấy lỗi thứ hai.
+hints:
+  - "Mảng đầy ở dung lượng c. Một append (mở rộng lên 2c) rồi một pop: với quy tắc thu nhỏ hiện tại, kích thước sau pop là bao nhiêu so với dung lượng 2c?"

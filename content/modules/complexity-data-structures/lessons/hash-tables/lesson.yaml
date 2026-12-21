@@ -1,0 +1,11 @@
+id: hash-tables
+title: Bảng băm
+summary: "Bên trong dict và set: hàm băm, va chạm, nối chuỗi và địa chỉ mở, hệ số tải và giãn bảng, bia mộ, dict của CPython, hợp đồng __hash__ và __eq__, và vì sao không chia tập dữ liệu bằng hash()."
+estimated_minutes: 100
+objectives:
+  - Giải thích cách bảng băm đặt khóa vào ô, vì sao va chạm đến sớm, và hai cách xử lý va chạm.
+  - Ước lượng số lần dò theo hệ số tải và giải thích vì sao bảng phải giãn ra trước khi đầy.
+  - Cài đặt xóa trong địa chỉ mở bằng bia mộ và biết khi nào phải dọn chúng.
+  - Mô tả dict của CPython (bố trí gọn, dãy dò, ngưỡng 2/3, băm chuỗi có muối) và hợp đồng giữa __hash__ và __eq__.
+  - Chọn hàm băm ổn định cho việc chia tập, chia shard và khử trùng lặp dữ liệu.
+exercises: [open-addressing]

@@ -1,0 +1,11 @@
+id: trees-and-tries
+title: Cây tìm kiếm, B-tree và trie
+summary: "Cây cho các câu hỏi về thứ tự và tiền tố: BST và cân bằng, bisect, B-tree trong cơ sở dữ liệu, trie và tokenizer, radix tree, và prefix caching của SGLang và vLLM."
+estimated_minutes: 100
+objectives:
+  - Giải thích vì sao BST cần cân bằng, và chọn giữa cấu trúc có thứ tự với bảng băm.
+  - Dùng bisect đúng (bisect_left so với bisect_right) và biết giới hạn của list đã sắp xếp.
+  - Giải thích vì sao B-tree có fanout lớn và ước lượng chiều cao của nó.
+  - Dùng trie cho các truy vấn tiền tố, và hiểu khớp tiền tố dài nhất trong tokenizer WordPiece.
+  - Cài đặt radix tree với tách cạnh và đuổi lá LRU, và mô tả prefix caching trong SGLang và vLLM.
+exercises: [prefix-cache]
