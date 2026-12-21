@@ -4,6 +4,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -23,18 +24,23 @@ inline void expect(bool ok, const std::string& why) {
 inline constexpr unsigned kCaseSeconds = 5;  // a few cases stuck in a loop still fit in the run's timeout
 
 // The first line of a sanitizer report, or of whatever the case wrote to stderr.
+// A sanitizer report wins over the alarm: a race found before a hang is the bug to fix, not the hang.
 inline std::string reason(int status, const std::string& err) {
+    std::size_t at = std::string::npos;  // the earliest report of any sanitizer
+    for (const char* marker :
+         {"ERROR: AddressSanitizer: ", "ERROR: LeakSanitizer: ", "WARNING: ThreadSanitizer: ", "runtime error: "}) {
+        at = std::min(at, err.find(marker));
+    }
+    if (at != std::string::npos) {
+        std::string line = err.substr(at, err.find('\n', at) - at);
+        // ASan names the address ("... on address 0x...", "double-free on 0x..."), which changes every run
+        if (const auto noise = line.find(" on 0x"); noise != std::string::npos) line.resize(noise);
+        if (const auto noise = line.find(" on address"); noise != std::string::npos) line.resize(noise);
+        if (const auto noise = line.find(" (pid="); noise != std::string::npos) line.resize(noise);  // TSan
+        return line;
+    }
     if (WIFSIGNALED(status) && WTERMSIG(status) == SIGALRM) {
         return "still running after " + std::to_string(kCaseSeconds) + " s";
-    }
-    for (const char* marker : {"ERROR: AddressSanitizer: ", "ERROR: LeakSanitizer: ", "runtime error: "}) {
-        if (const auto at = err.find(marker); at != std::string::npos) {
-            std::string line = err.substr(at, err.find('\n', at) - at);
-            // ASan names the address ("... on address 0x...", "double-free on 0x..."), which changes every run
-            if (const auto noise = line.find(" on 0x"); noise != std::string::npos) line.resize(noise);
-            if (const auto noise = line.find(" on address"); noise != std::string::npos) line.resize(noise);
-            return line;
-        }
     }
     std::string first = err.substr(0, err.find('\n'));
     if (!first.empty()) return first;

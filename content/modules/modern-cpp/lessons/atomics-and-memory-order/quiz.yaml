@@ -1,0 +1,85 @@
+questions:
+  - id: false-sharing
+    type: numeric
+    prompt: >-
+      Hai luồng, mỗi luồng fetch_add relaxed vào một biến atomic riêng. Khi hai biến chung một cache line, mỗi lần tăng
+      tốn 12,2 ns; khi tách bằng alignas(64), 2,2 ns. Tách ra nhanh hơn bao nhiêu lần (một chữ số thập phân)?
+    answer: 5.5
+    tolerance_pct: 4
+    explanation: >-
+      12,2 / 2,2 ≈ 5,5. Hai biến không chia sẻ dữ liệu, nhưng cache coherence làm việc theo cache line: mỗi lần ghi của
+      một lõi vô hiệu bản sao của lõi kia, nên line bị chuyền qua lại ở mỗi lần tăng.
+
+  - id: message-passing
+    type: single
+    prompt: >-
+      Luồng A: payload = "next token"; ready.store(true, std::memory_order_relaxed);
+      Luồng B: while (!ready.load(std::memory_order_relaxed)) {} rồi đọc payload (một std::string thường). Điều nào đúng?
+    options:
+      - "Đúng, vì ready là atomic nên mọi thứ trước nó đều được công bố"
+      - "Sai: relaxed không ràng buộc thứ tự, B có thể thấy ready == true trước khi thấy payload mới, và việc đọc payload là data race; cần store release và load acquire"
+      - "Chỉ sai trên x86, vì ARM giữ đúng thứ tự các phép ghi"
+      - "Sai, và chỉ sửa được bằng cách khai báo payload là std::atomic<std::string>"
+    answer: 1
+    explanation: >-
+      Relaxed chỉ bảo đảm ready được đọc và ghi nguyên tử. Release trên store của A và acquire trên load của B dựng quan
+      hệ happens-before: thấy ready == true thì thấy mọi thứ A ghi trước đó. ARM có mô hình bộ nhớ yếu hơn x86, nên lỗi
+      dễ lộ ra trên ARM hơn. std::atomic<std::string> không biên dịch vì string không trivially copyable.
+
+  - id: order-choice
+    type: matching
+    prompt: Nối mỗi tình huống với memory order đủ dùng và rẻ nhất.
+    pairs:
+      - left: "Bộ đếm số token đã sinh, chỉ đọc để in thống kê"
+        right: "relaxed"
+      - left: "Producer tăng tail_ sau khi ghi phần tử vào ô"
+        right: "release"
+      - left: "Consumer đọc tail_ trước khi đọc phần tử trong ô"
+        right: "acquire"
+      - left: "Giảm bộ đếm tham chiếu; luồng đưa nó về 0 sẽ hủy đối tượng"
+        right: "acq_rel"
+    explanation: >-
+      Một bộ đếm thống kê không công bố dữ liệu nào khác. Tăng tail_ công bố ô vừa ghi (release); đọc tail_ nhận ô đó
+      (acquire). Giảm refcount vừa phải công bố mọi ghi của luồng này lên đối tượng (release) vừa phải thấy mọi ghi của
+      các luồng khác trước khi hủy (acquire); shared_ptr làm đúng như vậy.
+
+  - id: cas-loop
+    type: multi
+    prompt: Những phát biểu nào đúng về vòng compare_exchange_weak trong fetch_max?
+    options:
+      - "Khi CAS thất bại, expected (current) được nạp giá trị hiện tại của biến, nên vòng lặp không cần load lại"
+      - "compare_exchange_weak có thể thất bại dù giá trị bằng expected, nên phải nằm trong một vòng lặp"
+      - "if (target.load() < value) target.store(value); cũng đúng nếu target là std::atomic<long>"
+      - "Vòng lặp dừng ngay khi current >= value, vì khi đó không cần ghi nữa"
+      - "CAS phát hiện được mọi thay đổi của biến giữa lần load và lần CAS, kể cả khi nó đổi rồi đổi lại giá trị cũ"
+    answer: [0, 1, 3]
+    explanation: >-
+      Load rồi store là hai phép toán: một luồng khác có thể ghi một giá trị lớn hơn ở giữa, và bị ghi đè bởi giá trị
+      nhỏ hơn. CAS chỉ so sánh giá trị, nên A → B → A trông như không đổi: đó là vấn đề ABA, vô hại với fetch_max nhưng
+      nguy hiểm với con trỏ trong cấu trúc lock-free.
+
+  - id: spsc-counters
+    type: numeric
+    prompt: >-
+      Một ring SPSC với Capacity = 8 dùng hai bộ đếm std::size_t 64 bit chỉ tăng. Sau rất nhiều thao tác, head = 2^64 − 3 (bộ đếm sắp
+      quay vòng) và tail = 5 (đã quay vòng). Ring đang chứa bao nhiêu phần tử (tail − head theo số học không dấu)?
+    answer: 8
+    tolerance_pct: 0
+    explanation: >-
+      Phép trừ không dấu tính modulo 2^64: 5 − (2^64 − 3) ≡ 5 + 3 = 8. Vì vậy hai bộ đếm tăng mãi vẫn cho số phần tử đúng
+      khi quay vòng, miễn là số phần tử không vượt quá 2^64; với Capacity = 8, ring này đang đầy.
+
+  - id: lock-free-claims
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "Ring SPSC đo được nhanh hơn deque + mutex gần 6 lần khi chuyền số nguyên giữa hai luồng"
+      - "Một hàng đợi lock-free luôn nhanh hơn một hàng đợi dùng mutex"
+      - "try_pop trên ring SPSC rỗng trả về ngay; gọi nó trong vòng lặp để chờ sẽ đốt trọn một lõi"
+      - "Ring SPSC vẫn đúng nếu hai luồng producer cùng gọi try_push"
+      - "atomicAdd trên GPU làm kết quả cộng dồn số thực có thể khác nhau giữa các lần chạy"
+    answer: [0, 2, 4]
+    explanation: >-
+      36 ns so với 206 ns mỗi phần tử. Một mutex không tranh chấp chỉ tốn khoảng 9 ns, nên lock-free không tự động nhanh
+      hơn. Ring SPSC không biết chờ. Với hai producer, cả hai có thể đọc cùng tail_ và ghi cùng một ô. Thứ tự các phép
+      atomicAdd phụ thuộc lịch chạy, và phép cộng số thực không kết hợp.

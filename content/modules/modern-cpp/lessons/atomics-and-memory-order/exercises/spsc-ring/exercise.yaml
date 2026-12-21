@@ -1,0 +1,28 @@
+id: spsc-ring
+title: Ring buffer lock-free một producer, một consumer và fetch_max
+kind: implement
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+flags: [-fsanitize=thread, -g]
+files: [spsc.hpp]
+instructions: |
+  `SpscRing<T, Capacity>` chuyển phần tử từ đúng một luồng producer sang đúng một luồng consumer
+  mà không dùng khóa. `Capacity` là lũy thừa của 2. Hai bộ đếm `head_` (consumer ghi) và
+  `tail_` (producer ghi) chỉ tăng; ô của một bộ đếm là `counter & (Capacity - 1)`; vòng đầy khi
+  `tail - head == Capacity`, nên dùng được cả `Capacity` ô. Viết:
+
+  - `try_push(T& value)`: chỉ producer gọi; nếu đầy trả về `false` và **không động** tới
+    `value`; nếu không, move `value` vào ô rồi công bố nó;
+  - `try_pop()`: chỉ consumer gọi; `std::nullopt` nếu rỗng; nếu không, move phần tử ra rồi trả ô
+    cho producer;
+  - `fetch_max(target, value)`: nâng `target` lên ít nhất `value` một cách nguyên tử và trả về giá
+    trị trước đó.
+
+  Chọn `memory_order` cho từng load và store: test chạy dưới ThreadSanitizer, và một ô được đọc
+  mà không có quan hệ happens-before với lần ghi nó (hay bị ghi đè trong lúc còn được đọc) là
+  một data race.
+hints:
+  - "Producer: đọc tail_ của chính nó bằng relaxed, đọc head_ bằng acquire, ghi ô, rồi tail_.store(tail + 1, release). Release công bố mọi ghi trước nó cho ai acquire-load thấy giá trị mới."
+  - "Consumer đối xứng: head_ relaxed, tail_ acquire, move phần tử ra, rồi head_.store(head + 1, release). Trả ô trước khi đọc xong là cho producer ghi đè lên nó."
+  - "fetch_max: load, rồi lặp compare_exchange_weak(current, value) khi current < value; mỗi lần thất bại, current được nạp lại giá trị mới nhất."

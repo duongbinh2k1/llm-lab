@@ -1,0 +1,27 @@
+id: topk-sampling
+title: Lọc ứng viên top-k và nucleus bằng giải thuật chuẩn
+kind: implement
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+flags: ["-fsanitize=address,undefined", -fno-sanitize-recover=all, -fno-omit-frame-pointer, -g]
+files: [sampling.hpp]
+instructions: |
+  Một bước sinh token của LLM lọc ứng viên trước khi lấy mẫu. Viết hai hàm trong `sampling.hpp`:
+
+  - `top_k(scores, k, less)`: chỉ số của `k` điểm cao nhất, tốt nhất trước. `a` xếp trên `b`
+    khi `less(b, a)`; hai điểm bằng nhau thì chỉ số nhỏ hơn đứng trước; `k` lớn hơn số phần tử
+    thì trả về mọi chỉ số. `less` là một tham số template, mặc định `std::less<T>`, nên dùng được
+    với `std::greater` hay một lambda bất kỳ.
+  - `nucleus(probs, p)`: tập nhỏ nhất các token có xác suất cao nhất mà tổng xác suất đạt ít nhất
+    `p`, xác suất cao trước (bằng nhau thì chỉ số nhỏ trước); cộng dồn bằng `double`. `p` ngoài
+    khoảng (0, 1], kể cả NaN, thì ném `std::invalid_argument`. Nếu làm tròn khiến tổng không đạt
+    `p`, trả về mọi token.
+
+  Với 100 000 logit và `k` nhỏ, test đếm số lần gọi `less`: sắp xếp toàn bộ tốn khoảng 20 n lần,
+  ngân sách là 8 n. Dùng giải thuật chuẩn (`std::nth_element`, `std::partial_sort`, `std::sort`,
+  `std::find_if`) thay vì tự viết vòng lặp sắp xếp.
+hints:
+  - "Sắp xếp một vector chỉ số (std::iota) bằng một lambda so sánh scores[i] và scores[j], không sắp xếp chính các điểm."
+  - "Lambda so sánh phải là một strict weak order có tie-break: less(s[j], s[i]) thì i trước; less(s[i], s[j]) thì j trước; còn lại i < j."
+  - "std::nth_element đưa k phần tử tốt nhất lên đầu với chi phí trung bình O(n); sau đó chỉ cần sắp xếp k phần tử đó."

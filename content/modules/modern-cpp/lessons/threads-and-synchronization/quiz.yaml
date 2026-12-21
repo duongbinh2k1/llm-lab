@@ -1,0 +1,89 @@
+questions:
+  - id: thread-cost
+    type: numeric
+    prompt: >-
+      Tạo và join một luồng tốn khoảng 49 µs trong container Lab. Một server xử lý 10 000 việc nhỏ, mỗi việc 5 µs. Chạy
+      mỗi việc trên một luồng mới (tạo, chạy, join, tuần tự) tốn tổng thời gian gấp bao nhiêu lần so với một thread pool
+      có sẵn, khi bỏ qua chi phí của hàng đợi?
+    answer: 10.8
+    tolerance_pct: 5
+    explanation: >-
+      Mỗi việc trên luồng mới tốn 49 + 5 = 54 µs, với thread pool chỉ còn 5 µs: 54 / 5 = 10,8 lần. Chi phí tạo luồng
+      lớn hơn chính công việc, nên server dùng một số luồng cố định lấy việc từ hàng đợi.
+
+  - id: data-race
+    type: multi
+    prompt: Những đoạn nào là data race (undefined behavior)?
+    options:
+      - "Hai luồng cùng đọc một std::vector<float> trọng số đã nạp xong trước khi tạo luồng"
+      - "Một luồng ghi bool ready = true; luồng khác chờ while (!ready) {} với ready là bool thường"
+      - "Bốn luồng, mỗi luồng ghi vào phần tử partial[w] riêng của mình; luồng chính đọc partial sau khi join cả bốn"
+      - "Hai luồng cùng ++count trên một long count được khai báo volatile"
+      - "Hai luồng cùng gọi stats.record() mà record() khóa một std::mutex thành viên trước khi sửa các trường"
+    answer: [1, 3]
+    explanation: >-
+      Chỉ đọc thì không có race. Các phần tử khác nhau của vector là các vị trí bộ nhớ khác nhau, và join đồng bộ luồng
+      con với luồng chính. Một cờ bool thường được ghi và đọc từ hai luồng là race: trình biên dịch có thể biến vòng
+      chờ thành vô hạn. volatile không tạo đồng bộ. Mutex làm hai lần sửa xảy ra lần lượt.
+
+  - id: deadlock
+    type: single
+    prompt: >-
+      Luồng 1 khóa cache_mutex rồi stats_mutex; luồng 2 khóa stats_mutex rồi cache_mutex. Thỉnh thoảng server treo.
+      Cách sửa nào đúng mà không cần biết luồng nào chạy trước?
+    options:
+      - "Đổi cả hai sang std::recursive_mutex"
+      - "Trong cả hai luồng, khóa cùng lúc bằng std::scoped_lock lock(cache_mutex, stats_mutex)"
+      - "Thêm std::this_thread::sleep_for(1ms) giữa hai lần khóa trong luồng 2"
+      - "Khai báo hai mutex là volatile"
+    answer: 1
+    explanation: >-
+      Mỗi luồng giữ một mutex và chờ mutex kia: deadlock. scoped_lock khóa nhiều mutex bằng một giải thuật tránh
+      deadlock (thử, nhả, thử lại) bất kể thứ tự truyền vào. recursive_mutex chỉ cho cùng một luồng khóa lại; sleep chỉ
+      làm lỗi hiếm hơn; volatile không liên quan.
+
+  - id: condvar-rules
+    type: multi
+    prompt: Những cách viết nào đúng với một hàng đợi dùng std::condition_variable?
+    options:
+      - "not_empty_.wait(lock, [&] { return closed_ || !items_.empty(); });"
+      - "if (items_.empty()) not_empty_.wait(lock); rồi lấy items_.front()"
+      - "close() đặt closed_ = true trong lúc giữ mutex_, rồi notify_all trên cả hai condition variable"
+      - "close() đặt closed_ = true mà không khóa, vì một cờ bool chỉ có một byte"
+      - "Gọi notify_one sau khi mở khóa"
+    answer: [0, 2, 4]
+    explanation: >-
+      Chờ với predicate kiểm tra lại sau mỗi lần thức dậy, nên chịu được spurious wake-up và wake-up bị cướp; dạng if thì
+      không. Đổi cờ không khóa vừa là data race vừa có thể làm mất lời báo: một luồng kiểm tra predicate xong, chưa kịp
+      ngủ thì close() đã báo. Báo sau khi mở khóa là hợp lệ.
+
+  - id: pop-order
+    type: ordering
+    prompt: Sắp xếp các bước của pop() trên một hàng đợi có chặn theo đúng thứ tự.
+    items:
+      - "Khóa mutex bằng std::unique_lock"
+      - "wait trên not_empty_ với predicate closed_ || !items_.empty()"
+      - "Nếu hàng đợi rỗng (đã đóng và hết), trả về std::nullopt"
+      - "Move phần tử đầu ra và pop_front"
+      - "Mở khóa"
+      - "notify_one trên not_full_ để đánh thức một producer"
+    explanation: >-
+      Mọi lần đọc và sửa items_ nằm trong vùng găng. wait thả mutex trong lúc ngủ và giữ lại khi trả về. Sau khi lấy
+      phần tử, một ô trống xuất hiện nên một producer đang chờ có thể tiến lên; báo sau khi mở khóa để nó không phải
+      chờ mutex ngay.
+
+  - id: backpressure
+    type: single
+    prompt: >-
+      Mô hình xử lý 50 request/s, các client gửi 80 request/s trong một đợt cao điểm dài. Vì sao hàng đợi giữa chúng
+      nên có giới hạn?
+    options:
+      - "Vì std::deque không chứa được quá vài nghìn phần tử"
+      - "Vì một hàng đợi không giới hạn sẽ lớn thêm 30 request mỗi giây: bộ nhớ và độ trễ của mỗi request tăng mãi, trong khi giới hạn làm push chờ hay bị từ chối, đẩy áp lực ngược về phía client"
+      - "Vì condition variable chỉ đánh thức được một số luồng giới hạn"
+      - "Vì hàng đợi có giới hạn làm mô hình chạy nhanh hơn"
+    answer: 1
+    explanation: >-
+      Khi tốc độ đến lớn hơn tốc độ xử lý, mọi thứ thừa chồng lên hàng đợi: 30 request/s, mỗi phút thêm 1800 request
+      phải chờ. Một hàng đợi có giới hạn biến tình trạng quá tải thành một tín hiệu (push chờ, HTTP 429) mà phía nhận
+      có thể xử lý, thay vì để độ trễ và bộ nhớ tăng không kiểm soát.

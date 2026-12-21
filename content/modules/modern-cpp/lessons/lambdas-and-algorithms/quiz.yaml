@@ -1,0 +1,102 @@
+questions:
+  - id: captures
+    type: code_output
+    prompt: Chương trình sau in ra gì?
+    code: |
+      int main() {
+          int x = 1;
+          auto by_value = [x] { return x; };
+          auto by_ref = [&x] { return x; };
+          auto counter = [n = 0]() mutable { return ++n; };
+          x = 10;
+          std::printf("%d %d ", by_value(), by_ref());
+          counter();
+          auto copy = counter;
+          int a = counter();
+          int b = copy();
+          std::printf("%d %d", a, b);
+      }
+    answers: ["1 10 2 2"]
+    explanation: >-
+      [x] sao chép x lúc tạo lambda (1); [&x] đọc x lúc gọi (10). counter đã đếm tới 1 khi bị sao chép, nên copy mang
+      một bản sao trạng thái n = 1; mỗi bản sau đó đếm riêng và đều trả về 2.
+
+  - id: callable-cost
+    type: single
+    prompt: >-
+      Sắp xếp 10 triệu float trong container Lab: comparator là lambda mất 787 ms, std::function bọc cùng lambda đó mất
+      1360 ms. Lý do chính là gì?
+    options:
+      - "std::function sao chép cả vector trước khi sắp xếp"
+      - "Với lambda truyền qua template, trình biên dịch thấy thân so sánh và inline nó; std::function gọi gián tiếp qua một con trỏ ở mỗi lần so sánh"
+      - "std::function dùng một giải thuật sắp xếp khác, ổn định hơn"
+      - "Lambda được tính sẵn lúc biên dịch nên không tốn thời gian chạy"
+    answer: 1
+    explanation: >-
+      std::sort được instantiate với kiểu của comparator. Kiểu của lambda mang theo thân của nó nên phép so sánh được
+      inline vào vòng lặp sắp xếp. std::function xóa kiểu: mỗi lần gọi đi qua một con trỏ hàm nội bộ mà trình biên
+      dịch không inline được, khoảng 50 triệu lần gọi gián tiếp ở đây.
+
+  - id: algorithm-choice
+    type: matching
+    prompt: Nối mỗi nhu cầu với giải thuật chuẩn phù hợp nhất.
+    pairs:
+      - left: "50 logit lớn nhất trong 100 000, theo thứ tự giảm dần"
+        right: "std::partial_sort"
+      - left: "Độ trễ trung vị (p50) của một triệu request, không cần thứ tự các phần tử còn lại"
+        right: "std::nth_element"
+      - left: "Đưa các request ưu tiên cao lên đầu hàng đợi, giữ thứ tự đến trong mỗi nhóm"
+        right: "std::stable_partition"
+      - left: "Vị trí của token có offset đầu tiên ≥ một vị trí ký tự, trên mảng offset đã sắp xếp"
+        right: "std::lower_bound"
+    explanation: >-
+      partial_sort cho k phần tử đầu đã sắp xếp với chi phí O(n log k). nth_element đặt đúng một phần tử vào chỗ của
+      nó với chi phí O(n) trung bình, đủ cho một phân vị. stable_partition phân hai nhóm mà giữ thứ tự tương đối.
+      lower_bound là tìm kiếm nhị phân trên dãy đã sắp xếp.
+
+  - id: accumulate-type
+    type: code_output
+    prompt: Chương trình sau in ra gì?
+    code: |
+      int main() {
+          std::vector<float> v{1e8f, 1.0f, -1e8f, 1.0f};
+          std::printf("%g %g", std::accumulate(v.begin(), v.end(), 0.0f),
+                               std::accumulate(v.begin(), v.end(), 0.0));
+      }
+    answers: ["1 2"]
+    explanation: >-
+      accumulate cộng trong kiểu của giá trị khởi đầu. Với 0.0f, 1e8 + 1 làm tròn về 1e8 trong float (khoảng cách giữa
+      hai float liên tiếp quanh 1e8 là 8), trừ 1e8 còn 0, cộng 1 được 1. Với 0.0, mọi phép cộng chính xác trong double:
+      kết quả 2.
+
+  - id: strict-weak-order
+    type: multi
+    prompt: Những comparator nào là strict weak order hợp lệ để truyền cho std::sort?
+    options:
+      - "[](float a, float b) { return a < b; } trên dữ liệu không có NaN"
+      - "[](float a, float b) { return a <= b; }"
+      - "[](const Req& a, const Req& b) { return std::tie(a.priority, a.id) < std::tie(b.priority, b.id); }"
+      - "[](float a, float b) { return a < b; } trên dữ liệu có thể chứa NaN"
+      - "[](const std::string& a, const std::string& b) { return a.size() < b.size(); }"
+    answer: [0, 2, 4]
+    explanation: >-
+      <= không phản xạ-ngặt: less(a, a) là true, và std::sort có thể đọc ra ngoài mảng. Với NaN, NaN không so sánh được
+      với ai nên "tương đương" không bắc cầu (1 ~ NaN, NaN ~ 2 nhưng 1 < 2). So sánh theo độ dài là hợp lệ: các chuỗi
+      cùng độ dài chỉ tương đương với nhau. std::tie so sánh từ điển trên nhiều khóa, một cách tie-break chuẩn.
+
+  - id: views-lazy
+    type: single
+    prompt: >-
+      auto ids = requests | std::views::filter(is_long) | std::views::transform(&Request::id); với requests là một
+      std::vector<Request>. Code duyệt ids một lần, rồi gọi requests.push_back(r), rồi duyệt ids lần nữa. Điều nào
+      đúng?
+    options:
+      - "ids đã chứa sẵn các id được tính lúc tạo, nên request mới không xuất hiện và không có rủi ro gì"
+      - "ids là một view lười tham chiếu tới requests; filter_view đã lưu iterator begin() từ lần duyệt đầu, push_back có thể cấp phát lại vector và vô hiệu nó, nên lần duyệt thứ hai không an toàn"
+      - "Ranges tự cập nhật khi container thay đổi, nên request mới luôn xuất hiện an toàn"
+      - "Không biên dịch được vì view không được tạo từ một vector có thể thay đổi"
+    answer: 1
+    explanation: >-
+      View không chép dữ liệu: nó giữ một tham chiếu tới requests. filter_view còn lưu cache iterator begin() ở lần
+      gọi begin() đầu tiên để lần sau khỏi tìm lại. Sau push_back, iterator đã lưu có thể trỏ vào vùng nhớ đã giải
+      phóng (mục 1.3). Tạo view ngay trước khi duyệt, và không sửa container trong lúc view còn được dùng.

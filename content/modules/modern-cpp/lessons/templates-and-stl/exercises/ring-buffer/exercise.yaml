@@ -1,0 +1,27 @@
+id: ring-buffer
+title: RingBuffer<T> với iterator dùng được cho giải thuật chuẩn
+kind: implement
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+flags: ["-fsanitize=address,undefined", -fno-sanitize-recover=all, -fno-omit-frame-pointer, -g]
+files: [ring_buffer.hpp]
+instructions: |
+  `RingBuffer<T>` giữ tối đa `capacity` phần tử theo thứ tự cũ tới mới, trong một
+  `std::vector<std::optional<T>>` cố định dùng như một vòng: `head_` là ô của phần tử cũ nhất,
+  `size_` là số phần tử. Constructor, các hàm kích thước, `front`, `back`, `begin`, `end` và
+  khung của iterator đã có. Viết:
+
+  - `push(T value)`: thêm vào cuối; nếu đã đầy, phần tử cũ nhất bị lấy ra và **trả về**
+    (`std::optional<T>`), nếu không trả về `std::nullopt`;
+  - `pop_front()`: lấy ra và trả về phần tử cũ nhất; `std::out_of_range` nếu rỗng;
+  - `operator[](i)`: phần tử thứ `i` tính từ phần tử cũ nhất (không kiểm tra biên);
+  - `operator++` tiền tố và hậu tố của iterator, đi từ cũ tới mới.
+
+  `T` chỉ cần di chuyển được (`std::movable`): test dùng `std::unique_ptr<int>` và một kiểu
+  không có constructor mặc định, và đếm để chắc không phần tử nào bị sao chép. Iterator phải
+  thỏa `std::forward_iterator` và đi đúng thứ tự cả khi bộ đệm đã quay vòng.
+hints:
+  - "Ô của phần tử thứ i là (head_ + i) % capacity(); phần tử mới vào ô (head_ + size_) % capacity()."
+  - "Khi đầy, phần tử mới ghi vào đúng ô của phần tử cũ nhất (std::move phần tử cũ ra trước), rồi head_ tiến một ô."
+  - "Iterator giữ vị trí logic 0 .. size(), không giữ ô: khi bộ đệm đầy, ô sau phần tử mới nhất trùng với ô của phần tử cũ nhất."

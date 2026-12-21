@@ -1,0 +1,11 @@
+id: threads-and-synchronization
+title: Luồng và đồng bộ
+summary: "std::thread và jthread, chi phí tạo luồng và thread pool, data race là undefined behavior, mutex và lock RAII, deadlock, condition variable với predicate, hàng đợi có giới hạn, backpressure và gom batch động."
+estimated_minutes: 105
+objectives:
+  - Tạo và kết thúc luồng an toàn, và giải thích vì sao các hệ thống dùng thread pool.
+  - Nhận ra data race, giải thích vì sao nó là undefined behavior, và tìm nó bằng ThreadSanitizer.
+  - Bảo vệ một bất biến bằng mutex và lock RAII, và tránh deadlock.
+  - Chờ một điều kiện bằng condition variable mà không mất lời báo và không đốt CPU.
+  - Thiết kế hàng đợi có giới hạn với backpressure, đóng gọn và gom batch động.
+exercises: [bounded-queue]

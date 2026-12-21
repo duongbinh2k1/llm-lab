@@ -1,0 +1,11 @@
+id: templates-and-stl
+title: Templates và thư viện chuẩn
+summary: "Function và class template, cách template được instantiate, concepts và if constexpr, chọn container theo số đo, optional, variant và span, và iterator: giao thức nối container với giải thuật."
+estimated_minutes: 100
+objectives:
+  - Viết function và class template, và dự đoán suy luận đối số và chọn nạp chồng.
+  - Giải thích hệ quả của việc instantiate template lên header, thời gian biên dịch và kích thước nhị phân.
+  - Ràng buộc template bằng concepts và chọn nhánh lúc biên dịch bằng if constexpr.
+  - Chọn container dựa trên chi phí đo được, và dùng optional, variant, span thay cho các quy ước dễ sai.
+  - Viết một iterator thỏa std::forward_iterator để container dùng được với giải thuật chuẩn.
+exercises: [ring-buffer]

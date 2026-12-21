@@ -1,0 +1,13 @@
+id: modern-cpp
+title: C++ hiện đại
+summary: "Templates, concepts và thư viện chuẩn, lambda và giải thuật, luồng và đồng bộ, atomics và memory order: C++ mà các engine suy luận, bộ lập lịch và thư viện kernel được viết bằng."
+section: modern-cpp
+tag: CORE
+estimated_hours: 8
+prerequisites: [cpp-memory]
+lessons: [templates-and-stl, lambdas-and-algorithms, threads-and-synchronization, atomics-and-memory-order]
+milestones:
+  - Viết template có ràng buộc bằng concepts, chọn container theo số đo, và viết một iterator dùng được với giải thuật chuẩn.
+  - Dùng lambda và giải thuật chuẩn với chi phí biết trước, và viết comparator đúng.
+  - Viết code đa luồng không data race với mutex và condition variable, và kiểm tra nó bằng ThreadSanitizer.
+  - Dùng atomics với memory order đúng, tránh false sharing, và dựng một hàng đợi lock-free một producer một consumer.

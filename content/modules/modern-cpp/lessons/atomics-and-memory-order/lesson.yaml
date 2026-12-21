@@ -1,0 +1,11 @@
+id: atomics-and-memory-order
+title: Atomics và memory order
+summary: "std::atomic và chi phí đo được của nó, false sharing, vì sao trình biên dịch và CPU sắp xếp lại truy cập bộ nhớ, release và acquire, vòng compare-exchange và ABA, và ring buffer lock-free một producer một consumer."
+estimated_minutes: 110
+objectives:
+  - Dùng std::atomic cho các phép đọc-sửa-ghi, và biết khi nào atomic không đủ.
+  - Đo và tránh tranh chấp và false sharing bằng cách tách dữ liệu theo cache line.
+  - Giải thích vì sao cần memory order, và dùng release/acquire để công bố dữ liệu giữa các luồng.
+  - Viết một vòng compare-exchange đúng và nhận ra vấn đề ABA.
+  - Dựng một hàng đợi lock-free một producer một consumer và biết giới hạn của nó.
+exercises: [spsc-ring]

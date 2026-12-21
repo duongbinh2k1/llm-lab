@@ -1,0 +1,11 @@
+id: lambdas-and-algorithms
+title: Lambda và giải thuật chuẩn
+summary: "Lambda như một lớp do trình biên dịch sinh ra, capture và các lỗi đời sống của nó, template so với con trỏ hàm và std::function, các giải thuật chuẩn với chi phí đo được cho bài toán top-k, accumulate và reduce, và ranges của C++20."
+estimated_minutes: 95
+objectives:
+  - Giải thích lambda được dịch thành gì và closure chứa những gì.
+  - Chọn kiểu capture an toàn cho lambda được gọi ngay và lambda được lưu lại.
+  - Chọn giữa tham số template, con trỏ hàm và std::function dựa trên chi phí đo được.
+  - Chọn giải thuật chuẩn theo độ phức tạp, viết comparator là strict weak order có tie-break.
+  - Dùng ranges và views, và biết khi nào chúng chậm hơn vòng lặp tay.
+exercises: [topk-sampling]

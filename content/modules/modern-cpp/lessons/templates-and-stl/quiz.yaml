@@ -1,0 +1,106 @@
+questions:
+  - id: overload-resolution
+    type: code_output
+    prompt: Chương trình sau in ra gì?
+    code: |
+      template <class T> void show(T)  { std::printf("T "); }
+      template <class T> void show(T*) { std::printf("T* "); }
+      void show(int) { std::printf("int "); }
+
+      int main() {
+          int i = 1;
+          double d = 2;
+          const char* s = "x";
+          show(i);
+          show(d);
+          show(&d);
+          show(s);
+          show<int>(i);
+      }
+    answers: ["int T T* T* T"]
+    explanation: >-
+      show(i): hàm thường và template khớp như nhau, hàm thường thắng. show(d): chỉ template T khớp chính xác (không
+      chuyển double sang int khi đã có khớp chính xác). show(&d) và show(s): T* chuyên biệt hơn T. show<int>(i): đối
+      số template tường minh loại hàm thường, chỉ còn template T với T = int (T* không khớp với int).
+
+  - id: concepts
+    type: single
+    prompt: >-
+      Hàm template <std::floating_point T> T dot(std::span<const T> a, std::span<const T> b) được gọi là
+      dot<std::string>(...). Chuyện gì xảy ra?
+    options:
+      - "Biên dịch được, nhưng ném ngoại lệ lúc chạy vì std::string không có phép nhân"
+      - "Lỗi biên dịch ngắn tại chỗ gọi: ràng buộc std::floating_point<std::string> không thỏa"
+      - "Lỗi biên dịch bên trong thân hàm, ở dòng sum += a[i] * b[i], kèm ngữ cảnh instantiate"
+      - "Biên dịch được vì concept chỉ là gợi ý cho trình biên dịch tối ưu"
+    answer: 1
+    explanation: >-
+      Ràng buộc được kiểm tra trước khi instantiate thân hàm, nên lỗi nằm ở chỗ gọi và nói rõ concept nào không thỏa.
+      Không có concept, trình biên dịch mới chỉ phát hiện lỗi khi biên dịch thân hàm với T = std::string (đáp án thứ
+      ba). Template không bao giờ trì hoãn lỗi kiểu tới lúc chạy.
+
+  - id: container-choice
+    type: matching
+    prompt: Nối mỗi nhu cầu với container phù hợp nhất.
+    pairs:
+      - left: "Dãy token của một request, thêm ở cuối, duyệt nhiều lần"
+        right: "std::vector<int>"
+      - left: "Bảng tra từ chuỗi sang token id, không cần thứ tự"
+        right: "std::unordered_map<std::string, int>"
+      - left: "Lịch các request theo thời điểm hết hạn, cần lấy mọi request trước một thời điểm theo thứ tự"
+        right: "std::map<Time, RequestId>"
+      - left: "Ma trận xoay 4 x 4 biết kích thước lúc biên dịch"
+        right: "std::array<float, 16>"
+    explanation: >-
+      vector là mặc định cho dãy. unordered_map tra theo khóa nhanh nhất khi không cần thứ tự. map giữ khóa có thứ tự,
+      nên lower_bound và duyệt theo thứ tự thời gian rẻ. array không cấp phát và nằm ngay trong đối tượng khi kích
+      thước là hằng số.
+
+  - id: lookup-cost
+    type: numeric
+    prompt: >-
+      Đo trong container Lab, tra một khóa ngẫu nhiên trong std::map 1 triệu phần tử tốn khoảng 892 ns, trong một
+      std::vector đã sắp xếp (binary_search) khoảng 103 ns. Cả hai đi qua khoảng log2(10^6) ≈ 20 bước. Giả sử mọi chênh
+      lệch đến từ việc map có thêm một cache miss mỗi bước, chi phí thêm của mỗi bước là bao nhiêu ns (làm tròn tới số nguyên)?
+    answer: 39
+    tolerance_pct: 10
+    explanation: >-
+      (892 - 103) / 20 ≈ 39 ns mỗi bước, cùng bậc với một lần đọc DRAM bị che một phần bởi các lần đọc song song. Mỗi
+      nút cây đỏ-đen là một khối heap riêng, còn binary search trên vector có các bước cuối nằm gần nhau và các bước đầu
+      thường ở sẵn trong cache.
+
+  - id: variant-visit
+    type: code_output
+    prompt: Chương trình sau in ra gì?
+    code: |
+      using Event = std::variant<int, std::string, double>;
+      template <class... Fs> struct overloaded : Fs... { using Fs::operator()...; };
+
+      int main() {
+          std::vector<Event> events{7, std::string("eos"), 0.5, 3};
+          for (const Event& e : events) {
+              std::visit(overloaded{[](int t) { std::printf("token:%d ", t); },
+                                    [](const std::string& s) { std::printf("stop:%s ", s.c_str()); },
+                                    [](double p) { std::printf("p:%.1f ", p); }},
+                         e);
+          }
+          std::printf("%zu", events[1].index());
+      }
+    answers: ["token:7 stop:eos p:0.5 token:3 1"]
+    explanation: >-
+      Mỗi phần tử giữ đúng kiểu mà nó được dựng từ đó: 7 và 3 là int, 0.5 là double. std::visit gọi lambda khớp với
+      kiểu đang giữ. index() trả về vị trí của kiểu đang giữ trong danh sách: std::string là kiểu thứ hai, chỉ số 1.
+
+  - id: iterator-categories
+    type: multi
+    prompt: Những lời gọi nào biên dịch được?
+    options:
+      - "std::sort(v.begin(), v.end()) với std::vector<int> v"
+      - "std::sort(l.begin(), l.end()) với std::list<int> l"
+      - "std::accumulate(r.begin(), r.end(), 0) với một RingBuffer<int> r có forward iterator"
+      - "std::sort(r.begin(), r.end()) với cùng RingBuffer<int> r"
+      - "std::reverse(l.begin(), l.end()) với std::list<int> l"
+    answer: [0, 2, 4]
+    explanation: >-
+      sort cần random access iterator: vector có, list (bidirectional) và RingBuffer (forward) không có. accumulate chỉ
+      cần input iterator. reverse cần bidirectional iterator, list có.

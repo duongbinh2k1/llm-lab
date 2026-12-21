@@ -62,6 +62,13 @@ phases:
         topics: [stack, heap, pointers, alignment, arena allocator, lifetime, dangling, iterator invalidation, undefined behavior, sanitizers, RAII, unique_ptr, shared_ptr, weak_ptr, move semantics, rule of five, noexcept, copy elision]
         project: Viết arena allocator căn lề đúng, sửa bốn lỗi bộ nhớ bằng AddressSanitizer và UBSan, buffer pool với unique_ptr và weak_ptr, và một Tensor sở hữu bộ nhớ theo rule of five.
         module: cpp-memory
+      - id: modern-cpp
+        title: "1.4 C++ hiện đại"
+        tag: CORE
+        summary: Templates và concepts, thư viện chuẩn, lambda và giải thuật, luồng và đồng bộ, atomics và memory order.
+        topics: [templates, concepts, if constexpr, STL containers, iterators, optional, variant, span, lambdas, std::function, algorithms, ranges, threads, mutex, deadlock, condition variables, ThreadSanitizer, atomics, false sharing, memory order, compare-exchange, lock-free queues]
+        project: Viết RingBuffer<T> có iterator chuẩn, bộ lọc top-k và nucleus với ngân sách so sánh, hàng đợi có chặn gom batch động, và ring lock-free một producer một consumer.
+        module: modern-cpp
       - id: math-numerical
         title: "2. Mathematics & Numerical Computing"
         tag: CORE

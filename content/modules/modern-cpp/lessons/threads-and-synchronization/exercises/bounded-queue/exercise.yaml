@@ -1,0 +1,30 @@
+id: bounded-queue
+title: Hàng đợi có chặn giữa các luồng nhận request và luồng gom batch
+kind: implement
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+flags: [-fsanitize=thread, -g]
+files: [bounded_queue.hpp]
+instructions: |
+  `BoundedQueue<T>` là hàng đợi nhiều producer, nhiều consumer, có sức chứa cố định, giữa các
+  luồng nhận request và luồng gom batch cho mô hình. Trạng thái (một `std::deque<T>`, cờ
+  `closed_`) được bảo vệ bởi một `std::mutex` và hai `std::condition_variable`. Viết:
+
+  - `push(value)`: chờ khi đầy; nếu hàng đợi đã hoặc bị đóng trong lúc chờ, trả về `false` (bỏ
+    `value`); nếu không, thêm vào và trả về `true`;
+  - `pop()`: chờ khi rỗng và chưa đóng; trả về phần tử cũ nhất, hay `std::nullopt` khi đã đóng
+    và đã lấy hết;
+  - `pop_batch(max_items)`: chờ như `pop()` tới khi có ít nhất một phần tử, rồi lấy mọi phần tử
+    đang có, tối đa `max_items`, **không** chờ thêm; trả về vector rỗng chỉ khi đã đóng và hết
+    (hàng đợi đã đóng vẫn trao nốt phần tử còn lại); lấy nhiều phần tử là giải phóng nhiều chỗ;
+  - `close()`: đánh thức mọi luồng đang chờ; sau đó `push` thất bại, `pop` lấy nốt phần còn lại.
+
+  Mọi thứ được biên dịch với ThreadSanitizer: truy cập trạng thái chung mà không giữ khóa là một
+  báo cáo data race. Test chạy 4 producer và 6 consumer, kiểm tra việc chờ (không trả về sớm,
+  không quay vòng tốn CPU), việc đánh thức khi đóng, và gom batch. Một lần đánh thức bị mất làm
+  test treo và bị dừng sau 5 giây.
+hints:
+  - "cv.wait(lock, predicate) chờ cho tới khi predicate đúng, và kiểm tra lại sau mỗi lần thức dậy: một luồng khác có thể đã lấy phần tử, và có thể thức dậy giả (spurious wake-up)."
+  - "Sau khi push, báo cho một consumer (not_empty_.notify_one()); sau khi pop, báo cho một producer. pop_batch giải phóng nhiều chỗ một lúc nên phải báo mọi producer (notify_all), và close() phải notify_all cả hai."
+  - "Đặt closed_ = true trong lúc giữ mutex, nếu không một luồng có thể kiểm tra predicate, thấy chưa đóng, và đi ngủ ngay sau khi close() đã báo xong."
