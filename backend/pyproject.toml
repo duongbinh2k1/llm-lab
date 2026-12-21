@@ -11,6 +11,8 @@ dependencies = [
     # Learner code runs in this same environment (docs/07), so what exercises import is a runtime dependency.
     "pytest>=8.2",
     "numpy>=2.0",
+    "pandas>=2.2",
+    "pyarrow>=17",
 ]
 
 [dependency-groups]

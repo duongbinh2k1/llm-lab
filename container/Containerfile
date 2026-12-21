@@ -51,7 +51,7 @@ RUN apt-get update \
 
 COPY --from=uv /uv /usr/local/bin/uv
 
-# One venv serves the server and the learner's code alike (exercises import numpy, pytest, torch).
+# One venv serves the server and the learner's code alike (exercises import numpy, pandas, pyarrow, pytest, torch).
 # PyTorch first, in its own layer: the multi-GB download then depends only on the build arguments,
 # not on uv.lock.
 RUN uv venv /opt/venv --python /usr/bin/python3 \
