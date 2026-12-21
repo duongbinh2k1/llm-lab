@@ -1,6 +1,6 @@
 /**
  * Monaco, bundled locally (the default loader would fetch it from a CDN, which the container cannot reach).
- * Editor features as in monaco's editor.main, but only the grammars exercises use: Python and C++/CUDA.
+ * Editor features as in monaco's editor.main, but only the grammars exercises use: Python, C++/CUDA and shell.
  * Regenerate the feature list from node_modules/monaco-editor/esm/vs/editor/editor.main.js after an upgrade.
  */
 import "monaco-editor/editor/contrib/anchorSelect/browser/anchorSelect.js";
@@ -80,10 +80,11 @@ import "monaco-editor/editor/common/standaloneStrings.js";
 import "monaco-editor/base/browser/ui/codicons/codicon/codicon-modifiers.css";
 import "monaco-editor/languages/definitions/python/register.js";
 import "monaco-editor/languages/definitions/cpp/register.js";
+import "monaco-editor/languages/definitions/shell/register.js";
 import * as monaco from "monaco-editor/editor/editor.api.js";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
 
-// Only the base editor worker: Python and C++ have tokenizers but no language service.
+// Only the base editor worker: Python, C++ and shell have tokenizers but no language service.
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
 export { monaco };

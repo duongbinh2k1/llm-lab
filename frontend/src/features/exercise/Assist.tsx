@@ -2,12 +2,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useHint, useSolution, type ExerciseView } from "@/shared/api";
 import { CodeBlock, Markdown } from "@/shared/markdown";
 import { Button } from "@/shared/ui";
+import { editorLanguage } from "./CodeEditor";
 import styles from "./Exercise.module.css";
 
-type Props = { module: string; lesson: string; exercise: ExerciseView; language: string };
+type Props = { module: string; lesson: string; exercise: ExerciseView };
 
 /** Hints open one at a time, in order (docs/06). */
-export function Hints({ module, lesson, exercise }: Omit<Props, "language">) {
+export function Hints({ module, lesson, exercise }: Props) {
   const [hints, setHints] = useState<string[]>([]);
   const fetchHint = useHint(module, lesson, exercise.id);
   const listId = useId();
@@ -53,7 +54,7 @@ export function Hints({ module, lesson, exercise }: Omit<Props, "language">) {
 }
 
 /** The solution, shown only after an explicit confirmation. Viewing it does not mark the exercise passed. */
-export function Solution({ module, lesson, exercise, language }: Props) {
+export function Solution({ module, lesson, exercise }: Props) {
   const [confirming, setConfirming] = useState(false);
   const solution = useSolution(module, lesson, exercise.id);
   // Each step replaces the control that had focus, so hand focus to what replaced it.
@@ -76,7 +77,7 @@ export function Solution({ module, lesson, exercise, language }: Props) {
         {Object.entries(solution.data.files).map(([name, code]) => (
           <div key={name} className={styles.solutionFile}>
             <p className={styles.fileName}>{name}</p>
-            <CodeBlock code={code} language={language} />
+            <CodeBlock code={code} language={editorLanguage(name, exercise.runner)} />
           </div>
         ))}
       </section>

@@ -9,7 +9,8 @@ type Props = {
   scope: string;
   files: Readonly<Record<string, string>>;
   active: string;
-  language: string;
+  /** The execution runner; with the active file's extension it picks the grammar (see editorLanguage). */
+  runner: string;
   label: string;
   readOnly?: boolean;
   onChange: (file: string, code: string) => void;
@@ -33,7 +34,7 @@ function modelUri(monaco: typeof Monaco, scope: string, file: string): Monaco.Ur
  * Monaco itself is shared: the scratchpad uses this same component.
  */
 export function CodeEditor(props: Props) {
-  const { scope, files, active, language, label, readOnly = false } = props;
+  const { scope, files, active, runner, label, readOnly = false } = props;
   const host = useRef<HTMLDivElement>(null);
   const loaded = useRef<Loaded | null>(null);
   const latest = useRef(props);
@@ -106,11 +107,13 @@ export function CodeEditor(props: Props) {
     const { monaco, editor } = current;
     const uri = modelUri(monaco, scope, active);
     const code = files[active] ?? "";
+    const language = editorLanguage(active, runner);
     let model = monaco.editor.getModel(uri);
     if (!model) model = monaco.editor.createModel(code, language, uri);
     else if (model.getValue() !== code) model.pushEditOperations([], [{ range: model.getFullModelRange(), text: code }], () => null);
+    if (model.getLanguageId() !== language) monaco.editor.setModelLanguage(model, language);
     if (editor.getModel() !== model) editor.setModel(model);
-  }, [state, scope, active, files, language]);
+  }, [state, scope, active, files, runner]);
 
   useEffect(() => {
     loaded.current?.editor.updateOptions({ readOnly, ariaLabel: label });
@@ -129,9 +132,39 @@ export function CodeEditor(props: Props) {
   );
 }
 
-/** Editor grammar per runner (backend execution registry); unknown runners edit as plain text. */
+/** Grammar ids registered in Monaco (monacoSetup) and accepted by Shiki through shared/markdown/highlight aliases. */
+const LANGUAGE_BY_EXTENSION: Readonly<Record<string, string>> = {
+  py: "python",
+  c: "cpp",
+  cpp: "cpp",
+  cc: "cpp",
+  cxx: "cpp",
+  hh: "cpp",
+  h: "cpp",
+  hpp: "cpp",
+  cu: "cpp",
+  cuh: "cpp",
+  sh: "shell",
+  bash: "shell",
+  zsh: "shell",
+};
+/** Shell start-up files, recognised by their whole name. */
+const SHELL_DOTFILES: ReadonlySet<string> = new Set([".bashrc", ".bash_profile", ".profile", ".zshrc"]);
+/** Fallback per runner (backend execution registry), for files with an extension this table does not know. */
 const LANGUAGE_BY_RUNNER: Readonly<Record<string, string>> = { python: "python", cpp: "cpp" };
 
-export function editorLanguage(runner: string): string {
-  return (Object.hasOwn(LANGUAGE_BY_RUNNER, runner) ? LANGUAGE_BY_RUNNER[runner] : undefined) ?? "plaintext";
+function lookup(table: Readonly<Record<string, string>>, key: string): string | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
+/**
+ * The grammar of one file (a path such as `src/a.py`): by its extension, else by the exercise's runner.
+ * A name with no extension (`Makefile`, `README`) is plain text: guessing the runner's grammar would mislead.
+ */
+export function editorLanguage(fileName: string, runner: string): string {
+  const base = fileName.slice(fileName.lastIndexOf("/") + 1).toLowerCase();
+  if (SHELL_DOTFILES.has(base)) return "shell";
+  const dot = base.lastIndexOf(".");
+  if (dot <= 0) return "plaintext";
+  return lookup(LANGUAGE_BY_EXTENSION, base.slice(dot + 1)) ?? lookup(LANGUAGE_BY_RUNNER, runner) ?? "plaintext";
 }

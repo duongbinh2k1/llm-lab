@@ -7,8 +7,12 @@ type Listener = () => void;
 class Model {
   constructor(
     private value: string,
+    public languageId: string,
     readonly uri: { path: string },
   ) {}
+  getLanguageId() {
+    return this.languageId;
+  }
   getValue() {
     return this.value;
   }
@@ -37,10 +41,13 @@ export const monaco = {
     defineTheme: () => undefined,
     getModel: (uri: { path: string }) => models.get(uri.path) ?? null,
     getModels: () => [...models.values()],
-    createModel: (value: string, _language: string, uri: { path: string }) => {
-      const model = new Model(value, uri);
+    createModel: (value: string, language: string, uri: { path: string }) => {
+      const model = new Model(value, language, uri);
       models.set(uri.path, model);
       return model;
+    },
+    setModelLanguage: (model: Model, language: string) => {
+      model.languageId = language;
     },
     create: () => {
       current = { model: null, listeners: [], commands: new Map() };
@@ -80,4 +87,9 @@ export function pressShortcut(which: "run" | "check") {
 
 export function openFile(): string | null {
   return current?.model?.uri.path ?? null;
+}
+
+/** The grammar of the open file. */
+export function openLanguage(): string | null {
+  return current?.model?.getLanguageId() ?? null;
 }

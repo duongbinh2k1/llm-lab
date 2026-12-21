@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ExerciseView } from "@/shared/api";
 import { lesson } from "@/test/fixtures";
-import { openFile, pressShortcut, typeInto } from "@/test/monacoStub";
+import { openFile, openLanguage, pressShortcut, typeInto } from "@/test/monacoStub";
 import { renderWithClient, stubApi } from "@/test/render";
 import { ExerciseWorkspace } from "./ExerciseWorkspace";
 
@@ -58,6 +58,7 @@ describe("ExerciseWorkspace", () => {
     expect(screen.getByRole("tab", { name: "helpers.py (chỉ đọc)" })).toBeInTheDocument();
     await waitFor(() => {
       expect(openFile()).toBe("/numerical-computing/stable-softmax/implement-softmax/softmax.py");
+      expect(openLanguage()).toBe("python");
     });
     act(() => {
       typeInto("def softmax(x):\n    return x\n");
@@ -125,7 +126,8 @@ describe("ExerciseWorkspace", () => {
     expect(calls.some((c) => c.key.endsWith("/solution"))).toBe(false);
     const confirm = screen.getByRole("group", { name: "Xác nhận xem lời giải" });
     await userEvent.click(within(confirm).getByRole("button", { name: "Xem lời giải" }));
-    expect(await screen.findByText("def softmax(x): ...")).toBeInTheDocument();
+    // Matched on the whole <code> text: once Shiki highlights it, the code is split into token spans.
+    expect(await screen.findByText((_, node) => node?.tagName === "CODE" && node.textContent.trim() === "def softmax(x): ...")).toBeInTheDocument();
   });
 
   it("shows a build error and a run failure", async () => {

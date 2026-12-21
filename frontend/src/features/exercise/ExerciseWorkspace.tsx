@@ -4,7 +4,7 @@ import { MOD_KEY, TAB_TRAP_KEY } from "@/shared/lib/platform";
 import { Markdown } from "@/shared/markdown";
 import { Button, Tabs, tabPanelProps } from "@/shared/ui";
 import { Hints, Solution } from "./Assist";
-import { CodeEditor, editorLanguage } from "./CodeEditor";
+import { CodeEditor } from "./CodeEditor";
 import { KIND_LABEL } from "./labels";
 import { CheckOutput, resultSummary, RunOutput } from "./Output";
 import { useExerciseSession } from "./useExerciseSession";
@@ -19,7 +19,6 @@ export function ExerciseWorkspace({ module, lesson, exercise, onClose }: Props) 
   const [confirmReset, setConfirmReset] = useState(false);
   const titleId = useId();
   const tabsId = useId();
-  const language = editorLanguage(exercise.runner);
   const fileNames = Object.keys(session.files);
   const editable = session.isEditable(session.active);
   const help = `${MOD_KEY}+Enter chạy thử · ${MOD_KEY}+Shift+Enter kiểm tra · ${TAB_TRAP_KEY} để phím Tab rời khỏi editor`;
@@ -71,7 +70,7 @@ export function ExerciseWorkspace({ module, lesson, exercise, onClose }: Props) 
           scope={`${module}/${lesson}/${exercise.id}`}
           files={session.files}
           active={session.active}
-          language={language}
+          runner={exercise.runner}
           // Monaco owns its input's ARIA attributes (aria-describedby does not stick), so the help rides in the label.
           label={`${session.active}, ${exercise.title}. ${help}`}
           readOnly={!editable}
@@ -149,7 +148,7 @@ export function ExerciseWorkspace({ module, lesson, exercise, onClose }: Props) 
 
       <div className={styles.assistRow}>
         <Hints module={module} lesson={lesson} exercise={exercise} />
-        <Solution module={module} lesson={lesson} exercise={exercise} language={language} />
+        <Solution module={module} lesson={lesson} exercise={exercise} />
       </div>
     </section>
   );

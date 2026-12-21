@@ -1,4 +1,4 @@
-import { CodeEditor, editorLanguage, RunOutput } from "@/features/exercise";
+import { CodeEditor, RunOutput } from "@/features/exercise";
 import { MOD_KEY, TAB_TRAP_KEY } from "@/shared/lib/platform";
 import { Button, SegmentedControl } from "@/shared/ui";
 import { LANGUAGE_ORDER, LANGUAGES } from "./languages";
@@ -31,7 +31,7 @@ export function Scratchpad() {
         scope="scratch"
         files={{ [spec.file]: pad.code }}
         active={spec.file}
-        language={editorLanguage(pad.language)}
+        runner={pad.language}
         // Monaco owns its input's ARIA attributes, so the help rides in the label (as in exercises).
         label={`Scratchpad ${spec.label}, ${spec.file}. ${HELP}`}
         onChange={(_, code) => {
