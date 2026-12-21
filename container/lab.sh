@@ -167,6 +167,26 @@ in_lab() { podman exec "$NAME" "$@"; }
 torch_cuda() { in_lab python -c 'import sys, torch; ok = torch.cuda.is_available(); print(torch.__version__, "cuda", torch.version.cuda, "available", ok); sys.exit(0 if ok else 1)'; }
 triton() { in_lab python -c 'import triton; print(triton.__version__)'; }
 writable() { in_lab sh -c 'for d in /data /workspace; do t="$d/.lab-doctor"; touch "$t" && rm "$t" || exit 1; done'; }
+# The C++ exercises fork every test case under ASan/UBSan or TSan; old TSan runtimes abort on some kernels
+# ("unexpected memory mapping" with a high vm.mmap_rnd_bits), so build and run one forked program with each.
+sanitizers() {
+  in_lab sh -c 'd=$(mktemp -d) && cd "$d" && cat > s.cpp <<CPP
+#include <sys/wait.h>
+#include <unistd.h>
+#include <thread>
+int main() {
+    pid_t pid = fork();
+    if (pid == 0) { int x = 0; std::thread t([&] { x = 1; }); t.join(); _exit(x == 1 ? 0 : 1); }
+    int status = 0;
+    waitpid(pid, &status, 0);
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0 ? 0 : 1;
+}
+CPP
+  for f in "-fsanitize=address,undefined" "-fsanitize=thread"; do
+    g++ -std=c++20 -O1 -g -pthread $f s.cpp -o s && ./s || { echo "failed with $f"; rm -rf "$d"; exit 1; }
+  done
+  rm -rf "$d"'
+}
 
 cmd_doctor() {
   need podman
@@ -185,6 +205,7 @@ cmd_doctor() {
   fi
   check "GET /api/health answers on 127.0.0.1:$PORT" health
   check "data/ and workspace/ are writable from the lab" writable
+  check "C++ sanitizers (ASan/UBSan, TSan) run forked programs" sanitizers
   if [ -n "$GPU_DEVICE" ]; then
     check "nvidia-smi inside the lab" in_lab nvidia-smi
     check "nvcc inside the lab" in_lab nvcc --version
