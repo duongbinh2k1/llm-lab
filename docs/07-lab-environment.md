@@ -89,7 +89,8 @@ Chạy từng bước, in `ok`/`FAIL` kèm vài dòng lỗi:
 3. `nvidia-smi` trên máy chủ thấy GPU; `nvidia-ctk cdi list` có `nvidia.com/gpu=all`.
 4. `GET /api/health` trả lời trên `127.0.0.1:8000`.
 5. `data/` và `workspace/` ghi được từ trong lab.
-6. Trong lab: `nvidia-smi`, `nvcc --version`, `torch.cuda.is_available()` là `True`, `import triton`.
+6. Một chương trình C++ nhỏ có `fork` và một luồng chạy được dưới ASan/UBSan và dưới TSan: các bài tập C++ chạy mỗi trường hợp test trong một tiến trình con dưới sanitizer, và runtime TSan của GCC 13 có thể dừng ngay lúc khởi động trên một số kernel (`FATAL: ThreadSanitizer: unexpected memory mapping` khi `vm.mmap_rnd_bits` cao). Nếu bước này hỏng trên WSL2, chạy `sudo sysctl vm.mmap_rnd_bits=28` trên máy chủ WSL rồi thử lại.
+7. Trong lab: `nvidia-smi`, `nvcc --version`, `torch.cuda.is_available()` là `True`, `import triton`.
 
 Sau đó mở `http://localhost:8000/lab`: panel "Máy" hiện GPU, terminal gõ `nvidia-smi` thấy GPU.
 
