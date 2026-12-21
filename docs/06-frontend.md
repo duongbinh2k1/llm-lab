@@ -148,7 +148,7 @@ Giao diện widget (`widgets/contract.ts`): nhận `props` từ directive (JSON)
 
 | Widget | Mục đích | Module dùng |
 |---|---|---|
-| `float-explorer` (đã có) | Chỉnh bit của FP16/BF16/FP32, thấy giá trị chính xác, sai số làm tròn, khoảng cách tới số kế tiếp, tràn | numerical-computing |
+| `float-explorer` (đã có) | Chỉnh bit của FP32/FP16/BF16 và FP8 E5M2/E4M3 (E4M3 không có vô cực), thấy giá trị chính xác, sai số làm tròn, khoảng cách tới số kế tiếp, tràn | numerical-computing |
 | `softmax-playground` (đã có) | Kéo logits và hằng số dịch c, so sánh softmax ngây thơ vs trừ max, mọi bước làm tròn theo định dạng đã chọn | numerical-computing |
 | `attention-matrix` (đã có) | Q, K ngẫu nhiên có seed cố định; xem điểm hoặc trọng số, đổi d_k, bật/tắt chia √d_k và mask nhân quả, đo độ lệch chuẩn của điểm và độ "nhọn" của softmax | attention-kv-cache |
 | `kv-cache-calculator` (đã có) | Chọn preset model thật hoặc tự nhập layer, head, KV head, head dim, latent (MLA), cửa sổ, dtype, độ dài, batch, ngân sách; ra byte mỗi token, mỗi chuỗi, cả batch, số chuỗi vừa ngân sách, và so với các biến thể MHA/GQA/MQA | attention-kv-cache |

@@ -35,13 +35,13 @@ Câu hỏi trung tâm: *vì sao `(a+b)+c` khác `a+(b+c)`, và hệ quả với 
 
 | Bài | Nội dung | Loại câu hỏi dự kiến | Bài tập |
 |---|---|---|---|
-| `float-formats` | IEEE 754, FP32/FP16/BF16, dấu/mũ/định trị, phạm vi và độ chính xác | `single`, `numeric` (số bit, giá trị lớn nhất), `matching` (định dạng ↔ đặc tính), `ordering` | `implement`: viết hàm giải mã bit float16 thành giá trị, so với `numpy` |
-| `rounding-and-nonassociativity` | Sai số làm tròn, mất độ chính xác khi cộng số lớn với nhỏ, không có tính kết hợp, hệ quả với batch invariance | `code_output` (ví dụ `(0.1+0.2)+0.3` so với `0.1+(0.2+0.3)`), `multi`, `numeric` | `debug`: hàm cộng dồn mất độ chính xác; sửa bằng cộng theo cặp/Kahan |
-| `stable-softmax` | Overflow của `exp`, trừ max, log-sum-exp | `numeric` (giá trị `exp` tràn từ đâu), `text`, `single` | `implement`: softmax ổn định; `debug`: softmax trả NaN trên đầu vào lớn |
-| `online-softmax` | Tính softmax một lượt, cập nhật max và tổng theo luồng, vì sao FlashAttention cần nó | `ordering` (các bước cập nhật), `single`, `numeric` | `implement`: online softmax khớp bản ổn định trên khối ngẫu nhiên |
+| `float-formats` | IEEE 754, FP32/FP16/BF16, dấu/mũ/định trị, phạm vi và độ chính xác; FP8 E4M3/E5M2, scale per-tensor/per-channel/per-block, FP8 so với INT8 khi có outlier | `single`, `numeric` (số bit, giá trị lớn nhất), `matching` (định dạng ↔ đặc tính), `ordering` | `implement`: viết hàm giải mã bit float16 thành giá trị; `implement`: lượng tử hóa sang E4M3 với scale |
+| `rounding-and-nonassociativity` | Sai số làm tròn, ULP, mất độ chính xác khi cộng số lớn với nhỏ, triệt tiêu (phương sai LayerNorm), không có tính kết hợp, split-K và batch invariance | `code_output` (ví dụ `(0.1+0.2)+0.3` so với `0.1+(0.2+0.3)`), `multi`, `numeric` | `debug`: hàm cộng dồn mất độ chính xác; sửa bằng cộng theo cặp/Kahan; `implement`: matmul split-K bất biến theo batch |
+| `stable-softmax` | Overflow của `exp`, trừ max, log-sum-exp, cross-entropy và gradient, temperature, mask | `numeric` (giá trị `exp` tràn từ đâu), `text`, `single` | `implement`: softmax ổn định; `debug`: softmax trả NaN trên đầu vào lớn |
+| `online-softmax` | Tính softmax một lượt, chứng minh bằng bất biến, gộp khối, lưu lượng HBM và FlashAttention, LSE cho backward, Flash-Decoding | `ordering` (các bước cập nhật), `single`, `numeric`, `matching` | `implement`: online softmax khớp bản ổn định trên khối ngẫu nhiên; `implement`: gộp attention từng phần bằng log-sum-exp |
 
 Widget: `float-explorer`, `softmax-playground`.
-Milestone: giải thích được tính không kết hợp của float và hệ quả với batch inference; tự viết online softmax khớp bản ổn định.
+Milestone: giải thích được tính không kết hợp của float và hệ quả với batch inference; tự viết online softmax khớp bản ổn định; lượng tử hóa sang FP8 với scale.
 
 ### Module 2: `attention-kv-cache` (section "8.3-8.6 Attention & KV Cache", ~10 giờ)
 
