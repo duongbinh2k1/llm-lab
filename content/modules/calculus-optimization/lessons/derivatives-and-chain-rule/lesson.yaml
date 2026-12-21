@@ -1,0 +1,12 @@
+id: derivatives-and-chain-rule
+title: Đạo hàm, quy tắc chuỗi và backpropagation
+summary: "Đạo hàm như hệ số khuếch đại cục bộ, các quy tắc tính, quy tắc chuỗi trên đồ thị tính toán, backpropagation (reverse-mode autodiff) và vì sao nó rẻ, đạo hàm của các hàm kích hoạt và hiện tượng bão hòa, và kiểm tra gradient bằng sai phân hữu hạn."
+estimated_minutes: 95
+objectives:
+  - Tính đạo hàm của các hàm hay gặp trong mạng nơ-ron bằng các quy tắc cơ bản và quy tắc chuỗi.
+  - Biểu diễn một phép tính thành đồ thị tính toán và chạy backpropagation bằng tay trên đồ thị đó.
+  - Giải thích vì sao gradient cộng dồn ở nút được dùng nhiều lần, và vì sao phải duyệt theo thứ tự tô pô.
+  - Giải thích vì sao reverse mode chỉ tốn cỡ vài lần một lượt forward, bất kể số tham số.
+  - Nhận ra bão hòa của sigmoid và tanh, ReLU "chết", và cách viết các hàm như log-sigmoid cho ổn định.
+  - Kiểm tra một gradient bằng sai phân trung tâm, và chọn bước h theo sai số làm tròn.
+exercises: [scalar-autograd]

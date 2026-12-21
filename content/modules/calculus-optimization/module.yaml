@@ -1,0 +1,12 @@
+id: calculus-optimization
+title: Giải tích và tối ưu
+summary: "Đạo hàm, quy tắc chuỗi và backpropagation, gradient, Jacobian và Hessian, gradient descent, momentum, SGD và Adam: cách một mạng nơ-ron học."
+section: calculus-optimization
+tag: CORE
+estimated_hours: 6
+prerequisites: [linear-algebra]
+lessons: [derivatives-and-chain-rule, gradients-and-jacobians, gradient-descent]
+milestones:
+  - Viết một engine autograd duyệt đồ thị theo thứ tự tô pô, và kiểm tra gradient bằng sai phân trung tâm với bước h chọn theo sai số làm tròn.
+  - Suy ra bằng tay gradient của lớp tuyến tính, softmax và cross-entropy, và giải thích vì sao backprop chỉ tính vector-Jacobian product.
+  - Giải thích learning rate tối đa 2/λ_max và vai trò của số điều kiện, và cài đặt SGD với momentum, AdamW, gradient clipping và lịch warmup + cosine khớp với PyTorch.

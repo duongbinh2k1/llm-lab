@@ -1,0 +1,87 @@
+questions:
+  - id: directional-derivative
+    type: numeric
+    prompt: >-
+      Cho f(w) = w₁² + 10 w₂². Tại w = (1, 1), tính đạo hàm của f theo hướng đơn vị u = (0,6; 0,8), tức tốc độ thay đổi
+      của f khi đi theo u.
+    answer: 17.2
+    tolerance_pct: 0.5
+    explanation: >-
+      ∇f(1, 1) = (2w₁, 20w₂) = (2, 20). Đạo hàm theo hướng là ∇f · u = 2 · 0,6 + 20 · 0,8 = 1,2 + 16 = 17,2. Nhỏ hơn
+      ‖∇f‖ ≈ 20,1, tốc độ lớn nhất, đạt khi u cùng hướng với gradient.
+
+  - id: jacobian-shapes
+    type: matching
+    prompt: Nối mỗi phép toán với Jacobian của nó (x, z ∈ ℝⁿ, W cỡ m × n, p = softmax(z)).
+    pairs:
+      - left: "y = W x"
+        right: "W, cỡ m × n"
+      - left: "y = tanh(x) từng phần tử"
+        right: "diag(1 − y²), cỡ n × n, chỉ có đường chéo"
+      - left: "y = softmax(z)"
+        right: "diag(p) − p pᵀ, cỡ n × n, dày đặc"
+      - left: "y = x₁ + x₂ + … + xₙ"
+        right: "một hàng toàn số 1, cỡ 1 × n"
+    explanation: >-
+      Hàm tuyến tính có Jacobian là chính ma trận của nó. Hàm từng phần tử chỉ phụ thuộc chéo nên Jacobian là đường chéo,
+      và VJP của nó là phép nhân từng phần tử. Softmax ghép mọi đầu vào vì phải chuẩn hóa tổng bằng 1. Phép tổng có
+      Jacobian là một hàng toàn số 1, nên VJP của nó broadcast gradient ra mọi phần tử.
+
+  - id: vjp-order
+    type: single
+    prompt: >-
+      Gradient của loss L theo đầu vào là ∇ℓᵀ J₃ J₂ J₁, với mỗi Jᵢ là Jacobian n × n và n = 4096. Backprop tính tích
+      này thế nào, và vì sao?
+    options:
+      - "Tính J₃ J₂ J₁ trước rồi nhân với ∇ℓᵀ, vì nhân ma trận với ma trận tận dụng BLAS tốt hơn"
+      - "Từ trái sang phải: (∇ℓᵀ J₃) J₂ rồi J₁, mỗi bước là vector nhân ma trận, nên chỉ cần các vector-Jacobian product"
+      - "Thứ tự nào cũng như nhau vì phép nhân ma trận có tính kết hợp"
+      - "Từ phải sang trái, vì đó là thứ tự của lượt forward"
+    answer: 1
+    explanation: >-
+      Kết quả như nhau (tính kết hợp), nhưng chi phí khác hẳn: nhân ma trận với ma trận tốn khoảng 2n³ ≈ 1,4 × 10¹¹ FLOP
+      mỗi bước, còn vector nhân ma trận chỉ 2n² ≈ 3,4 × 10⁷. Hơn nữa, đi từ trái sang phải thì không bao giờ cần dựng
+      các Jᵢ: mỗi lớp chỉ cần cài hàm VJP của mình.
+
+  - id: matmul-backward
+    type: multi
+    prompt: >-
+      Lớp Y = X @ W.T với X cỡ (32, 512), W cỡ (256, 512). Cho dY = ∂L/∂Y. Những phát biểu nào đúng?
+    options:
+      - "dW = dY.T @ X, cỡ (256, 512)"
+      - "dW = X.T @ dY"
+      - "dX = dY @ W, cỡ (32, 512)"
+      - "Lượt backward của lớp này tốn khoảng gấp đôi FLOP của lượt forward"
+      - "Nếu thêm bias b cỡ (256,) thì db = dY.sum(axis=1)"
+    answer: [0, 2, 3]
+    explanation: >-
+      dW phải cùng shape với W, (256, 512); dY.T @ X là cách ghép duy nhất cho shape đó. X.T @ dY ra (512, 256): sai
+      shape, nên sai. Backward có hai phép nhân ma trận cùng cỡ với forward. Bias broadcast theo chiều batch (trục 0), nên
+      db cộng theo trục 0, cho shape (256,).
+
+  - id: softmax-ce
+    type: code_output
+    prompt: >-
+      Logits z cho xác suất p = softmax(z), nhãn đúng là lớp 2. Đoạn sau tính gradient của cross-entropy theo z. Nó in
+      ra gì?
+    code: |
+      import numpy as np
+      z = np.log(np.array([1.0, 1.0, 2.0]))
+      p = np.exp(z) / np.exp(z).sum()
+      g = p.copy(); g[2] -= 1
+      print(g.round(2).tolist())
+    answers: ["[0.25, 0.25, -0.5]"]
+    explanation: >-
+      exp(z) = (1, 1, 2) nên p = (0,25; 0,25; 0,5). Gradient p − onehot(2) = (0,25; 0,25; −0,5): đẩy logit đúng lên một
+      lượng 1 − p₂ = 0,5, đẩy các logit khác xuống đúng bằng xác suất của chúng. Tổng các thành phần bằng 0.
+
+  - id: hessian-size
+    type: numeric
+    prompt: >-
+      Một mạng có 1 triệu tham số. Lưu đầy đủ Hessian của loss theo các tham số ở float32 cần bao nhiêu terabyte
+      (10¹² byte)?
+    answer: 4
+    tolerance_pct: 1
+    explanation: >-
+      Hessian có (10⁶)² = 10¹² phần tử, mỗi phần tử 4 byte: 4 × 10¹² byte = 4 TB, cho một mạng nhỏ hơn GPT-2 hơn trăm lần.
+      Vì vậy người ta chỉ tính Hessian-vector product, với chi phí cỡ hai tới ba lần một gradient.

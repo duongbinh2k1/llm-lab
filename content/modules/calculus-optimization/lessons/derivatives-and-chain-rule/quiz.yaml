@@ -1,0 +1,94 @@
+questions:
+  - id: local-derivatives
+    type: matching
+    prompt: Nối mỗi hàm với đạo hàm của nó, viết qua đầu vào x hay đầu ra y của chính hàm đó.
+    pairs:
+      - left: "y = eˣ"
+        right: "y"
+      - left: "y = tanh(x)"
+        right: "1 − y²"
+      - left: "y = σ(x) = 1 / (1 + e⁻ˣ)"
+        right: "y (1 − y)"
+      - left: "y = ln x"
+        right: "1 / x"
+      - left: "y = x³"
+        right: "3x²"
+    explanation: >-
+      Ba hàm đầu có đạo hàm viết được qua chính đầu ra, nên lượt backward chỉ cần giá trị y đã lưu từ lượt forward, không
+      phải tính lại hàm mũ. ln x có đạo hàm 1/x cần đầu vào; lũy thừa dùng quy tắc n xⁿ⁻¹.
+
+  - id: chain-rule-by-hand
+    type: numeric
+    prompt: "Cho y = (3x + 1)². Tính dy/dx tại x = 1."
+    answer: 24
+    tolerance_pct: 0
+    explanation: >-
+      Đặt u = 3x + 1 = 4 và y = u². Quy tắc chuỗi: dy/dx = (dy/du)(du/dx) = 2u · 3 = 2 · 4 · 3 = 24. Kiểm tra bằng khai
+      triển: y = 9x² + 6x + 1, y' = 18x + 6 = 24.
+
+  - id: reverse-mode
+    type: single
+    prompt: Vì sao huấn luyện mạng nơ-ron dùng reverse mode (backpropagation) thay vì forward mode?
+    options:
+      - "Reverse mode chính xác hơn về số học"
+      - "Loss là một số duy nhất còn tham số có hàng tỉ: một lượt reverse cho đạo hàm theo mọi tham số, forward mode cần một lượt cho mỗi tham số"
+      - "Reverse mode không cần lưu các giá trị trung gian của lượt forward"
+      - "Forward mode không áp dụng được cho hàm có ReLU"
+    answer: 1
+    explanation: >-
+      Cả hai mode đều chính xác như nhau (cùng là quy tắc chuỗi, không xấp xỉ). Reverse mode thắng vì hình dạng bài toán:
+      một đầu ra, rất nhiều đầu vào. Cái giá của nó ngược với phương án thứ ba: phải giữ activation của lượt forward tới
+      khi lượt backward dùng xong.
+
+  - id: backprop-order
+    type: ordering
+    prompt: Sắp xếp các bước của một bước huấn luyện trong PyTorch (gradient đã được xóa từ trước) theo đúng thứ tự.
+    items:
+      - "Lượt forward: tính loss, dựng đồ thị và lưu activation"
+      - "loss.backward(): đặt gradient của loss bằng 1"
+      - "Duyệt đồ thị theo thứ tự tô pô ngược, mỗi nút cộng đạo hàm cục bộ nhân gradient vào các đầu vào"
+      - "optimizer.step(): cập nhật tham số từ .grad, ngoài đồ thị"
+    explanation: >-
+      Lượt backward cần đồ thị và các activation mà lượt forward lưu lại. Nó bắt đầu từ ∂loss/∂loss = 1 rồi đi ngược theo
+      thứ tự tô pô, để gradient của mỗi nút đầy đủ trước khi được đẩy tiếp. Bước cập nhật đọc .grad và chạy không ghi đồ
+      thị. Vì gradient cộng dồn vào .grad, optimizer.zero_grad() phải chạy ở đâu đó trước backward (trước hay sau forward
+      đều được).
+
+  - id: saturation
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "Đạo hàm của sigmoid không bao giờ vượt quá 0,25"
+      - "Chỉ tính đạo hàm của các sigmoid (bỏ qua trọng số), qua 10 lớp sigmoid nối tiếp hệ số khuếch đại có thể vượt 1"
+      - "Một nơ-ron ReLU có đầu vào luôn âm nhận gradient bằng 0 cho mọi trọng số của nó"
+      - "Tính log(sigmoid(x)) theo định nghĩa cho kết quả sai khi x rất âm, dù giá trị đúng hoàn toàn biểu diễn được"
+      - "Kết nối residual x + f(x) làm gradient theo x nhỏ đi"
+    answer: [0, 2, 3]
+    explanation: >-
+      σ'(x) = σ(1 − σ) lớn nhất bằng 0,25 tại x = 0, nên qua 10 lớp sigmoid (bỏ qua trọng số) hệ số khuếch đại không quá
+      0,25¹⁰ ≈ 10⁻⁶. ReLU có đạo hàm 0 trên nửa trục âm: ReLU chết. log σ(−800) = −800 biểu diễn được, nhưng σ(−800) tràn
+      dưới về 0 và log 0 = −∞; viết lại bằng −softplus(−x). Residual cộng thêm nguyên gradient đi thẳng qua phép cộng, làm
+      gradient khó tắt hơn chứ không nhỏ đi.
+
+  - id: finite-differences
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      f = lambda x: x**3
+      h = 1e-3
+      print(round((f(2 + h) - f(2)) / h, 4), round((f(2 + h) - f(2 - h)) / (2 * h), 4))
+    answers: ["12.006 12.0"]
+    explanation: >-
+      Đạo hàm đúng là 3x² = 12. Sai phân tiến có sai số cỡ h · f''/2 = 0,001 · 12 / 2 = 0,006, cộng thêm h² = 10⁻⁶: ra
+      12,006001. Sai phân trung tâm triệt tiêu số hạng bậc chẵn, chỉ còn h² · f'''/6 = 10⁻⁶ · 6 / 6 = 10⁻⁶: ra 12,000001,
+      làm tròn 4 chữ số là 12,0.
+
+  - id: fan-out
+    type: numeric
+    prompt: >-
+      Cho a = x · y và f = a + x · x, với x = 2, y = 3. Một engine autograd chạy f.backward(). x.grad bằng bao nhiêu?
+    answer: 7
+    tolerance_pct: 0
+    explanation: >-
+      x ảnh hưởng tới f qua ba chỗ: một lần trong a = x · y (đóng góp y = 3) và hai lần trong x · x (mỗi lần đóng góp x = 2).
+      Gradient cộng dồn: 3 + 2 + 2 = 7, đúng là ∂f/∂x = y + 2x. Một engine dùng = thay vì += sẽ ra một trong các đóng góp.

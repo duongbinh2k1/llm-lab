@@ -1,0 +1,25 @@
+id: scalar-autograd
+title: Một engine autograd nhỏ trên số vô hướng
+kind: implement
+runner: python
+instructions: |
+  `autograd.py` có lớp `Value`: một số thực nhớ nó được tính từ đâu (`_parents`) và cách đẩy đạo
+  hàm ngược về đó (`_backward`). `__add__` đã viết sẵn làm mẫu; các phép trừ, chia, đổi dấu và
+  phép toán với hằng số được dựng từ các phép cơ bản nên không cần viết gì thêm. Hoàn thành:
+
+  - `__mul__`, `__pow__` (số mũ là hằng số), `exp`, `log`, `tanh`, `relu`: mỗi hàm tính giá trị
+    ra và gắn một closure `backward` **cộng dồn** (`+=`) đạo hàm cục bộ nhân với `out.grad` vào
+    `grad` của từng đầu vào. Đạo hàm của `relu` tại đúng 0 lấy bằng 0, như PyTorch.
+  - `backward()`: đặt `self.grad = 1`, sắp xếp mọi nút mà `self` phụ thuộc theo thứ tự tô pô
+    (mục 1.2), rồi gọi `_backward` của từng nút **đúng một lần**, từ đầu ra về đầu vào. Test dựng
+    một đồ thị có 4096 đường đi nhưng chỉ 13 nút và đếm số lần mỗi `_backward` chạy, rồi một chuỗi
+    sâu 40 000 nút: đừng duyệt theo từng đường đi, và đừng dùng đệ quy (giới hạn đệ quy của Python
+    là 1000).
+  - `numerical_grad(f, xs, h)`: đạo hàm riêng theo từng đối số bằng **sai phân trung tâm**
+    `(f(x + h) - f(x - h)) / 2h`. Test so mọi gradient của bạn với hàm này.
+files: [autograd.py]
+hints:
+  - "__mul__: out = Value(self.data * other.data, (self, other)); trong backward, self.grad += other.data * out.grad và ngược lại."
+  - "tanh và exp: đạo hàm viết được qua chính giá trị ra (1 - out.data**2 và out.data), nên closure dùng out.data, không tính lại."
+  - "Dùng += chứ không phải =: một nút dùng ở hai chỗ (x * x) nhận đạo hàm từ cả hai."
+  - "Thứ tự tô pô không đệ quy: DFS bằng một ngăn xếp các cặp (nút, đã_xong_con). Lấy ra một nút chưa xong thì đẩy lại nó với cờ True, rồi đẩy các nút cha; lấy ra một nút có cờ True thì thêm nó vào danh sách. Duyệt danh sách đó theo thứ tự ngược."

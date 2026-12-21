@@ -81,6 +81,13 @@ phases:
         topics: [vectors, dot product, norms, cosine similarity, projection, matrix multiplication, FLOPs, arithmetic intensity, tiling, broadcasting, einsum, rank, SVD, Eckart-Young, LoRA, condition number]
         project: Viết bộ tìm kiếm chính xác theo cosine, phép nhân ma trận theo tile, sửa năm lỗi broadcasting trong code transformer, và nén ma trận bằng SVD.
         module: linear-algebra
+      - id: calculus-optimization
+        title: "2.2 Giải tích và tối ưu"
+        tag: CORE
+        summary: Đạo hàm và quy tắc chuỗi, backpropagation, gradient và Jacobian, Hessian, gradient descent, momentum, SGD, Adam và AdamW, lịch learning rate.
+        topics: [derivatives, chain rule, computational graph, backpropagation, reverse-mode autodiff, finite differences, gradient, Jacobian, vector-Jacobian product, Hessian, gradient descent, condition number, momentum, SGD, Adam, AdamW, learning rate schedule, gradient clipping]
+        project: Viết một engine autograd nhỏ, backprop viết tay cho một MLP bằng NumPy, và SGD, AdamW, gradient clipping, lịch warmup + cosine khớp với torch.optim.
+        module: calculus-optimization
       - id: numerical-computing
         title: "2.6 Numerical Computing"
         tag: CORE

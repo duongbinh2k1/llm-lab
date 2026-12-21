@@ -1,0 +1,27 @@
+id: manual-backprop
+title: Backprop viết tay cho một MLP
+kind: implement
+runner: python
+instructions: |
+  `backprop.py` có sẵn `linear` (quy ước `w` cỡ `(out, in)` của `nn.Linear`) và `softmax`. Mỗi hàm
+  `*_backward` nhận gradient theo đầu ra (cùng shape với đầu ra) và trả về gradient theo đầu vào
+  (cùng shape với đầu vào). Chỉ dùng NumPy; hoàn thành:
+
+  - `linear_backward(dy, x, w)`: trả về `(dx, dw, db)`. `x` có thể có bao nhiêu chiều đứng trước
+    cũng được (`(batch, in)` hay `(batch, seq, in)`): `w` và `b` được dùng chung cho mọi vị trí.
+  - `relu_backward(dy, x)`: đạo hàm tại đúng 0 lấy bằng 0.
+  - `softmax_backward(p, dp)`: gradient theo logits khi biết `p = softmax(z)` và `dp`, theo trục
+    cuối. Test đo bộ nhớ đỉnh trên các hàng 5000 phần tử: **không** dựng Jacobian.
+  - `cross_entropy(logits, targets)`: trả về `(loss, dlogits)`, với loss là **trung bình** của
+    `-log p[target]` qua batch. Phải đúng với logits cỡ ±1000. `ValueError` nếu `logits` không
+    phải `(batch, classes)` hay `targets` không phải `(batch,)`.
+  - `mlp_loss_and_grads(params, x, targets)`: `linear(w1, b1)` → ReLU → `linear(w2, b2)` →
+    cross-entropy; trả về loss và một dict gradient cùng khóa, cùng shape với `params`.
+
+  Test so mọi gradient với sai phân trung tâm trong float64, rồi chạy 200 bước gradient descent.
+files: [backprop.py]
+hints:
+  - "linear_backward: kiểm tra bằng shape. dw phải cỡ (out, in): từ dy (N, out) và x (N, in) chỉ có dy.T @ x. Với nhiều chiều đứng trước, reshape(-1, out) và reshape(-1, in) trước."
+  - "b được broadcast qua mọi hàng ở forward, nên db là tổng của dy qua mọi chiều trừ chiều cuối."
+  - "softmax_backward: J = diag(p) − p pᵀ, nên Jᵀ dp = p * dp − p * (p · dp). Tích vô hướng theo trục cuối: (p * dp).sum(axis=-1, keepdims=True)."
+  - "cross_entropy: log_probs = shifted − log(sum(exp(shifted))) với shifted = logits − max theo hàng. Gradient của trung bình là (softmax − onehot) / batch."

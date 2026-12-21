@@ -1,0 +1,86 @@
+questions:
+  - id: max-learning-rate
+    type: numeric
+    prompt: >-
+      Hessian của một hàm bậc hai có các trị riêng từ 0,5 tới 50. Gradient descent với learning rate cố định phân kỳ khi
+      learning rate vượt quá giá trị nào?
+    answer: 0.04
+    tolerance_pct: 0.5
+    explanation: >-
+      Theo hướng vector riêng có trị riêng λ, mỗi bước nhân tọa độ với 1 − ηλ. Cần |1 − ηλ| < 1 với mọi λ, nên
+      η < 2 / λ_max = 2 / 50 = 0,04. Trị riêng nhỏ nhất không ảnh hưởng tới ngưỡng này; nó quyết định tốc độ: κ = 100.
+
+  - id: momentum
+    type: single
+    prompt: Vì sao momentum tăng tốc gradient descent trên một thung lũng dẹt?
+    options:
+      - "Nó tự giảm learning rate khi gradient lớn"
+      - "Các thành phần gradient đổi dấu qua lại giữa hai vách triệt tiêu nhau trong vận tốc, còn thành phần nhỏ nhưng luôn cùng dấu dọc đáy được cộng dồn"
+      - "Nó dùng đạo hàm bậc hai để biết độ cong"
+      - "Nó làm mọi trị riêng của Hessian bằng nhau"
+    answer: 1
+    explanation: >-
+      Vận tốc là trung bình có trọng số của các gradient gần đây. Theo hướng vách, gradient đổi dấu nên trung bình nhỏ;
+      theo hướng dọc đáy, gradient luôn cùng dấu nên vận tốc tiến tới g / (1 − β), lớn gấp 10 lần với β = 0,9. Với β và
+      η tối ưu, số bước giảm từ cỡ κ xuống cỡ √κ. Momentum không dùng đạo hàm bậc hai, và không đổi Hessian: nó chỉ đổi cách các bước cộng dồn.
+
+  - id: minibatch-noise
+    type: numeric
+    prompt: >-
+      Với batch 16, sai số của gradient minibatch so với gradient đầy đủ là 1,13 (tương đối). Theo quy luật của trung
+      bình mẫu, với batch 1024 sai số đó khoảng bao nhiêu?
+    answer: 0.141
+    tolerance_pct: 2
+    explanation: >-
+      Độ lệch chuẩn của một trung bình mẫu giảm theo 1/√B. Batch lớn gấp 64 lần nên nhiễu nhỏ đi √64 = 8 lần:
+      1,13 / 8 ≈ 0,141. Tính toán tăng 64 lần nhưng nhiễu chỉ giảm 8 lần: lợi tức giảm dần của batch lớn.
+
+  - id: adam-properties
+    type: multi
+    prompt: Những phát biểu nào về Adam đúng?
+    options:
+      - "Nhân loss với 1000 gần như không đổi quỹ đạo của Adam"
+      - "Không có bias correction, bước đầu tiên với β₁ = 0,9 và β₂ = 0,999 dài khoảng 3,16 lần learning rate"
+      - "Adam xóa ảnh hưởng của số điều kiện với mọi hàm bậc hai, kể cả khi các hướng cong nằm chéo so với các trục tọa độ"
+      - "Adam cần thêm hai mảng trạng thái cùng cỡ với tham số"
+      - "Cộng weight_decay · w vào gradient trong Adam tương đương với weight decay của AdamW"
+    answer: [0, 1, 3]
+    explanation: >-
+      m̂/√v̂ không đổi khi nhân gradient với một hằng số (trừ ảnh hưởng của ε). Bước đầu không hiệu chỉnh là
+      0,1 g / √(0,001 g²) ≈ 3,16 lần η. Adam là tiền điều kiện đường chéo: nó chỉ sửa được độ cong khác nhau giữa các tọa
+      độ; xoay bài toán đi thì nó không còn hơn gradient descent với learning rate tối ưu. m và v là hai mảng cùng cỡ với tham số. L2 cộng vào gradient
+      bị chia cho √v̂, nên không phải weight decay đồng đều như AdamW.
+
+  - id: adamw-order
+    type: ordering
+    prompt: Sắp xếp các việc trong một lần gọi AdamW.step() theo đúng thứ tự.
+    items:
+      - "Tăng bộ đếm bước t lên 1"
+      - "Nhân trọng số với (1 − lr · weight_decay)"
+      - "Cập nhật m và v bằng gradient của loss"
+      - "Chia m và v cho (1 − β₁ᵗ) và (1 − β₂ᵗ)"
+      - "Trừ lr · m̂ / (√v̂ + ε) khỏi trọng số"
+    explanation: >-
+      t phải tăng trước vì bias correction dùng nó (bước đầu có t = 1, nếu không 1 − β⁰ = 0). Decay áp trực tiếp lên
+      trọng số, tách khỏi gradient, như torch.optim.AdamW. Rồi cập nhật trung bình động, hiệu chỉnh, và bước Adam.
+
+  - id: schedule-and-clipping
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import math
+      peak, floor, warmup, total = 3e-4, 3e-5, 100, 1100
+      def lr(step):
+          if step < warmup:
+              return peak * (step + 1) / warmup
+          progress = (step - warmup) / (total - warmup)
+          return floor + 0.5 * (peak - floor) * (1 + math.cos(math.pi * progress))
+      g = [3.0, 4.0, 12.0]
+      norm = math.sqrt(sum(x * x for x in g))
+      clipped = [x * min(1.0, 1.0 / norm) for x in g]
+      print(f"{lr(49):.1e} {lr(600):.2e} {norm} {round(clipped[2], 3)}")
+    answers: ["1.5e-04 1.65e-04 13.0 0.923"]
+    explanation: >-
+      Bước 49 đang warmup: 3e-4 · 50 / 100 = 1,5e-4. Bước 600 ở giữa pha cosine (progress = 0,5, cos(π/2) = 0), nên lr là
+      trung bình của đỉnh và đáy: (3e-4 + 3e-5) / 2 = 1,65e-4. Chuẩn toàn cục là √(9 + 16 + 144) = 13, vượt ngưỡng 1, nên
+      mọi thành phần nhân với 1/13: 12 / 13 ≈ 0,923.

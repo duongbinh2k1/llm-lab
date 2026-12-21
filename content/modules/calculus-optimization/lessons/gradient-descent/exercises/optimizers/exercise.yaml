@@ -1,0 +1,30 @@
+id: optimizers
+title: SGD với momentum, AdamW, gradient clipping và lịch learning rate
+kind: implement
+runner: python
+instructions: |
+  Viết lại phần lõi của `torch.optim` bằng NumPy trong `optim.py`. Giống PyTorch, các optimizer
+  giữ tham chiếu tới các mảng tham số và **sửa chúng tại chỗ** trong `step(grads)`; hàm tạo đã
+  viết sẵn, cùng phần kiểm tra siêu tham số.
+
+  - `SGD.step`: momentum kiểu heavy-ball như PyTorch, `v = momentum * v + g`, rồi
+    `p -= lr * v`. Với `momentum = 0` đó là gradient descent thường.
+  - `AdamW.step`: trung bình động `m` của gradient và `v` của bình phương gradient, hiệu chỉnh
+    độ lệch (bias correction) theo số bước `t`, cập nhật `p -= lr * m̂ / (sqrt(v̂) + eps)`, và weight
+    decay **tách rời**: nhân `p` với `1 - lr * weight_decay`, không cộng vào gradient.
+  - `clip_grad_norm(grads, max_norm)`: chuẩn L2 **toàn cục** của mọi gradient; nếu vượt
+    `max_norm` thì nhân **mọi** gradient với cùng một hệ số. Trả về mảng mới và chuẩn trước khi cắt.
+    Phải đúng với gradient float16 (cộng bình phương trong float64).
+  - `warmup_cosine_lr(step, ...)`: bước đếm từ 0; warmup tuyến tính `peak_lr * (step + 1) /
+    warmup_steps`, rồi giảm theo cosine từ `peak_lr` (tại `step = warmup_steps`) về `min_lr` (tại
+    `total_steps`), sau đó giữ `min_lr`. `ValueError` nếu không có `0 <= warmup_steps <
+    total_steps` hay `step < 0`.
+
+  Test so ba bước của SGD và AdamW với quỹ đạo của `torch.optim` tới sai số 10⁻⁹.
+files: [optim.py]
+hints:
+  - "Cập nhật tại chỗ: v *= momentum; v += g; p -= lr * v. Viết p = p - lr * v chỉ đổi biến cục bộ, mảng của người gọi không đổi."
+  - "Bias correction: m̂ = m / (1 − β₁ᵗ), v̂ = v / (1 − β₂ᵗ), với t tăng 1 ở đầu mỗi step. Không có nó, bước đầu với β₂ = 0,999 lớn gấp khoảng 3,16 lần lr."
+  - "AdamW: p *= 1 − lr · weight_decay trước khi cập nhật m, v. Cộng weight_decay · p vào gradient là L2 của Adam: phần decay đó cũng bị chia cho sqrt(v̂)."
+  - "clip_grad_norm: total = sqrt(tổng các np.sum(np.square(g, dtype=np.float64))), scale = max_norm / total khi total > max_norm."
+  - "Cosine: progress = (step − warmup_steps) / (total_steps − warmup_steps), lr = min_lr + ½ (peak_lr − min_lr)(1 + cos(π · progress))."

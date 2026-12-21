@@ -1,0 +1,12 @@
+id: gradient-descent
+title: Gradient descent, momentum và Adam
+summary: "Gradient descent trên bài toán bậc hai, learning rate tối đa 2/λ_max và vai trò của số điều kiện, momentum, SGD và nhiễu của minibatch, Adam và AdamW, lịch learning rate với warmup và cosine, gradient clipping, và cấu hình optimizer của các LLM thật."
+estimated_minutes: 110
+objectives:
+  - Phân tích gradient descent trên hàm bậc hai và suy ra learning rate tối đa 2/λ_max.
+  - Giải thích vì sao số bước tỉ lệ với số điều kiện κ, và vì sao momentum giảm nó xuống cỡ √κ.
+  - Định lượng nhiễu của gradient minibatch theo kích thước batch.
+  - Cài đặt Adam với bias correction, và giải thích khác biệt giữa L2 và weight decay tách rời của AdamW.
+  - Thiết kế lịch learning rate với warmup và cosine, và dùng gradient clipping theo chuẩn toàn cục.
+  - Đọc và giải thích cấu hình optimizer của một LLM.
+exercises: [optimizers]

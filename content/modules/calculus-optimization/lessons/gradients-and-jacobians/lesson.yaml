@@ -1,0 +1,12 @@
+id: gradients-and-jacobians
+title: Gradient, Jacobian và backprop trên ma trận
+summary: "Đạo hàm riêng và gradient, vì sao gradient là hướng dốc nhất, Jacobian và quy tắc chuỗi dạng tích ma trận, vector-Jacobian product, gradient của phép nhân ma trận và của softmax cross-entropy, quy tắc broadcast ↔ sum, Hessian và Hessian-vector product."
+estimated_minutes: 105
+objectives:
+  - Tính gradient của một hàm nhiều biến và giải thích vì sao nó là hướng tăng nhanh nhất.
+  - Viết Jacobian của các phép toán thường gặp, và quy tắc chuỗi dưới dạng tích các Jacobian.
+  - Giải thích vì sao backprop chỉ tính vector-Jacobian product và không bao giờ dựng Jacobian.
+  - Suy ra gradient của lớp tuyến tính, của softmax và của cross-entropy theo logits, kiểm tra bằng shape.
+  - Áp dụng quy tắc "broadcast ở forward thì cộng ở backward".
+  - Giải thích Hessian, độ cong, điểm yên ngựa, và cách tính Hessian-vector product mà không dựng Hessian.
+exercises: [manual-backprop]
