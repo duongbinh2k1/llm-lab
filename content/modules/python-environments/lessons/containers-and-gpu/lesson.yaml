@@ -1,0 +1,11 @@
+id: containers-and-gpu
+title: Container và GPU
+summary: "Container thật ra là gì, image được dựng thành lớp và build cache quyết định tốc độ build ra sao, chạy container cho đúng, và driver, CUDA runtime, PyTorch ghép với nhau thế nào."
+estimated_minutes: 110
+objectives:
+  - Giải thích container bằng namespace và cgroup, và vì sao driver GPU không nằm trong image.
+  - Viết Containerfile có thứ tự lớp đúng để sửa code không cài lại gói, dùng .containerignore, multi-stage và secret mount.
+  - Chạy container với init, CMD dạng exec, shm đủ lớn, giới hạn RAM, cổng trên 127.0.0.1, bind mount và người dùng thường.
+  - Giải thích năm tầng của chồng GPU, đọc CUDA Version của nvidia-smi, compute capability và danh sách kiến trúc của PyTorch.
+  - Chẩn đoán lỗi GPU thường gặp theo thứ tự từ máy chủ xuống framework.
+exercises: [layer-cache]

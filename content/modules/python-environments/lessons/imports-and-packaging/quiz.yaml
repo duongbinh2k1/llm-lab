@@ -1,0 +1,116 @@
+questions:
+  - id: sys-path-zero
+    type: matching
+    prompt: >-
+      Bạn đang đứng ở /home/lab/project. Nối mỗi cách chạy với phần tử đầu tiên của sys.path.
+    pairs:
+      - left: "python scripts/train.py"
+        right: "/home/lab/project/scripts"
+      - left: "python -m scripts.train"
+        right: "/home/lab/project (thư mục hiện tại)"
+      - left: "python -P scripts/train.py"
+        right: "Không thêm thư mục nào, sys.path bắt đầu bằng thư viện chuẩn"
+    explanation: >-
+      Chạy một file thì Python thêm thư mục chứa file đó, bất kể bạn đứng ở đâu. Chạy bằng -m (và -c, REPL,
+      notebook) thì thêm thư mục hiện tại. -P (hoặc PYTHONSAFEPATH=1, từ Python 3.11) tắt hẳn việc thêm này, nên
+      file nằm cạnh script không thể che module khác.
+
+  - id: shadowing
+    type: single
+    prompt: >-
+      Trong thư mục của dự án có file `tokenize.py` (tokenizer của bạn) và `train.py`. Chạy `python train.py` thì
+      lỗi xuất hiện từ sâu bên trong một thư viện bạn chỉ import, không liên quan gì tới tokenizer. Nguyên nhân có
+      khả năng nhất là gì?
+    options:
+      - "Phiên bản của thư viện không tương thích với Python đang dùng"
+      - "Thư viện chuẩn có module tokenize; tokenize.py của bạn đứng trước nó trong sys.path nên bị nạp thay"
+      - "train.py thiếu dòng if __name__ == \"__main__\""
+      - "tokenize.py chưa được thêm vào PYTHONPATH"
+    answer: 1
+    explanation: >-
+      Thư mục của script đứng trước thư viện chuẩn trong sys.path, nên `import tokenize` ở bất kỳ đâu trong tiến
+      trình, kể cả bên trong thư viện chuẩn (linecache, inspect đều dùng nó), nạp file của bạn. Lỗi vì thế nổ ra
+      ở chỗ khác. Kiểm tra bằng `python -c "import tokenize; print(tokenize.__file__)"`, và đổi tên file.
+
+  - id: relative-import
+    type: multi
+    prompt: >-
+      File tinytok/cli.py có dòng `from .vocab import encode`. Bạn đứng ở thư mục chứa tinytok/. Những cách chạy
+      nào chạy được?
+    options:
+      - "python -m tinytok.cli"
+      - "python tinytok/cli.py"
+      - "python -c \"import tinytok.cli\""
+      - "cd tinytok && python cli.py"
+    answer: [0, 2]
+    explanation: >-
+      Import tương đối cần biết package cha, nghĩa là file phải được nạp như một phần của package: qua import
+      (`tinytok.cli`) hay -m. Chạy thẳng một file thì nó là module `__main__` không có package, nên báo
+      "attempted relative import with no known parent package", ở thư mục nào cũng vậy.
+
+  - id: circular-import
+    type: ordering
+    prompt: >-
+      tinytok/__init__.py có dòng đầu `from tinytok.vocab import encode` và dòng sau `__version__ = "0.1.0"`;
+      tinytok/vocab.py có `from tinytok import __version__`. Sắp các bước xảy ra khi chạy `import tinytok`.
+    items:
+      - "Tạo module tinytok rỗng và đặt nó vào sys.modules"
+      - "Chạy dòng đầu của __init__.py, bắt đầu import tinytok.vocab"
+      - "vocab.py chạy, xin __version__ từ tinytok"
+      - "Tìm thấy tinytok trong sys.modules nhưng chưa có __version__: ImportError"
+    explanation: >-
+      Module được đặt vào sys.modules trước khi code của nó chạy xong. Khi vòng import quay lại tinytok, Python
+      trả về chính module dở dang đó thay vì nạp lại, và __version__ chưa được gán vì __init__.py mới chạy tới
+      dòng đầu. Sửa bằng cách cho vocab.py lấy __version__ từ một module lá không import gì của package.
+
+  - id: packaging-pieces
+    type: matching
+    prompt: Nối mỗi thứ với vai trò của nó.
+    pairs:
+      - left: "[build-system] trong pyproject.toml"
+        right: "Chọn build backend biến mã nguồn thành gói cài được"
+      - left: "[project.scripts]"
+        right: "Sinh lệnh chạy được trong bin/ của môi trường, gọi một hàm"
+      - left: "wheel"
+        right: "Gói đã build sẵn, giải nén thẳng vào site-packages"
+      - left: "sdist"
+        right: "Mã nguồn kèm pyproject.toml, phải build trên máy cài"
+      - left: "pip install -e ."
+        right: "Cài một con trỏ về thư mục mã nguồn, sửa code có hiệu lực ngay"
+    explanation: >-
+      pip và uv là frontend: chúng đọc pyproject.toml và gọi backend được khai báo ở [build-system]. Wheel cài
+      nhanh và không cần compiler; sdist có thể cần build cả giờ nếu có phần C++/CUDA. Cài editable dùng khi đang
+      phát triển, chỉ cần cài lại khi đổi pyproject.toml.
+
+  - id: module-runs-once
+    type: code_output
+    prompt: >-
+      mymod.py chỉ có một dòng `print("loading")`. Đoạn sau in ra gì?
+    code: |
+      import mymod
+      import mymod
+      import importlib
+      importlib.import_module("mymod")
+      print("done")
+    answers: ["loading\ndone"]
+    explanation: >-
+      Lần import đầu chạy code của module và lưu nó vào sys.modules; mọi lần sau, kể cả qua importlib, chỉ trả
+      về đối tượng đã có. Code cấp cao nhất chạy đúng một lần mỗi tiến trình (importlib.reload mới chạy lại).
+
+  - id: src-layout
+    type: single
+    prompt: >-
+      Repo để package ngay ở gốc (tinytok/), build bằng setuptools, và bạn quên khai báo package data nên wheel
+      thiếu tinytok/data/vocab.txt. Bạn đã cài wheel vào venv, rồi chạy `python -m pytest` từ gốc repo: mọi test
+      đều qua. Vì sao?
+    options:
+      - "pytest luôn tự build và cài lại package ở chế độ editable trước khi chạy, nên thấy cả data/"
+      - "Python tìm file dữ liệu theo sys.path nên vocab.txt không cần nằm trong wheel để chạy được"
+      - "Thư mục gốc đứng đầu sys.path nên test import tinytok/ trong repo, có data/, chứ không phải bản đã cài"
+      - "Wheel của setuptools luôn chứa mọi file trong thư mục package, nên thực ra wheel không thiếu gì"
+    answer: 2
+    explanation: >-
+      Với `python -m`, thư mục hiện tại đứng đầu sys.path, nên `import tinytok` tìm thấy thư mục trong repo trước
+      bản đã cài, và test không bao giờ chạm tới wheel thiếu file. Bố cục src/ bỏ được cú nhầm này. Nhưng cài
+      editable vẫn trỏ về src/ nên vẫn thấy data/: để bắt lỗi đóng gói, chạy test trên bản cài từ chính wheel đã
+      build.

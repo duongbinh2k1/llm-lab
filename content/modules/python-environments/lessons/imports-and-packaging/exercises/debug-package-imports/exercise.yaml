@@ -1,0 +1,29 @@
+id: debug-package-imports
+title: Sửa một package chỉ chạy được ở một chỗ
+kind: debug
+runner: python
+entry: run.py
+timeout_s: 60
+files:
+  - tinytok/__init__.py
+  - tinytok/_version.py
+  - tinytok/vocab.py
+  - tinytok/cli.py
+instructions: |
+  `tinytok` là một tokenizer theo từ: `encode(text)` đổi chữ thường thành id theo
+  `tinytok/data/vocab.txt` (từ lạ thành id của `<unk>`), `decode(ids)` làm ngược lại,
+  `describe()` trả về `"tinytok 0.1.0: 10 words"`, và `python -m tinytok.cli TEXT`
+  in các id cách nhau một dấu cách (`--info` in `describe()`).
+
+  Tác giả chỉ từng thử nó trong trình soạn thảo. Người dùng chạy từ thư mục khác, bằng `-m`,
+  hay `import tinytok` trong code của họ, và mọi cách đó đều hỏng. Chạy `run.py` để xem: mỗi
+  lần nó chỉ cho thấy lỗi đầu tiên, nên sửa một lỗi rồi chạy lại. Sửa package sao cho:
+
+  - `import tinytok`, `import tinytok.vocab`, `python -m tinytok.cli` chạy được từ **bất
+    kỳ** thư mục nào (test đặt package vào `PYTHONPATH` như thể đã cài);
+  - không in gì ra stdout hay stderr; import package **không đọc file từ vựng**: đọc khi lần
+    đầu cần, và chỉ đọc **một lần**;
+  - file từ vựng được tìm theo vị trí của package, không theo thư mục hiện tại.
+
+  Không sửa `sys.path` trong code, không đổi `data/vocab.txt`. Giữ nguyên các hàm công khai
+  và đầu ra của CLI.

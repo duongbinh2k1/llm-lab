@@ -1,0 +1,95 @@
+questions:
+  - id: container-vs-vm
+    type: multi
+    prompt: Những điều nào đúng với một container chạy bằng Podman trên Linux?
+    options:
+      - "Nó dùng chung nhân (kernel) với máy chủ"
+      - "Bên trong nó có thể có tiến trình PID 1 riêng, không thấy tiến trình của máy chủ"
+      - "Image của nó phải chứa driver nhân NVIDIA thì mới dùng được GPU"
+      - "Giới hạn RAM của nó do cgroup thực thi, vượt quá thì bị OOM kill"
+      - "Nó khởi động một hệ điều hành thứ hai nên tốn RAM cho nhân riêng"
+    answer: [0, 1, 3]
+    explanation: >-
+      Container là tiến trình trên nhân của máy chủ, được namespace cho góc nhìn riêng (pid, mount, net, user)
+      và cgroup giới hạn tài nguyên. Không có nhân thứ hai, nên driver nhân GPU thuộc về máy chủ; các thư viện
+      user-mode của driver được gắn vào container lúc chạy, không nằm sẵn trong image.
+
+  - id: cache-order
+    type: ordering
+    prompt: >-
+      Sắp các bước của một Containerfile cho dự án Python sao cho sửa code trong src/ chỉ chạy lại ít bước nhất.
+    items:
+      - "FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim"
+      - "RUN apt-get update && apt-get install -y --no-install-recommends g++ && rm -rf /var/lib/apt/lists/*"
+      - "COPY pyproject.toml uv.lock ./"
+      - "RUN uv sync --frozen --no-install-project"
+      - "COPY src/ src/"
+    explanation: >-
+      Khóa cache là một chuỗi: một bước đổi thì mọi bước sau chạy lại. Thứ ít đổi nhất (base image, gói hệ thống)
+      lên trước; lock file và bước cài gói ở giữa, chỉ chạy lại khi lock đổi; code thay đổi hằng ngày nằm cuối,
+      nên sửa code chỉ chạy lại một bước COPY vài giây.
+
+  - id: layer-secrets
+    type: single
+    prompt: >-
+      Containerfile có `COPY .env /app/.env`, rồi `RUN python download.py` (đọc HF_TOKEN từ .env), rồi
+      `RUN rm /app/.env`. Điều nào đúng về image tạo ra?
+    options:
+      - "Token không còn trong image, vì lệnh rm đã xóa file trước khi build xong"
+      - "Token vẫn nằm trong lớp do bước COPY tạo ra; ai có image là đọc được"
+      - "Token chỉ còn trong cache build trên máy bạn, image đẩy lên registry thì sạch"
+      - "Token bị mã hóa trong lớp nên không đọc được nếu không có khóa"
+    answer: 1
+    explanation: >-
+      Mỗi lớp chỉ ghi thay đổi so với lớp dưới. Lớp của bước rm ghi "file này bị xóa", che file đi khi chạy,
+      nhưng lớp của bước COPY vẫn chứa nguyên file và được đẩy lên registry cùng image. Dùng
+      `RUN --mount=type=secret` để token chỉ tồn tại trong lúc chạy đúng một bước.
+
+  - id: run-flags
+    type: matching
+    prompt: Nối mỗi triệu chứng với cờ hay cách sửa phù hợp.
+    pairs:
+      - left: "DataLoader với num_workers=4 báo Bus error trong container"
+        right: "--shm-size=2g"
+      - left: "podman stop luôn chờ đúng 10 giây rồi mới dừng container"
+        right: "--init, và CMD dạng exec"
+      - left: "Jupyter không mật khẩu trong container truy cập được từ máy khác trong mạng"
+        right: "-p 127.0.0.1:8888:8888"
+      - left: "File container ghi vào thư mục bind mount thuộc về một uid lạ trên máy chủ"
+        right: "--userns=keep-id"
+      - left: "Container không thấy GPU nào dù nvidia-smi trên máy chủ chạy tốt"
+        right: "--device nvidia.com/gpu=all"
+    explanation: >-
+      /dev/shm mặc định chỉ 64 MB mà worker của DataLoader truyền batch qua đó. PID 1 không nhận tín hiệu không
+      có handler, nên cần một init chuyển tín hiệu. -p không ghi địa chỉ là mở trên mọi giao diện mạng. keep-id
+      làm uid của bạn trùng uid trong container. GPU chỉ được gắn vào khi yêu cầu qua CDI.
+
+  - id: gpu-stack
+    type: numeric
+    prompt: >-
+      nvidia-smi trên máy chủ ghi "CUDA Version: 12.4". Bạn có hai bản PyTorch: build cho CUDA 12.8 và build cho
+      CUDA 13.0. Với tương thích bản nhỏ của CUDA, bao nhiêu bản trong hai bản đó có thể dùng GPU trên máy này
+      (không tính các tính năng mới chỉ có ở bản CUDA cao hơn 12.4)?
+    answer: 1
+    tolerance_pct: 0
+    explanation: >-
+      "CUDA Version" là bản cao nhất mà driver hỗ trợ. Bản 12.8 cùng bản lớn 12 nên chạy được nhờ tương thích bản
+      nhỏ (driver ≥ 525). Bản 13.0 khác bản lớn: torch.cuda.is_available() trả về False cho tới khi cập nhật
+      driver.
+
+  - id: gpu-errors
+    type: single
+    prompt: >-
+      Trên một RTX 5090 (compute capability 12.0), torch.cuda.is_available() là True nhưng phép tính đầu tiên báo
+      "no kernel image is available for execution on the device". torch.cuda.get_arch_list() cho
+      ['sm_50', 'sm_60', 'sm_70', 'sm_75', 'sm_80', 'sm_86', 'sm_90']. Nguyên nhân là gì?
+    options:
+      - "Driver máy chủ quá cũ so với bản CUDA runtime mà wheel PyTorch này mang theo bên trong"
+      - "Container chưa được gắn GPU qua --device nvidia.com/gpu=all nên chỉ thấy GPU ảo"
+      - "Image thiếu CUDA toolkit (nvcc) nên PyTorch không biên dịch được kernel lúc chạy"
+      - "Bản PyTorch này không có cubin cho sm_120, cũng không có PTX để driver dịch cho GPU này"
+    answer: 3
+    explanation: >-
+      is_available() là True nên driver, CDI và runtime đều ổn. Lỗi nằm ở tầng framework: cubin sm_XY chỉ chạy
+      trên GPU cùng bản lớn X, và danh sách không có sm_120 hay PTX dùng được. Cài bản PyTorch build cho CUDA
+      12.8 trở lên, có sm_120. nvcc chỉ cần khi biên dịch, không phải khi chạy.

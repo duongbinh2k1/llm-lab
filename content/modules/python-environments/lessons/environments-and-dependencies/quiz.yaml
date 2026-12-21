@@ -1,0 +1,93 @@
+questions:
+  - id: venv-mechanics
+    type: single
+    prompt: >-
+      Bạn tạo /work/.venv bằng `python -m venv`, không activate, rồi chạy `/work/.venv/bin/python train.py` từ cron.
+      Điều nào đúng?
+    options:
+      - "train.py dùng site-packages của Python hệ thống, vì cron không chạy script activate"
+      - "Lệnh lỗi, vì venv chỉ dùng được sau khi chạy source .venv/bin/activate"
+      - "train.py dùng site-packages của /work/.venv, vì Python đọc pyvenv.cfg ở thư mục cha của bin/python"
+      - "train.py dùng site-packages của cả hai, venv trước rồi tới hệ thống"
+    answer: 2
+    explanation: >-
+      Khi khởi động, Python tìm pyvenv.cfg ở thư mục cha của file chạy và đặt sys.prefix vào venv.
+      activate chỉ đặt .venv/bin lên đầu PATH để gõ `python` cho tiện. Site-packages hệ thống chỉ được thấy khi
+      tạo venv với --system-site-packages.
+
+  - id: specifiers
+    type: multi
+    prompt: Phiên bản 2.5.1+cu124 thỏa những đặc tả nào?
+    options:
+      - "==2.5.1"
+      - "~=2.4"
+      - "~=2.4.0"
+      - ">=2.5,<2.5.1"
+      - "==2.*"
+    answer: [0, 1, 4]
+    explanation: >-
+      Khi đặc tả không có nhãn cục bộ, nhãn +cu124 của ứng viên bị bỏ qua, nên ==2.5.1 khớp. ~=2.4 là >=2.4,
+      ==2.* nên khớp; ~=2.4.0 là >=2.4.0, ==2.4.* nên 2.5.1 không khớp. 2.5.1 không nhỏ hơn 2.5.1. ==2.* là
+      tiền tố, khớp.
+
+  - id: wheel-tags
+    type: multi
+    prompt: >-
+      Máy là Linux x86-64, glibc 2.35, CPython 3.12. Những wheel nào pip có thể cài?
+    options:
+      - "tokenizers-0.20.0-cp39-abi3-manylinux_2_17_x86_64.whl"
+      - "numpy-2.1.3-cp313-cp313-manylinux_2_17_x86_64.whl"
+      - "safetensors-0.4.5-py3-none-any.whl"
+      - "orjson-3.10.7-cp312-cp312-musllinux_1_2_x86_64.whl"
+      - "torch-2.8.0+cu128-cp312-cp312-manylinux_2_28_x86_64.whl"
+    answer: [0, 2, 4]
+    explanation: >-
+      abi3 từ cp39 dùng được với mọi CPython ≥ 3.9. py3-none-any là Python thuần. manylinux_2_28 cần glibc ≥
+      2.28, máy có 2.35. Wheel cp313 dành cho Python 3.13, ABI khác 3.12. musllinux dành cho distro dùng musl
+      (Alpine), không chạy với glibc.
+
+  - id: resolver-trace
+    type: text
+    prompt: >-
+      Chỉ mục: app có bản 3.0 (cần `lib<2`) và 2.0 (không cần gì); lib có bản 1.0 và 2.0. Bạn yêu cầu `app`
+      (không đặc tả) và `lib>=2`. Bộ giải duyệt app trước, thử bản mới nhất trước, quay lui khi xung đột. Bản nào
+      của app được chọn?
+    answers: ["2.0", "2", "app 2.0"]
+    explanation: >-
+      Thử app 3.0: nó thêm lib<2, mà yêu cầu của bạn là lib>=2, nên không có lib nào thỏa cả hai. Quay lui, thử
+      app 2.0: không thêm gì, lib 2.0 thỏa. Lời giải là app 2.0 + lib 2.0: hợp lệ, nhưng không phải bản mới nhất
+      của app, và pip hay uv sẽ cho kết quả y như vậy.
+
+  - id: reproducibility
+    type: matching
+    prompt: Nối mỗi việc với công cụ phù hợp.
+    pairs:
+      - left: "Ghi lời giải cho mọi nền tảng, kèm hash, của một dự án"
+        right: "uv lock"
+      - left: "Dựng lại đúng môi trường từ lock trong Containerfile, không giải lại"
+        right: "uv sync --frozen"
+      - left: "Trong CI, báo lỗi nếu uv.lock không còn khớp pyproject.toml"
+        right: "uv sync --locked"
+      - left: "Phát hiện gói đã cài có phụ thuộc không thỏa"
+        right: "python -m pip check"
+      - left: "Xem những tag wheel mà Python này chấp nhận"
+        right: "python -m pip debug --verbose"
+    explanation: >-
+      uv lock giải một lần cho mọi nền tảng và ghi phiên bản, nguồn, hash. uv sync --frozen cài đúng như lock
+      mà không giải lại, còn --locked báo lỗi khi lock đã lệch pyproject. pip check kiểm môi trường đang có, hữu ích sau nhiều lần pip install lẻ tẻ. pip debug
+      --verbose in danh sách tag tương thích, dùng khi không hiểu vì sao pip bỏ qua một wheel.
+
+  - id: library-pin
+    type: single
+    prompt: >-
+      Bạn phát hành thư viện tinytok trên PyPI. Cách khai báo phụ thuộc numpy nào hợp lý nhất trong dependencies?
+    options:
+      - "numpy==1.26.4, đúng bản bạn đang dùng, cho chắc chắn"
+      - "numpy>=1.26, khoảng rộng nhất mà code thật sự chạy được"
+      - "Không khai báo numpy, để người dùng tự cài"
+      - "numpy (không đặc tả), rồi đưa thêm file requirements.txt từ pip freeze"
+    answer: 1
+    explanation: >-
+      Thư viện được cài chung với nhiều thư viện khác; ghim == khiến nó không cài chung được với bất kỳ gói nào
+      cần bản numpy khác. Không khai báo làm import lỗi ở máy người dùng. Ghim chính xác là việc của ứng dụng,
+      bằng lock file, không phải của thư viện.

@@ -29,6 +29,13 @@ phases:
         topics: [blob/tree/commit, refs, index, merge base, three-way merge, rebase, reflog, bisect, LFS, secrets]
         project: Tự băm đối tượng Git khớp với git, tính merge base trên lịch sử thật, sửa một hàm bisect có ba lỗi.
         module: git-internals
+      - id: python-environments
+        title: "0.3 Python, môi trường và container"
+        tag: CORE
+        summary: Import và sys.path, đóng gói, venv, đặc tả phiên bản, wheel, bộ giải phụ thuộc, lock file, container và GPU.
+        topics: [sys.path, packaging, pyproject.toml, venv, PEP 440, wheels, resolver, lock files, containers, CUDA]
+        project: Sửa một package chỉ chạy được ở một chỗ, viết bộ giải phụ thuộc có quay lui, mô phỏng cache lớp của container.
+        module: python-environments
       - id: cs-cpp
         title: "1. Computer Science & C++"
         tag: CORE

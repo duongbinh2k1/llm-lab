@@ -1,0 +1,23 @@
+id: layer-cache
+title: Mô phỏng build cache của container
+kind: implement
+runner: python
+entry: run.py
+timeout_s: 60
+files: [layer_cache.py]
+instructions: |
+  Viết ba hàm trong `layer_cache.py`, theo đúng các quy tắc của bài (docstring ghi chi tiết):
+
+  - `is_ignored(path, patterns)`: một đường dẫn trong context có bị `.containerignore` loại
+    không. `*` chỉ khớp trong một đoạn tên, `**` khớp qua nhiều thư mục (`**/x` khớp cả `x`
+    ở gốc), `?` một ký tự; mẫu khớp một thư mục thì loại cả thư mục; `!` đưa lại; mẫu khớp
+    **sau cùng** quyết định.
+  - `build_context(files, ignore_text)`: lọc `{đường dẫn: nội dung}` theo nội dung file ignore
+    (bỏ dòng trống và dòng `#`).
+  - `cache_keys(steps, context, build_args)`: một khóa (chuỗi hex) cho mỗi bước, băm từ khóa
+    bước trước, dòng lệnh, và: với `COPY`/`ADD` là đường dẫn và hash nội dung của **đúng**
+    những file được sao chép; với `ARG` là giá trị của nó; các lệnh khác không thêm gì. Từ
+    khóa không phân biệt hoa thường; `COPY` cần ít nhất một nguồn và một đích.
+
+  `run.py` so sánh hai Containerfile của cùng một dự án sau ba thay đổi thường ngày. Khi bạn
+  viết đúng, nó cho thấy vì sao cách thứ hai chỉ chạy lại vài giây khi sửa code.

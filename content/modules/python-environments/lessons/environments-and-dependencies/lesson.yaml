@@ -1,0 +1,11 @@
+id: environments-and-dependencies
+title: Môi trường và phụ thuộc
+summary: "Venv thật ra là gì, pip nào cài vào Python nào, đọc đặc tả phiên bản và tên wheel, bộ giải phụ thuộc quay lui ra sao, và lock file để dựng lại y hệt một môi trường."
+estimated_minutes: 100
+objectives:
+  - Giải thích cấu tạo một venv, vì sao không cần activate, và chẩn đoán lỗi cài một nơi import một nẻo.
+  - Đọc và viết đặc tả phiên bản PEP 440, gồm ~=, tiền tố, nhãn cục bộ của PyTorch và điều kiện môi trường.
+  - Đọc tên wheel để biết nó chạy được trên máy nào, và biết khi nào pip phải build từ mã nguồn.
+  - Mô tả cách bộ giải phụ thuộc chọn phiên bản và quay lui, và tự viết một bộ giải thu nhỏ.
+  - Khóa môi trường bằng lock file có hash và dựng lại nó, phân biệt đặc tả của thư viện với của ứng dụng.
+exercises: [dependency-resolver]

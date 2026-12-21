@@ -1,0 +1,11 @@
+id: imports-and-packaging
+title: Import và đóng gói
+summary: "Python tìm module ở đâu và vì sao một import chạy ở chỗ này mà hỏng ở chỗ khác: sys.path, -m, import vòng, file dữ liệu, rồi pyproject.toml, wheel và cài editable."
+estimated_minutes: 90
+objectives:
+  - Giải thích sys.modules và sys.path, đoán được sys.path[0] với python file.py, python -m và notebook, nhận ra file che thư viện chuẩn.
+  - Chọn giữa import tuyệt đối và tương đối, chạy module bằng -m, dùng if __name__ == "__main__" đúng chỗ.
+  - Đọc thông báo import vòng, lần ra vòng và sửa hướng phụ thuộc.
+  - Tìm file dữ liệu theo package bằng importlib.resources, nạp lười thay vì làm việc nặng khi import.
+  - Viết pyproject.toml với phụ thuộc và entry point, phân biệt sdist với wheel, cài editable, chọn bố cục src.
+exercises: [debug-package-imports]

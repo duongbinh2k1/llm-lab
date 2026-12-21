@@ -1,0 +1,27 @@
+id: dependency-resolver
+title: Bộ giải phụ thuộc thu nhỏ
+kind: implement
+runner: python
+entry: run.py
+timeout_s: 60
+files: [resolver.py]
+instructions: |
+  Viết ba hàm trong `resolver.py`, chỉ với phiên bản gồm các số cách nhau bởi dấu chấm
+  (không có rc, post, dev hay nhãn `+`):
+
+  - `parse_version(text)`: trả về tuple số đã bỏ các số 0 ở cuối (`"1.10.0"` → `(1, 10)`,
+    `"0"` → `(0,)`), nên so sánh tuple là so sánh phiên bản. Chuỗi sai dạng (có chữ, dấu cách, hai dấu chấm liền): `ValueError`.
+  - `matches(version, specifier)`: đặc tả gồm các điều kiện cách nhau bởi dấu phẩy, tất cả
+    phải đúng; đặc tả rỗng khớp mọi bản. Hỗ trợ `==`, `!=`, `<`, `<=`, `>`, `>=`, tiền tố
+    `==X.*` và `!=X.*`, và `~=` (bỏ số cuối thành tiền tố: `~=2.2` là `>=2.2, ==2.*`; cần ít
+    nhất hai số). Bất kỳ điều kiện nào sai dạng: `ValueError`, kể cả khi một điều kiện trước
+    đó đã sai.
+  - `resolve(requirements, index)`: `requirements` là `{gói: đặc tả}`, `index` là
+    `{gói: {phiên bản: {phụ thuộc: đặc tả}}}`. Trả về `{gói: phiên bản}` cho đúng các gói cần
+    tới (trực tiếp hay gián tiếp) sao cho mọi đặc tả đều đúng. Duyệt các gói theo thứ tự
+    gặp (yêu cầu trước, rồi phụ thuộc theo thứ tự khai báo), với mỗi gói thử phiên bản
+    **mới nhất** trước và quay lui khi xung đột. Gói không có trong `index` coi như không có
+    phiên bản nào: phiên bản nào cần nó thì không chọn được, và bộ giải quay lui. Không có lời
+    giải: `ResolutionError`.
+
+  Không dùng thư viện `packaging` (test dùng nó để kiểm tra bạn).

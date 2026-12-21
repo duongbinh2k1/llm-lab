@@ -1,0 +1,12 @@
+id: python-environments
+title: Python, môi trường và container
+summary: "Python tìm module ở đâu, một package được đóng gói ra sao, venv và bộ giải phụ thuộc làm gì, và container cùng driver GPU ghép lại thế nào để code chạy giống nhau trên mọi máy."
+section: python-environments
+tag: CORE
+estimated_hours: 5
+prerequisites: [linux-shell]
+lessons: [imports-and-packaging, environments-and-dependencies, containers-and-gpu]
+milestones:
+  - Giải thích được vì sao một import chạy khi gọi script mà hỏng khi gọi bằng -m (và ngược lại), sửa được import vòng và file dữ liệu đọc theo thư mục hiện tại.
+  - Đọc được tên một wheel, ghi lock file cho một dự án, và giải thích vì sao pip chọn (hoặc không chọn được) một tổ hợp phiên bản.
+  - Viết Containerfile build nhanh khi chỉ sửa code, không chứa bí mật, chạy bằng user thường, và giải thích driver, CUDA runtime, PyTorch ghép với nhau thế nào.
