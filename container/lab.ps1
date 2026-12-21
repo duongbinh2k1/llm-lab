@@ -8,6 +8,7 @@
 .NOTES
   The repository must live in the WSL file system (e.g. \\wsl$\Ubuntu\home\<you>\llm-lab), not under C:\.
   Pick the distro with -Distro or $env:LAB_WSL_DISTRO; the default distro is used otherwise.
+  Other LAB_* variables set here reach lab.sh, e.g. `$env:LAB_ENGINE = 'docker'` for Docker Desktop.
   Run from a \\wsl$ path, PowerShell may block the script as remote: `Unblock-File .\container\lab.ps1` once,
   or `powershell -ExecutionPolicy Bypass -File .\container\lab.ps1 up`.
   Arguments for lab.sh that look like PowerShell switches (-v, -d) go after `--`: `.\container\lab.ps1 logs -- --tail 50`.
@@ -44,7 +45,19 @@ if ($linuxRoot -like '/mnt/*') {
     Write-Warning "The repository is on a Windows drive ($linuxRoot): bind mounts there are slow and get permissions wrong. Move it into the WSL file system."
 }
 
-# --exec: no shell in between, so every argument reaches lab.sh verbatim. `bash` also works when a clone
-# through Windows lost the executable bit.
-& wsl.exe @distroArgs --cd $linuxRoot --exec bash ./container/lab.sh $Command @Rest
-exit $LASTEXITCODE
+# WSL imports only the Windows variables WSLENV names: list every LAB_* one so lab.sh sees it (LAB_ENGINE,
+# LAB_PORT, ...). Restored afterwards, since $env changes outlive the script in this PowerShell session.
+$savedWslEnv = $env:WSLENV
+$labVars = @(Get-ChildItem env: | Where-Object { $_.Name -like 'LAB_*' -and $_.Name -ne 'LAB_WSL_DISTRO' } | ForEach-Object Name)
+try {
+    if ($labVars.Count -gt 0) {
+        $env:WSLENV = (@($savedWslEnv) + $labVars | Where-Object { $_ }) -join ':'
+    }
+    # --exec: no shell in between, so every argument reaches lab.sh verbatim. `bash` also works when a clone
+    # through Windows lost the executable bit.
+    & wsl.exe @distroArgs --cd $linuxRoot --exec bash ./container/lab.sh $Command @Rest
+    $code = $LASTEXITCODE
+} finally {
+    $env:WSLENV = $savedWslEnv
+}
+exit $code

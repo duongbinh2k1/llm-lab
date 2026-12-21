@@ -1,12 +1,12 @@
-# 07. Môi trường lab (Podman trên WSL2 + GPU NVIDIA)
+# 07. Môi trường lab (Podman hoặc Docker trên WSL2 + GPU NVIDIA)
 
-> **Trạng thái:** `container/Containerfile`, `container/lab.sh`, `container/lab.ps1` đã có (C0). Image đã build và chạy thử trên Podman (macOS, base Ubuntu 24.04 + PyTorch CPU, không GPU); chuỗi kiểm tra GPU (`./container/lab.sh doctor`) còn phải chạy trên Windows + WSL2 + GPU thật. Tên gói, tag image, phiên bản driver thay đổi theo thời gian; mỗi bước có lệnh kiểm tra đi kèm.
+> **Trạng thái:** `container/Containerfile`, `container/lab.sh`, `container/lab.ps1` đã có (C0). Image đã build và chạy thử trên Podman (macOS, base Ubuntu 24.04 + PyTorch CPU, không GPU) và trên Docker Desktop (Windows + WSL2, Ubuntu 24.04, RTX 5060 Ti, driver 616.92, image CUDA 13.2 + torch cu132): `doctor` qua mọi bước GPU, terminal của Lab chạy `nvidia-smi` và PyTorch trên CUDA. Còn bước TSan, cần chỉnh `vm.mmap_rnd_bits` (bước 6 của "Kiểm tra"). Tên gói, tag image, phiên bản driver thay đổi theo thời gian; mỗi bước có lệnh kiểm tra đi kèm.
 
 ## Nguyên tắc
 
 - **Một container "lab"** chứa backend, frontend đã build, và toàn bộ công cụ (Python, g++, CUDA toolkit, PyTorch, Triton).
 - **Dữ liệu sống ngoài container** (bind mount) để xóa/dựng lại container không mất gì.
-- **Rootless Podman**: không cần quyền root khi chạy lab.
+- **Podman rootless là mặc định**: không cần quyền root khi chạy lab. Docker (Docker Desktop với WSL integration, hay Docker Engine) dùng được với `LAB_ENGINE=docker`, kèm một đánh đổi an toàn (xem "Chạy bằng Docker").
 - **Cổng chỉ mở trên 127.0.0.1.**
 
 ## Cài đặt một lần
@@ -22,6 +22,13 @@
 3. Sinh CDI spec: `sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml`
 4. Kiểm tra CDI thấy GPU: `nvidia-ctk cdi list` (phải có `nvidia.com/gpu=all`).
 5. Thử nhanh: `podman run --rm --device nvidia.com/gpu=all docker.io/nvidia/cuda:<tag> nvidia-smi` (chọn `<tag>` có sẵn trên Docker Hub, bản `base` là đủ để thử).
+
+### 2b. Hoặc Docker
+- **Docker Desktop** (Windows): bật WSL integration cho distro Ubuntu; `docker` trong WSL là CLI của Docker Desktop. GPU qua `--gpus all` có sẵn, không cần cài gì trong WSL.
+- **Docker Engine** cài trong WSL: cài thêm NVIDIA Container Toolkit và `sudo nvidia-ctk runtime configure --runtime=docker`; nên dùng chế độ rootless.
+- Thử nhanh: `docker run --rm --gpus all docker.io/nvidia/cuda:<tag> nvidia-smi`.
+- Lệnh nào của `lab.sh` cũng cần `LAB_ENGINE=docker` (đặt một lần bằng `export LAB_ENGINE=docker` trong `~/.bashrc`; từ PowerShell: `$env:LAB_ENGINE = 'docker'`, `lab.ps1` chuyển mọi biến `LAB_*` vào WSL nguyên văn, nên đường dẫn trong `LAB_HOST_DATA_DIR`, `LAB_HOST_WORKSPACE_DIR` phải là đường dẫn Linux; PowerShell không có biến rỗng, nên chạy không GPU bằng `$env:LAB_GPU_DEVICE = 'none'`).
+- Trên WSL, `nvidia-smi` của driver Windows nằm ở `/usr/lib/wsl/lib/nvidia-smi`, có khi không có trong `PATH`; `doctor` tự tìm ở đó.
 
 > **Để project trong hệ file của WSL** (ví dụ `~/llm-lab`), **không** để dưới `/mnt/c/...`. Bind mount qua `/mnt/c` chậm và hay sai quyền; build C++ và PyTorch cảm nhận rõ.
 
@@ -76,6 +83,30 @@ podman run -d --name lab \
 | `lab-cache` | Cache pip/Hugging Face của người học (`~/.cache`), tránh tải lại model và wheel |
 | `:z` | Gắn nhãn SELinux nếu distro có; không SELinux thì vô hại |
 
+### Chạy bằng Docker
+
+`LAB_ENGINE=docker ./container/lab.sh up` chạy cùng lệnh trên, khác ba chỗ:
+
+| Podman | Docker | Ghi chú |
+|---|---|---|
+| `--userns=keep-id:uid=1000,gid=1000` | `--user=1000:1000` | Docker không có keep-id: file trong `data/`, `workspace/` chỉ thuộc về bạn khi uid:gid của bạn là `1000:1000` (user đầu tiên của Ubuntu). `lab.sh` từ chối chạy nếu không phải |
+| `--device=nvidia.com/gpu=all` (CDI) | `--gpus=all` | `LAB_GPU_DEVICE` nhận giá trị của `--gpus` (`all`, `device=0`; nhiều GPU cụ thể cần dấu nháy kép trong giá trị, `'"device=0,1"'`); giá trị có `/` là tên CDI, đưa vào `--device` (Docker 25+ bật CDI). `LAB_GPU_DEVICE=none` (hay rỗng) chạy không GPU với cả hai engine |
+| `build --format docker` | `build` | Docker luôn build định dạng giữ `HEALTHCHECK`, và tự chạy healthcheck nên `status` báo `healthy` |
+
+Build context là gốc repo, lọc bằng `.dockerignore`: Docker chỉ đọc tên này (bỏ qua `.containerignore`, đã kiểm), Podman đọc nó khi không có `.containerignore`. Thiếu nó, Docker gửi cả `.git`, `data/` và `frontend/node_modules` vào build, và `COPY frontend/` đè `node_modules` của `npm ci` bằng bản của máy chủ.
+
+**Đánh đổi an toàn (ADR-017):** daemon Docker chạy bằng root (Docker Desktop luôn vậy, trong VM WSL dùng chung kernel với distro của bạn). Lab vẫn chạy bằng uid 1000, không capability nào, `no-new-privileges`, seccomp mặc định; muốn thoát ra phải có lỗ hổng kernel, nhưng thoát được thì là root trong VM WSL thay vì một user thường như với Podman rootless. `doctor` in `warn` (không tính là lỗi) cho bước này. Lab chỉ chạy code của chính bạn nên mức này chấp nhận được; đừng mở nó cho người khác.
+
+### Truy cập từ máy khác (SSH tunnel)
+
+Cổng chỉ mở trên `127.0.0.1` và backend từ chối `Host` khác localhost, nên `http://<ip-máy-lab>:8000` **không** vào được, và không nên nới lỏng điều đó. Từ máy khác (ví dụ qua Tailscale), mở một SSH tunnel tới máy WSL rồi vào bằng `localhost`:
+
+```bash
+ssh -N -L 8000:127.0.0.1:8000 <user>@<máy-lab>
+```
+
+Sau đó mở `http://localhost:8000` trên máy đang ngồi. Đã thử từ macOS tới Docker Desktop trên WSL: trang, API, WebSocket của terminal đều chạy (Host là `localhost`, Origin cùng origin). Cổng 8000 bên mình đã bận thì đổi số đầu, ví dụ `-L 18000:127.0.0.1:8000` rồi vào `http://localhost:18000`.
+
 Trên Windows: chạy `lab.ps1` từ đường dẫn `\\wsl$` có thể bị execution policy chặn; `Unblock-File .\container\lab.ps1` một lần. Tham số cho `lab.sh` trông như switch PowerShell (`-v`, `-d`) đặt sau `--`.
 
 Các lệnh của `lab.sh`: `build`, `up` (build nếu chưa có image, chờ `/api/health`), `down` (`data/`, `workspace/` còn nguyên), `restart`, `status`, `shell` (bash trong lab, ở `/workspace`), `logs [-f]`, `test`, `doctor`, `reset-data` (xóa `data/`, phải gõ `delete` để xác nhận, từ chối khi lab đang chạy). Mọi thiết lập đổi được bằng biến môi trường cùng tên ở đầu script (`LAB_PORT`, `LAB_IMAGE`, …).
@@ -85,11 +116,11 @@ Các lệnh của `lab.sh`: `build`, `up` (build nếu chưa có image, chờ `/
 Chạy từng bước, in `ok`/`FAIL` kèm vài dòng lỗi:
 
 1. Repo nằm trong hệ file WSL, không dưới `/mnt/<ổ>`.
-2. Podman chạy rootless.
-3. `nvidia-smi` trên máy chủ thấy GPU; `nvidia-ctk cdi list` có `nvidia.com/gpu=all`.
+2. Podman chạy rootless (với Docker: `warn` nếu daemon chạy bằng root, xem "Chạy bằng Docker").
+3. `nvidia-smi` trên máy chủ thấy GPU; khi dùng CDI, `nvidia-ctk cdi list` có `nvidia.com/gpu=all` (Docker với `--gpus` không cần CDI, các bước trong lab cho biết GPU đã vào chưa).
 4. `GET /api/health` trả lời trên `127.0.0.1:8000`.
 5. `data/` và `workspace/` ghi được từ trong lab.
-6. Một chương trình C++ nhỏ có `fork` và một luồng chạy được dưới ASan/UBSan và dưới TSan: các bài tập C++ chạy mỗi trường hợp test trong một tiến trình con dưới sanitizer, và runtime TSan của GCC 13 có thể dừng ngay lúc khởi động trên một số kernel (`FATAL: ThreadSanitizer: unexpected memory mapping` khi `vm.mmap_rnd_bits` cao). Nếu bước này hỏng trên WSL2, chạy `sudo sysctl vm.mmap_rnd_bits=28` trên máy chủ WSL rồi thử lại.
+6. Một chương trình C++ nhỏ có `fork` và một luồng chạy được dưới ASan/UBSan và dưới TSan: các bài tập C++ chạy mỗi trường hợp test trong một tiến trình con dưới sanitizer, và runtime TSan của GCC 13 có thể dừng ngay lúc khởi động trên một số kernel (`FATAL: ThreadSanitizer: unexpected memory mapping` khi `vm.mmap_rnd_bits` cao). Trên WSL2 (kernel 6.18, đã gặp cả với Podman lẫn Docker Desktop) bước này hỏng: chạy `sudo sysctl vm.mmap_rnd_bits=28` trong distro WSL rồi thử lại. Giá trị này thuộc kernel của VM WSL nên có tác dụng cho cả Docker Desktop, nhưng mất sau `wsl --shutdown` hay khởi động lại; để giữ, thêm `kernelCommandLine = sysctl.vm.mmap_rnd_bits=28` vào mục `[wsl2]` của `%UserProfile%\.wslconfig` (hay một file trong `/etc/sysctl.d/` nếu distro bật systemd), rồi chạy lại `doctor` để chắc.
 7. Trong lab: `nvidia-smi`, `nvcc --version`, `torch.cuda.is_available()` là `True`, `import triton`.
 
 Sau đó mở `http://localhost:8000/lab`: panel "Máy" hiện GPU, terminal gõ `nvidia-smi` thấy GPU.

@@ -1,4 +1,5 @@
 # Build context is the repository root (container/lab.sh). Keep out what is large, local or secret.
+# Named .dockerignore: Docker reads only this name, and Podman falls back to it when there is no .containerignore.
 .git
 **/node_modules
 **/.venv
