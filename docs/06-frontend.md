@@ -121,7 +121,10 @@ export const QUESTION_TYPES: Record<string, QuestionType> = {
 
 // features/widgets/registry.ts
 export const WIDGETS: Record<string, ComponentType<WidgetProps>> = {
+  "attention-matrix": AttentionMatrix,
+  "cache-growth": CacheGrowth,
   "float-explorer": FloatExplorer,
+  "kv-cache-calculator": KvCacheCalculator,
   "softmax-playground": SoftmaxPlayground,
 };
 ```
@@ -139,7 +142,7 @@ type QuestionBodyProps = {
 
 Body chỉ lo **nhập** đáp án và **hiển thị** `reveal`; `QuestionCard` gửi, hiện kết luận và `explanation`, cho "Thử lại". Chấm điểm luôn ở backend. `data` sai hình dạng hoặc `type` lạ thì hiện khung báo lỗi nội dung thay vì làm hỏng cả trang. Mọi control trong body lấy từ `shared/ui`.
 
-Giao diện widget (`widgets/contract.ts`): nhận `props` từ directive (JSON), tự kiểm tra (props sai thì dùng mặc định, không làm hỏng bài), tự chứa state, **không gọi API** (widget là minh họa thuần, chạy được offline và test được độc lập). Mỗi widget một thư mục trùng tên widget: `verify_content` lấy tên thư mục làm danh sách tên hợp lệ, và một test frontend bảo đảm registry khớp đúng các thư mục đó. Logic thuần dùng chung giữa các widget nằm ở file cấp gốc của feature (`float.ts`: mô phỏng FP32/FP16/BF16 chính xác từng bit, làm tròn ties-to-even; `format.ts`: in số theo kiểu dấu phẩy của bài học), không phải thư mục.
+Giao diện widget (`widgets/contract.ts`): nhận `props` từ directive (JSON), tự kiểm tra (props sai thì dùng mặc định, không làm hỏng bài), tự chứa state, **không gọi API** (widget là minh họa thuần, chạy được offline và test được độc lập). Mỗi widget một thư mục trùng tên widget: `verify_content` lấy tên thư mục làm danh sách tên hợp lệ, và một test frontend bảo đảm registry khớp đúng các thư mục đó. Logic thuần dùng chung giữa các widget nằm ở file cấp gốc của feature (`float.ts`: mô phỏng FP32/FP16/BF16 chính xác từng bit, làm tròn ties-to-even; `format.ts`: in số theo kiểu dấu phẩy của bài học; `kvcache.ts`: kích thước KV cache cho MHA/GQA/MQA/MLA và sliding window, preset cấu hình model thật), không phải thư mục.
 
 ## Widget tương tác dự kiến
 
@@ -147,9 +150,9 @@ Giao diện widget (`widgets/contract.ts`): nhận `props` từ directive (JSON)
 |---|---|---|
 | `float-explorer` (đã có) | Chỉnh bit của FP16/BF16/FP32, thấy giá trị chính xác, sai số làm tròn, khoảng cách tới số kế tiếp, tràn | numerical-computing |
 | `softmax-playground` (đã có) | Kéo logits và hằng số dịch c, so sánh softmax ngây thơ vs trừ max, mọi bước làm tròn theo định dạng đã chọn | numerical-computing |
-| `attention-matrix` | Q, K, V nhỏ; hiển thị ma trận điểm, mask causal, softmax | attention-kv-cache |
-| `kv-cache-calculator` | Nhập layer, head, dtype, độ dài, batch; so MHA/GQA/MLA | attention-kv-cache |
-| `cache-growth` | Hoạt họa cache lớn dần theo token khi decode | attention-kv-cache |
+| `attention-matrix` (đã có) | Q, K ngẫu nhiên có seed cố định; xem điểm hoặc trọng số, đổi d_k, bật/tắt chia √d_k và mask nhân quả, đo độ lệch chuẩn của điểm và độ "nhọn" của softmax | attention-kv-cache |
+| `kv-cache-calculator` (đã có) | Chọn preset model thật hoặc tự nhập layer, head, KV head, head dim, latent (MLA), cửa sổ, dtype, độ dài, batch, ngân sách; ra byte mỗi token, mỗi chuỗi, cả batch, số chuỗi vừa ngân sách, và so với các biến thể MHA/GQA/MQA | attention-kv-cache |
+| `cache-growth` (đã có) | Từng bước prefill rồi decode (kéo hoặc tự chạy): token nào được đưa vào model, ô K/V nào được ghi ở mỗi layer, và số phép chiếu, tích q·k có và không có cache | attention-kv-cache |
 | `roofline` | Vẽ mô hình roofline, đặt phép toán lên đồ thị | perf-modeling |
 | `matmul-tiling` | Hoạt họa duyệt ma trận theo hàng, theo block, cache hit/miss | perf-modeling |
 
