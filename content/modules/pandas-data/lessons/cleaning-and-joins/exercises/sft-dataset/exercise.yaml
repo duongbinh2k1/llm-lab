@@ -1,0 +1,41 @@
+id: sft-dataset
+title: Dựng tập dữ liệu fine-tuning
+kind: implement
+runner: python
+instructions: |
+  `raw` là các bản ghi prompt/response thu thập được, mọi cột đều là chuỗi thô (hay thiếu):
+  `id`, `prompt`, `response`, `created_at`, `rating`. Hoàn thành `sft_dataset.py` (hàm
+  `normalize_text` có sẵn: bỏ khoảng trắng hai đầu và gộp mọi chuỗi khoảng trắng thành một dấu cách).
+  Không lặp Python theo hàng, và không sửa DataFrame đầu vào.
+
+  - `clean_samples(raw)`: trả về các cột `id`, `prompt`, `response`, `created_at`, `rating` với:
+    - `id` int64: chỉ gồm chữ số (tối đa 18, sau khi bỏ khoảng trắng hai đầu), nên `" 12 "`,
+      `"007"` và `"9007199254740993"` hợp lệ (id lớn phải giữ đúng từng chữ số), còn `"abc"`, `""`,
+      `"4.5"`, `"4.0"`, `"1e3"`, `"+6"` và id quá dài thì bỏ cả hàng;
+    - `prompt` và `response` qua `normalize_text`; bỏ hàng có một trong hai rỗng sau đó;
+    - `created_at` là thời điểm UTC (`datetime64[..., UTC]`), đổi từ mọi offset ISO 8601; chuỗi
+      không đọc được thành `NaT`, hàng vẫn được giữ;
+    - `rating` kiểu `Int64` (nullable): số nguyên 1 tới 5, còn lại (thiếu, rỗng, `"n/a"`, `"4.5"`,
+      `"9"`) là `<NA>`;
+    - trùng lặp: hai hàng có cùng prompt **không phân biệt hoa thường** (sau `normalize_text`) chỉ
+      giữ một, hàng có `created_at` mới nhất; `NaT` coi là cũ nhất; bằng nhau thì giữ hàng đứng trước
+      trong `raw`. Văn bản giữ nguyên như hàng được giữ;
+    - sắp xếp theo `id`, index `0..n-1`. `ValueError` nếu thiếu cột. (Hai prompt khác nhau có thể
+      mang cùng id; `attach_labels` sẽ từ chối các mẫu như thế.)
+  - `attach_labels(samples, labels)`: `labels` có cột `id` (số nguyên, hay chuỗi số nguyên như
+    `"17"`, cùng quy tắc chữ số như trên), `label`, và có thể các cột khác. Trả về
+    `(merged, unmatched)`: `merged` là mọi hàng của `samples`, **cùng thứ tự**, cộng đúng một cột
+    `label` (thiếu nếu không có nhãn); `unmatched` là danh sách đã sắp xếp các id nhãn không khớp mẫu
+    nào. `ValueError` nếu một id nhãn không hợp lệ, hay id trùng ở bất kỳ bên nào.
+  - `split_by_hash(samples, val_fraction)`: Series bool cùng index với `samples`, `True` cho hàng
+    thuộc tập validation. Quyết định chỉ phụ thuộc vào prompt đã chuẩn hóa và `casefold()`: không
+    phụ thuộc thứ tự hàng, index hay lần chạy (kể cả `PYTHONHASHSEED` khác), nên các bản trùng khác
+    hoa thường hay khoảng trắng luôn cùng phía. Tỉ lệ validation xấp xỉ `val_fraction` (trong
+    `[0, 1]`, không thì `ValueError`): dùng `HASH_BUCKETS` có sẵn.
+files: [sft_dataset.py]
+hints:
+  - "id: s.astype('str').str.strip().str.fullmatch(r'\\d{1,18}') cho mặt nạ id hợp lệ; lọc xong mới .astype('int64') trực tiếp từ chuỗi. pd.to_numeric(errors='coerce') đi qua float64 khi có giá trị lỗi, và làm tròn id trên 2^53."
+  - "pd.to_datetime(s, errors='coerce', utc=True, format='ISO8601'). Cột rating: Series.where(điều_kiện) rồi .astype('Int64')."
+  - "Trùng lặp: thêm một cột khóa prompt.str.casefold(), sort_values('created_at', ascending=False, na_position='last', kind='stable'), drop_duplicates(khóa, keep='first'), rồi sort theo id. kind='stable' là điều kiện để 'hàng đứng trước thắng'."
+  - "attach_labels: samples.merge(labels[['id', 'label']], on='id', how='left', validate='one_to_one') giữ thứ tự của samples (merge outer thì sắp xếp lại khóa). Nhãn không khớp: ~labels.id.isin(samples.id). MergeError là một ValueError."
+  - "split_by_hash: pd.util.hash_pandas_object(key, index=False) cho uint64 ổn định; bucket = hash % HASH_BUCKETS, validation khi bucket < round(val_fraction * HASH_BUCKETS). Đừng dùng hash() của Python."

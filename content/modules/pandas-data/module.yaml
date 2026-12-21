@@ -1,0 +1,12 @@
+id: pandas-data
+title: Dữ liệu bảng với pandas
+summary: "DataFrame, groupby và thống kê đánh giá mô hình cho đúng; làm sạch, ép kiểu, khử trùng lặp, merge và chia train/validation không rò rỉ; bộ nhớ, Parquet và xử lý log lớn hơn RAM theo chunk."
+section: pandas-data
+tag: CORE
+estimated_hours: 5
+prerequisites: [numpy-arrays, probability-information]
+lessons: [dataframes-and-groupby, cleaning-and-joins, memory-and-performance]
+milestones:
+  - Dựng báo cáo đánh giá model × task với accuracy macro, phân vị độ trễ, throughput bằng tỉ lệ của tổng và so sánh cặp, không lặp theo nhóm.
+  - Làm sạch một tập prompt/response thô thành tập fine-tuning có kiểu đúng, không trùng lặp, ghép nhãn có kiểm tra khóa, và chia train/validation bằng hash ổn định.
+  - Tính thống kê theo endpoint trên một log lớn hơn bộ nhớ bằng các phần gộp được, ổn định số học, với bộ nhớ đỉnh cố định.

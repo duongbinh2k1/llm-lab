@@ -1,0 +1,86 @@
+questions:
+  - id: category-memory
+    type: multi
+    prompt: Những phát biểu nào đúng về kiểu category?
+    options:
+      - "Mỗi giá trị khác nhau được lưu một lần; mỗi hàng chỉ giữ một mã số nguyên"
+      - "Đổi một cột mà mỗi hàng có một giá trị khác nhau (như request_id) sang category tiết kiệm nhiều bộ nhớ"
+      - "So sánh bằng và groupby trên cột category thường nhanh hơn trên cột chuỗi"
+      - "Gán vào cột category một giá trị không có trong danh sách category báo lỗi"
+    answer: [0, 2, 3]
+    explanation: >-
+      category có lợi khi số giá trị khác nhau nhỏ so với số hàng; với cột gần như duy nhất, nó lưu cả bảng giá trị lẫn mã
+      nên tốn hơn. Đo trong bài: == trên category 0,1 ms so với 4,7 ms, groupby 12,8 ms so với 22,2 ms.
+
+  - id: parquet-vs-csv
+    type: matching
+    prompt: Nối mỗi tính chất của Parquet với lợi ích nó mang lại.
+    pairs:
+      - left: "Lưu theo cột"
+        right: "Đọc vài cột chỉ đọc phần tệp của các cột đó"
+      - left: "Thống kê min/max theo row group"
+        right: "Bộ lọc bỏ qua các row group không thể chứa kết quả"
+      - left: "Lưu kiểu dữ liệu trong tệp"
+        right: "Không phải đoán lại kiểu, giữ nguyên category và múi giờ"
+      - left: "Nén từng cột"
+        right: "Tệp nhỏ hơn nhiều so với CSV cùng nội dung"
+    explanation: >-
+      Trong bài: Parquet 23,4 MB so với CSV 52,2 MB; đọc 2 cột 8,3 ms so với 29 ms cả bảng. Bộ lọc chỉ bỏ được row group
+      khi dữ liệu được sắp xếp hay phân vùng theo cột lọc.
+
+  - id: mergeable-stats
+    type: multi
+    prompt: >-
+      Bạn đọc một log theo chunk và chỉ được giữ một trạng thái nhỏ cố định cho mỗi endpoint giữa các chunk. Những thống
+      kê nào tính được chính xác theo cách đó?
+    options:
+      - "Số request và độ trễ lớn nhất"
+      - "Độ trễ trung bình"
+      - "Độ lệch chuẩn của độ trễ"
+      - "Median của độ trễ"
+      - "Số user_id khác nhau"
+    answer: [0, 1, 2]
+    explanation: >-
+      count, max, mean (qua count và mean) và phương sai (qua count, mean, M2) gộp được chính xác. Median và số giá trị khác
+      nhau cần toàn bộ dữ liệu, hay một cấu trúc xấp xỉ (t-digest, HyperLogLog).
+
+  - id: variance-merge
+    type: numeric
+    prompt: >-
+      Phần a có n = 2, mean = 1, M2 = 0 (hai giá trị 1, 1). Phần b có n = 2, mean = 3, M2 = 0 (hai giá trị 3, 3). M2 của cả
+      bốn giá trị theo công thức gộp là bao nhiêu?
+    answer: 4
+    tolerance_pct: 0
+    explanation: >-
+      δ = 3 − 1 = 2, M2 = 0 + 0 + δ² · 2 · 2 / 4 = 4. Kiểm tra trực tiếp: mean chung 2, tổng bình phương độ lệch 1 + 1 + 1 +
+      1 = 4; phương sai mẫu 4 / 3.
+
+  - id: tool-choice
+    type: single
+    prompt: >-
+      Bạn cần tính trung bình độ trễ theo endpoint trên 300 GB log đã lưu dạng Parquet theo ngày, trên một máy 32 GB RAM, và
+      chỉ quan tâm tuần trước. Cách nào hợp lý nhất?
+    options:
+      - "pd.read_parquet cả thư mục rồi lọc theo ngày"
+      - "Một truy vấn DuckDB (hay Polars lazy) trên các tệp Parquet, lọc theo ngày và chỉ chọn hai cột"
+      - "Đổi sang CSV rồi đọc bằng read_csv với chunksize"
+      - "Tăng swap lên 300 GB"
+    answer: 1
+    explanation: >-
+      Đẩy bộ lọc và chọn cột xuống tầng đọc tệp: chỉ các tệp của tuần trước và hai cột được đọc. Đọc cả thư mục không vừa
+      bộ nhớ; đổi sang CSV làm mất kiểu, mất nén và mất khả năng bỏ qua dữ liệu.
+
+  - id: tracemalloc-arrow
+    type: single
+    prompt: >-
+      Bạn đo bộ nhớ đỉnh khi đọc một CSV có nhiều cột chuỗi bằng tracemalloc, và được một con số nhỏ hơn nhiều so với
+      df.memory_usage(deep=True).sum(). Vì sao?
+    options:
+      - "tracemalloc chỉ đo trong luồng chính, còn read_csv đọc bằng nhiều luồng"
+      - "Cột str của pandas 3 lưu trong bộ nhớ do Arrow cấp phát, và tracemalloc không thấy các lần cấp phát đó"
+      - "memory_usage(deep=True) đếm mỗi chuỗi hai lần"
+      - "pandas giải phóng bảng ngay sau khi đọc"
+    answer: 1
+    explanation: >-
+      tracemalloc chỉ thấy các cấp phát được báo cho nó: của Python, và của NumPy (NumPy tự báo qua PyTraceMalloc_Track).
+      Arrow cấp phát riêng và không báo. Trong bài: tracemalloc báo 17,2 MB cho một bảng 47,3 MB.

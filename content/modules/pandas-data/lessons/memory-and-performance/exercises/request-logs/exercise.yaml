@@ -1,0 +1,34 @@
+id: request-logs
+title: Thống kê log request theo chunk
+kind: implement
+runner: python
+timeout_s: 90
+instructions: |
+  Log request của một inference server là một CSV với các cột `ts`, `endpoint`, `status`,
+  `latency_ms`, `bytes`, có thể lớn hơn bộ nhớ. Hoàn thành `request_logs.py`:
+
+  - `shrink_dtypes(df, max_unique_ratio=0.5)`: DataFrame mới, cùng cột, index và giá trị, ít bộ nhớ
+    hơn. Cột chuỗi có số giá trị khác nhau ≤ `max_unique_ratio · len(df)` thành `category`; cột số
+    nguyên NumPy thành kiểu nhỏ nhất chứa được mọi giá trị (không dấu nếu không có số âm). Số thực,
+    bool, kiểu nullable (`Int64`, ...) và các cột khác giữ nguyên. Không sửa `df`.
+  - `endpoint_stats(path, chunksize=100_000)`: mỗi endpoint một hàng (index tên `endpoint`, sắp
+    xếp), các cột `count` (int64), `mean_ms`, `std_ms` (độ lệch chuẩn mẫu, `ddof=1`, `NaN` nếu chỉ
+    có một request), `max_ms`, `error_rate` (tỉ lệ `status >= 500`). Request có ô `latency_ms` trống
+    bị bỏ qua hoàn toàn (kết quả không được phụ thuộc vào `chunksize`); `status` cũng có thể trống.
+    Đọc tệp bằng **một** lần gọi `pd.read_csv` với `chunksize` và `usecols` (test kiểm tra), và gộp
+    kết quả từng chunk **mà không đọc lại dữ liệu**. Phương sai phải
+    ổn định số học: test dùng độ trễ quanh $10^9$ với độ lệch rất nhỏ. Log rỗng (chỉ có header) cho
+    DataFrame rỗng có đủ cột. Test đo bộ nhớ đỉnh bằng `tracemalloc` trên một log 400 000 hàng.
+  - `slowest_requests(path, k, chunksize=100_000)`: `k` request chậm nhất (mọi cột), chậm nhất
+    trước, index `0..k-1`; latency bằng nhau thì hàng đứng trước trong tệp thắng; ít hơn `k` hàng thì
+    trả mọi hàng, log rỗng thì trả DataFrame rỗng có đủ cột. Chỉ giữ top `k` hiện tại giữa các chunk.
+    `ValueError` nếu `k < 1`.
+
+  `chunk_stats` và `merge_stats` trong starter là một cách chia việc gợi ý; test chỉ gọi ba hàm trên.
+files: [request_logs.py]
+hints:
+  - "shrink_dtypes: pd.api.types.is_string_dtype, is_integer_dtype; isinstance(col.dtype, pd.api.extensions.ExtensionDtype) nhận ra kiểu nullable; pd.to_numeric(col, downcast='unsigned' hay 'integer')."
+  - "pd.read_csv(path, usecols=[...], dtype={...}, chunksize=n) trả về một iterator các DataFrame. Đọc status là float64 để ô trống thành NaN, và chunk.dropna(subset=['latency_ms']) trước khi tính."
+  - "Mỗi chunk: groupby endpoint cho count, mean, max, số lỗi, và M2 = tổng (x − mean nhóm)² (transform('mean') cho mean nhóm theo từng hàng)."
+  - "Gộp hai phần (Chan): n = na + nb, δ = mean_b − mean_a, mean = mean_a + δ·nb/n, M2 = M2a + M2b + δ²·na·nb/n. a.align(b, join='outer', fill_value=0) cho các endpoint chỉ có ở một bên. Phương sai mẫu = M2 / (n − 1)."
+  - "slowest_requests: pd.concat([top_hiện_tại, chunk]).nlargest(k, 'latency_ms', keep='first'); đặt top hiện tại trước để hàng sớm hơn thắng khi bằng nhau."

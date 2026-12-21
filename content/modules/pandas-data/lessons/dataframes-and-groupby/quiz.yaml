@@ -1,0 +1,76 @@
+questions:
+  - id: label-alignment
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import pandas as pd
+      a = pd.Series([1, 2, 3], index=["x", "y", "z"])
+      b = pd.Series([10, 20], index=["y", "x"])
+      print((a + b).tolist())
+    answers: ["[21.0, 12.0, nan]"]
+    explanation: >-
+      Phép cộng căn theo nhãn: x = 1 + 20, y = 2 + 10, còn z chỉ có ở a nên là NaN. Có NaN nên kết quả là float64.
+
+  - id: copy-on-write
+    type: single
+    prompt: >-
+      Trong pandas 3, df = pd.DataFrame({"a": [1, 2, 3]}). Sau col = df["a"] rồi col[0] = 100, điều gì xảy ra?
+    options:
+      - "df.a thành [100, 2, 3]: col là một view của df"
+      - "df.a vẫn là [1, 2, 3]: mọi đối tượng lấy ra hành xử như một bản sao"
+      - "Báo lỗi: không được ghi vào một DataFrame lấy ra từ DataFrame khác"
+      - "Tùy col là view hay copy, như pandas 2"
+    answer: 1
+    explanation: >-
+      Copy-on-Write: col chia sẻ dữ liệu với df cho tới khi bị ghi, lúc đó dữ liệu được chép. df không bao giờ bị đổi qua
+      col (trong pandas 2 thì có, vì col là view). Muốn sửa df, ghi một bước vào chính nó: df.loc[0, "a"] = 100.
+
+  - id: groupby-shapes
+    type: matching
+    prompt: Nối mỗi phương thức của groupby với hình dạng kết quả của nó.
+    pairs:
+      - left: "agg / mean / sum"
+        right: "Một hàng mỗi nhóm, index là khóa nhóm"
+      - left: "transform"
+        right: "Cùng index và cùng số hàng với bảng gốc"
+      - left: "filter"
+        right: "Các hàng gốc của những nhóm thỏa điều kiện"
+      - left: "apply"
+        right: "Tùy hàm Python được gọi cho từng nhóm"
+    explanation: >-
+      agg gộp mỗi nhóm thành một giá trị; transform trả mỗi hàng giá trị của nhóm nó (chuẩn hóa trong nhóm, tỉ lệ so với
+      median nhóm); filter giữ hay bỏ cả nhóm; apply tổng quát nhưng gọi Python một lần mỗi nhóm.
+
+  - id: transform-output
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import pandas as pd
+      df = pd.DataFrame({"k": ["a", "a", "b"], "v": [1, 3, 10]})
+      print(df.groupby("k").v.transform("sum").tolist())
+    answers: ["[4, 4, 10]"]
+    explanation: >-
+      transform trả về một giá trị cho mỗi hàng gốc: hai hàng của nhóm a nhận tổng 4, hàng của nhóm b nhận 10.
+
+  - id: macro-accuracy
+    type: numeric
+    prompt: >-
+      Một model chạy task A 900 mẫu, accuracy 90 %, và task B 100 mẫu, accuracy 50 %. Accuracy macro (trung bình không
+      trọng số theo task) là bao nhiêu phần trăm?
+    answer: 70
+    tolerance_pct: 0
+    explanation: >-
+      Macro: (90 + 50) / 2 = 70 %. Micro gộp mọi mẫu: (810 + 50) / 1000 = 86 %. Hai con số trả lời hai câu hỏi khác nhau;
+      báo cáo phải nói rõ dùng cái nào.
+
+  - id: loop-cost-order
+    type: ordering
+    prompt: Sắp xếp các cách tính tokens / latency_ms trên 100 000 hàng từ nhanh nhất tới chậm nhất.
+    items:
+      - "df.tokens / df.latency_ms"
+      - "Vòng lặp for trên df.itertuples()"
+      - "df.apply(lambda r: r.tokens / r.latency_ms, axis=1)"
+      - "Vòng lặp for trên df.iterrows()"
+    explanation: >-
+      Đo trong container: phép trên cột dưới 0,1 ms; itertuples 194 ms; apply(axis=1) 761 ms; iterrows 1 985 ms, vì
+      iterrows tạo một Series mới cho mỗi hàng.

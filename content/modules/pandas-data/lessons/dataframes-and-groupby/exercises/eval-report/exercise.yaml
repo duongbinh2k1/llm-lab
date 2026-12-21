@@ -1,0 +1,29 @@
+id: eval-report
+title: Báo cáo đánh giá mô hình
+kind: implement
+runner: python
+instructions: |
+  `runs` là log đánh giá, mỗi hàng một lần chạy: `model`, `task`, `sample_id`, `correct` (bool),
+  `latency_ms`, `output_tokens`. Hoàn thành `eval_report.py` chỉ bằng pandas, không lặp Python theo
+  hàng hay theo nhóm. Mọi hàm gọi `check_runs` (có sẵn) trước, để báo `ValueError` khi thiếu cột, và
+  không được sửa `runs`. Với `runs` rỗng, các hàm trả về bảng hay Series rỗng (vẫn đủ cột).
+
+  - `accuracy_table(runs)`: DataFrame index là model (sắp xếp), các cột là task (sắp xếp) rồi cột
+    `macro`; ô là accuracy (float64). Cặp (model, task) chưa chạy là `NaN`, không phải 0. `macro` là
+    trung bình **không trọng số** accuracy các task mà model đó đã chạy.
+  - `latency_summary(runs)`: mỗi model một hàng (sắp xếp), các cột `n`, `p50_ms`, `p95_ms` (phân vị
+    nội suy tuyến tính, như `Series.quantile`) và `tokens_per_s`: **tổng** token chia **tổng** thời
+    gian tính bằng giây, không phải trung bình các tỉ lệ từng lần chạy.
+  - `relative_latency(runs)`: Series latency của mỗi lần chạy chia cho median latency của nhóm
+    (model, task) của nó, cùng index và cùng thứ tự với `runs`. Test so thời gian với một
+    `groupby(...).apply` gọi hàm Python cho từng nhóm: phải nhanh hơn ít nhất 5 lần.
+  - `regressions(runs, baseline, candidate, min_drop)`: các task mà accuracy của `candidate` thấp hơn
+    của `baseline` **nhiều hơn** `min_drop`, chỉ tính trên các `(task, sample_id)` mà cả hai model
+    đều đã chạy. Các cột `task`, `baseline`, `candidate`, `delta` (= candidate − baseline), `n` (số
+    mẫu chung), sắp xếp theo `delta` tăng dần; DataFrame rỗng (vẫn đủ cột) nếu không có task nào.
+files: [eval_report.py]
+hints:
+  - "accuracy_table: runs.pivot_table(index='model', columns='task', values='correct', aggfunc='mean'); DataFrame.mean(axis=1) bỏ qua NaN. Đặt columns.name = None để bảng gọn."
+  - "latency_summary: groupby('model').agg(n=('latency_ms', 'size'), ...) cho các tổng; groupby('model')['latency_ms'].quantile([0.5, 0.95]).unstack() cho các phân vị."
+  - "relative_latency: groupby([...])['latency_ms'].transform('median') trả về Series cùng index với runs."
+  - "regressions: pivot_table(index=['task', 'sample_id'], columns='model', values='correct'), giữ hai cột của hai model, dropna() để chỉ còn các mẫu chung, rồi groupby(level='task')."

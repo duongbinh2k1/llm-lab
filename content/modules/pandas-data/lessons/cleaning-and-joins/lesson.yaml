@@ -1,0 +1,12 @@
+id: cleaning-and-joins
+title: Làm sạch dữ liệu và join
+summary: "Giá trị thiếu (NaN, None, pd.NA, kiểu nullable), ép kiểu có kiểm soát, chuỗi và thời gian có múi giờ, trùng lặp, merge và các bẫy của nó (khóa trùng, khóa NaN, khác kiểu, validate, indicator), concat và melt, và chia train/validation bằng hash để không rò rỉ dữ liệu khi dựng một tập fine-tuning."
+estimated_minutes: 100
+objectives:
+  - Phân biệt NaN, None và pd.NA, và chọn kiểu nullable để cột số nguyên có giá trị thiếu không bị đổi sang float.
+  - Ép kiểu chuỗi thô sang số và thời gian bằng to_numeric và to_datetime với errors="coerce", và đưa mọi thời điểm về UTC.
+  - Chuẩn hóa văn bản bằng các phép .str và khử trùng lặp có quy tắc giữ bản nào.
+  - Dự đoán số hàng của một merge, phát hiện khóa trùng bằng validate, và tìm các khóa không khớp bằng indicator.
+  - Đổi giữa dạng rộng và dạng dài bằng melt và pivot, và ghép bảng bằng concat.
+  - Chia train/validation bằng một hash ổn định của nội dung, để các bản trùng không rơi vào hai phía.
+exercises: [sft-dataset]

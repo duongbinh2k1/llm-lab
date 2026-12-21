@@ -1,0 +1,11 @@
+id: memory-and-performance
+title: Bộ nhớ, định dạng tệp và dữ liệu lớn hơn RAM
+summary: "Đo bộ nhớ thật của một DataFrame (và phần Arrow mà tracemalloc không thấy), thu gọn dtype bằng category và downcast, CSV so với Parquet (kiểu, kích thước, đọc theo cột, row group và bộ lọc), đọc theo chunk với các thống kê gộp được (count, mean, M2, max, top-k), những gì không gộp được, và khi nào nên rời pandas."
+estimated_minutes: 90
+objectives:
+  - Đo bộ nhớ của DataFrame bằng memory_usage(deep=True), và biết tracemalloc bỏ sót bộ nhớ Arrow.
+  - Thu gọn một bảng bằng category và downcast số nguyên mà không đổi giá trị, và biết khi nào category không có lợi.
+  - So sánh CSV và Parquet về kiểu dữ liệu, kích thước và tốc độ, và đọc Parquet theo cột và theo bộ lọc.
+  - Xử lý một tệp lớn hơn bộ nhớ theo chunk với các thống kê gộp được, kể cả phương sai ổn định số học.
+  - Nhận ra thống kê nào không gộp chính xác được (median, phân vị, số phần tử khác nhau) và các cách xấp xỉ.
+exercises: [request-logs]

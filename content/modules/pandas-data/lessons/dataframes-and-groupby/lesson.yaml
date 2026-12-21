@@ -1,0 +1,12 @@
+id: dataframes-and-groupby
+title: DataFrame, chọn dữ liệu và groupby
+summary: "DataFrame từ bên trong (cột, index, dtype), chọn dữ liệu và căn theo nhãn, Copy-on-Write của pandas 3, cái giá của lặp theo hàng, groupby theo mô hình split-apply-combine (agg, transform, filter, apply), pivot, và thống kê đúng cho kết quả đánh giá mô hình: macro và micro, tỉ lệ của tổng, so sánh cặp, nghịch lý Simpson."
+estimated_minutes: 100
+objectives:
+  - Mô tả DataFrame như một tập cột có kiểu, dùng chung một index, và đọc được dtypes và memory_usage.
+  - Chọn dữ liệu bằng loc, iloc, mặt nạ bool, và dự đoán kết quả của phép tính căn theo nhãn.
+  - Giải thích Copy-on-Write và vì sao chained assignment không bao giờ có tác dụng trong pandas 3.
+  - Thay vòng lặp theo hàng bằng phép tính trên cột, và đo chênh lệch.
+  - Chọn đúng agg, transform, filter hay apply cho một phép theo nhóm, và dùng pivot_table.
+  - Tính accuracy macro và micro, throughput bằng tỉ lệ của tổng, và so sánh hai mô hình trên đúng các mẫu chung.
+exercises: [eval-report]

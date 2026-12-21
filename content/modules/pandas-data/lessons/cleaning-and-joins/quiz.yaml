@@ -1,0 +1,82 @@
+questions:
+  - id: missing-values
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import pandas as pd
+      s = pd.Series([1, None, 3])
+      print(s.dtype, s.sum(), s.mean(), s.count(), len(s))
+    answers: ["float64 4.0 2.0 2 3"]
+    explanation: >-
+      Một giá trị thiếu đổi cột số nguyên thành float64 (None thành NaN). sum và mean bỏ qua NaN: tổng 4, trung bình 4 / 2
+      = 2. count đếm giá trị không thiếu (2), len đếm mọi hàng (3).
+
+  - id: dedup-keep
+    type: single
+    prompt: >-
+      Mỗi prompt có thể xuất hiện nhiều lần với created_at khác nhau (có thể thiếu). Cách nào giữ đúng bản mới nhất của mỗi
+      prompt, và khi hai bản có cùng thời điểm thì giữ bản đứng trước?
+    options:
+      - "df.drop_duplicates('prompt', keep='last')"
+      - "df.sort_values('created_at', ascending=False, na_position='last', kind='stable').drop_duplicates('prompt')"
+      - "df.sort_values('created_at').drop_duplicates('prompt', keep='last')"
+      - "df.groupby('prompt').last()"
+    answer: 1
+    explanation: >-
+      keep='last' giữ bản đứng sau, không phải bản mới nhất. Sort tăng dần rồi keep='last' đặt NaT ở cuối (mặc định) nên
+      giữ bản không có thời điểm, và sort mặc định không ổn định. groupby().last() lấy giá trị cuối không thiếu của từng
+      cột, có thể trộn các cột của những hàng khác nhau.
+
+  - id: merge-rows
+    type: numeric
+    prompt: >-
+      left có cột k = [1, 1, 2], right có cột k = [1, 1, 1, 3]. left.merge(right, on="k", how="outer") có bao nhiêu hàng?
+    answer: 8
+    tolerance_pct: 0
+    explanation: >-
+      Khóa 1: 2 × 3 = 6 hàng. Khóa 2 chỉ có bên trái: 1 hàng. Khóa 3 chỉ có bên phải: 1 hàng. Tổng 8 (inner 6, left 7).
+
+  - id: merge-pitfalls
+    type: multi
+    prompt: Những phát biểu nào đúng về DataFrame.merge?
+    options:
+      - "Khóa NaN bên trái không khớp với khóa NaN bên phải, như NULL trong SQL"
+      - "validate='many_to_one' báo lỗi nếu khóa bên phải bị trùng"
+      - "Ghép khóa chuỗi '1' với khóa int64 1 báo lỗi thay vì ép kiểu ngầm"
+      - "indicator=True thêm cột _merge cho biết mỗi hàng đến từ cả hai bảng hay chỉ một bên"
+      - "how='left' luôn cho đúng số hàng của bảng bên trái"
+    answer: [1, 2, 3]
+    explanation: >-
+      pandas ghép khóa NaN với nhau, khác SQL. how='left' cho nhiều hàng hơn bảng trái nếu khóa bên phải bị trùng; đó là lý
+      do dùng validate.
+
+  - id: hash-split
+    type: multi
+    prompt: >-
+      Vì sao chia train/validation bằng hash(prompt) % 10 == 0 với hàm hash() có sẵn của Python là một ý tồi, còn
+      pd.util.hash_pandas_object trên prompt đã chuẩn hóa thì không?
+    options:
+      - "hash() của chuỗi được ngẫu nhiên hóa mỗi tiến trình, nên mỗi lần chạy cho một cách chia khác"
+      - "hash() có thể trả về hai số khác nhau cho cùng một chuỗi trong cùng một tiến trình"
+      - "hash() có thể trả về số âm, nên % 10 không dùng được"
+      - "Hash của prompt chưa chuẩn hóa đưa các bản chỉ khác hoa thường hay khoảng trắng sang hai phía khác nhau"
+    answer: [0, 3]
+    explanation: >-
+      PYTHONHASHSEED làm hash() của str đổi giữa các tiến trình (trong một tiến trình thì nó cố định), và không chuẩn hóa
+      thì các bản gần trùng có thể rơi vào cả train lẫn validation. Số âm không phải vấn đề: % của Python
+      luôn cho kết quả không âm với số chia dương.
+
+  - id: wide-long
+    type: matching
+    prompt: Nối mỗi việc với phép pandas phù hợp.
+    pairs:
+      - left: "Bảng rộng model × task thành một hàng mỗi (model, task)"
+        right: "melt"
+      - left: "Bảng dài thành bảng rộng, mỗi cặp (hàng, cột) xuất hiện đúng một lần"
+        right: "pivot"
+      - left: "Xếp hai bảng cùng cột chồng lên nhau"
+        right: "concat"
+      - left: "Thêm cột quốc gia từ bảng người dùng theo user_id"
+        right: "merge"
+    explanation: >-
+      melt và pivot đổi giữa dạng rộng và dạng dài; concat xếp chồng theo tên cột; merge ghép theo khóa.

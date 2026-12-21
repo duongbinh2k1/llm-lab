@@ -118,6 +118,13 @@ phases:
         topics: [ndarray, strides, views vs copies, contiguity, as_strided, aliasing, ufuncs, reductions, np.add.at, argpartition, temporaries, chunking, dtypes, NEP 50 promotion, integer overflow, byte order, .npy, safetensors, mmap, page cache, atomic writes]
         project: Tính strides cho reshape không chép và cửa sổ trượt khớp NumPy, vector hóa năm phép có kiểm tra thời gian và bộ nhớ, dựng định dạng shard token đọc bằng memmap.
         module: numpy-arrays
+      - id: pandas-data
+        title: "3.2 Dữ liệu bảng với pandas"
+        tag: CORE
+        summary: DataFrame và groupby, thống kê đánh giá đúng, làm sạch và join, Parquet, dữ liệu lớn hơn RAM.
+        topics: [DataFrame, dtypes, loc/iloc, label alignment, Copy-on-Write, groupby, transform, pivot_table, macro vs micro, Simpson's paradox, missing values, nullable dtypes, to_numeric, to_datetime, deduplication, merge validate, melt, hash split, data leakage, category, Parquet, chunked reading, mergeable statistics]
+        project: Báo cáo đánh giá model × task với so sánh cặp, đường ống làm sạch một tập SFT có chia train/validation bằng hash, thống kê log request theo chunk với bộ nhớ cố định.
+        module: pandas-data
       - id: classical-ml
         title: "4. Classical Machine Learning"
         tag: CORE
