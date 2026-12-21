@@ -1,0 +1,13 @@
+id: rank-svd-low-rank
+title: Hạng, SVD và xấp xỉ hạng thấp
+summary: "Độc lập tuyến tính và hạng, phân tích giá trị kỳ dị và ý nghĩa hình học của nó, định lý Eckart–Young, hình dạng phổ của các loại ma trận, LoRA, trị riêng và PCA, và số điều kiện."
+estimated_minutes: 105
+objectives:
+  - Xác định hạng của ma trận, và dùng quy tắc hạng của tích ma trận.
+  - Giải thích SVD như quay, co giãn, quay và như tổng các ma trận hạng 1.
+  - Dựng xấp xỉ hạng r tốt nhất bằng SVD và tính sai số của nó chỉ từ các giá trị kỳ dị.
+  - Đọc phổ giá trị kỳ dị để biết một ma trận có nén được hay không.
+  - Tính số tham số và chi phí của LoRA, và giải thích vì sao nó gộp được vào trọng số.
+  - Liên hệ SVD với trị riêng của AᵀA và với PCA.
+  - Liên hệ số điều kiện với các giá trị kỳ dị.
+exercises: [low-rank-compression]

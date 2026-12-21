@@ -1,0 +1,11 @@
+id: matrices-and-matmul
+title: Ma trận và phép nhân ma trận
+summary: "Ma trận như phép biến đổi tuyến tính, ba cách nhìn phép nhân ma trận, quy ước của lớp linear, FLOP và arithmetic intensity, vì sao BLAS nhanh nhờ chia tile, phép nhân theo batch, và vì sao không tính ma trận nghịch đảo."
+estimated_minutes: 100
+objectives:
+  - Nhân ma trận bằng tay và giải thích ba cách nhìn phép nhân (tích vô hướng, tổ hợp cột, tổng tích ngoài).
+  - Viết lớp linear theo quy ước (out, in) của PyTorch cho đầu vào có chiều batch bất kỳ.
+  - Đếm FLOP và byte của một phép nhân ma trận, tính arithmetic intensity, và giải thích vì sao decode bị giới hạn bởi bộ nhớ.
+  - Giải thích vì sao chia tile làm phép nhân nhanh hơn, và cài đặt phép nhân theo tile xử lý đúng mép.
+  - Giải hệ tuyến tính bằng solve thay vì inv, và đọc số điều kiện.
+exercises: [tiled-matmul]

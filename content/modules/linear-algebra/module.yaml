@@ -1,0 +1,13 @@
+id: linear-algebra
+title: Đại số tuyến tính
+summary: "Vector và độ tương đồng, phép nhân ma trận và chi phí của nó, broadcasting và einsum, hạng, SVD và xấp xỉ hạng thấp: phần toán chạy trong mọi lớp của một LLM."
+section: linear-algebra
+tag: CORE
+estimated_hours: 7
+prerequisites: [complexity-data-structures]
+lessons: [vectors-and-similarity, matrices-and-matmul, broadcasting-and-einsum, rank-svd-low-rank]
+milestones:
+  - Viết bộ tìm kiếm chính xác theo cosine bằng một phép nhân ma trận và argpartition, và giải thích vì sao vector ngẫu nhiên nhiều chiều gần trực giao.
+  - Đếm FLOP, byte và arithmetic intensity của một phép nhân ma trận, giải thích vì sao decode bị giới hạn bởi bộ nhớ, và cài đặt phép nhân theo tile.
+  - Tìm và sửa các lỗi broadcasting im lặng, tách đầu attention đúng, và viết các phép toán attention bằng einsum.
+  - Nén một ma trận bằng SVD với sai số biết trước theo Eckart–Young, và tính kích thước của một adapter LoRA.

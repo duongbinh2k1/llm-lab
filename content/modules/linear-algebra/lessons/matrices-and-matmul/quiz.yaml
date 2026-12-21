@@ -1,0 +1,79 @@
+questions:
+  - id: matmul-by-hand
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      A = np.array([[1, 2], [3, 4]])
+      B = np.array([[0, 1], [1, 0]])
+      print((A @ B).tolist(), (B @ A).tolist())
+    answers: ["[[2, 1], [4, 3]] [[3, 4], [1, 2]]"]
+    explanation: >-
+      B là ma trận hoán vị. Nhân bên phải (A @ B) trộn các cột của A: mỗi cột của kết quả là tổ hợp các cột của A với
+      hệ số từ một cột của B, nên hai cột đổi chỗ. Nhân bên trái (B @ A) trộn các hàng, nên hai hàng đổi chỗ. Hai kết quả
+      khác nhau: phép nhân ma trận không giao hoán.
+
+  - id: linear-shapes
+    type: single
+    prompt: >-
+      layer = nn.Linear(4096, 11008) trong PyTorch, và x có shape (8, 2048, 4096). Điều nào đúng?
+    options:
+      - "layer.weight có shape (4096, 11008) và layer(x) có shape (8, 2048, 11008)"
+      - "layer.weight có shape (11008, 4096) và layer(x) có shape (8, 2048, 11008)"
+      - "layer.weight có shape (11008, 4096) và layer(x) báo lỗi vì x có 3 chiều"
+      - "layer.weight có shape (11008, 4096) và layer(x) có shape (8, 11008)"
+    answer: 1
+    explanation: >-
+      PyTorch lưu weight với shape (out, in) và tính x @ weight.T + bias. Phép nhân broadcast qua mọi chiều đứng trước,
+      nên mỗi token trong 8 × 2048 token được biến đổi riêng: kết quả (8, 2048, 11008).
+
+  - id: flops-per-token
+    type: numeric
+    prompt: >-
+      Một mô hình 70 tỉ tham số prefill một prompt 2000 token. Bỏ qua attention, theo quy tắc 2 × tham số FLOP mỗi token,
+      cần bao nhiêu TFLOP (10^12 FLOP)?
+    answer: 280
+    tolerance_pct: 2
+    explanation: >-
+      2 × 70·10^9 × 2000 = 2,8·10^14 FLOP = 280 TFLOP. Mỗi trọng số tham gia một phép nhân và một phép cộng cho mỗi token.
+      Mô hình 140 GB ở bf16 cần nhiều GPU; trên 8 GPU, mỗi GPU đạt khoảng 700 TFLOP/s thật, prefill này mất cỡ 0,05 giây.
+
+  - id: intensity
+    type: numeric
+    prompt: >-
+      Decode với batch 16: một lớp nhân (16, 4096) với (4096, 4096), tất cả ở bf16 (2 byte). Mỗi ma trận được đọc hoặc ghi
+      đúng một lần. Arithmetic intensity (FLOP mỗi byte) là bao nhiêu (một chữ số thập phân)?
+    answer: 15.9
+    tolerance_pct: 2
+    explanation: >-
+      FLOP = 2 × 16 × 4096 × 4096 ≈ 5,37·10^8. Byte = (16·4096 + 4096·4096 + 16·4096) × 2 ≈ 3,38·10^7, gần như toàn bộ là
+      trọng số. Tỉ số ≈ 15,9: khoảng bằng kích thước batch, vì mỗi trọng số đọc vào được dùng cho 16 token. Với batch 1
+      (matvec) là khoảng 1, nên gom batch là cách tăng intensity của decode.
+
+  - id: tiling
+    type: multi
+    prompt: Những phát biểu nào đúng về nhân ma trận theo tile?
+    options:
+      - "Chia tile giảm số FLOP của phép nhân ma trận"
+      - "Mỗi khối của C bằng tổng, theo chiều chung, của tích giữa một khối của A và một khối của B"
+      - "Khi các khối vừa trong cache, mỗi phần tử nạp vào được dùng lại khoảng t lần, nên lượng đọc từ bộ nhớ chậm giảm"
+      - "Kích thước ma trận phải chia hết cho kích thước tile"
+      - "Kernel GPU dùng cùng ý tưởng: nạp một tile của A và B vào shared memory rồi tính trên đó"
+    answer: [1, 2, 4]
+    explanation: >-
+      Số FLOP vẫn là 2mkn: chia tile chỉ đổi thứ tự tính để dùng lại dữ liệu trong cache. Tile ở mép có thể nhỏ hơn;
+      xử lý đúng mép là việc của cài đặt, không phải giới hạn của phương pháp.
+
+  - id: solve-vs-inverse
+    type: multi
+    prompt: Cần nghiệm x của Ax = b với A vuông 1000 × 1000. Những phát biểu nào đúng?
+    options:
+      - "np.linalg.solve(A, b) nhanh hơn np.linalg.inv(A) @ b"
+      - "inv(A) @ b chính xác hơn vì nó dùng chính định nghĩa của nghiệm"
+      - "Nếu số điều kiện của A khoảng 10^10, nghiệm float64 chỉ còn khoảng 6 chữ số đúng"
+      - "Nếu cần giải với nhiều vế phải b, vẫn nên phân tích A một lần rồi giải, không cần dựng A^-1"
+    answer: [0, 2, 3]
+    explanation: >-
+      solve phân tích LU một lần và giải: 7,2 ms so với 21,5 ms trong bài đo. Đi qua inv cho sai số lớn hơn (6·10^-3 so
+      với 4·10^-4 trên ma trận Hilbert 10 × 10). Mất khoảng log10(κ) = 10 trong khoảng 16 chữ số của float64. Nhiều vế
+      phải: truyền cả ma trận B vào solve, hay dùng scipy.linalg.lu_factor rồi lu_solve.

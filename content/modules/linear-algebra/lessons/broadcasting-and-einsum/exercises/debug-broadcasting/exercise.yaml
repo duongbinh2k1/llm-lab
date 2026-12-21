@@ -1,0 +1,19 @@
+id: debug-broadcasting
+title: Năm lỗi broadcasting trong code transformer
+kind: debug
+runner: python
+instructions: |
+  `tensor_ops.py` có năm hàm nhỏ lấy từ code một transformer: MSE, LayerNorm, khoảng cách bình
+  phương giữa hai tập điểm, tách đầu attention, và điểm attention bằng `einsum`. Mỗi hàm có
+  **một** lỗi: bốn lỗi về shape, broadcasting hay thứ tự chỉ số, phần lớn **không** báo lỗi mà
+  chỉ ra số sai, và một lỗi về bộ nhớ. Bấm **Run** để xem ví dụ ở cuối file, tìm và sửa từng lỗi.
+
+  `pairwise_sq_dists` còn phải chạy được trên tập điểm lớn: test đo bộ nhớ đỉnh bằng
+  `tracemalloc`, và một mảng tạm `(n, m, d)` là quá nhiều. Giá trị trả về không được âm.
+files: [tensor_ops.py]
+hints:
+  - "In shape của từng biểu thức trung gian. (n, 1) trừ (n,) ra shape gì? x.mean(axis=-1) có shape gì so với x?"
+  - "Dùng keepdims=True để giữ chiều vừa rút gọn, khi đó (n, 1) broadcast đúng với (n, d)."
+  - "‖x − y‖² = ‖x‖² − 2 x·y + ‖y‖²: phần giữa là một phép nhân ma trận. Sai số làm tròn có thể để lại số âm rất nhỏ; kẹp về 0 bằng np.maximum."
+  - "reshape không di chuyển dữ liệu: nó chỉ cắt lại dãy số theo thứ tự trong bộ nhớ. Các đặc trưng của một token nằm liền nhau, nên tách chiều cuối thành (n_heads, head_dim) trước, rồi mới đổi trục."
+  - "Trong einsum, chuỗi sau -> quyết định thứ tự trục của kết quả."

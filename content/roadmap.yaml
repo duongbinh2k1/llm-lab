@@ -74,6 +74,13 @@ phases:
         tag: CORE
         summary: Đại số tuyến tính, giải tích, xác suất, tính toán số.
         topics: [linear algebra, calculus, probability, floating point]
+      - id: linear-algebra
+        title: "2.1 Đại số tuyến tính"
+        tag: CORE
+        summary: Vector, tích vô hướng và độ tương đồng, phép nhân ma trận và chi phí, broadcasting và einsum, hạng, SVD và xấp xỉ hạng thấp.
+        topics: [vectors, dot product, norms, cosine similarity, projection, matrix multiplication, FLOPs, arithmetic intensity, tiling, broadcasting, einsum, rank, SVD, Eckart-Young, LoRA, condition number]
+        project: Viết bộ tìm kiếm chính xác theo cosine, phép nhân ma trận theo tile, sửa năm lỗi broadcasting trong code transformer, và nén ma trận bằng SVD.
+        module: linear-algebra
       - id: numerical-computing
         title: "2.6 Numerical Computing"
         tag: CORE

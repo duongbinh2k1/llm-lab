@@ -1,0 +1,11 @@
+id: broadcasting-and-einsum
+title: Broadcasting và einsum
+summary: "Quy tắc broadcasting, các lỗi shape không báo lỗi, cái giá bộ nhớ của mảng trung gian, reshape và transpose khi tách đầu attention, và einsum: viết phép toán tensor bằng chỉ số, cùng hiệu năng của nó."
+estimated_minutes: 90
+objectives:
+  - Tính shape kết quả của một phép toán broadcast, và biết khi nào nó báo lỗi.
+  - Nhận ra và sửa các lỗi broadcasting im lặng (cột trừ vector, rút gọn không keepdims, kết quả bị chuyển vị).
+  - Ước lượng bộ nhớ của mảng trung gian, và thay một phép broadcast lớn bằng một phép nhân ma trận.
+  - Tách và ghép đầu attention đúng bằng reshape và transpose.
+  - Đọc và viết einsum cho các phép toán của attention, và dùng optimize để có hiệu năng của BLAS.
+exercises: [debug-broadcasting]

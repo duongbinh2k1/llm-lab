@@ -1,0 +1,24 @@
+id: tiled-matmul
+title: Lớp linear, chi phí và nhân ma trận theo tile
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành ba hàm trong `matmul.py`:
+
+  - `linear(x, weight, bias=None)`: lớp linear theo quy ước của PyTorch, `weight` có shape
+    `(out, in)`, `x` có shape `(..., in)` (bất kỳ số chiều batch nào phía trước), kết quả
+    `(..., out)`, tức `y = x Wᵀ + b`. Báo `ValueError` nếu số đặc trưng không khớp.
+  - `matmul_cost(m, k, n, bytes_per_element)`: chi phí của `(m, k) @ (k, n)` dưới dạng
+    `MatmulCost(flops, bytes, intensity)`: số FLOP (mỗi phép nhân và mỗi phép cộng tính một),
+    số byte tối thiểu phải di chuyển (đọc A, đọc B, ghi C, mỗi thứ đúng một lần), và tỉ số
+    giữa hai số đó.
+  - `tiled_matmul(a, b, tile)`: tính `a @ b` cho hai ma trận 2 chiều theo từng khối: mỗi khối
+    `tile × tile` của C là tổng của các tích giữa một khối của A và một khối của B. Mọi phép
+    nhân phải là toán tử `@` giữa hai khối có mỗi chiều không quá `tile` (khối ở mép có thể
+    nhỏ hơn). Giữ dtype; `ValueError` nếu shape không nhân được hay `tile < 1`.
+files: [matmul.py]
+hints:
+  - "linear: x @ weight.T broadcast qua mọi chiều batch phía trước; cộng bias sau."
+  - "Số FLOP của (m, k) @ (k, n): có m·n phần tử kết quả, mỗi phần tử là một tích vô hướng độ dài k (k phép nhân, k phép cộng)."
+  - "tiled_matmul: ba vòng lặp lồng nhau với bước tile trên i (hàng của C), j (cột của C), p (chiều chung). Slicing của NumPy tự cắt ở mép: a[i:i + tile] không lỗi khi vượt quá cuối."
+  - "c[i:i + tile, j:j + tile] là một view: cộng dồn vào nó bằng += là ghi thẳng vào c."

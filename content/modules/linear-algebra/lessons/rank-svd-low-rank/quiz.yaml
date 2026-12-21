@@ -1,0 +1,77 @@
+questions:
+  - id: rank-basics
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "Tích ngoài u vᵀ của hai vector khác 0 luôn có hạng 1"
+      - "Một ma trận 1000 × 20 có thể có hạng 50"
+      - "Tích của một ma trận 4096 × 8 với một ma trận 8 × 4096 có hạng không quá 8"
+      - "Hạng của ma trận bằng số cột độc lập tuyến tính tối đa, và cũng bằng số hàng độc lập tuyến tính tối đa"
+      - "Trên số thực dấu phẩy động, matrix_rank kiểm tra định thức có bằng 0 hay không"
+    answer: [0, 2, 3]
+    explanation: >-
+      Hạng không vượt quá min(m, n) = 20. rank(AB) ≤ min(rank A, rank B) ≤ 8: đó là cấu trúc của LoRA. matrix_rank đếm
+      các giá trị kỳ dị lớn hơn một ngưỡng, vì sai số làm tròn làm định thức gần như không bao giờ bằng 0 đúng.
+
+  - id: svd-geometry
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      A = np.array([[1, 2, 3], [2, 4, 6]])
+      print(np.linalg.matrix_rank(A), np.linalg.svd(A, compute_uv=False).round(4).tolist())
+    answers: ["1 [8.3666, 0.0]"]
+    explanation: >-
+      Hàng thứ hai gấp đôi hàng đầu nên hạng là 1: chỉ một giá trị kỳ dị khác 0. Nó bằng chuẩn Frobenius của ma trận,
+      √(1 + 4 + 9 + 4 + 16 + 36) = √70 ≈ 8,3666, vì cả năng lượng nằm trong một thành phần duy nhất.
+
+  - id: eckart-young
+    type: numeric
+    prompt: >-
+      Một ma trận có các giá trị kỳ dị 4, 3, 2, 1. Sai số Frobenius tương đối ‖A − A₂‖_F / ‖A‖_F của xấp xỉ hạng 2 tốt
+      nhất là bao nhiêu (3 chữ số thập phân)?
+    answer: 0.408
+    tolerance_pct: 1
+    explanation: >-
+      Năng lượng là 16 + 9 + 4 + 1 = 30. Xấp xỉ hạng 2 bỏ 4 + 1 = 5, nên sai số tương đối là √(5/30) ≈ 0,408. Không cần
+      dựng ma trận nào: chỉ cần các giá trị kỳ dị.
+
+  - id: spectrum
+    type: single
+    prompt: >-
+      Ba ma trận 1024 × 1024 cần lần lượt hạng 523, 28 và 72 để giữ 90% năng lượng, và hạng 789, 32 và 665 để giữ 99%.
+      Ma trận nào nén bằng cắt hạng tốt nhất, và vì sao?
+    options:
+      - "Ma trận đầu, vì nó có nhiều giá trị kỳ dị lớn"
+      - "Ma trận thứ hai: phổ có một vách, sau hạng 32 chỉ còn nhiễu, nên hạng 32 giữ 99% với 6% số tham số"
+      - "Ma trận thứ ba, vì nó chỉ cần hạng 72 để giữ 90%"
+      - "Cả ba như nhau, vì cùng kích thước"
+    answer: 1
+    explanation: >-
+      Ma trận Gauss ngẫu nhiên không có hướng nổi trội. Ma trận phổ lũy thừa giữ 90% dễ nhưng có đuôi dài: cần 665 để giữ
+      99%, quá điểm hòa vốn n/2 = 512. Ma trận hạng thấp cộng nhiễu có vách ở 32: cắt ở đó vừa nén vừa khử nhiễu.
+
+  - id: lora
+    type: numeric
+    prompt: >-
+      LoRA hạng 16 trên ma trận up-projection 4096 → 11008 của một khối MLP. Số tham số học được bằng bao nhiêu phần trăm
+      số tham số của ma trận đó (3 chữ số thập phân)?
+    answer: 0.536
+    tolerance_pct: 2
+    explanation: >-
+      16 × (4096 + 11008) = 241 664 tham số, so với 4096 × 11008 = 45 088 768: khoảng 0,536%. Lúc suy luận, (α/r) BA có
+      thể gộp vào W, nên chi phí thêm bằng 0.
+
+  - id: condition-number
+    type: multi
+    prompt: Những phát biểu nào đúng về số điều kiện κ = σ_max / σ_min của ma trận vuông A?
+    options:
+      - "κ = 1 khi mọi giá trị kỳ dị bằng nhau, ví dụ với ma trận trực giao"
+      - "Nếu σ_min = 0 thì A suy biến và không có nghịch đảo"
+      - "κ lớn nghĩa là A có phần tử lớn"
+      - "Khoảng cách theo chuẩn phổ từ A tới ma trận suy biến gần nhất bằng σ_min"
+      - "Nhân A với 1000 làm κ tăng 1000 lần"
+    answer: [0, 1, 3]
+    explanation: >-
+      κ chỉ phụ thuộc tỉ số giữa các giá trị kỳ dị, nên nhân A với một số không đổi κ, và phần tử lớn không có nghĩa là κ
+      lớn. Theo Eckart–Young, bỏ thành phần cuối σ_min u_n v_nᵀ cho ma trận suy biến gần nhất, cách A đúng σ_min.

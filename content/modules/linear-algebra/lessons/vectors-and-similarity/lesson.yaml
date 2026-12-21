@@ -1,0 +1,11 @@
+id: vectors-and-similarity
+title: Vector và độ tương đồng
+summary: "Tổ hợp tuyến tính, tích vô hướng và ý nghĩa hình học, chuẩn L1/L2/L∞, cosine similarity, phép chiếu, vì sao vector ngẫu nhiên nhiều chiều gần trực giao, và tìm kiếm theo độ tương đồng bằng một phép nhân ma trận."
+estimated_minutes: 85
+objectives:
+  - Tính tay tích vô hướng, chuẩn và cosine, và giải thích ý nghĩa hình học của chúng.
+  - Biết khi nào cosine, tích vô hướng và khoảng cách L2 cho cùng thứ hạng và khi nào không.
+  - Chiếu một vector lên một hướng và bỏ một hướng khỏi một tập vector.
+  - Giải thích vì sao vector ngẫu nhiên nhiều chiều gần trực giao, và nối điều đó với phép chia cho căn d_k trong attention.
+  - Viết bộ tìm kiếm chính xác theo cosine bằng một phép nhân ma trận và argpartition.
+exercises: [similarity-search]

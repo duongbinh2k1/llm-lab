@@ -1,0 +1,73 @@
+questions:
+  - id: dot-by-hand
+    type: numeric
+    prompt: "Tính cosine similarity của x = (2, -1, 2) và y = (1, 2, 2), làm tròn 3 chữ số thập phân."
+    answer: 0.444
+    tolerance_pct: 1
+    explanation: >-
+      x · y = 2 − 2 + 4 = 4; ‖x‖ = √(4 + 1 + 4) = 3 và ‖y‖ = √(1 + 4 + 4) = 3. Vậy cos = 4 / 9 ≈ 0,444: hai vector
+      cùng phía, góc khoảng 64 độ.
+
+  - id: norms
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      x = np.array([3, -4])
+      print(np.linalg.norm(x), np.abs(x).sum(), np.abs(x).max())
+    answers: ["5.0 7 4"]
+    explanation: >-
+      Chuẩn L2 là √(9 + 16) = 5, và np.linalg.norm luôn trả về số thực nên in 5.0. Chuẩn L1 là 3 + 4 = 7 và chuẩn L∞
+      là max(3, 4) = 4; hai phép này giữ kiểu nguyên của mảng nên in 7 và 4.
+
+  - id: similarity-measures
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "Với các vector đã chuẩn hóa, xếp hạng theo cosine lớn nhất và theo khoảng cách L2 nhỏ nhất cho cùng một thứ tự"
+      - "Tích vô hướng và cosine luôn cho cùng thứ hạng, vì cosine chỉ là tích vô hướng chia cho một hằng số"
+      - "Nếu các embedding tài liệu chưa chuẩn hóa, xếp hạng theo tích vô hướng ưu tiên các tài liệu có embedding dài"
+      - "Cosine similarity của hai vector bằng 0 nghĩa là một trong hai vector bằng 0"
+      - "Chuẩn hóa embedding một lần khi lưu thì lúc truy vấn, cosine chỉ còn là một tích vô hướng"
+    answer: [0, 2, 4]
+    explanation: >-
+      Với vector đơn vị, ‖x − y‖² = 2 − 2 cos(x, y): cos tăng thì khoảng cách giảm. Cosine chia cho ‖x‖‖y‖, mà ‖y‖ khác
+      nhau giữa các tài liệu, nên không phải một hằng số: tích vô hướng ưu tiên vector dài. Cosine bằng 0 nghĩa là trực
+      giao, ví dụ (1, 0) và (0, 1).
+
+  - id: projection
+    type: numeric
+    prompt: >-
+      Bỏ khỏi v = (2, 3) thành phần theo hướng u = (1, 1) (v trừ phép chiếu của v lên u). Độ dài của vector còn lại là
+      bao nhiêu (3 chữ số thập phân)?
+    answer: 0.707
+    tolerance_pct: 1
+    explanation: >-
+      proj_u(v) = (v · u / u · u) u = (5 / 2)(1, 1) = (2,5; 2,5). Phần còn lại là (−0,5; 0,5), trực giao với u
+      (−0,5 + 0,5 = 0), có độ dài √0,5 ≈ 0,707.
+
+  - id: high-dimensional
+    type: numeric
+    prompt: >-
+      Lấy ngẫu nhiên rất nhiều cặp vector đơn vị trong không gian 1024 chiều (mỗi thành phần từ phân phối chuẩn rồi chuẩn
+      hóa). Độ lệch chuẩn của cosine similarity giữa các cặp xấp xỉ bao nhiêu?
+    answer: 0.03125
+    tolerance_pct: 3
+    explanation: >-
+      Độ lệch chuẩn là 1/√d = 1/32 ≈ 0,031, như bảng đo trong bài (0,036 ở 768 chiều, 0,016 ở 4096 chiều). Ở nhiều chiều,
+      hai vector không liên quan gần như luôn gần trực giao.
+
+  - id: top-k-selection
+    type: single
+    prompt: >-
+      Ma trận điểm có 32 hàng, mỗi hàng 100 000 tài liệu; cần 10 tài liệu tốt nhất mỗi hàng, đã xếp hạng. Cách nào hợp lý
+      nhất?
+    options:
+      - "np.argsort cả hàng rồi lấy 10 phần tử đầu: sắp xếp của NumPy đã đủ nhanh"
+      - "np.argpartition để đưa 10 phần tử lớn nhất lên đầu trong O(m), rồi chỉ sắp xếp 10 phần tử đó"
+      - "Vòng lặp Python qua từng tài liệu, giữ 10 điểm tốt nhất trong một list"
+      - "np.max 10 lần, mỗi lần đặt phần tử lớn nhất về −∞"
+    answer: 1
+    explanation: >-
+      argsort tốn O(m log m) cho mỗi hàng dù chỉ cần 10 phần tử: đo được 216 ms so với 24 ms của argpartition. Vòng lặp
+      Python chậm hàng trăm lần. Gọi np.max 10 lần là 10 lượt qua cả mảng và còn sửa mảng điểm.

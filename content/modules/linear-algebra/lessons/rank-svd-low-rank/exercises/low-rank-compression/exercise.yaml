@@ -1,0 +1,24 @@
+id: low-rank-compression
+title: Xấp xỉ hạng thấp bằng SVD và kích thước LoRA
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành bốn hàm trong `low_rank.py`, chỉ dùng NumPy:
+
+  - `truncated_svd(w, rank)`: trả về hai thừa số `a` `(m, rank)` và `b` `(rank, n)` sao cho
+    `a @ b` là xấp xỉ hạng `rank` tốt nhất của `w`. Giữ dtype. `ValueError` nếu `w` không phải
+    ma trận hay không có `1 <= rank <= min(m, n)`. Test đo bộ nhớ đỉnh trên một ma trận
+    4000 × 40: đừng dựng U đầy đủ 4000 × 4000.
+  - `rank_for_energy(singular_values, fraction)`: hạng nhỏ nhất mà các giá trị kỳ dị lớn nhất
+    giữ **ít nhất** `fraction` năng lượng (tổng bình phương). `ValueError` nếu không có
+    `0 < fraction <= 1`; trả về 0 nếu mọi giá trị bằng 0.
+  - `relative_error(singular_values, rank)`: sai số Frobenius tương đối của xấp xỉ hạng `rank`
+    tốt nhất, tính từ các giá trị kỳ dị mà không dựng ma trận.
+  - `lora_param_count(d_out, d_in, rank)`: số tham số huấn luyện của một adapter LoRA trên ma trận
+    `(d_out, d_in)`.
+files: [low_rank.py]
+hints:
+  - "np.linalg.svd(w, full_matrices=False) trả về u (m, k), s (k,), vt (k, n) với k = min(m, n), s giảm dần."
+  - "Gộp s vào một thừa số: u[:, :r] * s[:r] nhân mỗi cột với một giá trị kỳ dị bằng broadcasting."
+  - "rank_for_energy: np.cumsum của s**2, rồi np.searchsorted tìm chỗ đầu tiên đạt fraction × tổng. Lấy tổng là phần tử cuối của chính cumsum: np.sum cộng theo cặp nên có thể lệch vài bit cuối, và fraction = 1 khi đó vượt quá cuối mảng."
+  - "Theo định lý Eckart–Young, sai số Frobenius của xấp xỉ hạng r tốt nhất là căn của tổng bình phương các giá trị kỳ dị bị bỏ."

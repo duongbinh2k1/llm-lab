@@ -1,0 +1,26 @@
+id: similarity-search
+title: Tìm kiếm theo độ tương đồng cosine
+kind: implement
+runner: python
+instructions: |
+  Một hệ RAG nhỏ lưu mỗi đoạn văn bản thành một embedding (một hàng của ma trận `docs`), rồi
+  với mỗi câu hỏi tìm các đoạn có cosine similarity cao nhất. Hoàn thành bốn hàm trong
+  `retrieval.py`, chỉ dùng NumPy và **không** có vòng lặp Python qua các hàng:
+
+  - `normalize_rows(x, eps)`: chia mỗi hàng cho chuẩn L2 của nó; hàng có chuẩn nhỏ hơn `eps`
+    thành toàn số 0 (không được ra `nan`). Đầu vào float giữ dtype, đầu vào số nguyên cho
+    float64; không sửa đầu vào.
+  - `cosine_similarity(a, b)`: ma trận `(n, m)` cosine giữa mọi hàng của `a` `(n, d)` và mọi hàng
+    của `b` `(m, d)`; hàng 0 có similarity 0 với mọi thứ. Báo `ValueError` nếu shape không khớp.
+  - `top_k(scores, k)`: với mỗi hàng của `scores` `(n, m)`, chỉ số cột của k điểm cao nhất, cao
+    nhất trước. `ValueError` nếu không có `1 <= k <= m`. Test so thời gian với một lần
+    `np.argsort` toàn bộ hàng, đo trong cùng lần chạy: bản của bạn phải mất chưa tới 3/4 thời
+    gian đó (`argpartition` thường nhanh hơn khoảng 9 lần).
+  - `project_out(x, direction)`: bỏ khỏi mỗi hàng của `x` thành phần theo hướng `direction`
+    (độ dài bất kỳ, khác 0).
+files: [retrieval.py]
+hints:
+  - "normalize_rows: np.linalg.norm(x, axis=-1, keepdims=True) cho shape (n, 1), broadcast được với (n, d). Thay các chuẩn quá nhỏ bằng 1 trước khi chia (np.where), rồi đặt các hàng đó về 0."
+  - "cosine_similarity là một phép nhân ma trận: normalize_rows(a) @ normalize_rows(b).T."
+  - "top_k: np.argpartition(-scores, k - 1, axis=1)[:, :k] cho k chỉ số tốt nhất theo thứ tự bất kỳ; lấy điểm của chúng bằng np.take_along_axis, sắp xếp riêng k điểm đó, rồi sắp lại các chỉ số theo thứ tự ấy."
+  - "project_out: với u = direction / |direction|, thành phần của hàng x theo u là (x·u) u; với cả ma trận là np.outer(x @ u, u)."
