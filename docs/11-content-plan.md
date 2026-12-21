@@ -108,7 +108,7 @@ Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu vớ
 | 0.2 | `git-internals` | (đã xong) objects-and-commits, branches-merge-rebase, history-and-recovery | python (chạy git) |
 | 0.3 | `python-environments` | (đã xong) imports-and-packaging, environments-and-dependencies, containers-and-gpu | python |
 | 1.1 | `complexity-data-structures` | (đã xong) complexity-and-amortization, arrays-and-cache, hash-tables, heaps-and-priority-queues, trees-and-tries | python, cpp |
-| 1.2 | `algorithms` | sorting-and-searching, graphs-and-topological-order, dynamic-programming | python |
+| 1.2 | `algorithms` | (đã xong) sorting-and-searching, graphs-and-topological-order, shortest-paths, dynamic-programming | python |
 | 1.3 | `cpp-memory` | stack-heap-pointers, raii-and-smart-pointers, value-and-move-semantics | cpp |
 | 1.4 | `modern-cpp` | templates-and-stl, lambdas-and-algorithms, threads-and-atomics | cpp |
 | 2.1 | `linear-algebra` | vectors-and-similarity, matrices-and-matmul, broadcasting-and-einsum, rank-svd-low-rank | python |
