@@ -1,0 +1,53 @@
+id: moe-layer
+title: Lớp MoE với ba kiểu cổng, capacity và cân bằng tải
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `moe.py` bằng PyTorch (CPU). Có sẵn và đúng: `GATINGS`, `PRIORITIES`, các dataclass `Routing(weights,
+  indices)` (dạng `(T, k)`, cột `j` là lựa chọn thứ `j`) và `MoEOutput(output, logits, routing, kept)`, `_check_logits`,
+  `_check_indices` (`ValueError` khi không đúng dạng hay chỉ số ngoài `[0, E)`), lớp `Expert(d_model, d_ff)` (SwiGLU,
+  `gate_proj`, `up_proj`, `down_proj` không bias), `_top_k(scores, k)` (chỉ số của `k` điểm lớn nhất mỗi hàng, lớn
+  trước, hòa thì chỉ số nhỏ trước) và `MoELayer.__init__` (`router = nn.Linear(d, E, bias=False)`, `experts`,
+  `shared`, buffer `expert_bias` bằng 0). Không sửa dữ liệu vào.
+
+  - `route(logits, k, gating="softmax_topk", normalize=True, bias=None, scaling=1.0)`: logits `(T, E)`, tính ở dtype
+    `torch.promote_types(logits.dtype, torch.float32)`, chọn bằng `_top_k`.
+    `"softmax_topk"`: `p = softmax(logits)`, chọn `k` giá trị `p` lớn nhất, cổng là các `p` đó, chia cho tổng của
+    chúng khi `normalize`. `"topk_softmax"`: chọn `k` logit lớn nhất, cổng là softmax trên `k` logit đó. `"sigmoid"`:
+    `s = sigmoid(logits)`, chọn theo `s + bias` (`bias` dạng `(E,)`, mặc định 0), cổng là `s` của các chuyên gia được
+    chọn (không có bias), chia cho tổng khi `normalize`. Cuối cùng nhân cổng với `scaling`. `ValueError` khi `k` ngoài
+    `[1, E]`, `gating` lạ, có `bias` mà `gating` không phải `"sigmoid"` hay `bias` sai dạng, `"topk_softmax"` với
+    `normalize=False`, hay `scaling <= 0`.
+  - `expert_capacity(n_tokens, n_experts, top_k, capacity_factor)`: `math.ceil(capacity_factor * n_tokens * top_k /
+    n_experts)` tính từ trái sang phải. `ValueError` khi `n_tokens < 1`, `n_experts < 1`, `top_k` ngoài `[1,
+    n_experts]` hay `capacity_factor <= 0`.
+  - `capacity_mask(indices, weights, n_experts, capacity, priority="position")`: tensor bool mới `(T, k)`. Xét các lượt
+    chọn theo từng cột: mọi lựa chọn thứ nhất, rồi mọi lựa chọn thứ hai, ... Trong một cột, `"position"` xét token theo
+    chỉ số tăng dần, `"score"` theo cổng giảm dần (hòa thì chỉ số token nhỏ trước). Chuyên gia nhận lượt chọn khi đang
+    giữ ít hơn `capacity` lượt, ngược lại lượt đó bị bỏ (`False`). `ValueError` khi `indices` sai (dùng
+    `_check_indices`), `weights` khác dạng, `capacity < 0` hay `priority` lạ.
+  - `MoELayer.forward(x)`: `x` dạng `(..., d)` làm phẳng thành `(T, d)`; `logits = self.router(x)`; `route(logits,
+    top_k, gating, normalize, bias, scaling)` với `bias = self.expert_bias` khi `gating == "sigmoid"`, ngược lại `None`;
+    `kept` là `capacity_mask(..., expert_capacity(T, E, k, capacity_factor), priority)` khi `capacity_factor` khác
+    `None`, ngược lại toàn `True`. Đầu ra = tổng trên các lượt được giữ của `cổng * expert(x_token)`, tính bằng **một**
+    lần gọi mỗi chuyên gia trên các token của nó (không gọi chuyên gia không có token), cộng tổng **không trọng số** của
+    các shared expert trên mọi token; cùng dạng và dtype với `x`. Trả về `MoEOutput(output, logits (T, E), routing,
+    kept)`.
+  - `load_balancing_loss(logits, indices, n_experts)`: `E * sum(f * P)` với `f_i` = số lượt chọn của chuyên gia `i`
+    chia cho `T * k` (không gradient) và `P_i` = trung bình theo token của `softmax(logits)` ở dtype như `route`
+    (gradient đi qua đây). Tensor 0 chiều, bằng 1 khi chia đều. `ValueError` khi kích thước không khớp hay `indices`
+    sai (dùng `_check_logits` và `_check_indices`).
+  - `router_z_loss(logits)`: trung bình theo token của `logsumexp(logits)^2`, tensor 0 chiều.
+  - `update_expert_bias(bias, indices, n_experts, gamma)`: tensor mới `bias + gamma * sign(T * k / E - load_i)`, với
+    `load_i` là số lượt chọn của chuyên gia `i`; cùng dtype với `bias`. `ValueError` khi `bias` không có dạng `(E,)`,
+    `indices` sai hay `gamma < 0`.
+
+  Chạy `python moe.py`: số token mỗi chuyên gia, loss cân bằng tải và z-loss của một lớp ngẫu nhiên.
+files: [moe.py]
+hints:
+  - "Với softmax rồi top-k, p.gather(1, indices) lấy cổng của các chuyên gia được chọn; chia cho .sum(-1, keepdim=True) khi normalize."
+  - "Với sigmoid, chọn trên scores + bias nhưng gather từ scores: bias chỉ quyết định ai được chọn."
+  - "capacity_mask: một vòng ngoài theo cột (slot), một vòng trong theo token đã sắp, và một mảng đếm số lượt đã nhận của mỗi chuyên gia."
+  - "forward: tok, slot = torch.where((indices == e) & kept) cho các token của chuyên gia e và cột chứa nó; out = out.index_add(0, tok, expert(x[tok]) * weights[tok, slot, None])."
+  - "load_balancing_loss: torch.bincount(indices.reshape(-1), minlength=E) cho số lượt chọn; chia cho indices.numel() chứ không cho số token."

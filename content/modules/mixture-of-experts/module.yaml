@@ -1,0 +1,12 @@
+id: mixture-of-experts
+title: Mixture-of-experts (MoE)
+summary: "MoE thay MLP của khối decoder: router và ba kiểu cổng đọc từ transformers (softmax rồi top-k của Mixtral và Qwen, top-1 của Switch, sigmoid với bias của DeepSeek-V3), dispatch và combine, mất cân bằng tải và expert collapse đo trên một MoE đồ chơi, loss cân bằng tải của Switch, z-loss, cân bằng bằng bias không cần loss phụ, capacity và thứ tự bỏ token, shared expert và chuyên gia nhỏ; rồi chi phí: tham số tổng và tham số hoạt động của Mixtral 8x7B, Qwen1.5-MoE-A2.7B và DeepSeek-V3, FLOP theo tham số hoạt động và bộ nhớ theo tham số tổng, số chuyên gia và số byte mỗi bước decode theo batch, cường độ tính toán so với mô hình dense, và nền cho expert parallelism ở mục 23.1, bài 3."
+section: mixture-of-experts
+tag: CORE
+estimated_hours: 3
+prerequisites: [probability-information, numerical-computing, neural-networks, pytorch-training, transformer-block, attention-kv-cache, mini-gpt]
+lessons: [routing-and-load-balancing, moe-cost]
+milestones:
+  - Viết một lớp MoE với cổng softmax rồi top-k, top-k rồi softmax và sigmoid có bias, trong đó mỗi chuyên gia chạy một lần trên các token của nó và kết quả khớp phép tính từng token, kể cả với capacity và shared expert.
+  - Tính loss cân bằng tải và z-loss đúng định nghĩa (1 khi chia đều, E khi mọi token dồn vào một chuyên gia), viết bước cập nhật bias kéo một router thiên về một chuyên gia về cân bằng, và chỉ ra chính xác những lượt chọn bị bỏ theo capacity.
+  - Tính tham số tổng, tham số hoạt động, FLOP mỗi token và byte mỗi bước decode của một MoE thật từ config, và giải thích khi nào MoE tăng thông lượng so với mô hình dense.

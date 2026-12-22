@@ -1,0 +1,11 @@
+id: routing-and-load-balancing
+title: Định tuyến và cân bằng tải
+summary: "Lớp MoE thay MLP của khối decoder: router tuyến tính, softmax rồi top-k với và không chuẩn hóa lại (Mixtral, Qwen), top-k rồi softmax và vì sao hai cách bằng nhau, top-1 của Switch và vì sao chuẩn hóa lại ở top-1 làm router mất gradient, sigmoid với bias chọn, giới hạn nhóm và hệ số 2,5 của DeepSeek-V3 (đọc từ transformers 5.27.1); dispatch và combine với một lần gọi mỗi chuyên gia; mất cân bằng tải và expert collapse đo trên một MoE đồ chơi (5 seed: top-1 không loss phụ để một chuyên gia không nhận token nào ở 4 seed); loss cân bằng tải của Switch và định nghĩa của transformers chênh nó hệ số k, router z-loss, cân bằng bằng bias không cần loss phụ; capacity, thứ tự bỏ token và dropless MoE; shared expert và chuyên gia nhỏ của DeepSeekMoE."
+estimated_minutes: 100
+objectives:
+  - Tính giá trị cổng của một token theo cách của Mixtral, Qwen, Switch và DeepSeek-V3, và chỉ ra khi nào hai cách softmax cho cùng kết quả.
+  - Cài đặt dispatch và combine sao cho mỗi chuyên gia chạy một lần trên các token của nó và kết quả khớp phép tính từng token.
+  - Giải thích vì sao tải giữa các chuyên gia không đều và tự dồn thêm, và đọc được loss cân bằng tải, z-loss và cập nhật bias như ba cách kéo nó về.
+  - Tính capacity và chỉ ra chính xác những lượt chọn nào bị bỏ theo một thứ tự ưu tiên cho trước.
+  - So sánh shared expert và chuyên gia nhỏ của DeepSeekMoE với cấu trúc của Mixtral.
+exercises: [moe-layer]

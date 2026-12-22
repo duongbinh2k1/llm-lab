@@ -1,0 +1,97 @@
+questions:
+  - id: active-params
+    type: numeric
+    prompt: >-
+      Mixtral 8x7B có 1 605 636 096 tham số không nằm trong chuyên gia định tuyến (embedding, lm_head, attention, chuẩn
+      hóa, router) và 32 lớp, mỗi lớp 8 chuyên gia 176 160 768 tham số. Nếu chạy cùng checkpoint với top-1 thay vì
+      top-2, mỗi token dùng bao nhiêu tham số hoạt động? Trả lời theo tỉ tham số, hai chữ số thập phân.
+    answer: 7.24
+    tolerance_pct: 0.5
+    unit: tỉ
+    explanation: >-
+      N_act = 1 605 636 096 + 32 · 1 · 176 160 768 = 1 605 636 096 + 5 637 144 576 = 7 242 780 672 ≈ 7,24 tỉ. Với
+      top-2 con số là 12 879 925 248. Tổng tham số không đổi (46 702 792 704) vì mọi chuyên gia vẫn phải nằm trong bộ
+      nhớ; chỉ FLOP mỗi token và số byte đọc ở batch 1 giảm.
+
+  - id: memory-vs-flops
+    type: single
+    prompt: >-
+      Mixtral 8x7B có FLOP mỗi token xấp xỉ một mô hình dense 12,9 tỉ tham số. Vì sao nó vẫn cần khoảng 87 GiB trọng
+      số ở BF16?
+    options:
+      - "Vì router chọn chuyên gia khác nhau cho từng token ở từng lớp, nên cả 8 chuyên gia của mọi lớp phải sẵn trong bộ nhớ"
+      - "Vì router có nhiều tham số bằng các chuyên gia"
+      - "Vì KV cache của MoE lớn gấp E lần mô hình dense"
+      - "Vì tên 8x7B nghĩa là 56 tỉ tham số, mỗi chuyên gia là một mô hình 7 tỉ đầy đủ"
+    answer: 0
+    explanation: >-
+      Bộ nhớ theo tổng tham số (46,7 tỉ · 2 byte = 87,0 GiB), FLOP theo tham số hoạt động. Router chỉ có 8 · 4 096 =
+      32 768 tham số mỗi lớp. KV cache phụ thuộc vào attention, mà MoE không thay: nó giống hệt một mô hình dense cùng
+      attention. Tám chuyên gia dùng chung attention và embedding, nên tổng là 46,7 tỉ chứ không phải 56 tỉ.
+
+  - id: distinct-experts
+    type: numeric
+    prompt: >-
+      DeepSeek-V3 có E = 256 chuyên gia định tuyến, k = 8. Một bước decode với B = 32 token, mỗi token chọn 8 chuyên gia
+      đều ngẫu nhiên và độc lập. Trung bình bao nhiêu chuyên gia khác nhau của một lớp phải được đọc? Làm tròn hai chữ
+      số thập phân.
+    answer: 163.31
+    tolerance_pct: 0.5
+    explanation: >-
+      D(B) = E (1 − (1 − k/E)^B) = 256 · (1 − (31/32)^32) = 256 · (1 − 0,3620) ≈ 163,31, tức 64 % số chuyên gia, dù
+      chỉ có 32 · 8 = 256 lượt chọn: nhiều lượt rơi vào cùng chuyên gia. Với Mixtral (E = 8, k = 2) thì B = 16 đã chạm
+      99 % chuyên gia.
+
+  - id: skewed-routing
+    type: single
+    prompt: >-
+      So với router chọn đều, một router mà vài chuyên gia được chọn nhiều hơn hẳn (Zipf, s = 1) ảnh hưởng thế nào tới một
+      bước decode batch B = 16 của một lớp có E = 64, k = 8?
+    options:
+      - "Đọc ít chuyên gia hơn (44,58 trong mô phỏng so với 56,44 của công thức đều) nhưng các chuyên gia nóng nhận nhiều token hơn hẳn mức trung bình"
+      - "Đọc nhiều chuyên gia hơn, vì router không đều chọn cả chuyên gia hiếm"
+      - "Không đổi gì, vì kỳ vọng của số chuyên gia chỉ phụ thuộc E, k và B"
+      - "Giảm FLOP mỗi token, vì chuyên gia nóng đã có trong cache"
+    answer: 0
+    explanation: >-
+      Khi xác suất dồn vào vài chuyên gia, các token trùng nhau nhiều hơn nên số chuyên gia khác nhau giảm (mô phỏng
+      2 000 lần: 44,58 so với 56,44 của công thức đều). Công thức E(1 − (1 − k/E)^B) đúng khi mỗi chuyên gia có cùng
+      xác suất k/E nằm trong tập của một token; với router khác và các token độc lập nó là cận trên. FLOP mỗi token vẫn
+      là của k chuyên gia, router đều hay không. Cái giá là tải: chuyên gia nóng nhất nằm trong tập của khoảng 89 %
+      token (tải 7,11 so với mức đều 1, trần là E/k = 8), và GPU giữ nó thành nút cổ chai.
+
+  - id: decode-regimes
+    type: matching
+    prompt: >-
+      Ghép mỗi tình huống decode của Mixtral 8x7B (BF16, không tính KV cache) với so sánh đúng của nó.
+    pairs:
+      - left: "Batch 1"
+        right: "byte mỗi bước bằng mô hình dense 12,9 tỉ tham số: độ trễ một luồng như mô hình dense cùng FLOP"
+      - left: "Batch 16, vẫn bị giới hạn bởi băng thông"
+        right: "đọc 99 % chuyên gia: thời gian mỗi bước gần như mô hình dense 46,7 tỉ"
+      - left: "Batch đủ lớn để bị giới hạn bởi tính toán"
+        right: "FLOP mỗi token như dense 12,9 tỉ: khoảng 3,65 lần token mỗi giây so với dense 46,7 tỉ"
+      - left: "Cường độ tính toán khi B rất lớn"
+        right: "tiến tới khoảng 0,274 B FLOP mỗi byte thay vì khoảng B của mô hình dense"
+    explanation: >-
+      Ở batch 1 mỗi lớp chỉ đọc 2 chuyên gia; ở B = 16, D = 7,92 trên 8 chuyên gia nên byte mỗi bước bằng 0,99 lần
+      dense 46,7 tỉ. Khi bị giới hạn bởi tính toán, thời gian theo FLOP, và FLOP mỗi token của MoE bằng 0,274 lần dense
+      cùng tổng tham số. Cường độ B · N_act/N_tot thấp hơn dense nên MoE cần batch lớn hơn khoảng 3,65 lần mới chạm
+      ngưỡng tính toán của GPU.
+
+  - id: intensity-claims
+    type: multi
+    prompt: Những phát biểu nào về chi phí của MoE là đúng?
+    options:
+      - "FLOP huấn luyện theo quy tắc 6N dùng số tham số hoạt động"
+      - "MoE làm giảm độ trễ mỗi token của một luồng đơn so với mô hình dense có cùng FLOP mỗi token"
+      - "Tỉ lệ k/E càng nhỏ, MoE càng giữ được lợi thế byte ở batch vừa"
+      - "Lưu lượng dispatch và combine mỗi token mỗi lớp phụ thuộc vào k và d, không phụ thuộc vào E"
+      - "Với capacity factor 1,25 và hình dạng tĩnh, phần chuyên gia tốn 1,25 lần FLOP cần thiết"
+    answer: [0, 2, 3, 4]
+    explanation: >-
+      6N đếm FLOP thật của forward và backward, nên dùng N_act. Ở batch 1 MoE đọc đúng số byte của mô hình dense cùng
+      N_act, nên độ trễ một luồng không thấp hơn mà bằng (phát biểu 2 sai). Với k/E nhỏ, D(B) tăng chậm hơn theo B
+      (DeepSeek-V3 cần B khoảng 128 để chạm 98 % chuyên gia, Mixtral chỉ cần 16). Mỗi token gửi k bản trạng thái ẩn d
+      chiều đi và nhận k kết quả về, bất kể có bao nhiêu chuyên gia. Hình dạng tĩnh tính đủ C = ⌈1,25 Tk/E⌉ chỗ cho mọi
+      chuyên gia, 1,25 lần số lượt chọn trung bình.

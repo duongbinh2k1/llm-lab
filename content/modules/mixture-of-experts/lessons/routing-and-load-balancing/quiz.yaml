@@ -1,0 +1,125 @@
+questions:
+  - id: gating-weights
+    type: numeric
+    prompt: >-
+      Router của một lớp MoE với E = 4, k = 2 cho logit z = (3, 1, 0, 0). Theo cách của Mixtral (softmax trên cả 4 chuyên
+      gia, chọn 2, chia cho tổng của hai xác suất được chọn), cổng của chuyên gia 0 là bao nhiêu? Làm tròn ba chữ số
+      thập phân.
+    answer: 0.881
+    tolerance_pct: 0.5
+    explanation: >-
+      Hai chuyên gia được chọn là 0 và 1. Mẫu số chung của softmax triệt tiêu khi chia cho tổng của hai xác suất, nên
+      g_0 = e^3 / (e^3 + e^1) = 1 / (1 + e^(−2)) = σ(2) ≈ 0,881, đúng bằng softmax trên riêng hai logit được giữ (top-k
+      rồi softmax). Nếu không chuẩn hóa lại (mặc định norm_topk_prob = False của lớp config Qwen2-MoE), cổng là
+      xác suất gốc e^3 / (e^3 + e + 2) ≈ 0,810, và tổng hai cổng nhỏ hơn 1.
+
+  - id: top1-renorm
+    type: single
+    prompt: >-
+      Một lớp MoE top-1 lấy cổng bằng softmax rồi chia cho tổng các xác suất được chọn (như Mixtral nhưng với k = 1).
+      Điều gì xảy ra khi huấn luyện bằng loss chính, không có loss phụ?
+    options:
+      - "Cổng luôn bằng 1, nên loss chính không có gradient theo trọng số router và router giữ nguyên cách chia lúc khởi tạo"
+      - "Cổng luôn bằng 1/E, nên đầu ra MoE nhỏ đi E lần"
+      - "Router học nhanh hơn top-2 vì mỗi token chỉ có một chuyên gia"
+      - "Không có gì khác Switch, vì Switch cũng chuẩn hóa lại cổng"
+    answer: 0
+    explanation: >-
+      Với một chuyên gia, p_i / p_i = 1 với mọi logit, nên đạo hàm của đầu ra theo W_r bằng 0. Trên bài toán đồ chơi
+      của bài, cấu hình này không loss phụ có tải lớn nhất 2,23 (từ khởi tạo), và có loss phụ α = 0,01 thì router chỉ
+      học chia đều, MSE 0,157 so với 0,0416. Cổng bằng 1, không phải 1/E: chuẩn hóa chia cho tổng của chính chuyên gia
+      được chọn. Router không học nhanh hơn mà không học gì từ loss chính. Switch giữ cổng là xác suất p_i không chuẩn
+      hóa lại, chính để router nhận gradient qua cổng.
+
+  - id: dispatch-order
+    type: ordering
+    prompt: Sắp các bước forward của một lớp MoE có capacity theo đúng thứ tự.
+    items:
+      - "Tính logit router z = x W_r"
+      - "Chọn k chuyên gia cho mỗi token và tính giá trị cổng"
+      - "Áp capacity: bỏ các lượt chọn vượt C của từng chuyên gia"
+      - "Gom các token được giữ của mỗi chuyên gia thành một ma trận"
+      - "Chạy chuyên gia một lần trên ma trận đó và nhân từng hàng với cổng"
+      - "Cộng dồn kết quả về đúng hàng của token (index_add)"
+    explanation: >-
+      Capacity cần biết mỗi token chọn chuyên gia nào và (với thứ tự theo cổng) cổng của nó, nên đứng sau bước chọn và
+      trước bước gom. Gom trước khi chạy là toàn bộ lý do của dispatch: một phép nhân ma trận cho mỗi chuyên gia thay
+      vì một phép nhân ma trận–vector cho mỗi lượt chọn. Nhân với cổng có thể làm trước hay sau down_proj (phép tuyến
+      tính), nhưng phải trước khi cộng dồn, vì sau đó các đóng góp của k chuyên gia đã trộn vào nhau.
+
+  - id: aux-loss-value
+    type: numeric
+    prompt: >-
+      Gọi load_balancing_loss_func của Mixtral trong transformers (f_i = số lượt chọn của chuyên gia i chia cho số
+      token, P_i = xác suất router trung bình, trả về E · Σ f_i P_i) trên một lớp top-2 với E = 8, trong đó mỗi chuyên
+      gia nhận đúng 2/8 số token làm lượt chọn và xác suất router trung bình của mọi chuyên gia đều bằng 1/8. Hàm trả về
+      bao nhiêu?
+    answer: 2
+    tolerance_pct: 1
+    explanation: >-
+      Mỗi token có 2 lượt chọn, nên f_i = 2/8 và Σ f_i = 2; P_i = 1/8. E · Σ f_i P_i = 8 · 8 · (2/8)(1/8) = 2 = k. Định
+      nghĩa của Switch (top-1, nên số lượt chọn bằng số token) và của bài tập chia f cho tổng số lượt chọn (số token T
+      nhân k), nên cho 1 khi cân bằng. Hai định nghĩa chênh nhau đúng hệ số k, nên một hệ số α chép từ bài báo sang
+      codebase kia sai đi k lần. Lưu ý thêm: khi mọi P_i = 1/E thì E · Σ f_i P_i = Σ f_i = k bất kể f, nên loss không
+      phân biệt được cân bằng với collapse khi router chưa học gì; với logit toàn 0, mọi token chọn cùng hai chuyên gia
+      và hàm vẫn trả về 2.
+
+  - id: bias-balancing
+    type: multi
+    prompt: Về cách cân bằng tải không dùng loss phụ của DeepSeek-V3, những phát biểu nào đúng?
+    options:
+      - "Bias chỉ cộng vào điểm dùng để chọn chuyên gia, giá trị cổng lấy từ sigmoid không có bias"
+      - "Bias được cập nhật bằng gradient của loss chính"
+      - "Sau mỗi bước, chuyên gia nhận nhiều hơn tải trung bình T·k/E (T token trong batch) bị trừ γ"
+      - "Trong transformers 5.27.1, e_score_correction_bias là buffer nạp từ checkpoint, không có bước cập nhật"
+      - "Trên bài toán đồ chơi của bài, bias với γ = 0,001 cho MSE thấp hơn softmax top-2 không loss phụ"
+    answer: [0, 2, 3]
+    explanation: >-
+      Bias đứng ngoài đồ thị gradient: nó được cập nhật bằng quy tắc dấu b_i += γ · sign(T·k/E − T_i), với T_i là số
+      lượt chọn của chuyên gia i, không bằng gradient, và không chạm vào cổng, nên không thêm gradient cạnh tranh với loss
+      chính (việc đổi lựa chọn vẫn có thể làm loss tăng, như bảng của bài). Trong transformers nó chỉ là buffer của
+      DeepseekV3TopkRouter. Trên bài toán đồ chơi, γ = 0,001 cho tải lớn nhất 1,05 nhưng MSE 0,0259, cao hơn 0,0172 của
+      softmax không loss phụ: các cụm có tần suất không đều, nên ép chia đều tốn chất lượng ở đó.
+
+  - id: capacity-drop
+    type: code_output
+    prompt: >-
+      Đoạn sau áp capacity theo thứ tự vị trí cho lượt chọn thứ nhất của 10 token (E = 4, k = 2, capacity factor 1). Nó
+      in ra gì?
+    code: |
+      import math
+
+      T, E, k, c = 10, 4, 2, 1.0
+      cap = math.ceil(c * T * k / E)
+      first = [0, 0, 1, 0, 2, 0, 0, 3, 0, 1]
+      load = [0] * E
+      dropped = 0
+      for e in first:
+          if load[e] < cap:
+              load[e] += 1
+          else:
+              dropped += 1
+      print(cap, load, dropped)
+    answers: ["5 [5, 2, 1, 1] 1"]
+    explanation: >-
+      C = ⌈1 · 10 · 2 / 4⌉ = 5. Chuyên gia 0 là lựa chọn thứ nhất của 6 token (vị trí 0, 1, 3, 5, 6, 8), nhận 5 và bỏ
+      token ở vị trí 8, token cuối cùng chọn nó: theo thứ tự vị trí, token đến sau bị bỏ. Ba chuyên gia còn lại nhận
+      2, 1, 1. Capacity tính theo T·k nên vẫn còn 20 − 9 = 11 chỗ cho lượt chọn thứ hai, nhưng chuyên gia 0 đã đầy và
+      không nhận thêm lượt nào.
+
+  - id: moe-variants
+    type: matching
+    prompt: Ghép mỗi mô hình với cách lớp MoE của nó chọn chuyên gia và tính cổng trong transformers 5.27.1.
+    pairs:
+      - left: "Mixtral 8x7B"
+        right: "softmax trên 8 chuyên gia, chọn 2, chia cho tổng hai xác suất; không có shared expert"
+      - left: "Qwen1.5-MoE-A2.7B"
+        right: "softmax trên 60 chuyên gia, chọn 4, mặc định không chuẩn hóa lại; một shared expert nhân với cổng sigmoid riêng"
+      - left: "DeepSeek-V3"
+        right: "sigmoid, chọn 8 trong 256 theo điểm cộng bias, chỉ trong 4 nhóm tốt nhất của 8 nhóm, cổng chuẩn hóa rồi nhân 2,5; một shared expert cộng thẳng"
+      - left: "Switch Transformer"
+        right: "softmax, chọn 1, cổng là xác suất không chuẩn hóa lại; capacity xét theo vị trí trong chuỗi"
+    explanation: >-
+      Đọc từ MixtralTopKRouter, Qwen2MoeTopKRouter với Qwen2MoeSparseMoeBlock, DeepseekV3TopkRouter với DeepseekV3MoE và
+      SwitchTransformersTop1Router. Số chuyên gia và k lấy từ giá trị mặc định của lớp config tương ứng. Trong bốn mô hình này, chỉ Switch có
+      capacity trong transformers; ba mô hình còn lại chạy mọi lượt chọn, không bỏ token.

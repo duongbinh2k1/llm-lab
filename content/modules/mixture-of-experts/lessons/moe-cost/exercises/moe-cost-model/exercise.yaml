@@ -1,0 +1,38 @@
+id: moe-cost-model
+title: Bộ tính chi phí của một MoE từ config
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `cost.py` bằng NumPy và Python thuần. Có sẵn và đúng: dataclass `MoEConfig` (đọc docstring: GQA hay
+  `attn_params` cho sẵn, hai RMSNorm mỗi lớp và một ở cuối, `n_dense_layers` lớp đầu dùng MLP dense độ rộng
+  `dense_d_ff`, mỗi lớp MoE có router `E * d`, `n_shared` shared expert độ rộng `shared_d_ff` và cổng `d` tham số khi
+  `shared_gate`; thuộc tính `n_moe_layers`; `ValueError` khi config sai), `ParamCounts` và `swiglu_params(d, d_ff) =
+  3 * d * d_ff`. Mọi số đếm là `int`. Không sửa dữ liệu vào.
+
+  - `attention_params_per_layer(cfg)`: `cfg.attn_params` nếu có, ngược lại `2 * d * H * hd + 2 * d * Hkv * hd`, cộng
+    `H * hd + 2 * Hkv * hd` khi `qkv_bias`.
+  - `param_counts(cfg)`: `ParamCounts` với `embedding = V * d` (gấp đôi khi không `tie_embeddings`), `attention` (mọi
+    lớp), `norms = 2 * d * n_layers + d`, `dense_mlp`, `router`, `shared` (kể cả cổng), `routed_total` (mọi chuyên gia
+    định tuyến của mọi lớp MoE), `routed_active` (`top_k` chuyên gia mỗi lớp MoE), `total` là tổng các thành phần,
+    `active = total - routed_total + routed_active`.
+  - `flops_per_token(cfg)`: `2 * (attention + dense_mlp + router + shared + routed_active + V * d)`; `V * d` là
+    `lm_head`, tính cả khi dùng chung với embedding; không tính chuẩn hóa, tra embedding hay lõi attention.
+  - `expected_distinct_experts(n_experts, top_k, batch)`: `E * (1 - (1 - k / E) ** B)` (float). `ValueError` khi
+    `E < 1`, `k` ngoài `[1, E]` hay `B < 1`.
+  - `decode_step_bytes(cfg, batch, bytes_per_param=2.0)`: `bytes_per_param * (attention + norms + dense_mlp + router +
+    shared + V * d + n_moe_layers * expected_distinct_experts(E, k, batch) * swiglu_params(d, moe_d_ff))`.
+    `ValueError` khi `batch < 1` hay `bytes_per_param <= 0`.
+  - `arithmetic_intensity(cfg, batch, bytes_per_param=2.0)`: `batch * flops_per_token(cfg) / decode_step_bytes(...)`.
+  - `simulate_distinct_experts(probs, top_k, batch, n_trials, rng)`: với mỗi lần thử, gọi **đúng một lần**
+    `rng.gumbel(size=(batch, E))`; mỗi token chọn `top_k` chuyên gia có `log(probs) + g` lớn nhất; giá trị của lần thử
+    là số chuyên gia khác nhau được chọn; trả về trung bình (float). `ValueError` khi `probs` không 1 chiều, có phần tử
+    âm, tổng khác 1 quá `1e-9`, có ít hơn `top_k` phần tử dương, hay `top_k`, `batch`, `n_trials` < 1. Không sửa
+    `probs` (xác suất 0 cho log `-inf`: tắt cảnh báo bằng `np.errstate(divide="ignore")`).
+
+  Chạy `python cost.py`: tham số của Mixtral 8x7B, và số chuyên gia, GiB mỗi bước và FLOP/byte theo batch.
+files: [cost.py]
+hints:
+  - "Mixtral 8x7B: total 46 702 792 704, active 12 879 925 248. Nếu active chênh đúng 262 144 000 thì bạn đã trừ cả embedding lẫn lm_head."
+  - "FLOP và byte khác nhau ở hai chỗ: FLOP không tính chuẩn hóa, byte thì có; cả hai đều tính lm_head (V * d) và bỏ bảng embedding đầu vào khi không dùng chung."
+  - "1 - (1 - k/E)**B là xác suất ít nhất một trong B token chọn một chuyên gia cụ thể; nhân với E nhờ tính tuyến tính của kỳ vọng."
+  - "Gumbel-top-k: scores = log_p + rng.gumbel(size=(batch, E)); np.argpartition(-scores, k - 1, axis=1)[:, :k] cho k chỉ số lớn nhất mỗi hàng; np.unique(...).size là số chuyên gia khác nhau."

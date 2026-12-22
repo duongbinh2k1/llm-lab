@@ -1,0 +1,10 @@
+id: moe-cost
+title: Chi phí của MoE
+summary: "Tham số tổng và tham số hoạt động đếm từ config của Mixtral 8x7B (46 702 792 704 và 12 879 925 248), Qwen1.5-MoE-A2.7B và DeepSeek-V3 (671 026 404 352 và 37 552 282 624), khớp số đếm trên mô hình dựng từ transformers; FLOP mỗi token theo tham số hoạt động, bộ nhớ theo tham số tổng; decode theo batch: số chuyên gia khác nhau được đọc E(1 − (1 − k/E)^B), byte mỗi bước và mô phỏng router không đều; cường độ tính toán so với mô hình dense cùng tham số hoạt động và cùng tổng tham số, ba chế độ (batch 1, giới hạn băng thông, giới hạn tính toán); lưu lượng dispatch và combine, chi phí ẩn của capacity, và chỗ của expert parallelism."
+estimated_minutes: 80
+objectives:
+  - Đếm tham số tổng và tham số hoạt động của một MoE từ config, kể cả shared expert, lớp dense đầu và attention MLA.
+  - Tính FLOP mỗi token và bộ nhớ trọng số của một MoE, và giải thích vì sao hai con số này tách nhau.
+  - Suy ra số chuyên gia khác nhau mà một batch decode chạm tới và số byte trọng số mỗi bước, và kiểm chứng bằng mô phỏng.
+  - So sánh cường độ tính toán của MoE với hai mô hình dense tương ứng và chỉ ra khi nào MoE tăng thông lượng.
+exercises: [moe-cost-model]
