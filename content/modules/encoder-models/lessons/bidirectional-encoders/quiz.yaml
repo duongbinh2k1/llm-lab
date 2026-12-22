@@ -1,0 +1,127 @@
+questions:
+  - id: encoder-vs-decoder
+    type: single
+    prompt: Một encoder kiểu BERT và một decoder kiểu GPT có cùng d, L và số head. Khác biệt nào là cốt lõi?
+    options:
+      - "Encoder không có mask nhân quả: mỗi token nhìn mọi token thật ở cả hai phía, chỉ padding bị che"
+      - "Encoder không có MLP, chỉ có attention"
+      - "Encoder dùng nhiều head hơn để bù cho việc không có mask nhân quả"
+      - "Encoder không có embedding vị trí vì attention hai chiều không phụ thuộc thứ tự"
+    answer: 0
+    explanation: >-
+      Khối của encoder có cùng attention và MLP như decoder; điểm khác là mask: chỉ che các key là padding, nên trạng
+      thái ở vị trí t nhìn cả các token sau t. Số head là siêu tham số, không liên quan. Attention không có thông tin vị
+      trí thì đẳng biến với hoán vị (mục 8.1, bài 1): xáo thứ tự token chỉ xáo thứ tự đầu ra, nên encoder vẫn cần vị
+      trí; BERT dùng bảng học được 512 hàng. Hệ quả của attention hai chiều: encoder không sinh được văn bản từ trái
+      sang phải, và đổi một token thì trạng thái của mọi token đổi theo.
+
+  - id: bert-params
+    type: numeric
+    prompt: >-
+      BERT-base: V = 30 522, d = 768, L = 12, d_ff = 3 072, 512 vị trí, 2 loại đoạn. Mọi Linear có bias, mỗi LayerNorm
+      có weight và bias (một sau embedding, hai trong mỗi lớp), thêm pooler là một Linear d → d có bias. Không tính đầu
+      MLM. BertModel có bao nhiêu tham số? (Nhập số không có dấu phân cách.)
+    answer: 109482240
+    tolerance_pct: 0.01
+    explanation: >-
+      Embedding: (30 522 + 512 + 2) · 768 + 2 · 768 = 23 837 184. Một lớp: attention 4 · (768² + 768) = 2 362 368, MLP
+      768 · 3 072 + 3 072 + 3 072 · 768 + 768 = 4 722 432, hai LayerNorm 3 072; tổng 7 087 872, đúng bằng một lớp GPT-2
+      (mục 8.7, bài 1). 12 lớp: 85 054 464. Pooler 768² + 768 = 590 592. Tổng 109 482 240, khớp số đếm trên BertModel của
+      transformers 5.27.1 dựng từ BertConfig mặc định. Embedding token chiếm 21 %.
+
+  - id: mlm-procedure
+    type: code_output
+    prompt: >-
+      Đoạn code áp quy tắc 80/10/10 với các lần rút đã cho sẵn: selected là vị trí được chọn, to_mask và to_random là kết
+      quả hai phép Bernoulli sau (0,8 và 0,5), words là token ngẫu nhiên. Nó in ra gì?
+    code: |
+      ids = [11, 12, 13, 14, 15, 16]
+      selected = [0, 1, 0, 1, 1, 1]
+      to_mask = [1, 0, 1, 1, 0, 0]
+      to_random = [0, 0, 1, 1, 1, 0]
+      words = [40, 41, 42, 43, 44, 45]
+      MASK = 3
+
+      inputs, labels = [], []
+      for i, t in enumerate(ids):
+          if not selected[i]:
+              inputs.append(t)
+              labels.append(-100)
+              continue
+          labels.append(t)
+          if to_mask[i]:
+              inputs.append(MASK)
+          elif to_random[i]:
+              inputs.append(words[i])
+          else:
+              inputs.append(t)
+      print(inputs)
+      print(labels)
+    answers:
+      - "[11, 12, 13, 3, 44, 16]\n[-100, 12, -100, 14, 15, 16]"
+    explanation: >-
+      Vị trí 0 và 2 không được chọn: đầu vào giữ nguyên, nhãn −100, kể cả khi to_mask bằng 1 (phép rút đó chỉ có tác dụng
+      trong tập được chọn). Vị trí 3 thành [MASK]; vị trí 4 không bị che nhưng to_random bằng 1 nên nhận token 44; vị trí
+      1 và 5 giữ nguyên. Cả bốn vị trí được chọn đều có nhãn là token gốc, kể cả hai vị trí giữ nguyên: mô hình bị chấm
+      cả ở chỗ đầu vào đã đúng, nên không biết chỗ nào là chỗ bị sửa.
+
+  - id: why-801010
+    type: multi
+    prompt: Về quy tắc 80/10/10 của MLM, những phát biểu nào đúng?
+    options:
+      - "Token [MASK] không bao giờ xuất hiện khi fine-tune hay khi dùng mô hình, nên chỉ thay bằng [MASK] tạo ra một khoảng cách giữa huấn luyện và sử dụng"
+      - "Nhánh giữ nguyên buộc mô hình đưa ra dự đoán tốt cả ở token không bị sửa, nên đầu ra ở mọi vị trí đều mang thông tin về chính token đó"
+      - "Nhánh thay token ngẫu nhiên cho mô hình biết chính xác vị trí nào đã bị sửa"
+      - "Với 15 % vị trí được chọn, khoảng 1,5 % token của đầu vào bị thay bằng token ngẫu nhiên"
+      - "Loss MLM tính trên mọi vị trí, nhưng vị trí được chọn có trọng số lớn hơn"
+    answer: [0, 1, 3]
+    explanation: >-
+      BERT (Devlin và cộng sự, 2019) nêu đúng lý do thứ nhất. Lựa chọn thứ hai cũng đúng, và đo được trên mô hình byte
+      của bài: huấn luyện chỉ với [MASK] thì khi đưa văn bản sạch vào, argmax ở mỗi vị trí trùng chính byte đó ở
+      11,9–36,5 % vị trí (ba seed), còn với 80/10/10 là 95,8–96,2 %. Nhánh ngẫu nhiên làm điều ngược lại với lựa chọn
+      thứ ba: vì token sai trông như mọi token khác, mô hình không thể tin đầu vào ở vị trí nào. 15 % · 10 % = 1,5 %.
+      Lựa chọn cuối sai: loss chỉ tính trên vị trí được chọn (nhãn −100 ở mọi chỗ khác), không có trọng số nào cho các
+      vị trí còn lại.
+
+  - id: signals
+    type: numeric
+    prompt: >-
+      Một bước huấn luyện có 32 chuỗi, mỗi chuỗi 128 token. Số mục tiêu (vị trí có loss) của mục tiêu token kế tiếp gấp
+      bao nhiêu lần kỳ vọng số mục tiêu của MLM với xác suất chọn 0,15? Làm tròn hai chữ số thập phân.
+    answer: 6.61
+    tolerance_pct: 0.5
+    explanation: >-
+      Token kế tiếp: 32 · 127 = 4 064 mục tiêu (vị trí cuối không có token sau). MLM: kỳ vọng 0,15 · 32 · 128 = 614,4. Tỉ
+      số 4 064 / 614,4 ≈ 6,61. Thí nghiệm của bài đo được trung bình 613–615 vị trí mỗi bước. Đây là lý do ELECTRA (Clark và cộng sự, 2020)
+      đổi sang một mục tiêu có loss ở mọi vị trí.
+
+  - id: pooling
+    type: matching
+    prompt: Nối mỗi cách lấy một vector cho cả chuỗi với nơi nó được dùng hoặc hệ quả của nó.
+    pairs:
+      - left: "Trạng thái ở [CLS], qua Linear và tanh (BertPooler)"
+        right: "Đầu phân loại của BERT và cross-encoder"
+      - left: "Trung bình các trạng thái ở token thật"
+        right: "Bi-encoder kiểu Sentence-BERT"
+      - left: "Trạng thái ở token thật cuối cùng"
+        right: "Embedding dựng từ decoder nhân quả, nơi chỉ vị trí cuối đã nhìn thấy cả chuỗi"
+      - left: "Trung bình mọi vị trí, kể cả padding"
+        right: "Vector của một câu thay đổi theo câu dài nhất trong batch"
+    explanation: >-
+      [CLS] không mang nghĩa gì tự thân; nó hữu ích sau khi được huấn luyện cho một nhiệm vụ. Mean pooling là mặc định của
+      Sentence-BERT. Ở decoder nhân quả, chỉ token cuối có attention tới mọi token, nên trung bình gộp cả những vị trí
+      chưa thấy hết câu. Quên mask khi lấy trung bình: đo trên encoder của bài, cosine giữa vector của cùng một câu chạy
+      một mình và chạy trong batch có 96 ô đệm chỉ còn trung bình 0,80.
+
+  - id: rerank-cost
+    type: numeric
+    prompt: >-
+      Một kho 1 000 000 tài liệu, 1 000 query. Hệ thống nhúng mọi tài liệu một lần bằng bi-encoder, nhúng từng query,
+      lấy 100 tài liệu gần nhất rồi chấm lại bằng cross-encoder. Tổng cộng bao nhiêu lượt đi qua mô hình (một văn bản
+      hay một cặp là một lượt)? (Nhập số không có dấu phân cách.)
+    answer: 1101000
+    tolerance_pct: 0.01
+    explanation: >-
+      1 000 000 lượt nhúng tài liệu (làm một lần, dùng lại cho mọi query sau) + 1 000 lượt nhúng query + 1 000 · 100 cặp
+      cho cross-encoder = 1 101 000. Chấm cả kho bằng cross-encoder cần 1 000 · 1 000 000 = 10⁹ cặp, gấp khoảng 900 lần,
+      và không thể tính trước vì mỗi cặp phụ thuộc vào query.

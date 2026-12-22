@@ -1,0 +1,12 @@
+id: encoder-models
+title: Encoder và encoder-decoder
+summary: "Hai họ Transformer ngoài decoder-only: encoder hai chiều kiểu BERT (embedding đoạn và vị trí học được, attention hai chiều chỉ che padding, mục tiêu MLM với 15 % vị trí và quy tắc 80/10/10, loss chỉ trên vị trí được chọn, pooling [CLS], trung bình có mask và token cuối, bi-encoder và cross-encoder với chi phí của chúng, truy hồi rồi xếp hạng lại) và encoder-decoder kiểu T5 và Whisper (cross-attention với Q từ decoder, K và V từ encoder, span corruption với sentinel, teacher forcing, khi suy luận K/V của cross-attention tính một lần mỗi request còn cache self-attention lớn dần, kích thước hai cache và FLOP của encoder so với mỗi bước decode); vì sao decoder-only thắng ở sinh văn bản và encoder còn thắng ở đâu."
+section: encoder-models
+tag: CORE
+estimated_hours: 3
+prerequisites: [pytorch-training, embeddings-language-models, positional-encoding-rope, transformer-block, attention-kv-cache, mini-gpt]
+lessons: [bidirectional-encoders, encoder-decoder-cross-attention]
+milestones:
+  - Dựng một encoder kiểu BERT có mask padding khớp một bản cài đặt độc lập, che token theo đúng quy trình MLM của Hugging Face với một Generator riêng, và tính loss chỉ trên vị trí được chọn.
+  - Giải thích và đo vì sao mean pooling phải dùng mask, và tính chi phí của bi-encoder so với cross-encoder trong một hệ truy hồi rồi xếp hạng lại.
+  - Dựng một encoder-decoder có cross-attention, tạo span corruption đúng định dạng T5, và giải mã greedy với K/V của cross-attention tính một lần, khớp một lần tính lại không cache.

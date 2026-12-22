@@ -1,0 +1,64 @@
+id: encoder-decoder
+title: Encoder-decoder với cross-attention cache và span corruption
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `seq2seq.py` bằng PyTorch (CPU). Có sẵn và đúng: `IGNORE_INDEX = -100`, `Seq2SeqConfig` (`hd = d_model //
+  n_heads`, `start_id` là token bắt đầu của decoder), `CacheSize`, `RMSNorm`, `Attention` (`q_proj`, `k_proj`, `v_proj`,
+  `o_proj` không bias; `split(x)` đổi `(batch, n, d)` thành `(batch, heads, n, hd)`; `attend(q, k, v, mask)` gọi SDPA với
+  mask bool rồi gộp head và `o_proj`), `MLP`, `EncoderLayer`, `source_mask(src_mask, src)` (mask `(batch, 1, 1, n_enc)`,
+  `ValueError` khi sai kích thước hay có hàng rỗng), và `__init__` của `DecoderLayer` (`self_norm`, `self_attn`,
+  `cross_norm`, `cross_attn`, `mlp_norm`, `mlp`) và `Seq2Seq` (`embed` dùng chung, `src_pos`, `tgt_pos`, `enc_layers`,
+  `enc_norm`, `dec_layers`, `dec_norm`, `lm_head`). Không sửa dữ liệu vào.
+
+  - `DecoderLayer.project_memory(memory)`: `(split(cross_attn.k_proj(memory)), split(cross_attn.v_proj(memory)))`.
+  - `DecoderLayer.forward(x, self_mask, past, cross_kv, cross_mask)`: `h = self_norm(x)`; k, v mới của `self_attn` nối
+    sau `past` theo chiều chuỗi; `x = x + self_attn.attend(q, k, v, self_mask)`; rồi `x = x + cross_attn.attend(q', K, V,
+    cross_mask)` với `q'` từ `cross_norm(x)` và `(K, V) = cross_kv`; rồi `x = x + mlp(mlp_norm(x))`. Trả về `(x, (k, v))`,
+    cache gồm cả phần cũ.
+  - `Seq2Seq.encode(src, src_mask=None)`: `embed(src) + src_pos(0..n_enc-1)`, các `EncoderLayer` với
+    `source_mask(src_mask, src)`, rồi `enc_norm`. `ValueError` khi `src` không 2 chiều hay `n_enc > max_src_len`.
+  - `Seq2Seq.cross_cache(memory)`: danh sách `project_memory` của từng lớp decoder theo thứ tự.
+  - `Seq2Seq.decode(tgt, cross_kvs, src_mask=None, past=None)`: `n_past` = độ dài của `past` (0 khi `None`); vị trí
+    `n_past..n_past+n-1` cho `embed(tgt) + tgt_pos(...)`; mask nhân quả bool `(1, 1, n, n_past + n)`: query mới thứ `i`
+    nhìn key `0..n_past+i`; mask của nguồn là `source_mask` với `n_enc` lấy từ `cross_kvs`; qua các lớp, `dec_norm`,
+    `lm_head`. Trả về `(logits, danh sách cache self-attention của từng lớp)`. `ValueError` khi `tgt` không 2 chiều,
+    `n_past + n > max_tgt_len`, hay `cross_kvs` (hoặc `past`) không có đúng một phần tử mỗi lớp.
+  - `Seq2Seq.forward(src, tgt_in, src_mask=None)`: `encode`, `cross_cache`, một `decode` cả `tgt_in` không past; trả logit.
+  - `shift_right(labels, start_id, pad_id)`: tensor mới, cột 0 là `start_id`, cột `t` là `labels[:, t-1]`, mọi
+    `IGNORE_INDEX` thay bằng `pad_id` (như `_shift_right` của T5). `ValueError` khi không 2 chiều.
+  - `seq2seq_loss(logits, labels)`: cross-entropy trung bình trên nhãn khác `IGNORE_INDEX`, **không** dịch thêm, ở dtype
+    `torch.promote_types(logits.dtype, torch.float32)`. `ValueError` khi sai kích thước hay không có nhãn nào.
+  - `_segment_lengths(num_items, num_segments, generator)`: `flags = (arange(num_items - 1) < num_segments - 1)` lấy theo
+    `torch.randperm(num_items - 1, generator=generator)`, thêm một số 0 ở đầu, `cumsum` cho id đoạn của từng phần tử,
+    `torch.bincount(..., minlength=num_segments)` cho độ dài.
+  - `random_spans_noise_mask(length, generator, noise_density=0.15, mean_span_length=3.0)`: bool `(length,)`.
+    `num_noise = min(max(round(length * noise_density), 1), length - 1)` (`round` của Python), `num_spans =
+    max(round(num_noise / mean_span_length), 1)`; rút độ dài đoạn nhiễu **trước**
+    (`_segment_lengths(num_noise, num_spans)`), rồi đoạn giữ lại (`_segment_lengths(length - num_noise, num_spans)`);
+    xếp xen kẽ giữ lại, nhiễu, giữ lại, ... bắt đầu bằng đoạn giữ lại. `ValueError` khi `length < 2`, mật độ ngoài
+    `(0, 1)`, `mean_span_length <= 0`, hay số token giữ lại ít hơn số đoạn.
+  - `_replace_runs(tokens, runs, first_sentinel)` và `span_corruption(tokens, noise_mask, first_sentinel, eos_id)`: mỗi
+    đoạn liền nhau đánh dấu True thành một sentinel, đoạn thứ `k` (từ 0) là `first_sentinel - k`. Đầu vào: áp với mask
+    nhiễu; đích: áp với phần bù của mask; thêm `eos_id` vào cuối cả hai. Mask là list bool hay tensor bool. Trả về
+    `(inputs, targets)` dạng `list[int]`. `ValueError` khi rỗng hay hai độ dài khác nhau.
+  - `greedy_decode(model, src, src_mask, max_new_tokens)`: chạy ở chế độ eval trong `torch.inference_mode()` và trả lại
+    chế độ cũ. `encode` một lần, `cross_cache` một lần; decode token `start_id` của mọi hàng không past; mỗi bước:
+    argmax của logit cuối (hòa thì id nhỏ nhất), hàng đã xong nhận `pad_id`, ghi token của hàng chưa xong (hàng xong sau
+    khi sinh `eos_id`, EOS được giữ); dừng khi mọi hàng xong hay đủ `max_new_tokens`, **không** forward sau token cuối;
+    ngược lại decode đúng một token mỗi hàng với `past` và cùng `cross_cache`. Trả về `list[list[int]]`. `ValueError`
+    khi `max_new_tokens` không thuộc `[1, max_tgt_len]`. Gọi mô hình và các module bằng `module(...)`, không qua `.forward`:
+    test đếm số lần gọi qua hook.
+  - `cache_bytes(config, n_enc, n_dec, bytes_per_value, batch=1)`: `CacheSize(cross_bytes = 2 · n_dec_layers · n_enc ·
+    d_model · bytes · batch, self_bytes = 2 · n_dec_layers · n_dec · d_model · bytes · batch)`. `ValueError` khi có số âm.
+
+  Chạy `python seq2seq.py`: một ví dụ span corruption, loss ban đầu so với ln V, giải mã greedy và cache của một mô hình
+  cỡ Whisper tiny.
+files: [seq2seq.py]
+hints:
+  - "Cross-attention khác self-attention ở đúng một chỗ: q lấy từ decoder, còn k, v lấy từ cross_kv đã chiếu sẵn. Không chuẩn hóa memory trong project_memory: encode đã áp enc_norm."
+  - "Mask nhân quả khi có cache: slots = arange(n_past, n_past + n); mask = arange(n_past + n)[None, :] <= slots[:, None], thêm hai chiều đầu bằng [None, None]."
+  - "Trong greedy_decode, gọi model.cross_cache(memory) một lần trước vòng lặp và truyền cùng danh sách đó vào mọi lần decode. Test đếm số lần gọi cross_attn.k_proj."
+  - "random_spans_noise_mask: thứ tự rút số quan trọng. Rút noise trước, nonnoise sau, rồi ghép: for keep, drop in zip(nonnoise, noise): parts += [False] * keep + [True] * drop."
+  - "_replace_runs: một token True mở đầu đoạn khi nó ở vị trí 0 hoặc token trước đó là False; chỉ token mở đầu sinh sentinel, các token True khác bị bỏ."

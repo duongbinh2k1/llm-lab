@@ -1,0 +1,11 @@
+id: bidirectional-encoders
+title: Encoder hai chiều
+summary: "Encoder-only Transformer kiểu BERT: embedding token, đoạn và vị trí học được, [CLS] và [SEP], attention hai chiều chỉ che padding, 109 482 240 tham số của BERT-base; mục tiêu MLM: chọn 15 % vị trí, 80/10/10 thay bằng [MASK], token ngẫu nhiên hay giữ nguyên, loss chỉ trên vị trí được chọn, đo được vì sao cần 10 % giữ nguyên và vì sao MLM nhận ít tín hiệu hơn mục tiêu token kế tiếp; pooling [CLS], trung bình có mask (đo được sai số khi quên mask) và token cuối; bi-encoder và cross-encoder, chi phí của từng kiểu, truy hồi rồi xếp hạng lại; encoder còn thắng ở đâu."
+estimated_minutes: 90
+objectives:
+  - Chỉ ra encoder khác decoder ở đâu (mask, embedding đoạn, mục tiêu) và đếm tham số của BERT-base từ config.
+  - Cài đúng quy trình che token của MLM và giải thích vai trò của từng nhánh trong quy tắc 80/10/10.
+  - Giải thích vì sao loss MLM không so được với loss của mô hình ngôn ngữ nhân quả, và vì sao MLM nhận ít tín hiệu huấn luyện hơn mỗi bước.
+  - Chọn cách pooling phù hợp và tránh lỗi gộp cả padding.
+  - Tính chi phí của bi-encoder và cross-encoder, và ghép chúng thành một hệ truy hồi rồi xếp hạng lại.
+exercises: [bert-encoder]

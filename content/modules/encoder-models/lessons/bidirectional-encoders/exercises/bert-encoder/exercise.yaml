@@ -1,0 +1,62 @@
+id: bert-encoder
+title: Một encoder kiểu BERT, MLM, pooling, bi-encoder và cross-encoder
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `encoder.py` bằng PyTorch (CPU). Có sẵn và đúng: `IGNORE_INDEX = -100`, `EncoderConfig` (id đặc biệt
+  `pad_id`, `cls_id`, `sep_id`, `mask_id`), các dataclass `MLMBatch`, `Batch`, `Reranked`, `EncoderLayer` (post-LN như
+  BERT, `forward(x, mask)` với mask bool `(batch, 1, 1, n)`), `init_bert_weights`, `Encoder.__init__` (các tên `tok_embed`,
+  `type_embed`, `pos_embed`, `embed_norm`, `layers`, `mlm_dense`, `mlm_norm`, `mlm_bias`) và hai hàm kiểm tra nhỏ. Không
+  sửa dữ liệu vào.
+
+  - `key_padding_mask(attention_mask)`: bool `(batch, 1, 1, n)`, True ở token thật (mọi query nhìn mọi key thật, cả hai
+    chiều). `ValueError` khi mask không 2 chiều hay có hàng không có token thật nào.
+  - `Encoder.forward(ids, token_type_ids=None, attention_mask=None)`: `tok_embed(ids) + type_embed(types) +
+    pos_embed(0..n-1)`, rồi `embed_norm`, rồi từng lớp với `key_padding_mask`; trả về `(batch, n, d)`. `types` mặc định
+    toàn 0, mask mặc định toàn token thật. `ValueError` khi `ids` không 2 chiều, `n > max_positions` hay kích thước của
+    `token_type_ids`/`attention_mask` khác `ids`.
+  - `Encoder.mlm_logits(hidden)`: `mlm_norm(gelu(mlm_dense(hidden))) @ tok_embed.weight.T + mlm_bias` (GELU chính xác,
+    `F.gelu`).
+  - `mask_tokens(ids, special_mask, vocab_size, mask_id, generator, mlm_probability=0.15, mask_replace_prob=0.8,
+    random_replace_prob=0.1)`: đúng thứ tự rút số của `DataCollatorForLanguageModeling.torch_mask_tokens`, mọi lần rút
+    dùng `generator` (mọi ma trận xác suất kiểu float32, mặc định của `torch.full`; dtype khác cho chuỗi số
+    khác): (1) `selected = bernoulli(p)` với `p = full(shape, mlm_probability)`, đặt 0 ở `special_mask`; (2)
+    `replaced = bernoulli(full(shape, mask_replace_prob)) & selected` nhận `mask_id`; (3) nếu `mask_replace_prob == 1`
+    hay `random_replace_prob == 0` thì dừng ở đây; ngược lại `randomised = bernoulli(full(shape, random_replace_prob /
+    (1 - mask_replace_prob))) & selected & ~replaced`; (4) `words = torch.randint(vocab_size, shape)` và vị trí
+    `randomised` nhận `words`. Phần còn lại của `selected` giữ nguyên id. `labels` là id gốc ở vị trí `selected`,
+    `IGNORE_INDEX` ở mọi chỗ khác. Trả về `MLMBatch` gồm hai tensor mới int64. `ValueError` khi `ids` không 2 chiều,
+    `special_mask` khác kích thước, một xác suất ngoài `[0, 1]` hay `mask_replace_prob + random_replace_prob > 1`.
+  - `mlm_loss(logits, labels)`: cross-entropy trung bình trên các nhãn khác `IGNORE_INDEX`, ở dtype
+    `torch.promote_types(logits.dtype, torch.float32)`, tensor 0 chiều giữ đồ thị. `ValueError` khi kích thước không phải
+    `(B, n, V)` và `(B, n)` hay không có nhãn nào.
+  - `cls_pool(hidden)`: `hidden[:, 0]`. `mean_pool(hidden, attention_mask)`: trung bình chỉ trên token thật.
+    `last_token_pool(hidden, attention_mask)`: trạng thái ở token thật cuối cùng của mỗi hàng, đúng cho cả đệm trái lẫn
+    đệm phải. `ValueError` khi `hidden` không 3 chiều, mask sai kích thước hay có hàng không có token thật.
+  - `build_inputs(config, first, second=None)`: một hàng `Batch` (batch 1, không đệm): `[CLS] first [SEP]` với type 0,
+    rồi nếu có `second [SEP]` với type 1; mask toàn True. `ValueError` khi một đoạn rỗng, có id ngoài `[0, V)` hay hàng
+    dài hơn `max_positions`.
+  - `right_pad(rows, pad_id)`: ghép các hàng thành một `Batch` đệm bên phải tới hàng dài nhất: id `pad_id`, type 0, mask
+    False ở ô đệm. `ValueError` khi danh sách rỗng hay một phần tử không phải batch một hàng.
+  - `embed(model, texts)`: mỗi văn bản thành `[CLS] text [SEP]`, tất cả trong **một** forward đệm bên phải dưới
+    `torch.no_grad()`, `mean_pool`, rồi `F.normalize` theo chiều cuối: `(N, d)`. `ValueError` khi không có văn bản. Gọi mô hình bằng
+    `model(...)` (không gọi `model.forward`): test đếm số lượt forward qua hook.
+  - `cross_encoder_scores(model, head, queries, docs)`: `(Q, D)`; mọi cặp `[CLS] q [SEP] d [SEP]` theo thứ tự query trước
+    (q0d0, q0d1, ...), tất cả trong **một** forward đệm bên phải dưới `torch.no_grad()`; điểm là
+    `head(cls_pool(hidden)).squeeze(-1)` với `head: d -> 1`. `ValueError` khi không có query hay không có tài liệu.
+  - `retrieve_then_rerank(model, head, query, docs, doc_vectors, k)`: `doc_vectors` tính sẵn bằng `embed`. Một forward
+    nhúng query; cosine (tích vô hướng với vector đã chuẩn hóa) chọn `k` tài liệu cao nhất, giảm dần, hòa thì chỉ số nhỏ
+    hơn trước (`torch.sort(..., descending=True, stable=True)`); một forward cross-encoder trên `k` cặp sắp lại chúng
+    theo điểm giảm dần, hòa thì giữ thứ tự cũ. Trả về `Reranked(candidates, order, cross_scores)` với `cross_scores` theo
+    thứ tự `order`. `ValueError` khi `k` không thuộc `[1, len(docs)]` hay `doc_vectors` không có đúng một hàng mỗi tài
+    liệu.
+
+  Chạy `python encoder.py`: số vị trí được chọn, loss MLM ban đầu so với ln V, và một lượt truy hồi rồi xếp hạng lại.
+files: [encoder.py]
+hints:
+  - "Trong forward, vị trí là torch.arange(n) cho mọi hàng: BERT đệm bên phải nên token thật luôn ở vị trí 0, 1, 2, ..."
+  - "mask_tokens: probability.masked_fill_(special_mask, 0.0) trước khi gọi torch.bernoulli(probability, generator=generator). Clone ids hai lần, một cho inputs, một cho labels."
+  - "Xác suất của nhánh ngẫu nhiên phải chia cho phần còn lại: 0.1 / (1 - 0.8) = 0.5 trong số vị trí được chọn mà chưa thành [MASK]."
+  - "mean_pool: nhân hidden với mask (ép về dtype của hidden, thêm chiều cuối), cộng theo chiều 1, chia cho số token thật. last_token_pool: vị trí cuối = n - 1 - mask.flip(-1).long().argmax(-1)."
+  - "retrieve_then_rerank chỉ được gọi model hai lần: embed([query]) và cross_encoder_scores([query], [docs[i] for i in candidates]). Tài liệu đã được nhúng sẵn trong doc_vectors."

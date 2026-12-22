@@ -1,0 +1,11 @@
+id: encoder-decoder-cross-attention
+title: Encoder-decoder và cross-attention
+summary: "Transformer gốc, T5 và Whisper: lớp decoder có self-attention nhân quả, cross-attention (Q từ decoder, K và V từ đầu ra encoder, chỉ che padding của nguồn) và MLP; đếm tham số t5-small từ config; span corruption với sentinel đếm ngược từ cuối từ vựng (568 token thành đầu vào 512 và đích 114); teacher forcing với _shift_right; khi suy luận K/V của cross-attention tính một lần mỗi request còn cache self-attention lớn dần, kích thước hai cache của Whisper tiny (8,79 MiB cố định so với 2,63 MiB tối đa ở FP16), encoder bằng 563 bước decode, chiếu lại K/V mỗi bước làm bước decode đắt gấp 55 lần; token điều khiển của Whisper; vì sao decoder-only thắng ở LLM và cách vLLM phục vụ encoder-decoder."
+estimated_minutes: 90
+objectives:
+  - Viết công thức và kích thước của cross-attention, và chỉ ra lớp decoder của encoder-decoder khác lớp decoder-only ở đâu.
+  - Tạo đầu vào và đích của span corruption đúng định dạng T5 và tính độ dài của chúng.
+  - Giải thích teacher forcing với _shift_right và vì sao loss không cần dịch nhãn thêm.
+  - Tính kích thước cache của cross-attention và self-attention và chi phí của encoder so với mỗi bước decode từ một config thật.
+  - Giải mã với K/V của cross-attention tính một lần, và giải thích vì sao decoder-only thay thế encoder-decoder ở LLM.
+exercises: [encoder-decoder]
