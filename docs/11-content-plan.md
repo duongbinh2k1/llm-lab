@@ -138,11 +138,11 @@ Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục
 | 8.8 | `sampling-decoding` | greedy-temperature-top-k-top-p, beam-and-constraints | python |
 | 8.9 | `encoder-models` | bidirectional-encoders (BERT, MLM, pooling, bi-encoder và cross-encoder: nền của mục 10.1), encoder-decoder-cross-attention (T5, Whisper, cache của cross-attention tính một lần) | python |
 | 8.10 | `mixture-of-experts` | routing-and-load-balancing (router top-k, gating, loss cân bằng tải, capacity và token bị bỏ, shared expert), moe-cost (tham số tổng và tham số hoạt động, FLOP so với byte trọng số khi decode theo batch; nền của expert parallelism ở mục 23.1) | python |
-| 8.11 | `state-space-models` (OPTIONAL) | linear-attention-and-recurrence (ôn RNN/LSTM của mục 7.2, linear attention như một RNN), selective-ssm-and-hybrids (Mamba, scan song song, mô hình lai; trạng thái cố định so với KV cache lớn dần) | python |
+| 8.11 | `state-space-models` (OPTIONAL) | linear-attention-and-recurrence (ôn RNN/LSTM của mục 7.2, linear attention như một RNN), selective-ssm-and-hybrids (Mamba, scan song song, mô hình lai; trạng thái cố định so với KV cache lớn dần). Toán dạy tại chỗ: tích chập và FFT, vì SSM tuyến tính bất biến theo thời gian tính được như một phép tích chập dài | python |
 | 9.1 | `pretraining-scaling` | data-and-tokens, compute-6nd, scaling-laws | python |
 | 9.2 | `fine-tuning-lora` | full-fine-tuning, lora-and-qlora | python |
-| 9.3 | `post-training` | sft, reward-models-rlhf, dpo-and-grpo | python |
-| 10.1 | `retrieval` | embeddings-for-search, ann-indexes | python |
+| 9.3 | `post-training` | sft, reward-models-rlhf, dpo-and-grpo. Toán dạy tại chỗ: tối ưu có ràng buộc và nhân tử Lagrange, để suy ra nghiệm đóng của RL có ràng buộc KL mà DPO dựa vào | python |
+| 10.1 | `retrieval` | embeddings-for-search, ann-indexes. Toán dạy tại chỗ: bất đẳng thức tập trung và chiếu ngẫu nhiên (Johnson–Lindenstrauss), vì sao LSH, ANN và nén embedding giữ được khoảng cách | python |
 | 10.2 | `rag-pipelines` | chunking-and-retrieval, evaluation-of-rag | python |
 | 10.3 | `agents-tools` | tool-calling, agent-loops | python |
 | 11.1 | `data-engineering` | formats-parquet-arrow, data-pipelines | python |
