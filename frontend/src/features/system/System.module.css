@@ -99,7 +99,7 @@
 }
 
 .gpuTitle {
-  margin-bottom: var(--space-1);
+  margin: 0 0 var(--space-1);
   color: var(--text-2);
   font-size: var(--text-sm);
   font-weight: 600;

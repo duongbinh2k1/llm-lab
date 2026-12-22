@@ -40,7 +40,7 @@ export function SystemPanel() {
               GPU
             </h3>
             {system.data.gpus.length > 0 ? (
-              <ul className={styles.gpus}>
+              <ul role="list" className={styles.gpus}>
                 {system.data.gpus.map((gpu, index) => (
                   <li key={`${String(index)}-${gpu.name}`} className={styles.gpu}>
                     {gpuLine(gpu)}
