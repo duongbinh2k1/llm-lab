@@ -134,8 +134,8 @@ Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục
 | 8.1 | `positional-encoding-rope` | (đã xong) sinusoidal-and-learned, rope | python |
 | 8.2 | `transformer-block` | (đã xong) layernorm-rmsnorm, mlp-swiglu, residual-and-decoder-block (LayerNorm/RMSNorm, SwiGLU, pre-LN/post-LN và residual đã dạy ở 5.2 bài 1–2: chỉ tóm tắt, tập trung vào việc ghép chúng trong khối decoder) | python |
 | 8.3-8.6 | `attention-kv-cache` | (đã xong) | python |
-| 8.7 | `mini-gpt` | assembling-gpt, training-a-small-gpt | python |
-| 8.8 | `sampling-decoding` | greedy-temperature-top-k-top-p, beam-and-constraints | python |
+| 8.7 | `mini-gpt` | (đã xong) assembling-gpt, training-a-small-gpt | python |
+| 8.8 | `sampling-decoding` | (đã xong) greedy-temperature-top-k-top-p, beam-and-constraints | python |
 | 8.9 | `encoder-models` | bidirectional-encoders (BERT, MLM, pooling, bi-encoder và cross-encoder: nền của mục 10.1), encoder-decoder-cross-attention (T5, Whisper, cache của cross-attention tính một lần) | python |
 | 8.10 | `mixture-of-experts` | routing-and-load-balancing (router top-k, gating, loss cân bằng tải, capacity và token bị bỏ, shared expert), moe-cost (tham số tổng và tham số hoạt động, FLOP so với byte trọng số khi decode theo batch; nền của expert parallelism ở mục 23.1) | python |
 | 8.11 | `state-space-models` (OPTIONAL) | linear-attention-and-recurrence (ôn RNN/LSTM của mục 7.2, linear attention như một RNN), selective-ssm-and-hybrids (Mamba, scan song song, mô hình lai; trạng thái cố định so với KV cache lớn dần). Toán dạy tại chỗ: tích chập và FFT, vì SSM tuyến tính bất biến theo thời gian tính được như một phép tích chập dài | python |
@@ -153,7 +153,7 @@ Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục
 | 15.1 | `cuda-basics` | kernels-and-indexing, memory-and-transfers | cpp (CUDA) |
 | 15.2 | `cuda-optimization` | coalescing-and-shared-memory, reductions, tiled-matmul | cpp (CUDA) |
 | 16.1 | `triton-kernels` | triton-programming-model, fused-softmax, triton-matmul | python |
-| 17.1 | `inference-loop` | prefill-decode-loop, latency-metrics | python |
+| 17.1 | `inference-loop` | prefill-decode-loop (vòng sinh có KV cache và batch đệm bên trái đã có ở mục 8.7, bài 1: ở đây là thời gian của nó, prefill bị giới hạn bởi compute và decode bởi băng thông bộ nhớ), latency-metrics | python |
 | 18.1 | `paged-kv-cache` | paged-attention, prefix-caching, kv-offload-and-tiering (GPU → RAM → SSD, chính sách đuổi, khi nào nạp lại rẻ hơn tính lại) | python |
 | 19.1 | `continuous-batching` | static-vs-continuous, schedulers-and-preemption (gồm tính lại hay swap khi preempt), chunked-prefill, fairness-and-slo-scheduling (công bằng giữa tenant, độ ưu tiên, SLO, head-of-line blocking, routing theo prefix cache) | python |
 | 20.1 | `inference-optimizations` | speculative-decoding, cuda-graphs-and-fusion | python |
