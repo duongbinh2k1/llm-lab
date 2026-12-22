@@ -1,0 +1,11 @@
+id: layernorm-rmsnorm
+title: Chuẩn hóa trong khối decoder
+summary: "LayerNorm và RMSNorm như các LLM thật dùng chúng: vị trí của chuẩn hóa trong khối và chuẩn hóa cuối trước lm_head, tên module dễ nhầm của Hugging Face, RMSNorm tính ở FP32 và chỗ ép kiểu về BF16 (Llama khác Gemma), cộng dồn bình phương trong BF16 mất bao nhiêu và vì sao, ε lấy từ config, hệ số 1 + w của Gemma, QK-norm của Qwen3 và OLMo 2, chuẩn hóa sau sublayer, và cái giá của chuẩn hóa tính bằng tham số và byte, cùng add + norm gộp trong vLLM."
+estimated_minutes: 90
+objectives:
+  - Chỉ ra vị trí của từng lớp chuẩn hóa trong một khối decoder kiểu Llama, Gemma 2 và OLMo 2, và tên của chúng trong checkpoint Hugging Face.
+  - Viết RMSNorm khớp từng bit với LlamaRMSNorm và GemmaRMSNorm ở BF16, và giải thích vì sao thứ tự ép kiểu đổi bit cuối của đầu ra.
+  - Đo sai số khi cộng dồn bình phương trong BF16, FP16 và FP32, và suy ra vì sao kernel chuẩn hóa cộng dồn ở FP32.
+  - Giải thích QK-norm chặn độ lớn của điểm attention thế nào, và tính chặn đó từ head_dim.
+  - Tính số tham số và số byte đọc ghi của các lớp chuẩn hóa trong một mô hình thật, và lượng byte mà add + norm gộp tiết kiệm.
+exercises: [norms-in-the-block]

@@ -1,0 +1,38 @@
+id: swiglu-mlp
+title: MLP SwiGLU, gate_up gộp, tham số và FLOP của một lớp
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `mlp.py` bằng PyTorch (CPU). Có sẵn các dataclass `LayerParams(attention, mlp, norms, total)`,
+  `LayerFlops(attn_proj, attn_core, mlp, total)`, hai lớp `SwiGLUMLP(d_model, d_ff)` (các `nn.Linear` không bias
+  `gate_proj`, `up_proj`: `d_model -> d_ff`, `down_proj`: `d_ff -> d_model`, forward gọi `swiglu_forward`) và
+  `FusedSwiGLUMLP(d_model, d_ff)` (`gate_up_proj`: `d_model -> 2 * d_ff`, `down_proj`, forward gọi
+  `fused_swiglu_forward`), và các hàm `_check_sizes(*sizes)` (`ValueError` khi có kích thước < 1),
+  `_int(config, key, default=None)` và `_attention_dims(config)` (trả về `(d, H, Hkv, hd)` với các mặc định ở dưới,
+  `ValueError` khi một giá trị < 1). Không sửa dữ liệu vào.
+
+  - `llama_ffn_dim(d_model, multiple_of, ffn_dim_multiplier=None)`: `h = int(2 * (4 * d_model) / 3)`; nếu có hệ số
+    thì `h = int(ffn_dim_multiplier * h)`; làm tròn **lên** bội của `multiple_of`. `ValueError` khi `d_model < 1`,
+    `multiple_of < 1` hay `ffn_dim_multiplier <= 0`.
+  - `swiglu_forward(mlp, x)`: `down_proj(F.silu(gate_proj(x)) * up_proj(x))`.
+  - `fused_swiglu_forward(mlp, x)`: `gate, up = gate_up_proj(x).chunk(2, dim=-1)` (gate là nửa đầu), rồi
+    `down_proj(F.silu(gate) * up)`.
+  - `fuse_gate_up(mlp)`: một `FusedSwiGLUMLP` **mới** cùng dtype với `gate_up_proj.weight = cat([gate_proj.weight,
+    up_proj.weight], dim=0)` và `down_proj` chép từ `mlp`; không dùng chung vùng nhớ với `mlp`.
+    `split_gate_up(fused)`: phép ngược, một `SwiGLUMLP` mới cùng dtype, không dùng chung vùng nhớ với `fused`.
+  - `layer_param_counts(config)`: từ dict có `hidden_size` (d), `intermediate_size`, `num_attention_heads` (H) và tùy
+    chọn `num_key_value_heads` (mặc định H), `head_dim` (mặc định `d // H`), `attention_bias` (mặc định `False`):
+    `attention = 2 * d * H * hd + 2 * d * Hkv * hd`, cộng `H * hd + 2 * Hkv * hd` khi `attention_bias`;
+    `mlp = 3 * d * d_ff`; `norms = 2 * d`; `total` là tổng. `ValueError` khi một kích thước < 1.
+  - `layer_flops_per_token(config, n_ctx)`: FLOP forward của một token nhìn `n_ctx` key: `attn_proj = 2 *` số
+    trọng số Q, K, V, O (không tính bias), `attn_core = 4 * n_ctx * H * hd`, `mlp = 2 * 3 * d * d_ff`, `total` là
+    tổng. `ValueError` khi `n_ctx < 1`.
+  - `mlp_flop_fraction(config, n_ctx)`: `mlp / total` của `layer_flops_per_token`.
+files: [mlp.py]
+hints:
+  - "Làm tròn lên bội của m: m * ((h + m - 1) // m). Cắt bớt bằng int() trước khi nhân hệ số, như code của Llama."
+  - "Tạo module mới rồi chép trọng số: fused = FusedSwiGLUMLP(d_model, d_ff).to(dtype); with torch.no_grad(): fused.gate_up_proj.weight.copy_(torch.cat([...], dim=0))."
+  - "copy_ chép giá trị vào vùng nhớ của module mới; gán thẳng một lát cắt (weight = fused.gate_up_proj.weight[:d_ff]) thì dùng chung vùng nhớ."
+  - "Lõi attention: q kᵀ là 2 * n_ctx * hd FLOP mỗi head, tổng có trọng số của V cũng vậy; nhân với H head."
+  - "Kiểm tra với Llama 3 8B: attention 41943040, mlp 176160768 mỗi lớp; ở n_ctx = 21504 lõi attention bằng MLP."

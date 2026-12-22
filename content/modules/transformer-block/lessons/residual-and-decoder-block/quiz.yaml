@@ -1,0 +1,102 @@
+questions:
+  - id: residual-bug
+    type: single
+    prompt: >-
+      Forward của một khối được viết như sau: h = self.attn_norm(x); x = h + self.attn(h);
+      x = x + self.mlp(self.mlp_norm(x)). Nạp trọng số của Llama vào, mô hình chạy nhưng sinh ra văn bản kém. Lỗi nằm ở
+      đâu?
+    options:
+      - "Phép cộng residual dùng bản đã chuẩn hóa h thay cho x, nên luồng residual bị chuẩn hóa ở mỗi khối"
+      - "Thiếu chuẩn hóa sau phép cộng, khối phải là post-LN"
+      - "MLP phải nhận h thay vì mlp_norm(x)"
+      - "Không có lỗi: RMSNorm bất biến theo thang đo nên h và x tương đương"
+    answer: 0
+    explanation: >-
+      Khối pre-norm cộng vào x chưa chuẩn hóa: x = x + attn(attn_norm(x)). Viết như đề thì mỗi khối thay luồng residual
+      bằng bản chuẩn hóa của nó rồi mới cộng, một biến thể của post-LN mà checkpoint không được huấn luyện cho nó. Test
+      bắt lỗi này: đặt o_proj và down_proj bằng 0, khối đúng phải là hàm đồng nhất, còn khối sai trả về RMSNorm(x).
+      Bất biến theo thang đo nói đầu ra của chuẩn hóa không đổi khi x nhân một hằng số, không nói h bằng x.
+
+  - id: parallel-block
+    type: multi
+    prompt: Về khối song song y = x + MLP(LN(x)) + Attn(LN(x)) của GPT-J và PaLM, những phát biểu nào đúng?
+    options:
+      - "Các phép chiếu đầu vào của attention và MLP gộp được thành một phép nhân ma trận"
+      - "PaLM báo cáo huấn luyện nhanh hơn khoảng 15 % ở quy mô lớn"
+      - "Nó có ít tham số hơn khối nối tiếp cùng kích thước"
+      - "Checkpoint của một mô hình nối tiếp chạy được với code của khối song song nếu đổi tên module"
+      - "PaLM thấy chất lượng giảm nhẹ ở 8B nhưng không giảm ở 62B"
+    answer: [0, 1, 4]
+    explanation: >-
+      Q, K, V, gate và up nhận cùng một đầu vào, nên với kích thước của Llama 3 8B ghép được thành một ma trận
+      4 096 × 34 816. Số tham số và FLOP không đổi; hàm thì khác, nên trọng số của dạng này không dùng được cho dạng
+      kia. Hai con số 15 % và 8B/62B lấy từ phần kiến trúc của bài báo PaLM.
+
+  - id: init-scale
+    type: numeric
+    prompt: >-
+      Một mô hình 32 khối khởi tạo theo kiểu GPT-2 với initializer_range = 0,02. Độ lệch chuẩn của o_proj và down_proj
+      là bao nhiêu?
+    answer: 0.0025
+    tolerance_pct: 1
+    explanation: >-
+      Mỗi khối có hai lớp ghi vào luồng residual, nên chia cho √(2L) = √64 = 8, và độ lệch chuẩn là 0,02 / 8 = 0,0025.
+      Đo trên khối của bài, chia như vậy giữ độ lớn của luồng residual ở khoảng 2,5 tới 3 lần độ lớn của embedding với 6
+      tới 96 khối, còn không chia thì là 9,7 tới 49 lần.
+
+  - id: count-tied
+    type: numeric
+    prompt: >-
+      Llama 3.2 1B (vocab 128 256, d = 2 048) dùng weight tying và có 1 235 814 400 tham số. Nếu lm_head có ma trận
+      riêng, mô hình có bao nhiêu triệu tham số? Làm tròn hai chữ số thập phân.
+    answer: 1498.48
+    tolerance_pct: 0.1
+    unit: triệu
+    explanation: >-
+      Thêm một ma trận 128 256 × 2 048 = 262 668 288 tham số: 1 235 814 400 + 262 668 288 = 1 498 482 688. Với từ vựng
+      lớn và d nhỏ, ma trận embedding chiếm 21 % mô hình, nên weight tying đáng kể ở mô hình nhỏ. Llama 3 8B không dùng
+      weight tying; nếu dùng thì tổng còn 7 504 924 672.
+
+  - id: flops-per-token
+    type: numeric
+    prompt: >-
+      Theo xấp xỉ 2N, một token đi qua forward của Llama 3 8B (8 030 261 248 tham số) tốn bao nhiêu GFLOP? Làm tròn hai
+      chữ số thập phân.
+    answer: 16.06
+    tolerance_pct: 0.5
+    unit: GFLOP
+    explanation: >-
+      2 · 8 030 261 248 = 16 060 522 496 FLOP. Đếm đúng từng phép nhân ma trận cho token đầu tiên được 15 009 841 152:
+      xấp xỉ 2N tính cả ma trận embedding như một phép nhân, trong khi tra embedding chỉ là một phép đọc. Ở ngữ cảnh
+      8 192 key, lõi attention đưa con số lên 19 304 284 160. Huấn luyện tốn khoảng 6N mỗi token.
+
+  - id: activation-memory
+    type: numeric
+    prompt: >-
+      Dùng công thức của bài, 24d + 8·d_ff + 4H + 8 byte mỗi token mỗi lớp (BF16, attention không giữ ma trận n × n),
+      một lớp của Llama 3 8B (d = 4 096, d_ff = 14 336, H = 32) giữ bao nhiêu KiB activation cho mỗi token khi huấn
+      luyện? Làm tròn một chữ số thập phân.
+    answer: 208.1
+    tolerance_pct: 0.5
+    unit: KiB
+    explanation: >-
+      24 · 4 096 + 8 · 14 336 + 4 · 32 + 8 = 98 304 + 114 688 + 136 = 213 128 byte ≈ 208,1 KiB. Nhân 32 lớp là 6,5 MiB
+      mỗi token (chỉ các khối decoder; lớp đầu ra thêm 4 tới 8 %), khoảng 52 GiB cho một chuỗi 8 192 token.
+      Activation checkpointing theo khối chỉ giữ 2d = 8 KiB mỗi token mỗi lớp, tức 2 GiB cho cùng chuỗi, đổi lại một
+      lượt forward tính lại.
+
+  - id: block-order
+    type: ordering
+    prompt: >-
+      Sắp các bước của một bước decode (một token mới, đã có cache) trong một mô hình kiểu Llama theo đúng thứ tự.
+    items:
+      - "Vị trí của token mới = số token đã có trong cache; tra embedding"
+      - "Trong mỗi khối: RMSNorm, chiếu Q, K, V, xoay q và k bằng RoPE"
+      - "Nối k, v mới vào cache của lớp, attention với mask tril(diagonal = n_k − n_q)"
+      - "Cộng đầu ra attention vào luồng residual, rồi x = x + MLP(RMSNorm(x))"
+      - "Sau khối cuối: chuẩn hóa cuối rồi lm_head"
+    explanation: >-
+      Vị trí bắt đầu từ độ dài cache, không từ 0. Key được xoay trước khi lưu, nên key cũ không bao giờ phải xoay lại.
+      Với n_q = 1 mask đúng là toàn True; mask có đường chéo dịch chỉ thật sự cần khi prefill theo khúc, nhưng tril()
+      không truyền đường chéo thì sai ở cả decode: query duy nhất chỉ thấy key đầu tiên. Chuẩn hóa cuối đứng giữa luồng
+      residual và lm_head.

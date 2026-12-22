@@ -1,0 +1,10 @@
+id: mlp-swiglu
+title: MLP SwiGLU trong khối decoder
+summary: "Khối MLP của một LLM thật: gate, up, down và tên của chúng trong code Meta (w1, w3, w2) và Hugging Face, độ rộng của các mô hình 2023–2025 (từ 2,69 tới 5,29 lần d), phần tham số của MLP trong một lớp khi attention dùng GQA, FLOP mỗi token của MLP, phép chiếu attention và lõi attention theo độ dài ngữ cảnh, byte trọng số đọc ở mỗi bước decode, gộp gate và up thành một phép nhân, chia gate_up theo cột và down theo hàng cho tensor parallelism, và vì sao MoE thay MLP."
+estimated_minutes: 80
+objectives:
+  - Viết MLP SwiGLU với tên tham số của Hugging Face và đối chiếu được với tên w1, w2, w3 của code Meta.
+  - Tính phần tham số của MLP trong một lớp từ config, kể cả khi attention dùng GQA hay có bias.
+  - Tính FLOP mỗi token của MLP, phép chiếu attention và lõi attention ở một độ dài ngữ cảnh, và tìm độ dài mà lõi attention vượt MLP.
+  - Gộp gate_proj và up_proj thành gate_up_proj cho cùng kết quả, và chia ma trận gộp đúng cách giữa nhiều GPU.
+exercises: [swiglu-mlp]

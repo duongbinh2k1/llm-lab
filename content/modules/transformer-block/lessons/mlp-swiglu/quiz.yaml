@@ -1,0 +1,91 @@
+questions:
+  - id: meta-names
+    type: matching
+    prompt: Ghép tên ma trận trong code gốc của Meta cho Llama 3 với tên trong Hugging Face và vai trò của nó.
+    pairs:
+      - left: "w1"
+        right: "gate_proj: d → d_ff, đi qua SiLU"
+      - left: "w3"
+        right: "up_proj: d → d_ff, nhân từng phần tử với cổng"
+      - left: "w2"
+        right: "down_proj: d_ff → d, ghi vào luồng residual"
+    explanation: >-
+      Forward của Meta là w2(F.silu(w1(x)) * w3(x)), của Hugging Face là down_proj(F.silu(gate_proj(x)) * up_proj(x)).
+      Đánh số không theo thứ tự tính. w1 và w3 cùng dạng (d_ff, d), nên chép nhầm chúng cho nhau khi chuyển checkpoint
+      không gây lỗi shape nào, chỉ làm mô hình kém đi: hai nhánh không đối xứng vì SiLU chỉ áp lên nhánh gate.
+
+  - id: width-order
+    type: ordering
+    prompt: Sắp các mô hình theo tỉ lệ d_ff / d (intermediate_size / hidden_size) tăng dần.
+    items:
+      - "Llama 2 7B (11 008 / 4 096)"
+      - "Qwen3 8B (12 288 / 4 096)"
+      - "Llama 3 8B (14 336 / 4 096)"
+      - "Llama 3.2 1B (8 192 / 2 048)"
+      - "Qwen2.5 7B (18 944 / 3 584)"
+    explanation: >-
+      Tỉ lệ lần lượt là 2,69; 3,00; 3,50; 4,00 và 5,29. Quy tắc 8/3 ≈ 2,67 chỉ là điểm xuất phát: các mô hình gần đây
+      thường rộng hơn. Khi viết code, đọc intermediate_size từ config thay vì tính lại từ hidden_size.
+
+  - id: mlp-share
+    type: numeric
+    prompt: >-
+      Mistral 7B có hidden_size 4096, intermediate_size 14336, 32 head, 8 KV head, head_dim 128, không bias. MLP chiếm
+      bao nhiêu phần trăm tham số của một lớp (tính cả hai RMSNorm)? Làm tròn một chữ số thập phân.
+    answer: 80.8
+    tolerance_pct: 0.3
+    unit: "%"
+    explanation: >-
+      Attention: 2 · 4 096 · 4 096 + 2 · 4 096 · 1 024 = 41 943 040. MLP: 3 · 4 096 · 14 336 = 176 160 768. Chuẩn hóa: 8
+      192. Tổng 218 112 000, MLP chiếm 176 160 768 / 218 112 000 ≈ 80,8 %, cùng con số với Llama 3 8B vì hai mô hình có
+      cùng kích thước lớp. Với MHA (Llama 2 7B) phần này chỉ là 66,8 %: GQA làm W_K, W_V nhỏ đi 4 lần.
+
+  - id: flop-crossover
+    type: numeric
+    prompt: >-
+      Với Llama 3 8B (H · d_head = 4096, MLP 176 160 768 tham số mỗi lớp), một token nhìn bao nhiêu key thì FLOP của
+      lõi attention (q kᵀ và tổng có trọng số của V) bằng FLOP của MLP trong cùng lớp?
+    answer: 21504
+    tolerance_pct: 0.5
+    unit: key
+    explanation: >-
+      Lõi attention tốn 2 · n · 4096 cho q kᵀ và chừng đó cho tổng có trọng số của V: 16 384 · n. MLP tốn 2 · 176 160
+      768 = 352 321 536. Hai số bằng nhau khi n = 21 504. Ở 8 192 key, MLP vẫn chiếm 61,8 % FLOP của lớp; ở 131 072 key
+      chỉ còn 13,6 %, và lõi attention chiếm 83,1 %.
+
+  - id: tp-split
+    type: code_output
+    prompt: >-
+      gate_up_proj.weight dưới đây có d_ff = 4 (hàng 0–3 là gate, hàng 4–7 là up) và cần chia cho 2 GPU. Đoạn sau in ra
+      gì?
+    code: |
+      import torch
+
+      d_ff = 4
+      w = torch.arange(8.0)[:, None]  # gate_up_proj.weight, shape (2 * d_ff, d_model = 1)
+      naive = w.chunk(2, dim=0)[0].flatten()
+      gate, up = w[:d_ff], w[d_ff:]
+      right = torch.cat([gate.chunk(2)[0], up.chunk(2)[0]]).flatten()
+      print(naive.tolist())
+      print(right.tolist())
+    answers: ["[0.0, 1.0, 2.0, 3.0]\n[0.0, 1.0, 4.0, 5.0]"]
+    explanation: >-
+      Cắt đôi ma trận gộp thì GPU 0 nhận toàn bộ gate (hàng 0–3) và không có phần up nào, nên không tính được
+      SiLU(gate) ⊙ up. Cách đúng cắt gate và up riêng rồi ghép: GPU 0 nhận gate của unit 0, 1 và up của cùng unit 0, 1
+      (hàng 4, 5), rồi tự chunk(2) tại chỗ. down_proj được chia theo hàng đầu vào tương ứng, và một all-reduce ở cuối
+      cộng kết quả của các GPU.
+
+  - id: mlp-facts
+    type: multi
+    prompt: Về MLP SwiGLU trong khối decoder của Llama 3 8B, những phát biểu nào đúng?
+    options:
+      - "MLP chiếm khoảng 70 % tổng tham số của mô hình"
+      - "Gộp gate_proj và up_proj thành gate_up_proj làm giảm số FLOP của MLP"
+      - "Ở decode với batch 1, mỗi token đọc khoảng 10,5 GiB trọng số MLP ở BF16"
+      - "Với ngữ cảnh 1 024 token, MLP chiếm khoảng 78 % FLOP mỗi token của một lớp"
+      - "Mixture-of-experts thay attention bằng nhiều attention chuyên gia"
+    answer: [0, 2, 3]
+    explanation: >-
+      32 lớp · 176 160 768 = 5 637 144 576 tham số MLP, 70,2 % của 8 030 261 248, tức 10,5 GiB ở BF16, đọc lại ở mỗi
+      bước decode. Gộp gate và up giữ nguyên FLOP (bộ đếm FLOP của PyTorch cho cùng một số) và chỉ bớt một kernel và
+      một lần đọc x. Ở 1 024 key, MLP chiếm 77,8 % FLOP của lớp. MoE thay MLP, vì MLP áp riêng cho từng token.

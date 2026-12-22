@@ -1,0 +1,117 @@
+questions:
+  - id: norm-placement
+    type: matching
+    prompt: Ghép mỗi module chuẩn hóa trong checkpoint Hugging Face với vai trò thật của nó.
+    pairs:
+      - left: "input_layernorm của Llama"
+        right: "Chuẩn hóa đầu vào của attention"
+      - left: "post_attention_layernorm của Llama"
+        right: "Chuẩn hóa đầu vào của MLP, sau phép cộng residual của attention"
+      - left: "post_attention_layernorm của Gemma 2"
+        right: "Chuẩn hóa đầu ra của attention trước khi cộng vào luồng residual"
+      - left: "model.norm của Llama"
+        right: "Chuẩn hóa cuối, ngay trước lm_head"
+      - left: "q_norm của Qwen3"
+        right: "RMSNorm kích thước head_dim áp lên từng head của query"
+    explanation: >-
+      Trong Llama, post_attention_layernorm là lớp pre-norm của MLP: khối vẫn là x = x + MLP(norm(x)). Gemma 2 có bốn
+      lớp mỗi khối, và post_attention_layernorm của nó chuẩn hóa đúng đầu ra của attention. Cùng tên, hai vai trò, nên
+      khi chuyển trọng số phải đọc code forward. q_norm của Qwen3 có head_dim phần tử, dùng chung cho mọi head; q_norm
+      của OLMo 2 có H · head_dim phần tử và áp lên cả phép chiếu trước khi tách head.
+
+  - id: cast-order
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import torch
+
+      x = torch.tensor([3.0, 4.0], dtype=torch.bfloat16)
+      w = torch.tensor([1.0, 1.03125], dtype=torch.bfloat16)
+      h = x.float() * torch.rsqrt(x.float().pow(2).mean())
+      llama = w * h.to(torch.bfloat16)
+      gemma_order = (h * w.float()).to(torch.bfloat16)
+      print([round(v, 6) for v in h.tolist()])
+      print(llama.tolist(), gemma_order.tolist())
+    answers: ["[0.848528, 1.131371]\n[0.84765625, 1.171875] [0.84765625, 1.1640625]"]
+    explanation: >-
+      RMS của (3, 4) là √12,5 ≈ 3,5355, nên h = (0,848528; 1,131371). Thứ tự của Llama làm tròn h về BF16 trước
+      (1,131371 thành 1,1328125, vì quanh 1 các số BF16 cách nhau 2⁻⁷ = 0,0078125), rồi nhân với 1,03125 được
+      1,168213, làm tròn lần hai thành 1,171875. Thứ tự của Gemma nhân ở FP32 được 1,166727 rồi làm tròn một lần thành
+      1,1640625, giá trị BF16 gần nhất với kết quả thật. Hai lần làm tròn đẩy kết quả sang số BF16 kế bên: trên dữ liệu
+      của bài, điều đó xảy ra ở 25 % phần tử.
+
+  - id: bf16-spacing
+    type: numeric
+    prompt: >-
+      Một kernel cộng dồn các bình phương trong BF16 (8 bit định trị kể cả bit ẩn). Khi tổng nằm trong khoảng
+      [1 024; 2 048), hai số BF16 liên tiếp cách nhau bao nhiêu?
+    answer: 8
+    tolerance_pct: 0
+    tolerance_abs: 0
+    explanation: >-
+      Trong [2¹⁰; 2¹¹), khoảng cách là 2¹⁰ · 2⁻⁷ = 8. Một số hạng nhỏ hơn 4 (nửa khoảng cách) cộng vào tổng bị làm
+      tròn mất, mà 95 % bình phương của một biến chuẩn tắc nhỏ hơn 4: tổng chỉ tăng khoảng 0,37 mỗi bước thay vì 1, và
+      trung bình bình phương của 4 096 phần tử ra 0,5 thay vì 0,99. Biến cộng dồn của kernel chuẩn hóa phải là FP32.
+
+  - id: eps-default
+    type: single
+    prompt: >-
+      Một người thay LlamaRMSNorm(4096, eps=config.rms_norm_eps) của Llama 3 8B bằng torch.nn.RMSNorm(4096) và nạp
+      lại cùng trọng số. Điều gì đúng?
+    options:
+      - "Mô hình đã khác: eps mặc định của nn.RMSNorm là epsilon máy của FP32 (khoảng 1,19 · 10⁻⁷), không phải 1e-5"
+      - "Không có gì khác: nn.RMSNorm mặc định eps = 1e-5"
+      - "nn.RMSNorm không có trọng số nên state_dict không nạp được"
+      - "nn.RMSNorm trừ trung bình như LayerNorm"
+    answer: 0
+    explanation: >-
+      Với eps=None, nn.RMSNorm dùng torch.finfo(torch.float32).eps cho đầu vào BF16, FP16 và FP32. Với hàng có RMS cỡ 1
+      thì khác biệt rất nhỏ, nhưng với hàng có RMS 10⁻³ hệ số r/√(r² + ε) là 0,30 khi ε = 1e-5 và 0,95 khi ε = 1,19 ·
+      10⁻⁷. ε là một phần của checkpoint: luôn truyền rms_norm_eps từ config.
+
+  - id: qk-norm-bound
+    type: numeric
+    prompt: >-
+      Một mô hình dùng QK-norm (RMSNorm trên từng head, hệ số khuếch đại bằng 1, bỏ qua ε) với head_dim = 128. Điểm
+      attention q · k / √head_dim có trị tuyệt đối lớn nhất là bao nhiêu? Làm tròn hai chữ số thập phân.
+    answer: 11.31
+    tolerance_pct: 0.5
+    explanation: >-
+      Sau RMSNorm, trung bình bình phương các thành phần bằng 1, nên ‖q‖ = ‖k‖ = √128. Theo Cauchy–Schwarz,
+      |q · k| ≤ ‖q‖ ‖k‖ = 128, chia cho √128 được √128 ≈ 11,31. RoPE xoay q và k sau QK-norm và giữ nguyên chuẩn, nên
+      chặn không đổi. Hệ số khuếch đại học được nhân chặn này với max|g_q| · max|g_k| (tích các hệ số lớn nhất của
+      q_norm và k_norm), nhưng chặn vẫn không phụ thuộc thang đo của luồng residual.
+
+  - id: gemma-offset
+    type: single
+    prompt: >-
+      Một engine suy luận viết sẵn cho Llama nạp checkpoint Gemma, chép nguyên trọng số của mọi RMSNorm vào lớp
+      RMSNorm kiểu Llama (nhân với weight). Chuyện gì xảy ra?
+    options:
+      - "Mọi hệ số khuếch đại bị thiếu đúng 1 (nhân với w thay vì 1 + w), và mô hình sinh ra văn bản vô nghĩa mà không
+        báo lỗi"
+      - "Không có gì: hai cách chỉ khác thứ tự ép kiểu nên đầu ra chỉ chênh một ULP"
+      - "torch báo lỗi khác shape khi nạp state_dict"
+      - "Đầu ra lớn gấp đôi nhưng softmax bù lại"
+    answer: 0
+    explanation: >-
+      GemmaRMSNorm khởi tạo weight bằng 0 và nhân với 1 + weight, nên checkpoint lưu phần chênh so với 1, không phải hệ
+      số. Shape vẫn là (d,), nên load_state_dict không phát hiện gì. RMSNorm của Gemma trong vLLM cộng 1 trước khi gọi
+      kernel. Thứ tự ép kiểu là một khác biệt khác, nhỏ hơn nhiều, giữa hai lớp.
+
+  - id: norm-cost
+    type: multi
+    prompt: Về cái giá của các lớp chuẩn hóa trong một LLM cỡ Llama 3 8B, những phát biểu nào đúng?
+    options:
+      - "Chúng chiếm khoảng 0,003 % số tham số"
+      - "Thời gian của một lớp chuẩn hóa do số byte đọc ghi quyết định, không do số phép tính"
+      - "Gộp phép cộng residual với chuẩn hóa vào một kernel bỏ một lần đọc lại residual: 4 thay vì 5 tensor theo token"
+      - "Vì chuẩn hóa rẻ, có thể tính nó hoàn toàn ở BF16 kể cả biến cộng dồn mà không mất gì"
+      - "Add + norm gộp của vLLM cho đầu ra chuẩn hóa trùng từng bit với hai bước riêng của Hugging Face"
+    answer: [0, 1, 2]
+    explanation: >-
+      Llama 3 8B có 266 240 tham số chuẩn hóa trên 8 030 261 248, khoảng 0,0033 %. Mỗi token đọc và ghi d phần tử cho
+      khoảng 4d phép tính, cỡ 1 FLOP mỗi byte, nên phép toán bị giới hạn bởi băng thông. Biến cộng dồn BF16 cho trung
+      bình bình phương 0,5 thay vì 0,99. Bản tham chiếu của vLLM chuẩn hóa tổng FP32 chứ không phải residual đã làm
+      tròn, còn kernel CUDA của nó nhân hệ số trước khi làm tròn, nên trên dữ liệu của bài đầu ra khác ở 22,3 % và
+      25,6 % phần tử dù residual mới trùng từng bit.

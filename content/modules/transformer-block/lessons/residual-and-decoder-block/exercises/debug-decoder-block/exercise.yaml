@@ -1,0 +1,40 @@
+id: debug-decoder-block
+title: Sửa một decoder kiểu Llama
+kind: debug
+runner: python
+timeout_s: 60
+instructions: |
+  `decoder.py` là một decoder kiểu Llama bằng PyTorch: `DecoderConfig`, `RMSNorm`, `rope_cos_sin` và `apply_rope`
+  (RoPE kiểu hai nửa (split halves, `rotate_half`), đúng), `causal_mask`, `Attention` (GQA, KV cache), `MLP`
+  (SwiGLU), `DecoderBlock`, `DecoderLM`, `init_weights`, `count_parameters` và `forward_flops_per_token`. Mọi thứ
+  chạy được và trả về đúng kích thước, nhưng logit không khớp một bản cài đặt độc lập viết từ cùng `state_dict`, số
+  tham số đếm từ config không khớp số tham số của chính mô hình, và độ lệch chuẩn của `o_proj` sau khởi tạo lớn hơn
+  dự kiến. Có **năm lỗi** nằm ở năm chỗ: `Attention.forward`, `DecoderBlock.forward`, `DecoderLM.forward`,
+  `init_weights` và `count_parameters`. Các phần còn lại đúng. Tìm và sửa cả năm, không viết lại từ đầu, không đổi
+  tên hay chữ ký.
+
+  Yêu cầu:
+
+  - `Attention.forward(x, positions, past)`: attention nhân quả GQA trên các vị trí trong cache và các vị trí mới,
+    mask lấy từ `causal_mask(n_q, n_k)`; query head `h` dùng key/value head `h // (n_heads // n_kv_heads)`. Trả về
+    `(đầu ra, (k, v))`, với `k`, `v` dạng `(batch, n_kv_heads, n_k, head_dim)` và `k` đã xoay bằng RoPE.
+  - `DecoderBlock.forward(x, positions, past)`: khối pre-norm `x = x + attn(attn_norm(x))`, rồi
+    `x = x + mlp(mlp_norm(x))`; trả về `(x, present)` với `present` là cache mà attention trả về.
+  - `DecoderLM.forward(ids, past=None)`: vị trí bắt đầu từ số token trong cache; `embed`, các khối, **chuẩn hóa cuối**
+    `norm`, rồi `lm_head`; trả về `(logits, danh sách cache của từng lớp)`.
+  - `init_weights(model, std=0.02)`: mọi `nn.Linear` và `nn.Embedding` theo `N(0, std)`, riêng `o_proj` và
+    `down_proj` theo `N(0, std / sqrt(2 * n_layers))`; mọi `RMSNorm` bằng 1.
+  - `count_parameters(config)`: mỗi lớp `d * H * hd` (q) + `2 * d * Hkv * hd` (k, v) + `H * hd * d` (o) +
+    `3 * d * d_ff` + `2 * d`; cộng embedding `V * d`, chuẩn hóa cuối `d`, và `lm_head` `V * d` khi
+    `tie_embeddings` là `False`. Phải khớp `sum(p.numel() for p in DecoderLM(config).parameters())` và cho
+    8 030 261 248 với Llama 3 8B.
+
+  Chạy `python decoder.py`: ba dòng kiểm tra in ra số tham số của Llama 3 8B, phần chênh giữa decode có cache và
+  forward cả chuỗi, và độ lệch chuẩn của `o_proj`.
+files: [decoder.py]
+hints:
+  - "Đặt o_proj và down_proj của một khối bằng 0: khối pre-norm đúng phải trả về đúng x. Khối của bạn trả về gì?"
+  - "Với GQA, query head h phải dùng kv head h // (n_heads // n_kv_heads). Với 4 head và 2 kv head, in ra thứ tự kv head mà k sau khi mở rộng gán cho head 0, 1, 2, 3."
+  - "Llama có một lớp chuẩn hóa cuối trước lm_head; model.norm đã được tạo trong __init__ nhưng forward có dùng nó không?"
+  - "Mỗi khối có hai lớp ghi vào luồng residual, nên GPT-2 chia cho căn của 2L, không phải của L."
+  - "Với GQA, k_proj và v_proj chỉ có n_kv_heads * head_dim đầu ra. So count_parameters với số tham số của chính DecoderLM(config)."

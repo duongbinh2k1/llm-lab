@@ -1,0 +1,12 @@
+id: residual-and-decoder-block
+title: Residual và khối decoder hoàn chỉnh
+summary: "Ghép chuẩn hóa, attention và MLP thành khối decoder của Llama: luồng residual như tổng của các phần cộng vào, khối song song của GPT-J, GPT-NeoX và PaLM, khởi tạo 1/√(2L) của GPT-2 đo trên chính khối này, đếm tham số từ config khớp từng đơn vị với con số công bố (8 030 261 248 của Llama 3 8B, có và không có weight tying), FLOP mỗi token so với 2N và 6N, bộ nhớ activation của một lớp khi huấn luyện tính bằng byte, và cấu trúc forward nhận KV cache cho decode và prefill theo khúc."
+estimated_minutes: 110
+objectives:
+  - Viết forward của một khối decoder pre-norm và nhận ra các lỗi phổ biến khi đặt residual và chuẩn hóa, khi dựng mask và khi ghép head cho GQA.
+  - Giải thích luồng residual, khối song song, và vì sao các phép chiếu ghi vào residual được khởi tạo nhỏ hơn √(2L) lần.
+  - Đếm tham số của một mô hình kiểu Llama từ config, có và không có weight tying, và khớp với con số công bố.
+  - Tính FLOP forward mỗi token theo độ dài ngữ cảnh và so với 2N, 6N.
+  - Ước lượng bộ nhớ activation của một lớp khi huấn luyện theo byte, và so với KV cache và activation checkpointing.
+  - Viết khối nhận và trả về KV cache sao cho decode từng token cho cùng logit với forward cả chuỗi.
+exercises: [debug-decoder-block]

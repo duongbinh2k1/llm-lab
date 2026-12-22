@@ -1,0 +1,41 @@
+id: norms-in-the-block
+title: RMSNorm của Llama và Gemma, add + norm gộp và cái giá của chuẩn hóa
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `norms.py` bằng PyTorch (CPU). Có sẵn dataclass `AddNormResult(normed, residual)`, hằng số
+  `QK_NORM_KINDS`, lớp `RMSNorm(dim, eps=1e-5, offset=False)` (gọi hai hàm của bạn) và các hàm `_check_last_dim(x,
+  weight)` (`ValueError` khi `weight` không có dạng `(x.shape[-1],)`), `_check_eps(eps)` (`ValueError` khi `eps <= 0`),
+  `_int(config, key, default=None)`. "Dtype tính" là `torch.promote_types(x.dtype, torch.float32)`: FP32 với đầu vào
+  BF16, FP16, FP32 và FP64 với đầu vào FP64. Không sửa dữ liệu vào.
+
+  - `rms_norm(x, weight, eps=1e-5)`: đúng như `LlamaRMSNorm`: `h = x` ở dtype tính;
+    `h = h * torch.rsqrt(h.pow(2).mean(-1, keepdim=True) + eps)`; trả về `weight * h.to(x.dtype)` (ép kiểu **trước**
+    khi nhân `weight`).
+  - `gemma_rms_norm(x, weight, eps=1e-6)`: như `GemmaRMSNorm`: cùng `h`, rồi
+    `(h * (1 + weight ở dtype tính)).to(x.dtype)`.
+  - `layer_norm(x, weight, bias, eps=1e-5)`: ở dtype tính, `c = h - mean(h)`, `h = c * rsqrt(mean(c**2) + eps)` theo
+    trục cuối, trả về `(h * weight + bias).to(x.dtype)` với `weight`, `bias` ở dtype tính. `ValueError` khi `weight`
+    hay `bias` sai dạng.
+  - `fused_add_rms_norm(x, residual, weight, eps=1e-5)` như vLLM: `s = x + residual` ở dtype tính;
+    `AddNormResult(normed=weight * (s * rsqrt(mean(s**2) + eps)).to(x.dtype), residual=s.to(x.dtype))`. `ValueError`
+    khi `x`, `residual` khác shape hay dtype.
+  - `sequential_mean_square(x, acc_dtype)`: `x` 1-D không rỗng; `v = x.to(acc_dtype)`, `total` là số 0 dtype
+    `acc_dtype`, rồi lần lượt từ trái sang phải `total = total + v[i] * v[i]` (mỗi tích và mỗi tổng ở `acc_dtype`);
+    trả về `float(total) / len(x)`. `ValueError` khi `x` không 1-D, rỗng, hay `acc_dtype` không phải dtype số thực.
+  - `norm_param_count(config)`: số tham số chuẩn hóa từ dict có `hidden_size`, `num_hidden_layers`,
+    `num_attention_heads`, và tùy chọn `num_key_value_heads` (mặc định bằng số head), `head_dim` (mặc định
+    `hidden_size // num_attention_heads`), `norms_per_layer` (mặc định 2), `qk_norm` (`None`; `"head"`: thêm
+    `2 * head_dim` mỗi lớp; `"full"`: thêm `(heads + kv_heads) * head_dim` mỗi lớp), `norm_bias` (mặc định `False`;
+    `True` nhân đôi toàn bộ). Mỗi lớp có `norms_per_layer * hidden_size`, cộng một lớp cuối `hidden_size`.
+    `ValueError` khi `qk_norm` lạ hay một kích thước không dương (`norms_per_layer` được bằng 0).
+  - `norm_traffic_bytes(n_tokens, d, dtype_bytes, fused)`: `(5 * n_tokens * d + d) * dtype_bytes` khi không gộp,
+    `(4 * n_tokens * d + d) * dtype_bytes` khi gộp. `ValueError` khi một đối số nhỏ hơn 1.
+files: [norms.py]
+hints:
+  - "Giữ dtype tính trong một biến: compute = torch.promote_types(x.dtype, torch.float32); h = x.to(compute). Với BF16 nó là FP32, với FP64 vẫn là FP64."
+  - "Hai RMSNorm chỉ khác dòng cuối: Llama trả về weight * h.to(x.dtype), Gemma trả về (h * (1.0 + weight.to(compute))).to(x.dtype)."
+  - "fused_add_rms_norm chuẩn hóa tổng s ở dtype tính, không phải s.to(x.dtype): đó là lý do đầu ra khác hai bước riêng ở bit cuối."
+  - "sequential_mean_square cần một vòng for trên các phần tử: total = torch.zeros((), dtype=acc_dtype); for v in x.to(acc_dtype): total = total + v * v."
+  - "Kiểm tra norm_param_count với Llama 3 8B: (2 * 32 + 1) * 4096 = 266240."

@@ -1,0 +1,12 @@
+id: transformer-block
+title: Khối Transformer
+summary: "Khối decoder như các LLM thật ghép nó: chuẩn hóa nằm ở đâu và được tính thế nào (RMSNorm ở FP32 rồi ép kiểu, thứ tự ép kiểu của Llama và Gemma, ε lấy từ config, QK-norm, chuẩn hóa sau sublayer của OLMo 2, cộng dồn bình phương trong BF16, add + norm gộp và số byte nó tiết kiệm), MLP SwiGLU trong khối (gate, up, down và tên của chúng, độ rộng của các mô hình thật, phần tham số và FLOP của MLP so với attention theo độ dài ngữ cảnh, gộp gate_up, chia theo cột và hàng cho tensor parallelism), và khối hoàn chỉnh (luồng residual, khối song song, khởi tạo 1/√(2L), đếm tham số từ config khớp con số công bố, FLOP mỗi token, bộ nhớ activation tính bằng byte, cấu trúc tương thích KV cache)."
+section: transformer-block
+tag: CORE
+estimated_hours: 5
+prerequisites: [neural-networks, pytorch-training, embeddings-language-models, attention-kv-cache, positional-encoding-rope]
+lessons: [layernorm-rmsnorm, mlp-swiglu, residual-and-decoder-block]
+milestones:
+  - Viết RMSNorm và biến thể của Gemma khớp từng bit với Hugging Face ở BF16, LayerNorm khớp F.layer_norm của PyTorch, đo sai số khi cộng dồn bình phương trong BF16, và tính tham số cùng số byte mà các lớp chuẩn hóa của một mô hình thật tốn.
+  - Viết MLP SwiGLU với phép chiếu gate_up gộp cho cùng kết quả, và tính phần tham số và FLOP của MLP trong một lớp từ config ở mọi độ dài ngữ cảnh, khớp bộ đếm FLOP của PyTorch.
+  - Tìm và sửa các lỗi của một decoder kiểu Llama (residual, ghép head của GQA, chuẩn hóa cuối, khởi tạo, đếm tham số), và đếm đúng 8 030 261 248 tham số của Llama 3 8B từ config.
