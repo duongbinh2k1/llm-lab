@@ -106,7 +106,7 @@ Một lượt backward tốn bao nhiêu? Mỗi phép toán ở lượt forward s
 
 So với cách "ngây thơ" ước lượng gradient bằng cách nhích từng tham số rồi chạy lại mô hình (phần cuối bài): cần $2N$ lượt forward cho $N$ tham số. Với một MLP nhỏ 176 tham số viết bằng Python thuần, một lượt forward mất 13 µs và ước lượng cả gradient mất 4,6 ms (352 lượt forward). Với 8 tỉ tham số, đó là 16 tỉ lượt forward cho **một** bước huấn luyện.
 
-Cái giá của reverse mode là **bộ nhớ**: lượt backward cần các giá trị trung gian của lượt forward (đầu vào $X$ để tính gradient theo $W$, đầu ra của $\tanh$ để tính đạo hàm của nó...), nên chúng phải được giữ lại tới khi backward đi qua. Đó là **activation memory**, thường là phần lớn bộ nhớ khi huấn luyện với chuỗi dài, và là lý do có kỹ thuật **activation checkpointing**: bỏ bớt các giá trị trung gian rồi tính lại chúng trong lượt backward, tốn thêm tối đa một lượt forward, tức khoảng 1/3 chi phí một bước, để đổi lấy bộ nhớ (mục 5.3).
+Cái giá của reverse mode là **bộ nhớ**: lượt backward cần các giá trị trung gian của lượt forward (đầu vào $X$ để tính gradient theo $W$, đầu ra của $\tanh$ để tính đạo hàm của nó...), nên chúng phải được giữ lại tới khi backward đi qua. Đó là **activation memory**, thường là phần lớn bộ nhớ khi huấn luyện với chuỗi dài, và là lý do có kỹ thuật **activation checkpointing**: bỏ bớt các giá trị trung gian rồi tính lại chúng trong lượt backward, tốn thêm tối đa một lượt forward, tức khoảng 1/3 chi phí một bước, để đổi lấy bộ nhớ (mục 5.1, bài 2; mục 5.3 dùng nó trong PyTorch).
 
 :::question reverse-mode
 
