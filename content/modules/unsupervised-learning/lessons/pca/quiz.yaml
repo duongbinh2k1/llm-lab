@@ -1,0 +1,113 @@
+questions:
+  - id: pca-by-hand
+    type: numeric
+    prompt: >-
+      Bốn điểm đã trừ trung bình (3, 3), (−3, −3), (1, −1), (−1, 1). Thành phần chính thứ nhất giải thích bao nhiêu
+      phần phương sai? (Viết dạng thập phân, ví dụ 0,5.)
+    answer: 0.9
+    tolerance_pct: 1
+    explanation: >-
+      XᵀX = [[20, 16], [16, 20]], trị riêng 36 theo hướng (1, 1)/√2 và 4 theo hướng (1, −1)/√2, nên các giá trị kỳ dị
+      là 6 và 2. Tỉ lệ phương sai giải thích là σ₁² / (σ₁² + σ₂²) = 36/40 = 0,9. Kiểm tra trực tiếp: chiếu lên
+      (1, 1)/√2 cho ±6/√2 và 0, tổng bình phương 36; phần còn lại 4 nằm trên hướng vuông góc.
+
+  - id: svd-not-covariance
+    type: single
+    prompt: >-
+      Vì sao các thư viện tính PCA bằng SVD của ma trận dữ liệu đã trừ trung bình, thay vì phân tích trị riêng của
+      ma trận hiệp phương sai XᵀX/(n − 1)?
+    options:
+      - "Vì phân tích trị riêng không cho các vector riêng trực chuẩn"
+      - "Vì dựng XᵀX bình phương số điều kiện, nên các giá trị kỳ dị nhỏ mất hết chữ số"
+      - "Vì SVD luôn nhanh hơn phân tích trị riêng"
+      - "Vì hai cách cho các thành phần khác nhau, và chỉ SVD cho đúng hướng phương sai lớn nhất"
+    answer: 1
+    explanation: >-
+      Về toán, hai cách cho cùng các thành phần: trị riêng của XᵀX là σ². Về số học, XᵀX có số điều kiện κ², nên một
+      giá trị kỳ dị nhỏ hơn giá trị lớn nhất 10⁸ lần trở thành trị riêng nhỏ hơn 10¹⁶ lần, dưới độ chính xác float64.
+      Trong bài, giá trị kỳ dị 10⁻⁸ ra sai số tương đối 2·10⁻¹¹ với SVD và 100 % với trị riêng.
+
+  - id: explained-ratio-code
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+
+      X = np.array([[2.0, 0.0], [0.0, 1.0], [-2.0, 0.0], [0.0, -1.0]]) + 5.0
+      s = np.linalg.svd(X - X.mean(axis=0), compute_uv=False)
+      print(np.round(s**2 / np.sum(s**2), 2))
+      print(np.round(s**2 / (len(X) - 1), 3))
+    answers: ["[0.8 0.2]\n[2.667 0.667]"]
+    explanation: >-
+      Cộng 5 vào mọi điểm không đổi gì sau khi trừ trung bình. Dữ liệu đã trừ trung bình có tổng bình phương 8 theo
+      trục x và 2 theo trục y, hai trục vuông góc, nên σ² = (8, 2). Tỉ lệ là 8/10 và 2/10; phương sai mẫu chia cho
+      n − 1 = 3, ra 2,667 và 0,667.
+
+  - id: standardize-whiten
+    type: multi
+    prompt: Những phát biểu nào đúng về chuẩn hóa đặc trưng và whitening khi dùng PCA?
+    options:
+      - "Khi các cột có đơn vị khác nhau, PCA trên dữ liệu gốc chủ yếu tìm ra cột có phương sai lớn nhất"
+      - "Trung bình và độ lệch chuẩn dùng để chuẩn hóa phải tính trên dữ liệu huấn luyện và dùng lại cho dữ liệu mới"
+      - >-
+        Whitening chia mỗi điểm số cho căn phương sai của thành phần, nên các điểm số có ma trận hiệp phương sai
+        đơn vị
+      - "Whitening làm giảm ảnh hưởng của nhiễu trong các thành phần có phương sai nhỏ"
+      - "Với embedding đã cùng thang, chuẩn hóa từng cột trước PCA luôn bắt buộc"
+    answer: [0, 1, 2]
+    explanation: >-
+      Trong bài, độ trễ (độ lệch chuẩn 250 ms) chiếm 92 % phương sai trên dữ liệu gốc dù không liên quan tới chất
+      lượng; chuẩn hóa xong, thành phần đầu là trục chất lượng chung của ba cột còn lại. Thống kê chuẩn hóa, như mọi
+      thứ học từ dữ liệu, chỉ tính trên phần huấn luyện. Whitening làm ngược lại với phát biểu thứ tư: nó phóng to các
+      thành phần nhỏ, kể cả khi chúng chủ yếu là nhiễu. Embedding đã cùng thang thì thường chỉ cần trừ trung bình.
+
+  - id: pca-pitfalls
+    type: multi
+    prompt: >-
+      Bạn chạy PCA trên embedding của 5 000 đoạn văn và vẽ hai thành phần đầu. Những phát biểu nào đúng?
+    options:
+      - >-
+        Nếu hai thành phần đầu chỉ giải thích 6 % phương sai, khoảng cách trên hình không phản ánh tốt khoảng cách
+        thật
+      - "Đổi dấu một trục (như khi chạy trên máy khác) chỉ lật hình theo trục đó; khoảng cách giữa các điểm không đổi"
+      - "Một điểm ngoại lai rất xa có thể quay hẳn thành phần thứ nhất về phía nó"
+      - "Nếu dữ liệu nằm trên một đường cong một chiều, PCA luôn cho thấy một thành phần giải thích gần 100 %"
+      - "Hướng có phương sai lớn nhất cũng là hướng tách các lớp tốt nhất"
+    answer: [0, 1, 2]
+    explanation: >-
+      Hình 2-D chỉ giữ phần phương sai của hai thành phần đầu; phần còn lại bị chiếu mất. Mỗi cặp (u, v) chỉ xác định
+      tới dấu và LAPACK có thể trả dấu khác trên máy hay phiên bản khác; lật dấu một trục giữ nguyên mọi khoảng cách
+      trên hình, nhưng cần một quy ước dấu khi so sánh điểm số giữa các lần chạy. Trong bài, một điểm ở (0, 100) giữa
+      1 000 điểm quay thành phần đầu 89°. Một đường cong trong 10 chiều có thể chia đều phương sai cho 10 thành phần
+      (mỗi thành phần 10 %). PCA không nhìn nhãn: hướng phương sai lớn nhất có thể không liên quan tới lớp.
+
+  - id: randomized-svd-steps
+    type: ordering
+    prompt: Sắp xếp các bước của SVD ngẫu nhiên tìm k thành phần đầu của ma trận A (m × n).
+    items:
+      - "Lấy ma trận Gauss Ω cỡ n × ℓ với ℓ = k + p_os, trong đó p_os là số cột lấy dư"
+      - "Tính Y = AΩ và trực chuẩn hóa: Q = qr(Y)"
+      - "Lặp lũy thừa: Q = qr(AᵀQ), rồi Q = qr(AQ), vài lần"
+      - "Chiếu xuống: B = QᵀA, cỡ ℓ × n"
+      - "SVD của ma trận nhỏ B = ŨΣVᵀ, rồi U = QŨ, giữ k thành phần đầu"
+    explanation: >-
+      AΩ là ℓ = k + p_os tổ hợp ngẫu nhiên của các cột của A, nên span của nó gần như chứa không gian của k hướng kỳ
+      dị lớn nhất. Lặp lũy thừa nhân phổ lên lũy thừa 2q + 1, làm các hướng lớn trội hẳn khi phổ phẳng; trực chuẩn hóa
+      sau mỗi lần nhân để không mất chữ số. Mọi bước đắt chỉ là nhân ma trận; SVD chính xác chỉ chạy trên B nhỏ.
+
+  - id: pca-llm-uses
+    type: matching
+    prompt: Ghép mỗi cách dùng PCA hay SVD trong hệ LLM với điều nó cho biết hay làm được.
+    pairs:
+      - left: "Trừ trung bình và bỏ vài thành phần đầu của embedding"
+        right: "Giảm tính bất đẳng hướng: cosine của hai câu không liên quan về gần 0"
+      - left: "Chiếu embedding xuống k chiều đầu trước khi lập chỉ mục"
+        right: "Giảm bộ nhớ và chi phí tìm kiếm, đổi lại recall đo được"
+      - left: "Đếm số giá trị kỳ dị giữ 90 % năng lượng của một ma trận trọng số"
+        right: "Đo trọng số có thực sự hạng thấp hay không, liên quan tới chọn hạng LoRA"
+      - left: "SVD ngẫu nhiên trên ma trận 250 nghìn × 384"
+        right: "Lấy vài chục thành phần đầu mà không trả giá SVD đầy đủ"
+    explanation: >-
+      Embedding thường có một hướng trung bình chung làm mọi cosine dương; trừ nó đi (và vài thành phần trội) làm
+      cosine phản ánh nội dung hơn. Giảm chiều bằng PCA là một đánh đổi recall lấy bộ nhớ, phải đo. Phổ giá trị kỳ dị
+      cho biết một ma trận có nén được hạng thấp không (mục 2.1, bài 4). SVD ngẫu nhiên chỉ cần vài phép nhân ma trận.

@@ -1,0 +1,11 @@
+id: pca
+title: "PCA: phân tích thành phần chính"
+summary: "Giảm chiều tuyến tính: PCA như phương sai lớn nhất và sai số tái tạo nhỏ nhất, tính bằng SVD của dữ liệu đã trừ trung bình thay vì trị riêng của hiệp phương sai, quy ước dấu, phương sai giải thích và chọn số thành phần, chuẩn hóa, whitening và tái tạo, các chỗ PCA đánh lừa, SVD ngẫu nhiên cho ma trận lớn, và PCA trong hệ LLM: tính bất đẳng hướng của embedding, cấu trúc hạng thấp của trọng số, giảm chiều embedding cho tìm kiếm."
+estimated_minutes: 110
+objectives:
+  - Giải thích PCA theo hai cách (phương sai lớn nhất, sai số tái tạo nhỏ nhất) và tính tay thành phần chính của một tập điểm nhỏ.
+  - Tính PCA bằng SVD của dữ liệu đã trừ trung bình với quy ước dấu cố định, và giải thích vì sao không dùng trị riêng của ma trận hiệp phương sai.
+  - Chọn số thành phần theo tỉ lệ phương sai giải thích, và quyết định khi nào chuẩn hóa hay whitening.
+  - "Nhận ra các chỗ PCA đánh lừa: ngoại lai, cấu trúc phi tuyến, hình hai chiều, hướng không liên quan tới nhãn."
+  - Cài đặt SVD ngẫu nhiên với lặp lũy thừa, và dùng PCA để đo tính bất đẳng hướng của embedding, phổ của trọng số và đánh đổi recall khi giảm chiều embedding.
+exercises: [pca-svd]

@@ -1,0 +1,12 @@
+id: unsupervised-learning
+title: Học không giám sát
+summary: "Tìm cấu trúc trong dữ liệu không nhãn, theo cách hệ LLM dùng nó: k-means (thuật toán Lloyd, k-means++, chọn k, cosine cho embedding, mini-batch) như một công cụ lượng tử hóa vector cho chỉ mục IVF, product quantization, codebook trọng số và khử trùng lặp dữ liệu; và PCA (bằng SVD của dữ liệu đã trừ trung bình, phương sai giải thích, chuẩn hóa và whitening, SVD ngẫu nhiên) để đọc không gian embedding, đo cấu trúc hạng thấp của trọng số và giảm chiều cho tìm kiếm."
+section: unsupervised-learning
+tag: CORE
+estimated_hours: 4
+prerequisites: [linear-algebra, linear-models, model-evaluation]
+lessons: [k-means, pca]
+milestones:
+  - Cài đặt k-means++ và thuật toán Lloyd tái lập được, giải thích vì sao J không tăng nhưng chỉ tới cực tiểu địa phương, và chọn k theo bài toán phía sau thay vì theo khuỷu tay.
+  - Nén embedding bằng product quantization, tìm kiếm trên mã PQ bằng khoảng cách bất đối xứng (ADC), và đo recall, bộ nhớ của IVF và PQ so với tìm kiếm chính xác.
+  - Tính PCA bằng SVD với quy ước dấu cố định, chọn số thành phần theo phương sai giữ lại, và đo đánh đổi recall và bộ nhớ khi giảm chiều embedding.

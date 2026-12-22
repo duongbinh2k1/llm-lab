@@ -158,6 +158,13 @@ phases:
         topics: [decision tree, Gini, entropy, information gain, prefix sums, histogram binning, greedy growth, cost-complexity pruning, categorical features, missing values, impurity importance, permutation importance, bagging, random forest, out-of-bag error, boosting, gradient boosting, Newton leaf values, XGBoost objective, shrinkage, subsampling, early stopping, leaf-wise growth, TreeSHAP, learned cost models]
         project: Cây quyết định tìm điểm cắt bằng tổng tiền tố với permutation importance, bagging có sai số out-of-bag và gradient boosting cho squared và logistic loss có shrinkage, subsample và early stopping.
         module: trees-ensembles
+      - id: unsupervised-learning
+        title: "4.4 Học không giám sát"
+        tag: CORE
+        summary: K-means và lượng tử hóa vector, PCA bằng SVD.
+        topics: [k-means, Lloyd algorithm, k-means++, mini-batch k-means, spherical k-means, silhouette, vector quantization, IVF, product quantization, asymmetric distance computation, codebook quantization, semantic deduplication, PCA, SVD, explained variance, standardization, whitening, randomized SVD, power iterations, embedding anisotropy, outlier features]
+        project: K-means++ và Lloyd vector hóa với product quantization và tính khoảng cách bất đối xứng, PCA qua SVD có quy ước dấu cố định và randomized SVD với power iteration.
+        module: unsupervised-learning
 
   - id: deep-learning
     title: "III. Deep Learning"

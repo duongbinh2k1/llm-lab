@@ -1,0 +1,110 @@
+questions:
+  - id: lloyd-trace
+    type: code_output
+    prompt: >-
+      Đoạn sau chạy ba bước Lloyd trên bốn điểm một chiều, in phép gán và $J$ của phép gán đó. Nó in ra gì? (Nhớ
+      quy tắc hòa của `argmin`.)
+    code: |
+      import numpy as np
+
+      x = np.array([0.0, 2.0, 4.0, 10.0])
+      c = np.array([0.0, 4.0])
+      for step in range(3):
+          labels = np.argmin((x[:, None] - c) ** 2, axis=1)
+          print(labels.tolist(), float(((x - c[labels]) ** 2).sum()))
+          c = np.array([x[labels == j].mean() for j in range(2)])
+    answers:
+      - "[0, 0, 1, 1] 40.0\n[0, 0, 0, 1] 20.0\n[0, 0, 0, 1] 8.0"
+    explanation: >-
+      Bước 1: điểm 2 cách đều hai tâm 0 và 4, `argmin` chọn chỉ số nhỏ hơn, nên phép gán là [0, 0, 1, 1] với J = 0 +
+      4 + 0 + 36 = 40; tâm mới là 1 và 7. Bước 2: điểm 4 lại cách đều 1 và 7, về tâm 0; J = 1 + 1 + 9 + 9 = 20; tâm
+      mới là 2 và 10. Bước 3: phép gán không đổi, J = 4 + 0 + 4 + 0 = 8. J không bao giờ tăng giữa các bước.
+
+  - id: lloyd-properties
+    type: multi
+    prompt: Những phát biểu nào đúng về thuật toán Lloyd (gán vào tâm gần nhất, rồi đặt tâm vào trung bình cụm)?
+    options:
+      - "J không tăng ở bước gán và không tăng ở bước cập nhật tâm"
+      - "Thuật toán dừng sau hữu hạn bước"
+      - "Điểm dừng là cực tiểu toàn cục của J nếu chạy đủ lâu"
+      - "Kết quả phụ thuộc vào khởi tạo, nên người ta chạy nhiều lần và giữ nghiệm có J nhỏ nhất"
+      - "Đặt tâm vào trung vị thay vì trung bình vẫn cực tiểu đúng tổng bình phương khoảng cách"
+    answer: [0, 1, 3]
+    explanation: >-
+      Mỗi bước giải tối ưu một bài toán con khi giữ phần kia cố định, nên J không tăng; có hữu hạn cách chia điểm, nên
+      thuật toán dừng. Nhưng điểm dừng chỉ là điểm bất động (cực tiểu địa phương): trên 15 cụm Gauss, trung vị của
+      Lloyd từ khởi tạo ngẫu nhiên tệ hơn nghiệm tốt nhất 1,86 lần. Trung bình là thứ cực tiểu tổng bình phương;
+      trung vị cực tiểu tổng trị tuyệt đối (k-medians).
+
+  - id: kmeanspp-probability
+    type: numeric
+    prompt: >-
+      k-means++ trên bốn điểm một chiều 0, 1, 3, 10. Tâm đầu tiên là điểm 0. Xác suất để tâm thứ hai là điểm 10 là
+      bao nhiêu? (Viết dạng thập phân, ví dụ 0,5.)
+    answer: 0.909
+    tolerance_pct: 1
+    explanation: >-
+      D² tới tâm gần nhất là 0, 1, 9, 100, tổng 110. Xác suất chọn tỉ lệ với D², nên điểm 10 được chọn với xác suất
+      100/110 ≈ 0,909. Điểm xa mọi tâm đã có gần như chắc chắn trở thành tâm, nên các tâm trải ra trên các cụm, và
+      điểm 0 (D = 0) không bao giờ bị chọn lại.
+
+  - id: choosing-k
+    type: single
+    prompt: >-
+      Chạy k-means trên 1 000 điểm phân phối đều trên một hình vuông (không có cụm nào), silhouette trung bình với
+      k = 4 là 0,41. Kết luận nào đúng?
+    options:
+      - "Dữ liệu có 4 cụm, vì silhouette dương"
+      - "k-means luôn trả về k cụm; silhouette dương ở đây không chứng minh có cấu trúc cụm"
+      - "Nên chọn k làm J nhỏ nhất, tức k càng lớn càng tốt"
+      - "Silhouette chỉ âm khi k quá lớn, nên k = 4 là an toàn"
+    answer: 1
+    explanation: >-
+      k-means chia mọi tập dữ liệu thành k ô Voronoi, dù dữ liệu có cụm hay không, và khoảng cách trong mỗi ô vẫn
+      nhỏ hơn khoảng cách tới ô bên cạnh, nên silhouette dương. Trên dữ liệu đều, đường J theo k không có khuỷu tay
+      và silhouette quanh 0,4 với mọi k. J luôn giảm khi k tăng nên không dùng để chọn k; trong hệ LLM, k được chọn
+      theo chỉ số của bài toán phía sau (recall, độ trễ, số bit).
+
+  - id: embedding-distance
+    type: single
+    prompt: >-
+      Bạn phân cụm embedding của 1 triệu câu hỏi người dùng để tìm chủ đề. Độ dài các vector embedding dao động
+      từ 0,3 tới 3,8 và không liên quan tới chủ đề. Nên làm gì trước khi chạy k-means?
+    options:
+      - "Không cần gì, k-means Euclid tự bỏ qua độ dài"
+      - "Chuẩn hóa mỗi vector về độ dài 1 (hoặc dùng spherical k-means)"
+      - "Chuẩn hóa từng chiều về trung bình 0 và độ lệch chuẩn 1, giữ nguyên độ dài vector"
+      - "Tăng k cho tới khi mỗi cụm chỉ chứa vector có độ dài giống nhau"
+    answer: 1
+    explanation: >-
+      Khoảng cách Euclid trên vector gốc trộn hướng (nghĩa) với độ dài (không mang nghĩa ở đây). Trong thí nghiệm của
+      bài, k-means trên vector gốc có độ thuần khiết 0,42 vì gom các vector ngắn lại với nhau; chuẩn hóa về độ dài 1
+      trước cho 1,00. Giữa hai vector đơn vị, khoảng cách Euclid xếp hạng đúng như cosine; tâm cụm thì không có độ
+      dài 1, nên phép gán chỉ gần như theo cosine, và spherical k-means chuẩn hóa cả tâm để phép gán đúng là cosine.
+
+  - id: pq-memory
+    type: numeric
+    prompt: >-
+      10 triệu embedding float32 768 chiều được nén bằng product quantization với m = 64 đoạn con, mỗi đoạn 256 tâm
+      (một byte mỗi mã). Tỉ lệ nén (byte gốc chia byte mã, bỏ qua codebook) là bao nhiêu?
+    answer: 48
+    tolerance_pct: 0
+    explanation: >-
+      Mỗi vector gốc là 768 × 4 = 3 072 byte; mã PQ là 64 byte. Tỉ lệ 3 072 / 64 = 48: 30,72 GB còn 640 MB. Codebook
+      chỉ có 64 × 256 tâm con 12 chiều, tức 196 608 số float32 (khoảng 0,8 MB), không đáng kể so với mã.
+
+  - id: ivfpq-query
+    type: ordering
+    prompt: Sắp xếp các bước trả lời một câu hỏi trên chỉ mục IVF-PQ có xếp lại chính xác.
+    items:
+      - "Tính khoảng cách từ câu hỏi tới n_list tâm thô và chọn n_probe danh sách gần nhất"
+      - >-
+        Với mỗi danh sách, lấy phần dư của câu hỏi so với tâm danh sách và dựng bảng m × 256 khoảng cách tới các
+        tâm con
+      - "Quét mã PQ trong các danh sách, cộng m giá trị tra bảng cho mỗi vector"
+      - "Giữ vài trăm ứng viên có khoảng cách xấp xỉ nhỏ nhất"
+      - "Tính lại khoảng cách chính xác cho các ứng viên từ vector gốc và trả về top-k"
+    explanation: >-
+      IVF chọn trước vùng cần quét (nguồn sai số: láng giềng thật nằm ở danh sách khác). PQ trong IVF-PQ mã hóa phần dư
+      so với tâm danh sách, nên bảng ADC dựng từ phần dư của câu hỏi. Quét chỉ là tra bảng và cộng, không giải nén.
+      Khoảng cách xấp xỉ đủ để lọc ứng viên; xếp lại chính xác trên vài trăm ứng viên đưa recall về gần 1.

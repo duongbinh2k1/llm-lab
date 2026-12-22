@@ -1,0 +1,46 @@
+id: kmeans-pq
+title: k-means++, thuật toán Lloyd và product quantization
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `kmeans.py` bằng NumPy (không dùng scipy hay scikit-learn). Có sẵn `KMeansResult`, `as_points`,
+  `as_codebooks` và `as_codes` (kiểm tra đầu vào, trả về bản sao, `ValueError` khi sai). Không sửa dữ liệu vào.
+
+  - `squared_distances(X, centers)`: ma trận `(n, k)` của `‖x_i − c_j‖²`, tính bằng
+    `‖x‖² − 2·X @ Cᵀ + ‖c‖²` rồi chặn dưới ở 0. `ValueError` khi hai mảng không phải 2-D hữu hạn hay khác số cột.
+  - `kmeans_plusplus(X, k, rng)`: mảng số nguyên `(k,)` chỉ số các tâm, rút từ `rng` đúng thứ tự sau. Tâm đầu:
+    `int(rng.integers(n))`. Giữ `d2[i]` = bình phương khoảng cách từ điểm `i` tới tâm gần nhất đã chọn, khoảng cách
+    tới tâm `s` tính bằng `np.sum((X - X[s]) ** 2, axis=1)`. Mỗi tâm tiếp theo: `cum = np.cumsum(d2)`,
+    `u = rng.random()`, chỉ số `np.searchsorted(cum, u * cum[-1], side="right")`, rồi `d2 = np.minimum(d2, ...)`.
+    `ValueError` khi `k < 1`, `k > n`, hay `cum[-1] == 0` trước khi đủ `k` tâm (ít hơn `k` điểm phân biệt).
+  - `update_centers(X, labels, point_cost, k)`: tâm mới `(k, d)` là trung bình các điểm của từng cụm. Các cụm rỗng,
+    theo thứ tự chỉ số cụm tăng dần, lần lượt nhận các điểm có `point_cost` lớn nhất theo thứ tự giảm dần (hòa thì
+    điểm có chỉ số nhỏ hơn trước), mỗi điểm dùng tối đa một lần. `ValueError` khi `labels` không phải mảng số nguyên
+    `(n,)` trong `[0, k)` hay `point_cost` không có hình dạng `(n,)`.
+  - `lloyd(X, init_centers, max_iter)`: mỗi bước gán `labels = argmin` của `squared_distances` (hòa thì tâm chỉ số
+    nhỏ nhất), ghi `J` của phép gán đó vào lịch sử; nếu `labels` bằng `labels` của bước trước thì dừng, ngược lại
+    `centers = update_centers(X, labels, cost, k)` với `cost` là khoảng cách bình phương của mỗi điểm tới tâm được
+    gán. Trả về `KMeansResult(centers, labels, inertia, n_iter, history)`: `centers` là các tâm mà `labels` cuối được
+    gán vào, `n_iter` là số bước gán (kể cả bước cuối không đổi), `history` có độ dài `n_iter`. `RuntimeError` khi
+    hết `max_iter` bước; `ValueError` khi `max_iter < 1`, khác số cột hay `k > n`.
+  - `inertia(X, centers)`: tổng khoảng cách bình phương từ mỗi điểm tới tâm gần nhất.
+  - `kmeans(X, k, n_init, seed, max_iter)`: `seed` là số nguyên hay danh sách số nguyên. Một
+    `rng = np.random.default_rng(seed)` dùng chung cho `n_init` lần `lloyd(X, X[kmeans_plusplus(X, k, rng)], max_iter)`;
+    giữ lần có `inertia` nhỏ nhất ngặt (hòa thì lần đầu). `ValueError` khi `n_init < 1`.
+  - `pq_train(X, m, ks, seed)`: codebook `(m, ks, ds)` với `ds = d // m`; codebook `j` là
+    `kmeans(X[:, j*ds:(j+1)*ds], ks, seed=[seed, j]).centers` (mỗi đoạn một luồng số ngẫu nhiên riêng, nên `kmeans`
+    phải chuyển nguyên `seed` cho `np.random.default_rng`). `ValueError` khi `m < 1`, `d` không chia hết cho `m`,
+    hay `ks` ngoài `[1, min(256, n)]`.
+  - `pq_encode(X, codebooks)`: mã `(n, m)` kiểu `uint8`, mã `[i, j]` là chỉ số tâm con gần nhất của đoạn `j` của hàng
+    `i` (hòa thì chỉ số nhỏ hơn). `ValueError` khi số cột khác `m · ds`.
+  - `pq_decode(codes, codebooks)`: `(n, m · ds)`, hàng `i` nối `codebooks[j, codes[i, j]]` theo `j`.
+  - `adc_distances(queries, codes, codebooks)`: `(q, n)` khoảng cách bình phương xấp xỉ. Với mỗi đoạn `j`, dựng bảng
+    `T_j = squared_distances(queries[:, j*ds:(j+1)*ds], codebooks[j])` cỡ `(q, ks)` rồi cộng `T_j[:, codes[:, j]]`;
+    không giải nén. `ValueError` khi số cột hay mã không hợp lệ (dùng `as_codes`).
+files: [kmeans.py]
+hints:
+  - "Khoảng cách: d2 = (X**2).sum(1)[:, None] - 2 * X @ C.T + (C**2).sum(1)[None, :], rồi np.maximum(d2, 0.0)."
+  - "k-means++: seeds[t] = np.searchsorted(cum, rng.random() * cum[-1], side='right'). Gọi rng.random() đúng một lần cho mỗi tâm sau tâm đầu, không gọi thêm lần nào khác."
+  - "Trung bình theo cụm không cần vòng lặp: counts = np.bincount(labels, minlength=k); sums = np.zeros((k, d)); np.add.at(sums, labels, X)."
+  - "Cụm rỗng: empty = np.flatnonzero(counts == 0); far = np.argsort(-cost, kind='stable')[:empty.size]; centers[empty] = X[far]."
+  - "Giải nén không cần vòng lặp: codebooks[np.arange(m), codes] có hình dạng (n, m, ds), reshape thành (n, m * ds)."

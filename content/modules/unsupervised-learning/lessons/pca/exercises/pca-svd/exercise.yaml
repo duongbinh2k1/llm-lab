@@ -1,0 +1,37 @@
+id: pca-svd
+title: PCA bằng SVD và SVD ngẫu nhiên
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `pca.py` bằng NumPy (`np.linalg.svd` và `np.linalg.qr` được dùng; không dùng `eig`, `eigh` hay ma
+  trận hiệp phương sai). Có sẵn `PCAModel` và `as_points` (kiểm tra đầu vào, trả về bản sao, `ValueError` khi sai).
+  Không sửa dữ liệu vào.
+
+  - `flip_signs(U, Vt)`: bản sao của `U` và `Vt` với dấu cố định: hàng `i` của `Vt` nhân với dấu của phần tử có trị
+    tuyệt đối lớn nhất của hàng đó (hòa thì phần tử đầu tiên theo `np.argmax`; hàng toàn 0 giữ dấu +), cột `i` của
+    `U` nhân với cùng dấu đó.
+  - `pca_fit(X, n_components)`: trừ trung bình cột, SVD mỏng (`full_matrices=False`), sửa dấu bằng `flip_signs`, giữ
+    `n_components` thành phần đầu (mặc định `min(n, d)`). `explained_variance = s² / (n − 1)`;
+    `explained_variance_ratio = s² / (tổng s² của cả min(n, d) giá trị kỳ dị)`, nên khi cắt bớt tổng tỉ lệ nhỏ hơn 1.
+    Trả về `PCAModel(mean, components (k, d), singular_values, explained_variance, explained_variance_ratio,
+    n_samples)`. `ValueError` khi `n_components` ngoài `[1, min(n, d)]` hay mọi cột là hằng số.
+  - `pca_transform(model, X, whiten)`: `(X - mean) @ components.T`; khi `whiten`, chia thêm cho
+    `sqrt(explained_variance)`. `ValueError` khi `X` không có `d` cột, hay khi `whiten` mà có thành phần với
+    `explained_variance <= VARIANCE_TOL · explained_variance[0]`.
+  - `pca_inverse_transform(model, scores, whiten)`: `scores @ components + mean`, trước đó nhân với
+    `sqrt(explained_variance)` khi `whiten`. `ValueError` khi `scores` không có `k` cột.
+  - `n_components_for_ratio(ratio, target)`: `k` nhỏ nhất với `cumsum(ratio)[k - 1] >= target - RATIO_TOL`.
+    `ValueError` khi `target` ngoài `(0, 1]`, `ratio` không phải mảng 1-D hữu hạn, không rỗng, không âm, hay không bao
+    giờ đạt `target`.
+  - `randomized_svd(A, k, n_oversamples, n_iter, seed)`: `l = min(k + n_oversamples, m, n)`;
+    `Omega = np.random.default_rng(seed).standard_normal((n, l))`; `Q` là `Q` của `np.linalg.qr(A @ Omega)`; mỗi
+    vòng lặp lũy thừa: `Q = qr(A.T @ Q)` rồi `Q = qr(A @ Q)`; sau đó `B = Q.T @ A`, SVD mỏng của `B`, `U = Q @ Ub`;
+    giữ `k` thành phần đầu và sửa dấu bằng `flip_signs`. Trả về `(U (m, k), s (k,), Vt (k, n))`. `ValueError` khi `A`
+    không phải mảng 2-D hữu hạn không rỗng, `k` ngoài `[1, min(m, n)]`, `n_oversamples < 0` hay `n_iter < 0`.
+files: [pca.py]
+hints:
+  - "u, s, vt = np.linalg.svd(X - mean, full_matrices=False): các hàng của vt là các thành phần chính, s giảm dần."
+  - "Sửa dấu: pivots = Vt[np.arange(r), np.argmax(np.abs(Vt), axis=1)]; signs = np.where(pivots < 0, -1.0, 1.0); trả về U * signs và Vt * signs[:, None]."
+  - "Tính tỉ lệ trước khi cắt: total = np.sum(s**2) trên mọi giá trị kỳ dị, rồi mới lấy s[:k]."
+  - "Chọn k: reached = np.flatnonzero(np.cumsum(ratio) >= target - RATIO_TOL); k = reached[0] + 1 nếu có."
+  - "SVD ngẫu nhiên: mỗi lần nhân với A hay A.T đều trực chuẩn lại bằng q, _ = np.linalg.qr(...), nếu không các cột hội tụ về cùng một hướng và mất chữ số."

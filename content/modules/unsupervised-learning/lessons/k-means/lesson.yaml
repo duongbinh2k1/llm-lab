@@ -1,0 +1,11 @@
+id: k-means
+title: k-means và lượng tử hóa vector
+summary: "Phân cụm bằng tổng bình phương trong cụm: thuật toán Lloyd và vì sao nó không làm J tăng, cực tiểu địa phương và k-means++, chọn k và giới hạn của khuỷu tay và silhouette, thang đo và khoảng cách cosine cho embedding, cụm rỗng và mini-batch, rồi k-means trong hệ LLM: chỉ mục IVF, product quantization với tính khoảng cách bất đối xứng, codebook cho trọng số và KV cache, khử trùng lặp dữ liệu huấn luyện."
+estimated_minutes: 120
+objectives:
+  - Viết hàm mục tiêu của k-means, chạy tay thuật toán Lloyd, và chứng minh J không tăng ở cả hai bước.
+  - Giải thích k-means++ và bảo đảm O(log k) theo kỳ vọng của nó, và dùng nhiều lần khởi tạo để tránh cực tiểu địa phương xấu.
+  - Chọn k và tiền xử lý (chuẩn hóa cột, chuẩn hóa độ dài cho embedding) đúng với dữ liệu, và biết khi nào silhouette đánh lừa.
+  - Cài đặt product quantization và tính khoảng cách bất đối xứng, và tính bộ nhớ mỗi vector của một chỉ mục.
+  - Đọc đánh đổi recall, độ trễ và bộ nhớ của IVF và PQ, và nhận ra k-means trong codebook lượng tử hóa và khử trùng lặp dữ liệu.
+exercises: [kmeans-pq]
