@@ -1,0 +1,11 @@
+id: neural-language-models
+title: Mô hình ngôn ngữ nơ-ron
+summary: "Từ bảng đếm tới tham số dùng chung: mô hình ngôn ngữ MLP của Bengio và cộng sự (2003) và số tham số của nó, embedding như phép nhân với vector one-hot và gradient scatter-add, chi phí của lớp đầu ra, weight tying và khi nào nó có lợi, so sánh với Kneser–Ney trên cùng tập kiểm tra theo byte và trộn hai mô hình, một nguồn tổng hợp cho thấy dùng chung tham số thắng ở đâu, và RNN, LSTM cùng lý do attention thay thế chúng."
+estimated_minutes: 100
+objectives:
+  - Mô tả mô hình ngôn ngữ MLP và đếm chính xác số tham số của nó, có và không có weight tying.
+  - Giải thích embedding như phép nhân với vector one-hot và suy ra gradient của nó.
+  - Ước lượng chi phí lớp đầu ra và đánh giá khi nào weight tying có lợi.
+  - Huấn luyện một mô hình ngôn ngữ nơ-ron tất định trên CPU và so sánh nó với Kneser–Ney theo bits per byte trên cùng dữ liệu giữ lại.
+  - Nêu các giới hạn của RNN và lý do attention thay thế nó, kèm cái giá là KV cache.
+exercises: [mlp-language-model]

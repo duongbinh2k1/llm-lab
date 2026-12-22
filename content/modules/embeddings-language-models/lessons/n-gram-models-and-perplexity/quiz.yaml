@@ -1,0 +1,112 @@
+questions:
+  - id: addk-mass
+    type: numeric
+    prompt: >-
+      Một ngữ cảnh $h$ đã gặp 20 lần trong tập huấn luyện, theo sau bởi 16 byte khác nhau; 240 byte còn lại của từ vựng
+      ($V = 256$) chưa từng theo sau $h$. Với làm trơn add-k, $k = 0{,}05$, tổng xác suất mô hình dành cho 240 byte chưa
+      gặp đó là bao nhiêu phần trăm?
+    answer: 36.6
+    tolerance_pct: 1
+    unit: "%"
+    explanation: >-
+      Mỗi byte chưa gặp nhận k / (c(h) + kV) = 0,05 / (20 + 12,8) = 0,05 / 32,8. Nhân với 240 byte: 12 / 32,8 ≈ 0,366,
+      tức 36,6 % khối xác suất cho những byte mà 20 lần quan sát chưa từng thấy, chia đều cho chúng bất kể byte đó
+      phổ biến hay hiếm. Ngữ cảnh càng ít lần xuất hiện thì kV càng lấn át c(h); ở bậc cao, phần lớn ngữ cảnh rơi vào
+      trường hợp này.
+
+  - id: interpolation-vs-backoff
+    type: single
+    prompt: Điểm khác nhau cốt lõi giữa nội suy (interpolation) và backoff trong mô hình n-gram là gì?
+    options:
+      - "Nội suy trộn bậc thấp vào mọi xác suất, kể cả khi n-gram bậc cao có số đếm dương; backoff chỉ dùng bậc thấp khi số đếm bậc cao bằng 0"
+      - "Backoff trộn mọi bậc với trọng số cố định; nội suy chỉ dùng bậc thấp khi số đếm bậc cao bằng 0"
+      - "Nội suy không cần chuẩn hóa còn backoff thì cần"
+      - "Backoff chỉ dùng được cho bigram"
+    answer: 0
+    explanation: >-
+      Nội suy luôn cộng một phần của phân phối bậc thấp, nên một n-gram đã gặp vẫn nhận thông tin từ ngữ cảnh ngắn hơn.
+      Backoff dùng ước lượng bậc cao (đã chiết khấu) khi n-gram có số đếm, và chỉ lùi xuống bậc thấp, nhân hệ số chuẩn
+      hóa, khi số đếm bằng 0. Cả hai đều phải chuẩn hóa thành phân phối; stupid backoff là ngoại lệ có chủ đích, không
+      chuẩn hóa và vì vậy không có perplexity.
+
+  - id: continuation-counts
+    type: code_output
+    prompt: Đoạn sau đếm tần suất và số từ khác nhau đứng ngay trước mỗi từ. Nó in ra gì?
+    code: |
+      from collections import Counter, defaultdict
+
+      words = "huấn luyện mô hình huấn luyện nhanh chạy nhanh rất nhanh".split()
+      count = Counter(words)
+      left = defaultdict(set)
+      for a, b in zip(words, words[1:]):
+          left[b].add(a)
+      print(count["luyện"], len(left["luyện"]))
+      print(count["nhanh"], len(left["nhanh"]))
+      print(sum(len(s) for s in left.values()))
+    answers:
+      - "2 1\n3 3\n9"
+    explanation: >-
+      "luyện" xuất hiện 2 lần, cả hai sau "huấn", nên số đếm tiếp nối N1+(• luyện) = 1. "nhanh" xuất hiện 3 lần sau
+      ba từ khác nhau (luyện, chạy, rất), nên bằng 3. Tổng các tập là số cặp từ khác nhau (9; cặp "huấn luyện" lặp lại
+      chỉ tính một lần), cũng là mẫu số của unigram Kneser–Ney: p_KN(luyện) = 1/9, p_KN(nhanh) = 3/9.
+
+  - id: kn-by-hand
+    type: numeric
+    prompt: >-
+      Dùng đúng mô hình của ví dụ tính tay trong bài (chuỗi `a b a b c b a c c b a b`, Kneser–Ney nội suy bậc 2,
+      $D = 0{,}5$ ở cả hai bậc, $V = 3$). Tính $p(b \mid c)$.
+    answer: 0.611
+    tolerance_pct: 1
+    explanation: >-
+      Sau `c` có `b` 2 lần và `c` 1 lần: tổng 3, hai loại. Bậc 1 theo số đếm tiếp nối cho p(b) = 1/3 (đã tính trong
+      bài). p(b | c) = (2 - 0,5)/3 + 0,5 · 2/3 · 1/3 = 0,5 + 0,111 = 0,611. Phần 0,5 · 2/3 = 1/3 là khối xác suất bị trừ
+      khỏi hai số đếm, chia lại theo phân phối bậc 1.
+
+  - id: kn-discount
+    type: multi
+    prompt: Những phát biểu nào đúng về Kneser–Ney nội suy?
+    options:
+      - "Mỗi số đếm dương của một ngữ cảnh bị trừ cùng một discount D, và tổng phần bị trừ được chia cho bậc thấp"
+      - "Ngữ cảnh gặp càng nhiều lần (với cùng số loại token theo sau) thì phần khối xác suất chuyển cho bậc thấp càng lớn"
+      - "Bậc cao nhất dùng số đếm thô, các bậc thấp hơn dùng số đếm tiếp nối N1+(• g)"
+      - "Ước lượng D = n1/(n1 + 2n2) luôn cho D = 0,5"
+      - "Modified Kneser–Ney dùng discount riêng cho n-gram có số đếm 1, 2 và từ 3 trở lên"
+    answer: [0, 2, 4]
+    explanation: >-
+      Khối xác suất chuyển xuống là D · N1+(h •) / c(h): với cùng số loại token, c(h) càng lớn thì phần này càng nhỏ,
+      nên ngữ cảnh nhiều bằng chứng tự tin hơn. D phụ thuộc số n-gram xuất hiện một và hai lần, trên kho của Lab từ 0,36
+      ở bậc 1 tới 0,88 ở bậc 7. Chen và Goodman (1998) tách D theo số đếm 1, 2 và 3+.
+
+  - id: unk-perplexity
+    type: single
+    prompt: >-
+      Trên cùng tập kiểm tra, mô hình A (từ vựng 500 từ + `<unk>`) có perplexity mỗi từ 30, mô hình B (toàn bộ từ của
+      tập huấn luyện + `<unk>`) có perplexity 90. Kết luận nào đúng?
+    options:
+      - "A tốt hơn B ba lần"
+      - "Không so sánh được: A gộp 17 % số từ vào `<unk>` nên đoán dễ hơn; phải so trên một đơn vị chung như bits per byte với mô hình không có OOV"
+      - "B tốt hơn vì từ vựng lớn hơn"
+      - "Hai mô hình tương đương vì cùng tập kiểm tra"
+    answer: 1
+    explanation: >-
+      Perplexity chỉ so sánh được khi hai mô hình phân phối xác suất trên cùng một không gian sự kiện. A chỉ phải đoán
+      "đây là một từ hiếm" cho 16,9 % số từ, không phải đoán từ nào; con số 30 bỏ qua thông tin đó. So sánh đúng cần mô
+      hình trên toàn bộ văn bản (byte hay token mức byte) và một đơn vị theo văn bản như bits per byte.
+
+  - id: ngram-uses
+    type: matching
+    prompt: Nối mỗi công việc trong một hệ LLM với cách n-gram được dùng cho nó.
+    pairs:
+      - left: "Kiểm tra nhiễm bẩn benchmark"
+        right: "Tìm n-gram dài (ví dụ 13-gram) của câu hỏi trong dữ liệu huấn luyện"
+      - left: "Khử trùng lặp gần đúng"
+        right: "MinHash trên tập n-gram (shingle) của mỗi tài liệu"
+      - left: "Prompt lookup decoding"
+        right: "Lấy các token theo sau n-gram cuối khi nó xuất hiện trong prompt làm bản nháp"
+      - left: "Infini-gram"
+        right: "Suffix array trên toàn bộ kho để đếm n-gram bất kỳ khi được hỏi"
+      - left: "Lọc chất lượng kiểu CCNet"
+        right: "Perplexity của một mô hình 5-gram huấn luyện trên Wikipedia"
+    explanation: >-
+      N-gram rẻ, tất định và giải thích được, nên vẫn nằm trong pipeline dữ liệu (khử trùng lặp, lọc, kiểm tra nhiễm
+      bẩn) và trong suy luận (đoán nháp cho speculative decoding), dù không còn là mô hình ngôn ngữ chính.

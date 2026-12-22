@@ -1,0 +1,100 @@
+questions:
+  - id: pmi-by-hand
+    type: numeric
+    prompt: >-
+      Một ma trận đồng xuất hiện có tổng $N = 10\,000$ cặp. Cặp $(w, c)$ xuất hiện 20 lần, tổng hàng của $w$ là 100 và
+      tổng cột của $c$ là 200. Tính PMI(w, c) theo log tự nhiên (không làm trơn).
+    answer: 2.303
+    tolerance_pct: 1
+    explanation: >-
+      PMI = ln(M_wc · N / (#w · #c)) = ln(20 · 10 000 / (100 · 200)) = ln 10 ≈ 2,303. Nếu w và c độc lập, cặp này chỉ
+      xuất hiện 100 · 200 / 10 000 = 2 lần; nó xuất hiện 20 lần, gấp 10 lần mức ngẫu nhiên.
+
+  - id: svd-pipeline
+    type: ordering
+    prompt: Sắp xếp các bước dựng embedding từ bằng PPMI và SVD, rồi tìm láng giềng của một từ.
+    items:
+      - "Đếm cặp (từ, ngữ cảnh) trong cửa sổ ±L thành ma trận M"
+      - "Tính PMI với phân phối ngữ cảnh làm trơn α = 0,75"
+      - "Kẹp các giá trị âm và ô chưa gặp về 0 (PPMI)"
+      - "SVD cắt ngắn, lấy E = U_d Σ_d^β"
+      - "Chuẩn hóa mỗi hàng của E về độ dài 1"
+      - "Xếp các từ theo cosine với từ cần tìm"
+    explanation: >-
+      Đếm trước, rồi đổi số đếm thành PMI để bỏ ảnh hưởng của tần suất, kẹp về PPMI vì giá trị âm không tin cậy, rồi
+      SVD để các từ có ngữ cảnh tương tự dùng chung hướng. Chuẩn hóa trước khi so cosine để độ dài vector (thường liên
+      quan tới tần suất) không chi phối thứ hạng.
+
+  - id: noise-distribution
+    type: code_output
+    prompt: Phân phối nhiễu của word2vec cho ba từ có số đếm 1, 16 và 81. Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+
+      counts = np.array([1, 16, 81])
+      weights = counts**0.75
+      print(np.round(weights, 2))
+      print(np.round(weights / weights.sum(), 3))
+    answers:
+      - "[ 1.  8. 27.]\n[0.028 0.222 0.75 ]"
+    explanation: >-
+      16^0,75 = 2^3 = 8 và 81^0,75 = 3^3 = 27. Theo tần suất thô, từ hiếm nhất chiếm 1/98 ≈ 1 % số mẫu âm; sau lũy thừa
+      3/4 nó chiếm 1/36 ≈ 2,8 %. Lũy thừa nhỏ hơn 1 làm phẳng phân phối, nên từ hiếm được dùng làm mẫu âm thường hơn.
+
+  - id: subsampling
+    type: numeric
+    prompt: >-
+      Với subsampling của word2vec theo công thức của bài báo, $1 - \sqrt{t/f}$, ngưỡng $t = 10^{-5}$, một từ chiếm 1 %
+      số vị trí của kho ($f = 0{,}01$) bị bỏ ở mỗi lần xuất hiện với xác suất bao nhiêu phần trăm?
+    answer: 96.8
+    tolerance_pct: 1
+    unit: "%"
+    explanation: >-
+      1 - sqrt(t / f) = 1 - sqrt(10^-5 / 10^-2) = 1 - sqrt(0,001) ≈ 1 - 0,0316 = 0,968. Chỉ khoảng 3 % số lần xuất hiện
+      của một từ rất phổ biến được giữ lại; từ có f ≤ t không bao giờ bị bỏ. Công thức trong mã word2vec và gensim,
+      1 - sqrt(t/f) - t/f, cho 96,7 %.
+
+  - id: shifted-pmi
+    type: numeric
+    prompt: >-
+      Theo phân tích của Levy và Goldberg (2014), một cặp $(w, c)$ có PMI bằng $\ln 10$. Với $k = 5$ mẫu âm, phân phối
+      nhiễu là unigram và số chiều đủ lớn, tích $\mathbf{w}^\top \mathbf{c}$ ở nghiệm tối ưu của SGNS bằng bao nhiêu?
+    answer: 0.693
+    tolerance_pct: 1
+    explanation: >-
+      Ở nghiệm tối ưu, w·c = PMI(w, c) - ln k = ln 10 - ln 5 = ln 2 ≈ 0,693. Càng nhiều mẫu âm, mọi tích càng bị đẩy
+      xuống một hằng số ln k; thứ tự giữa các cặp không đổi.
+
+  - id: analogy-exclusion
+    type: single
+    prompt: >-
+      Giải "man : king :: woman : ?" bằng 3CosAdd nhưng quên loại ba từ đầu vào khỏi danh sách ứng viên. Kết quả hay gặp
+      nhất là gì?
+    options:
+      - "Vẫn ra queen, vì phép trừ vector đã mã hóa quan hệ giới tính"
+      - "Một trong các từ đầu vào, ở đây là king: mỗi từ đầu vào được cộng một số hạng tự tương đồng bằng 1, và king thắng woman vì man gần woman hơn gần king"
+      - "Một từ ngẫu nhiên, vì cosine không xác định khi chưa loại từ đầu vào"
+      - "Từ phổ biến nhất của từ vựng"
+    answer: 1
+    explanation: >-
+      Với vector đơn vị, điểm của b là 1 + b̂·ĉ − â·b̂ và của c là 1 + b̂·ĉ − â·ĉ: số hạng 1 là cosine của từ với chính
+      nó, thứ mà đáp án thật không có. b thắng c khi a gần c hơn gần b; man gần woman hơn gần king, nên kết quả là king.
+      Bài báo word2vec loại các từ đầu vào khỏi tìm kiếm. Linzen (2016) báo rằng không loại thì 93 % số câu của bộ
+      analogy đó trả về c và 5 % trả về b; trên kho của Lab, cả 16 lần thử (8 analogy, hai loại embedding) đều trả về
+      một từ đầu vào, 13 lần c và 3 lần b.
+
+  - id: static-vs-contextual
+    type: multi
+    prompt: Những phát biểu nào đúng về embedding tĩnh (word2vec, PPMI-SVD) so với ma trận embedding của một LLM?
+    options:
+      - "Embedding tĩnh cho cùng một vector cho mọi nghĩa của một từ"
+      - "Hàng của ma trận embedding đầu vào của LLM ứng với token, không phải từ"
+      - "Ma trận embedding của LLM được huấn luyện riêng bằng word2vec trước, rồi đóng băng"
+      - "Lớp đầu ra của LLM là một ma trận V × d có vai trò như ma trận ngữ cảnh C của word2vec"
+      - "Vì đã học bằng cosine, embedding của LLM không cần trừ trung bình hay chuẩn hóa trước khi so sánh"
+    answer: [0, 1, 3]
+    explanation: >-
+      word2vec gán một vector cho mỗi từ, bất kể ngữ cảnh. LLM tra một hàng cho mỗi token (mục 7.1) và học ma trận đó
+      cùng toàn bộ mạng bằng loss dự đoán token kế tiếp; các lớp sau mới tạo vector theo ngữ cảnh. Logit của token c là
+      tích vô hướng của trạng thái ẩn với vector đầu ra của c, như w·c trong SGNS. Mục 4.4, bài 2 đã đo rằng embedding
+      thật dồn vào một hình nón hẹp, nên vẫn cần trừ trung bình và chuẩn hóa.

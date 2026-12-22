@@ -1,0 +1,11 @@
+id: word-embeddings
+title: Word embeddings
+summary: "Vector của từ học từ đâu: giả thuyết phân bố, ma trận đồng xuất hiện, PMI và PPMI với làm trơn phân phối ngữ cảnh, SVD cắt ngắn, word2vec skip-gram với negative sampling (loss, gradient, phân phối nhiễu lũy thừa 3/4, subsampling), kết quả của Levy và Goldberg rằng SGNS phân rã ma trận PMI dịch đi log k, analogy và cái bẫy của việc không loại từ đầu vào, đánh giá nội tại và ngoại tại, và đường nối tới ma trận embedding và lớp đầu ra của LLM."
+estimated_minutes: 100
+objectives:
+  - Dựng ma trận đồng xuất hiện theo cửa sổ, tính PMI và PPMI có làm trơn, và giải thích vì sao PMI tốt hơn số đếm thô.
+  - Tạo embedding bằng SVD cắt ngắn của PPMI và đọc láng giềng theo cosine.
+  - Viết loss và gradient của skip-gram với negative sampling, kể cả cộng dồn gradient cho các hàng lặp lại.
+  - Suy ra rằng nghiệm tối ưu của SGNS là PMI dịch đi log k, và kiểm chứng bằng số.
+  - Giải analogy bằng 3CosAdd, nêu các giới hạn của nó, và liên hệ embedding tĩnh với ma trận embedding của LLM.
+exercises: [ppmi-and-sgns]

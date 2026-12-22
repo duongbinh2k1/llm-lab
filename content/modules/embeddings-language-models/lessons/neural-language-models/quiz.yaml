@@ -1,0 +1,108 @@
+questions:
+  - id: mlp-parameters
+    type: numeric
+    prompt: >-
+      Một mô hình ngôn ngữ MLP theo kiểu của bài có $V = 1\,000$ token, ngữ cảnh $c = 4$, embedding $d = 64$, lớp ẩn
+      $d_h = 128$, không weight tying, embedding có thêm một hàng BOS. Mô hình có bao nhiêu tham số? (Nhập số không có
+      dấu phân cách.)
+    answer: 225960
+    tolerance_pct: 0.1
+    explanation: >-
+      Embedding (V + 1) · d = 1 001 · 64 = 64 064; lớp ẩn c · d · d_h + d_h = 4 · 64 · 128 + 128 = 32 896; lớp đầu ra
+      d_h · V + V = 128 000 + 1 000 = 129 000. Tổng 225 960. Hơn một nửa nằm ở lớp đầu ra, và phần đó tăng tuyến tính
+      theo V, không theo độ dài ngữ cảnh.
+
+  - id: one-hot-lookup
+    type: code_output
+    prompt: Đoạn sau tra embedding bằng phép nhân với vector one-hot rồi backward. Nó in ra gì?
+    code: |
+      import torch
+
+      W = torch.arange(12.0).reshape(4, 3).requires_grad_()
+      ids = torch.tensor([2, 0, 2])
+      out = torch.nn.functional.one_hot(ids, 4).float() @ W
+      print(out[:, 0].tolist())
+      out.sum().backward()
+      print(W.grad[:, 0].tolist())
+    answers:
+      - "[6.0, 0.0, 6.0]\n[1.0, 0.0, 2.0, 0.0]"
+    explanation: >-
+      Hàng one-hot của id 2 chọn hàng 2 của W, [6, 7, 8], nên cột đầu của đầu ra là 6, 0, 6. Gradient của tổng theo W là
+      tổng các hàng one-hot: hàng 2 dùng hai lần nhận 2, hàng 0 nhận 1, các hàng không dùng nhận 0. Đó là scatter-add,
+      đúng gradient mà nn.Embedding tính mà không cần nhân ma trận.
+
+  - id: output-flops
+    type: numeric
+    prompt: >-
+      Lớp đầu ra của một mô hình có trạng thái ẩn $d_h = 4\,096$ và từ vựng $V = 128\,000$ tốn bao nhiêu GFLOP cho mỗi
+      token (đếm một phép nhân cộng là 2 FLOP)?
+    answer: 1.05
+    tolerance_pct: 1
+    unit: GFLOP
+    explanation: >-
+      2 · d_h · V = 2 · 4 096 · 128 000 ≈ 1,05 · 10^9 FLOP mỗi token. Tra embedding đầu vào thì gần như miễn phí (chép
+      4 096 số), nhưng softmax cần logit của mọi token nên lớp đầu ra phải tính đủ.
+
+  - id: tying-effect
+    type: single
+    prompt: Trên mô hình byte của bài ($V = 256$, $c = 8$, $d = d_h = 64$), weight tying cho kết quả thế nào, và vì sao?
+    options:
+      - "Tốt hơn rõ, vì dùng chung luôn giảm quá khớp"
+      - "Kém hơn: 2,51 so với 2,34 bit mỗi byte với khởi tạo mặc định, phần lớn do embedding N(0, 1) làm logit ban đầu quá lớn; cùng thang khởi tạo thì chỉ kém khoảng 0,06 bit, vì với 256 ký hiệu phần tiết kiệm nhỏ"
+      - "Giống hệt, vì hai mô hình có cùng số tham số"
+      - "Không huấn luyện được, vì hai lớp dùng chung một Parameter thì gradient bị ghi đè"
+    answer: 1
+    explanation: >-
+      Weight tying có lợi khi V · d là phần lớn của mô hình và nhiều token hiếm (mô hình theo từ của Press và Wolf, và
+      Inan và cộng sự). Ở đây nó chỉ bớt 16 384 tham số và ép đầu vào và đầu ra dùng một vector cho mỗi byte. Gradient
+      của Parameter dùng chung là tổng hai đóng góp (mục 5.3, bài 1), không bị ghi đè. Khoảng cách 0,17 bit phần lớn
+      là do khởi tạo: embedding N(0, 1) dùng làm lớp đầu ra cho logit ban đầu có độ lệch chuẩn gấp khoảng 13 lần lớp
+      Linear; khởi tạo lại embedding với độ lệch chuẩn 1/√d thì khoảng cách còn 0,06 bit ở cả ba seed.
+
+  - id: mixture-bits
+    type: numeric
+    prompt: >-
+      Ở một vị trí, MLP gán cho byte đúng xác suất 0,2 và Kneser–Ney gán 0,6. Trộn với $\lambda = 0{,}3$ cho MLP:
+      $p = 0{,}3\, p_\text{MLP} + 0{,}7\, p_\text{KN}$. Vị trí này tốn bao nhiêu bit?
+    answer: 1.059
+    tolerance_pct: 1
+    unit: bit
+    explanation: >-
+      p = 0,3 · 0,2 + 0,7 · 0,6 = 0,06 + 0,42 = 0,48, nên -log2 0,48 ≈ 1,059 bit. MLP một mình tốn -log2 0,2 ≈ 2,32 bit,
+      Kneser–Ney một mình 0,74 bit; trên cả tập kiểm tra, hỗn hợp tốt hơn cả hai vì chúng sai ở những vị trí khác nhau.
+
+  - id: parameter-sharing
+    type: multi
+    prompt: >-
+      Trên nguồn tổng hợp $x_t = (x_{t-1} + x_{t-4}) \bmod 16$ (xác suất 0,9), MLP với 4 token ngữ cảnh đạt 1,26 bit với
+      20 000 token huấn luyện, còn Kneser–Ney bậc 5 chỉ đạt 3,91. Những lý do nào đúng?
+    options:
+      - "Kneser–Ney bậc 5 cần gặp đúng ngữ cảnh 4 token, mà có 65 536 ngữ cảnh, nhiều hơn số token huấn luyện"
+      - "MLP dùng chung tham số nên học được rằng hai token ở giữa không quan trọng, và khái quát sang ngữ cảnh chưa gặp"
+      - "Kneser–Ney bậc 2 và 3 không nhìn thấy token ở vị trí t − 4, nên không thể dự đoán tốt hơn phân phối gần đều"
+      - "MLP có nhiều tham số hơn bảng đếm nên luôn thắng"
+      - "Kneser–Ney không chuẩn hóa nên perplexity của nó không đáng tin"
+    answer: [0, 1, 2]
+    explanation: >-
+      Bảng đếm học mỗi ngữ cảnh riêng, nên cần thấy từng ngữ cảnh; MLP tính xác suất bằng một hàm dùng chung, nên một
+      quy luật học ở ngữ cảnh này áp dụng cho ngữ cảnh khác. Số tham số không phải lý do (trên kho của Lab, Kneser–Ney
+      thắng MLP), và Kneser–Ney là một phân phối chuẩn hóa.
+
+  - id: rnn-vs-attention
+    type: matching
+    prompt: Nối mỗi tính chất với mô hình có nó.
+    pairs:
+      - left: "Ngữ cảnh cố định c token, tham số lớp ẩn tăng theo c"
+        right: "MLP của Bengio và cộng sự"
+      - left: "Trạng thái kích thước cố định, huấn luyện tuần tự theo thời gian"
+        right: "RNN"
+      - left: "Cổng và đường cộng cho trạng thái để gradient đi xa hơn"
+        right: "LSTM"
+      - left: "Mọi vị trí đọc trực tiếp mọi vị trí trước, huấn luyện song song, bộ nhớ suy luận tăng theo ngữ cảnh"
+        right: "transformer với KV cache"
+      - left: "Một ô xác suất riêng cho mỗi ngữ cảnh đã gặp"
+        right: "Mô hình n-gram"
+    explanation: >-
+      Mỗi kiến trúc đổi một thứ lấy một thứ: bảng n-gram không khái quát; MLP khái quát nhưng nhìn cửa sổ cố định; RNN
+      nhìn không giới hạn nhưng tuần tự và khó học phụ thuộc xa; transformer song song và đọc trực tiếp nhưng phải giữ
+      KV cache.

@@ -1,0 +1,38 @@
+id: mlp-language-model
+title: Mô hình ngôn ngữ MLP với PyTorch
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `neural_lm.py` bằng PyTorch (CPU). Có sẵn `as_token_tensor(tokens, vocab_size)` (bản sao 1-D int64
+  không rỗng, id trong `[0, vocab_size)`, `ValueError` khi sai). Id BOS dùng để pad là `vocab_size`. Không sửa dữ liệu
+  vào.
+
+  - `make_windows(tokens, vocab_size, context)`: một ví dụ cho **mỗi** vị trí `t`: `X[t]` là `context` token đứng
+    trước `t`, pad bên trái bằng `vocab_size` khi `t < context`; `y[t] = tokens[t]`. Trả về `(X, y)` cỡ `(T, context)`
+    và `(T,)`, int64, không dùng chung bộ nhớ với đầu vào. `ValueError` khi `context < 1` hay `tokens` không hợp lệ.
+  - `one_hot_lookup(ids, weight)`: `F.one_hot(ids, weight.shape[0])` đổi sang dtype của `weight` rồi nhân ma trận với
+    `weight`; đầu ra cỡ `ids.shape + (d,)`.
+  - `parameter_count(vocab_size, context, d_embed, d_hidden, tie_weights)`: số tham số của `MLPLanguageModel` với các
+    kích thước đó.
+  - `MLPLanguageModel(vocab_size, context, d_embed, d_hidden, tie_weights=False)`: `self.embed = nn.Embedding(vocab_size
+    + 1, d_embed)`, `self.hidden = nn.Linear(context * d_embed, d_hidden)`. Không tying: `self.head =
+    nn.Linear(d_hidden, vocab_size)`. Tying: cần `d_hidden == d_embed`, không có `head`, có `self.out_bias =
+    nn.Parameter(torch.zeros(vocab_size))` và logit là `h @ self.embed.weight[:vocab_size].T + self.out_bias`.
+    `forward(x)`: `x` cỡ `(B, context)` → `h = tanh(hidden(embed(x) nối theo thứ tự vị trí))` → logit cỡ
+    `(B, vocab_size)`. `ValueError` khi một kích thước nhỏ hơn 1, tying với `d_hidden != d_embed`, hay `x` sai shape.
+  - `train_lm(model, x, y, steps, batch_size, lr, seed)`: `g = torch.Generator().manual_seed(seed)`, optimizer
+    `torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.0)`, chế độ train; mỗi bước: `idx = torch.randint(0,
+    N, (batch_size,), generator=g)`, `zero_grad`, `loss = F.cross_entropy(model(x[idx]), y[idx])`, `backward`, `step`.
+    Trả về danh sách loss (`float`) theo bước. `ValueError` khi `steps < 1`, `batch_size < 1`, `lr <= 0`, hay `x`, `y`
+    rỗng hoặc khác độ dài.
+  - `evaluate_bits(model, x, y, batch_size=4096)`: tổng `F.cross_entropy(..., reduction="sum")` trên các batch liên
+    tiếp `batch_size` ví dụ, chia cho `N` và cho `ln 2`, ở chế độ eval trong `torch.inference_mode()`; trả lại đúng chế
+    độ cũ của mô hình, kể cả khi có lỗi. `ValueError` khi `x`, `y` rỗng hoặc khác độ dài, hay `batch_size < 1`.
+files: [neural_lm.py]
+hints:
+  - "make_windows: nối context giá trị BOS trước tokens, rồi padded.unfold(0, context, 1)[:T] cho đúng T cửa sổ; nhớ .clone() để không dùng chung bộ nhớ."
+  - "Số tham số: embedding (V + 1) · d, lớp ẩn c · d · d_h + d_h, đầu ra d_h · V + V khi không tying, chỉ V (bias) khi tying."
+  - "forward: self.embed(x) có shape (B, c, d); .flatten(1) nối c vector theo đúng thứ tự vị trí thành (B, c · d)."
+  - "Tying: đừng tạo nn.Linear rồi gán weight; dùng thẳng self.embed.weight[: self.vocab_size] trong forward để đầu vào và đầu ra là cùng một Parameter."
+  - "evaluate_bits: was_training = model.training; model.eval(); try: ... finally: model.train(was_training)."

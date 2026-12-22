@@ -1,0 +1,11 @@
+id: n-gram-models-and-perplexity
+title: Mô hình n-gram và perplexity
+summary: "Vượt qua bigram add-k của mục 2.3: dữ liệu thưa đo theo bậc, vì sao add-k hỏng ở bậc cao, nội suy và backoff (cả stupid backoff), Kneser–Ney với discount tuyệt đối và số đếm tiếp nối suy ra từ đầu, modified Kneser–Ney, đo perplexity trên dữ liệu giữ lại cho đúng (chia theo tài liệu, chuẩn hóa, <unk> và từ vựng đóng), bộ nhớ của bảng n-gram và infini-gram, và n-gram trong hệ LLM hôm nay: kiểm tra nhiễm bẩn, khử trùng lặp, lọc dữ liệu, prompt lookup decoding."
+estimated_minutes: 100
+objectives:
+  - Đo mức thưa của n-gram theo bậc và giải thích vì sao add-k tệ đi khi tăng bậc.
+  - Phân biệt nội suy và backoff, và suy ra Kneser–Ney nội suy từ discount tuyệt đối và số đếm tiếp nối.
+  - Tính tay xác suất Kneser–Ney trên một chuỗi nhỏ và kiểm tra rằng phân phối có tổng bằng 1.
+  - Đo cross-entropy trên dữ liệu giữ lại theo đúng quy ước, và nhận ra khi nào hai perplexity không so sánh được.
+  - Ước lượng bộ nhớ của bảng n-gram và nêu các chỗ n-gram còn được dùng trong một hệ LLM.
+exercises: [kneser-ney]

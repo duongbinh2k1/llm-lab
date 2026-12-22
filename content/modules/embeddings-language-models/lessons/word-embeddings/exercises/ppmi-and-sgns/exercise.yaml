@@ -1,0 +1,43 @@
+id: ppmi-and-sgns
+title: Embedding bằng PPMI, SVD và skip-gram với negative sampling
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `embeddings.py` chỉ bằng NumPy. Có sẵn dataclass `SGNSResult(loss, grad_w, grad_c)`, các hàm
+  `as_ids(name, ids, vocab_size)` (bản sao int64 với id trong `[0, vocab_size)`, `ValueError` khi sai), `as_counts`
+  (bản sao float64 2-D, không âm, hữu hạn, tổng dương), `log_sigmoid(x)` và `sigmoid(x)` ổn định số học. Không sửa dữ
+  liệu vào, không phát cảnh báo tràn số, chia cho 0 hay giá trị không hợp lệ.
+
+  - `cooccurrence_counts(tokens, vocab_size, window)`: ma trận `(V, V)` int64, `counts[w, c]` là số cặp vị trí `(i, j)`
+    với `1 <= |i - j| <= window`, `tokens[i] = w`, `tokens[j] = c` (đối xứng). `ValueError` khi `window < 1`, `tokens`
+    không phải 1-D hay có id ngoài `[0, V)`.
+  - `ppmi(counts, alpha=0.75)`: với `N` = tổng, `#w` = tổng hàng, `#c` = tổng cột: `P(w, c) = counts / N`,
+    `P(w) = #w / N`, `P_alpha(c) = #c**alpha / sum(#c'**alpha)`, `PPMI = max(ln(P(w, c) / (P(w) P_alpha(c))), 0)` và
+    bằng 0 ở mọi ô có `counts == 0`. Ma trận có thể không vuông. `ValueError` khi `counts` không hợp lệ hay `alpha`
+    ngoài `(0, 1]`.
+  - `svd_embeddings(matrix, dim, power=0.5)`: từ SVD mỏng `U S Q^T`, trả về `U[:, :dim] * S[:dim]**power`, sau khi đổi
+    dấu mỗi cột của `U[:, :dim]` sao cho phần tử có trị tuyệt đối lớn nhất của cột là dương (khi bằng nhau, phần tử ở
+    chỉ số đầu tiên mà `np.argmax` của trị tuyệt đối trả về). `ValueError` khi ma trận không 2-D, không hữu hạn, hay
+    `dim` ngoài `[1, min(matrix.shape)]`.
+  - `negative_sampling_probs(unigram_counts, power=0.75)`: `counts**power` chuẩn hóa về tổng 1 (số đếm 0 cho xác suất
+    0, kể cả khi `power = 0`). `ValueError` khi không phải vector 1-D, có số âm hay không hữu hạn, tổng bằng 0, hay
+    `power < 0`.
+  - `sgns_loss_and_grads(W, C, centers, contexts, negatives)`: `W`, `C` cỡ `(V, d)`, `centers` và `contexts` cỡ `(B,)`,
+    `negatives` cỡ `(B, k)`. Loss là
+    `-mean_b[log σ(W[centers_b]·C[contexts_b]) + Σ_j log σ(-W[centers_b]·C[negatives_bj])]`.
+    Trả về `SGNSResult` với `loss` (`float`) và gradient đầy đủ cỡ `(V, d)` theo `W` và `C`; hàng xuất hiện nhiều lần
+    được cộng dồn. `ValueError` khi shape sai, `B = 0` hay id ngoài phạm vi.
+  - `sgns_expected_loss_and_grads(W, C, pair_counts, k)`: loss kỳ vọng trên cả kho cho bởi `pair_counts` `(V, V)`
+    `= #(w, c)`, mẫu âm rút từ `P(c) = #c / N`:
+    `loss = -(1/N) Σ_{w,c} [#(w,c) log σ(x_wc) + k · #w · P(c) · log σ(-x_wc)]` với `x = W C^T`. Trả về `SGNSResult`
+    với gradient theo `W` và `C`. `ValueError` khi shape sai, ma trận đếm không hợp lệ hay `k < 1`.
+  - `analogy(embeddings, a, b, c, exclude_inputs=True)`: chuẩn hóa mọi hàng về độ dài 1 (`n_i`), trả về chỉ số `x` lớn
+    nhất hóa `n_x · (n_b - n_a + n_c)`; với `exclude_inputs`, `a`, `b`, `c` không được chọn. Bằng nhau thì lấy chỉ số
+    nhỏ nhất. `ValueError` khi có hàng bằng 0, id ngoài phạm vi, hay ít hơn 4 hàng khi loại từ đầu vào.
+files: [embeddings.py]
+hints:
+  - "cooccurrence_counts: với mỗi khoảng cách o từ 1 tới window, các cặp (ids[:-o], ids[o:]) đổi thành chỉ số phẳng w * V + c và đếm bằng np.bincount(..., minlength=V * V); cộng ma trận với chuyển vị của nó để có cả hai chiều."
+  - "ppmi: chỉ lấy log ở các ô counts > 0 (out = np.zeros_like(m); out[seen] = np.log(...[seen])), rồi np.maximum(out, 0)."
+  - "Đạo hàm của -log σ(x) theo x là σ(x) - 1; của -log σ(-x) là σ(x). Chia cho B vì loss là trung bình."
+  - "Gradient của một hàng dùng nhiều lần phải cộng dồn: np.add.at(grad_w, centers, ...) chứ không phải grad_w[centers] += ...; với negatives (B, k), np.add.at(grad_c, negatives, g[:, :, None] * wc[:, None, :])."
+  - "Loss kỳ vọng: gọi G = dloss/dx (ma trận V × V) thì grad_W = G @ C và grad_C = G.T @ W."

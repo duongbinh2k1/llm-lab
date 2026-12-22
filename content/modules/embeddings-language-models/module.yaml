@@ -1,0 +1,12 @@
+id: embeddings-language-models
+title: Embedding và mô hình ngôn ngữ
+summary: "Mô hình ngôn ngữ trước transformer, nền móng của mọi LLM: n-gram với nội suy, backoff và Kneser–Ney (số đếm tiếp nối suy ra từ đầu), perplexity đo đúng trên dữ liệu giữ lại, bộ nhớ của bảng n-gram và những chỗ n-gram còn chạy trong hệ LLM; word embedding bằng PPMI và SVD, word2vec skip-gram với negative sampling và kết quả rằng nó phân rã ma trận PMI dịch đi log k; và mô hình ngôn ngữ nơ-ron kiểu Bengio (embedding như phép nhân one-hot, lớp đầu ra, weight tying), đo với Kneser–Ney trên cùng văn bản, cùng RNN và lý do attention thay thế nó."
+section: embeddings-language-models
+tag: CORE
+estimated_hours: 5
+prerequisites: [probability-information, unsupervised-learning, pytorch-training, tokenization-bpe]
+lessons: [n-gram-models-and-perplexity, word-embeddings, neural-language-models]
+milestones:
+  - Cài đặt Kneser–Ney nội suy với số đếm tiếp nối, kiểm tra rằng nó là một phân phối, và chọn bậc trên dữ liệu giữ lại bằng bits per byte.
+  - Dựng embedding bằng PPMI và SVD và bằng skip-gram với negative sampling, và kiểm chứng bằng số rằng nghiệm của SGNS là PMI dịch đi log k.
+  - Huấn luyện một mô hình ngôn ngữ MLP tất định trên CPU, đếm đúng tham số có và không có weight tying, và so sánh nó với n-gram trên cùng dữ liệu giữ lại.

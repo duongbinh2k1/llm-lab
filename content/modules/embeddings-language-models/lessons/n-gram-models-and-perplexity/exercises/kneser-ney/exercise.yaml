@@ -1,0 +1,42 @@
+id: kneser-ney
+title: Mô hình Kneser–Ney nội suy
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `ngram.py` chỉ bằng NumPy và thư viện chuẩn (`collections`, `dataclasses`, `math`). Có sẵn kiểu
+  `Ngram = tuple[int, ...]`, hằng số `FALLBACK_DISCOUNT = 0.5`, các dataclass `ContextRow(counts, total, types)`,
+  `KneserNeyModel(order, vocab_size, discounts, levels)`, `OrderChoice(order, bits)` và hàm `as_tokens(tokens,
+  vocab_size=None)` (bản sao 1-D int64, kiểm tra id trong `[0, vocab_size)`, `ValueError` khi sai). Không sửa dữ liệu
+  vào.
+
+  - `count_ngrams(tokens, n)`: `dict` từ mỗi n-gram liên tiếp (tuple các `int` Python) tới số lần xuất hiện; dãy ngắn
+    hơn `n` cho `dict` rỗng. `ValueError` khi `n < 1` hay `tokens` không phải dãy số nguyên 1-D.
+  - `continuation_counts(tokens, n)`: với mỗi n-gram `g` có token đứng trước, `N1+(• g)` = số token `x` khác nhau sao
+    cho `(x,) + g` là một (n+1)-gram có trong `tokens`. `ValueError` khi `n < 1`.
+  - `estimate_discount(count_values)`: `n1 / (n1 + 2 * n2)`, với `n1`, `n2` là số giá trị bằng 1 và bằng 2;
+    `FALLBACK_DISCOUNT` khi `n1` hoặc `n2` bằng 0. Nhận mọi iterable.
+  - `fit_kneser_ney(tokens, order, vocab_size, discounts=None)`: mức `j` (từ 1 tới `order`) dùng `count_ngrams(tokens,
+    j)` nếu `j == order`, ngược lại `continuation_counts(tokens, j)`. `levels[j - 1]` ánh xạ ngữ cảnh `g[:-1]` (j − 1
+    token) tới `ContextRow`: `counts` là `{g[-1]: số đếm}`, `total` là tổng, `types` là số khóa. `discounts=None` thì
+    `discounts[j - 1] = estimate_discount` trên các số đếm của mức `j`; nếu truyền vào thì cần đúng `order` giá trị,
+    mỗi giá trị trong `(0, 1]`. Lưu `discounts` dạng tuple float. `ValueError` khi `order < 1`, id ngoài
+    `[0, vocab_size)` hay discounts sai.
+  - `prob(model, context, token)`: chỉ dùng `order - 1` token cuối của `context` (cả `context` nếu ngắn hơn), gọi là
+    `h`. Tính từ dưới lên: `P_0 = 1 / V`; với `j = 1 .. len(h) + 1`, ngữ cảnh mức `j` là `j - 1` token cuối của `h`;
+    nếu nó có trong `levels[j - 1]` thì `P_j = max(c - D_j, 0) / total + D_j * types / total * P_{j-1}` (với `c` là số
+    đếm của `token`, 0 nếu không có), nếu không thì `P_j = P_{j-1}`. Trả về `P_{len(h)+1}` (`float`). `ValueError` khi
+    `token` không phải số nguyên (`int` hay số nguyên NumPy, không nhận `bool`), hay `token` hoặc id trong `context`
+    ngoài `[0, V)`.
+  - `next_token_distribution(model, context)`: cả phân phối `P(· | context)` theo cùng đệ quy, mảng float64 độ dài `V`.
+  - `cross_entropy_bits(model, tokens)`: trung bình của `-log2 prob(model, tokens[max(0, i - order + 1):i], tokens[i])`
+    trên **mọi** vị trí `i`, kể cả `i = 0` (ngữ cảnh rỗng). `ValueError` khi dãy rỗng hay có id ngoài `[0, V)`.
+  - `choose_order(train, valid, vocab_size, orders)`: với mỗi `n` trong `orders` (giữ nguyên thứ tự), dựng
+    `fit_kneser_ney(train, n, vocab_size)` và tính `cross_entropy_bits` trên `valid`; trả về `OrderChoice` với bậc có
+    giá trị nhỏ nhất (bậc nhỏ hơn khi bằng nhau) và tuple các giá trị. `ValueError` khi `orders` rỗng.
+files: [ngram.py]
+hints:
+  - "count_ngrams: Counter(tuple(ids[i : i + n]) for i in range(len(ids) - n + 1)) với ids = as_tokens(tokens).tolist()."
+  - "continuation_counts: mỗi khóa (x,) + g của count_ngrams(tokens, n + 1) là một token x khác nhau đứng trước g, nên chỉ cần đếm số khóa theo gram[1:]."
+  - "Gom số đếm của mức j theo ngữ cảnh: rows.setdefault(gram[:-1], {})[gram[-1]] = count, rồi dựng ContextRow(counts, sum, len)."
+  - "prob: h[len(h) - (j - 1):] là j - 1 token cuối của h, và cho () khi j = 1. Đi từ j = 1 lên, mỗi mức chỉ cần P_{j-1} của mức dưới."
+  - "Kiểm tra trên một ví dụ nhỏ: next_token_distribution(model, context).sum() phải bằng 1 với mọi context, kể cả context chưa gặp."
