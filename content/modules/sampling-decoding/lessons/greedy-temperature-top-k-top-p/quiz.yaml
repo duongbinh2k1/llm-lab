@@ -1,0 +1,119 @@
+questions:
+  - id: greedy-cycle
+    type: single
+    prompt: >-
+      Với mô hình bigram của bài (token tiếp theo chỉ phụ thuộc token trước), vì sao mọi lần chạy greedy không gặp
+      </s> đều phải lặp lại một đoạn văn bản mãi mãi?
+    options:
+      - "Vì greedy là một hàm tất định từ tập hữu hạn V từ vào chính nó, nên dãy từ sinh ra phải quay lại một từ đã gặp và từ đó lặp đúng chu trình cũ"
+      - "Vì temperature bằng 0 làm softmax tràn số"
+      - "Vì làm trơn unigram gán xác suất cao nhất cho dấu phẩy"
+      - "Vì argmax trả về chỉ số lớn nhất khi có hòa"
+    answer: 0
+    explanation: >-
+      Greedy trên bigram là hàm f(v) = argmax p(· | v). Một dãy v, f(v), f(f(v)), … trên tập 5 079 từ phải lặp lại một
+      từ sau tối đa V bước, và từ đó đi lại đúng chu trình cũ. Trong kho của bài, 3 139 trên 5 077 từ bắt đầu rơi vào
+      chu trình ", và cộng sự". Một transformer nhìn cả tiền tố nên không bị buộc như vậy, nhưng thực tế vẫn hay lặp:
+      mỗi lần lặp làm chính cụm đó dễ được chọn hơn ở lần sau (Holtzman và cộng sự, 2020). Các phương án khác sai:
+      greedy là argmax, không đi qua temperature hay softmax nên không có tràn số; dấu phẩy chỉ là một từ trong chu
+      trình, và làm trơn unigram cộng cùng 10 % cho mọi ngữ cảnh, không tạo ra chu trình; argmax của NumPy và PyTorch
+      trả về chỉ số nhỏ nhất khi hòa, và quy tắc hòa nào cũng vẫn cho một hàm tất định, tức vẫn có chu trình.
+
+  - id: temperature-top-prob
+    type: numeric
+    prompt: >-
+      Logit của ba token là (2, 1, 0). Ở temperature T = 0,5, xác suất của token đầu là bao nhiêu? Làm tròn ba chữ số
+      thập phân.
+    answer: 0.867
+    tolerance_pct: 0.5
+    explanation: >-
+      z / T = (4, 2, 0), nên p = e^4 / (e^4 + e^2 + 1) = 54,598 / 62,987 ≈ 0,867. Ở T = 1 con số là 0,665, ở T = 2 là
+      0,507: tỉ lệ giữa hai token là exp((z_i − z_j) / T), nên T nhỏ khuếch đại mọi chênh giữa các logit.
+
+  - id: hf-top-p-ties
+    type: code_output
+    prompt: >-
+      Đoạn sau loại token theo quy tắc top-p của Hugging Face (sắp xếp tăng dần, loại các token có tổng dồn ≤ 1 −
+      top_p) với top_p = 0,6. Nó in ra gì?
+    code: |
+      import numpy as np
+
+      p = np.array([0.2, 0.5, 0.2, 0.1])
+      order = np.argsort(p, kind="stable")
+      cum = np.cumsum(p[order])
+      removed = order[cum <= 1 - 0.6]
+      print(sorted(removed.tolist()))
+    answers: ["[0, 3]"]
+    explanation: >-
+      Thứ tự tăng dần (ổn định) là 3, 0, 2, 1 với tổng dồn 0,1; 0,3; 0,5; 1,0. Hai tổng đầu ≤ 0,4 nên token 3 và token
+      0 bị loại, còn token 2, có cùng xác suất 0,2 với token 0, được giữ. Quy tắc theo thứ tự sau khi sắp xếp tách đôi
+      một nhóm hòa. Định nghĩa của bài tập (giữ token khi tổng xác suất của các token có logit lớn hơn hẳn nó < top_p)
+      cho token 0 và 2 cùng phần đứng trước là 0,5 < 0,6, nên giữ cả hai.
+
+  - id: min-p-vs-top-p
+    type: multi
+    prompt: Theo các phép đo trên mô hình bigram của bài, những phát biểu nào đúng?
+    options:
+      - "Ở T = 2, min-p 0,1 giữ ít token hơn hẳn top-p 0,9 ở hầu hết ngữ cảnh"
+      - "Top-p 0,9 giữ cùng một số token ở mọi temperature"
+      - "Ở T = 1, 40 token đầu chứa từ khoảng 48 % tới khoảng 94 % xác suất tùy ngữ cảnh (phân vị 10 % và 90 %)"
+      - "Cắt đuôi mạnh hơn luôn làm văn bản vừa ít từ vô nghĩa hơn vừa ít lặp lại hơn"
+      - "Ở T = 1,5, top-p 0,9 vẫn để khoảng một phần tư xác suất cho các từ chưa từng đứng sau ngữ cảnh"
+    answer: [0, 2, 4]
+    explanation: >-
+      Ở T = 2 trung vị số token giữ lại là 93 với min-p 0,1 và 2 575 với top-p 0,9. Kích thước nucleus tăng theo
+      temperature (trung vị 95 ở T = 1, 1 028 ở T = 1,5). Top-k 40 giữ 0,480 ở phân vị 10 % và 0,938 ở phân vị 90 %.
+      Ở T = 1,5 phần xác suất của các từ chưa gặp chỉ giảm từ 32,8 % xuống 25,6 % sau top-p 0,9. Min-p 0,1 ở T = 1
+      gần như không chọn từ chưa gặp nhưng có distinct-2 thấp nhất (0,544): cắt đuôi đổi lặp lại lấy ngữ pháp.
+
+  - id: penalty-semantics
+    type: matching
+    prompt: Ghép mỗi bước xử lý với cách nó đổi logit z_i trong vLLM.
+    pairs:
+      - left: "repetition_penalty θ"
+        right: "z_i / θ nếu z_i > 0, z_i · θ nếu không; một lần cho mỗi token có trong prompt hoặc phần đã sinh"
+      - left: "frequency_penalty α"
+        right: "trừ α nhân số lần token đã được sinh (không tính prompt)"
+      - left: "presence_penalty α"
+        right: "trừ α một lần nếu token đã được sinh ít nhất một lần"
+      - left: "logit_bias b"
+        right: "cộng b vào logit của token đó, trước mọi penalty"
+    explanation: >-
+      Repetition penalty là phép nhân, phụ thuộc dấu và mức tuyệt đối của logit; frequency và presence là phép trừ, theo công
+      thức của API OpenAI, chỉ trên phần đã sinh. Logit bias cộng trước, và vì phép cộng không giao hoán với phép nhân
+      của repetition penalty, vLLM ghi rõ danh sách processor theo đúng thứ tự pipeline.
+
+  - id: vllm-order
+    type: ordering
+    prompt: Sắp các bước mà vLLM 0.35.0 áp dụng lên logit của một request theo đúng thứ tự.
+    items:
+      - "Logit bias"
+      - "Repetition, frequency và presence penalty"
+      - "Temperature"
+      - "Min-p"
+      - "Top-k rồi top-p"
+      - "Lấy mẫu (Gumbel-max với nhiễu băm từ seed, vị trí và token, hoặc kernel FlashInfer gộp)"
+    explanation: >-
+      Thứ tự lấy từ apply_sampling_params và sample trong vllm/v1/worker/gpu/sample/sampler.py. Hugging Face khác ở cuối:
+      temperature, top-k, top-p rồi min-p. Khi không request nào đặt seed, greedy hay xin logprob sau xử lý, vLLM gộp
+      top-k, top-p và bước lấy mẫu vào một kernel FlashInfer, nhưng thứ tự với các bước trước không đổi. Min-p giao hoán với top-k nhưng không với top-p, nên hai thư viện có thể cho
+      phân phối khác nhau với cùng tham số (ví dụ của bài: 3 token so với 2).
+
+  - id: logprob-mode
+    type: single
+    prompt: >-
+      Bạn sinh câu trả lời với temperature 0,7 và top-p 0,9, rồi muốn tính perplexity của mô hình trên chính các câu
+      trả lời đó để so sánh hai checkpoint. Nên dùng logprob nào?
+    options:
+      - "Logprob thô, log softmax của logit trước mọi bước xử lý (raw_logprobs, mặc định của vLLM)"
+      - "Logprob sau xử lý, vì đó là phân phối token thật sự được lấy ra"
+      - "Logprob sau xử lý nhưng chia cho temperature"
+      - "Không quan trọng, hai loại luôn bằng nhau"
+    answer: 0
+    explanation: >-
+      Perplexity đo mô hình, nên không được phụ thuộc vào tham số lấy mẫu: top-p đặt logprob của token bị cắt thành
+      −∞ và chuẩn hóa lại phần còn lại, temperature đổi mọi giá trị. Logprob sau xử lý là thứ cần khi muốn xác suất
+      của đúng hành động đã thực hiện, như tỉ số xác suất trong học tăng cường. Với p = (0,5; 0,3; 0,2) và top-k 1, token
+      đầu có logprob thô −0,693 và logprob sau xử lý 0. Chia logprob sau xử lý cho temperature không khôi phục được
+      logprob thô vì top-p đã cắt và chuẩn hóa lại; hai loại chỉ bằng nhau khi mọi bước xử lý là đồng nhất (T = 1,
+      không lọc, không penalty).

@@ -1,0 +1,11 @@
+id: greedy-temperature-top-k-top-p
+title: Greedy, temperature, top-k, top-p và các penalty
+summary: "Một bước giải mã từ logit tới token, đo trên một mô hình bigram dựng từ chính các bài giảng: greedy rơi vào cùng một vòng lặp 4 từ ở 3 139 trong 5 077 từ bắt đầu, entropy theo temperature, top-k 40 giữ 48–94 % xác suất tùy ngữ cảnh, kích thước nucleus của top-p, min-p ở temperature cao, repetition penalty kiểu CTRL và frequency, presence penalty kiểu OpenAI, logit bias, thứ tự xử lý trong Hugging Face và vLLM và vì sao đổi thứ tự đổi kết quả, hòa, seed và logprob trước hay sau xử lý."
+estimated_minutes: 100
+objectives:
+  - Giải thích vì sao giải mã tham lam lặp lại, và đo tác dụng của temperature lên entropy của phân phối token tiếp theo.
+  - So sánh top-k, top-p và min-p qua số token chúng giữ lại ở ngữ cảnh nhọn và ngữ cảnh phẳng, ở temperature thấp và cao.
+  - Viết đúng repetition penalty, frequency và presence penalty, logit bias, và nhận ra chỗ chúng khác nhau về phạm vi (prompt hay phần đã sinh) và về việc chúng có bất biến khi cộng cùng một hằng số vào mọi logit hay không.
+  - Áp dụng các bước theo thứ tự của Hugging Face generate và vLLM, và chỉ ra những cặp bước không giao hoán.
+  - "Chọn đúng logprob (trước hay sau xử lý) cho từng việc: hiển thị, perplexity, học tăng cường."
+exercises: [logits-processors]

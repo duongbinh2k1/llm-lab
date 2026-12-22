@@ -1,0 +1,12 @@
+id: sampling-decoding
+title: Lấy mẫu và giải mã
+summary: "Từ logit tới token: giải mã tham lam và vòng lặp lặp lại của nó, temperature và entropy đo theo T, top-k, top-p (nucleus) và min-p với số token chúng giữ lại ở từng ngữ cảnh, repetition penalty kiểu CTRL và việc nó phụ thuộc vào mức tuyệt đối của logit, frequency và presence penalty kiểu OpenAI, logit bias, thứ tự áp dụng trong Hugging Face generate và vLLM (đọc từ mã nguồn) và vì sao thứ tự đó đổi kết quả, hòa và luật giữ ít nhất một token, seed và logprob trước hay sau xử lý; rồi beam search với length penalty, các chế độ early stopping, n-best, vì sao tìm kiếm chính xác ra câu rỗng và beam rộng hơn ra câu ngắn hơn, stop sequence vắt qua ranh giới token, và giải mã có ràng buộc bằng automaton trên ký tự giao với từ vựng (bảng trạng thái × token, trạng thái sống, JSON), cùng độ chệch của việc che rồi chuẩn hóa lại từng bước."
+section: sampling-decoding
+tag: CORE
+estimated_hours: 4
+prerequisites: [algorithms, probability-information, numerical-computing, tokenization-bpe, attention-kv-cache, mini-gpt]
+lessons: [greedy-temperature-top-k-top-p, beam-and-constraints]
+milestones:
+  - Giải thích và đo được tác dụng của temperature, top-k, top-p và min-p lên entropy và số token được giữ trên một mô hình ngôn ngữ rất nhỏ, và chỉ ra vì sao greedy rơi vào vòng lặp.
+  - Cài đặt các bộ xử lý logit (logit bias, repetition, frequency, presence, temperature, top-k, top-p, min-p) và bộ lấy mẫu theo đúng thứ tự của vLLM và Hugging Face, đúng cả với hòa, -inf và batch, kiểm chứng bằng kiểm định chi bình phương.
+  - Cài đặt beam search với length penalty và điều kiện dừng chính xác khớp vét cạn, giải mã có ràng buộc bằng bảng trạng thái × token của một automaton, và stop sequence vắt qua nhiều token.

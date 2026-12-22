@@ -1,0 +1,59 @@
+id: beam-and-constrained
+title: Beam search, ràng buộc bằng automaton và stop sequence
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `decoding.py` bằng NumPy. Có sẵn `DEAD = -1`, `NEG_INF`, các dataclass `Hypothesis(tokens, logprob,
+  score, finished)`, `Dfa(n_states, start, accept, transitions)` với `step(state, text)` (trạng thái sau khi đọc
+  `text`, hoặc `DEAD`) và `Constrained(tokens, text, finished)`, cùng `_checked_logprobs(values, vocab_size)` (mảng
+  float64 một chiều; `ValueError` khi sai kích thước, có NaN hay giá trị > 0) và `_score(logprob, length, alpha) =
+  logprob / length ** alpha`. Không sửa dữ liệu vào.
+
+  **Beam search.** `next_logprobs(prefix)` nhận `prompt + generated` (tuple) và trả về log-xác suất `(V,)`, `-inf` được
+  phép.
+  - `_expand(next_logprobs, prompt, live)`: `live` là danh sách `(tokens, logprob)` theo thứ hạng; gọi mô hình một lần
+    cho mỗi giả thuyết, trả về mọi ứng viên hữu hạn `(logprob cộng dồn, thứ hạng cha, token)`, sắp giảm dần theo
+    logprob, hòa thì theo thứ hạng cha rồi token id.
+  - `_best_possible(logprob, length, max_new_tokens, alpha)`: `_score(logprob, max_new_tokens, alpha)` nếu
+    `alpha > 0`, ngược lại `_score(logprob, length + 1, alpha)`.
+  - `beam_search(next_logprobs, prompt, eos_id, beam_width, max_new_tokens, length_penalty=1.0,
+    early_stopping=False) -> list[Hypothesis]`. Bắt đầu với một giả thuyết rỗng. Ở bước `step` (từ 1): nếu `step ==
+    max_new_tokens`, `beam_width` ứng viên đầu đều thành kết quả. Ngược lại đi theo thứ tự: ứng viên `eos_id` ở vị trí
+    `< beam_width` thành kết quả, ở vị trí sau thì bỏ; `beam_width` ứng viên không phải EOS đầu tiên là giả thuyết sống
+    mới (theo thứ tự đó). Kết quả có `score = _score(logprob, len(tokens), length_penalty)` (độ dài tính cả EOS),
+    `finished = tokens[-1] == eos_id`, và vào một pool giữ `beam_width` điểm cao nhất (sắp ổn định, hòa thì cái vào
+    trước đứng trước). Sau mỗi bước: dừng nếu không còn giả thuyết sống; nếu pool đủ `beam_width` thì dừng khi
+    `early_stopping` là `True`, hoặc khi `_best_possible` của giả thuyết sống đầu tiên `<=` điểm kém nhất của pool
+    (`early_stopping=False` ở đây là cận chính xác, tức `early_stopping="never"` của Hugging Face, không phải heuristic
+    `False` của nó).
+    Trả về pool, điểm cao trước. `ValueError` khi `beam_width < 1` hay `max_new_tokens < 1`.
+
+  **Ràng buộc.** `vocab` là danh sách chuỗi; `vocab[eos_id]` không phải văn bản.
+  - `token_table(dfa, vocab, eos_id)`: mảng int64 `(n_states, V)`, ô `[s, t] = dfa.step(s, vocab[t])`; cột EOS toàn
+    `DEAD`. `ValueError` khi `eos_id` ngoài `[0, V)` hay một token không phải EOS là chuỗi rỗng.
+  - `live_states(table, dfa)`: mảng bool `(n_states,)`, `True` cho trạng thái từ đó tới được một trạng thái chấp
+    nhận bằng không hay nhiều bước **token** (lặp tới điểm bất động).
+  - `allowed_mask(table, live, dfa, state, eos_id)`: token dẫn tới một trạng thái sống, cộng `eos_id` khi và chỉ khi
+    `state` là trạng thái chấp nhận.
+  - `_choose(z, rng)`: `rng is None` thì chỉ số nhỏ nhất của `max(z)`; ngược lại `p = exp(z - max z)` chuẩn hóa,
+    `cdf = cumsum(p)`, `token = searchsorted(cdf, rng.random() * cdf[-1], side="right")`, không vượt chỉ số cuối có
+    `p > 0`.
+  - `constrained_decode(next_logits, dfa, vocab, eos_id, max_new_tokens, rng=None) -> Constrained`: dựng bảng và tập
+    sống một lần; mỗi bước `z = next_logits(generated)` (kích thước `(V,)`, nếu không thì `ValueError`), token bị che
+    thành `-inf`, `_choose`, thêm token; EOS thì dừng với `finished=True`, ngược lại nối văn bản và cập nhật trạng thái.
+    `ValueError` khi `max_new_tokens < 1` hay trạng thái đầu không sống; `RuntimeError` khi mọi token được phép có
+    logit `-inf`.
+
+  **Stop sequence.** `StopMatcher(stops)` (`ValueError` khi có chuỗi rỗng): `push(piece)` nối vào phần đang giữ; nếu
+  có chuỗi dừng xuất hiện, chọn chuỗi **kết thúc sớm nhất** (hòa: chuỗi đứng trước trong danh sách), đặt `matched`,
+  trả về phần trước điểm bắt đầu của nó; nếu không, trả về mọi thứ trừ hậu tố dài nhất là tiền tố thật sự của một chuỗi
+  dừng (`_partial_suffix`), và giữ lại hậu tố đó. `finish()` trả về và xóa phần đang giữ. `push` hay `finish` sau khi
+  đã dừng: `RuntimeError`.
+files: [decoding.py]
+hints:
+  - "Sắp ứng viên bằng candidates.sort(key=lambda c: (-c[0], c[1], c[2])): điểm giảm dần, rồi thứ hạng cha, rồi token id."
+  - "Ở các bước trước bước cuối, vòng for có thể break ngay khi đã đủ beam_width giả thuyết sống: mọi ứng viên EOS phía sau đều ở vị trí >= beam_width."
+  - "Kiểm tra beam search: với beam_width rất lớn, kết quả phải là mọi chuỗi hoàn chỉnh xếp theo điểm, đúng như vét cạn; với beam_width = 1 và early_stopping=True, đó là greedy."
+  - "live_states: bắt đầu từ tập chấp nhận, lặp live |= ((table != DEAD) & live[table.clip(min=0)]).any(axis=1) tới khi không đổi."
+  - "Hậu tố giữ lại: với mỗi chuỗi dừng s, thử các độ dài n từ len(s) - 1 xuống 1 và kiểm tra text.endswith(s[:n]); với 'aab' và văn bản 'aaa' phải giữ 'aa'."

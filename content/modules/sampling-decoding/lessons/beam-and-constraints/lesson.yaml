@@ -1,0 +1,11 @@
+id: beam-and-constraints
+title: Beam search và giải mã có ràng buộc
+summary: "Beam search như thư viện thật chạy nó: ứng viên, EOS trong và ngoài k vị trí đầu, length penalty của Hugging Face (mặc định 1,0) và của GNMT, ba chế độ early stopping và điều kiện dừng chính xác, n-best; đo trên bigram của bài 1: tìm kiếm chính xác kết thúc câu ngay (`. </s>` hoặc `</s>`) ở 70 % prompt, beam rộng hơn ra câu ngắn hơn, length penalty đổi câu rỗng lấy vòng lặp. Rồi ràng buộc: stop sequence vắt qua ranh giới token, automaton trên ký tự giao với từ vựng nhiều ký tự (bảng trạng thái × token, trạng thái sống, JSON với 33 trạng thái trên 2 191 token), chi phí mỗi bước, và độ chệch của việc che rồi chuẩn hóa lại."
+estimated_minutes: 100
+objectives:
+  - Mô tả chính xác một bước beam search, kể cả xử lý EOS, length penalty và điều kiện dừng, và kiểm chứng nó bằng vét cạn.
+  - Giải thích vì sao tìm kiếm tốt hơn theo log-xác suất lại cho câu ngắn hơn, và length penalty sửa và không sửa được gì.
+  - Cài đặt stop sequence khi chuỗi dừng vắt qua nhiều token mà không gửi nhầm phần đầu của nó cho người dùng.
+  - Dựng bảng trạng thái × token từ một automaton trên ký tự, loại trạng thái cụt, và dùng nó để che logit ở mỗi bước.
+  - Tính được độ chệch của việc che từng bước so với phân phối có điều kiện thật trên cả chuỗi.
+exercises: [beam-and-constrained]

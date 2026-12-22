@@ -1,0 +1,43 @@
+id: logits-processors
+title: Các bộ xử lý logit và bộ lấy mẫu một bước
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `processors.py` bằng NumPy. Có sẵn `SamplingConfig` (temperature 0 là greedy; `top_k = 0`,
+  `top_p = 1`, `min_p = 0`, `repetition_penalty = 1` và penalty bằng 0 là tắt; `logit_bias` là dict token id → số;
+  `__post_init__` kiểm tra miền giá trị), `Sample(token, logprob, raw_logprob)`, `NEG_INF`, `log_softmax(z)` (theo
+  trục cuối), `_as_logits(logits, one_dim=False)` (bản sao float64; `ValueError` khi rỗng, 0 chiều, có NaN hay `+inf`,
+  có hàng không còn giá trị hữu hạn nào, hoặc không phải một chiều khi `one_dim=True`) và `_as_ids(ids, V)` (mảng
+  int64, `ValueError` khi id ngoài `[0, V)`). Mọi hàm trả về mảng mới, không sửa dữ liệu vào; token bị loại có logit
+  `-inf`.
+
+  - `apply_logit_bias(logits, bias)` (một chiều): cộng `bias[t]` vào logit `t`. `ValueError` khi id ngoài `[0, V)`
+    hay bias là NaN hoặc `+inf` (`-inf` được phép, nghĩa là cấm).
+  - `apply_repetition_penalty(logits, context_ids, penalty)` (một chiều): mỗi token có trong `context_ids` (một lần,
+    dù lặp bao nhiêu lần) có logit chia cho `penalty` nếu `> 0`, nhân với `penalty` nếu không. `ValueError` khi
+    `penalty` không hữu hạn hoặc `<= 0`, hay id ngoài miền.
+  - `apply_frequency_presence(logits, output_ids, frequency, presence)` (một chiều): `z[t] -= frequency * c[t] +
+    presence * (c[t] > 0)` với `c` là số lần xuất hiện trong `output_ids`. `ValueError` khi hệ số không hữu hạn hay
+    id ngoài miền.
+  - Các hàm sau làm theo từng hàng trên mảng `(..., V)`: `apply_temperature(logits, t)` chia cho `t` (`ValueError`
+    trừ khi `t` hữu hạn và `> 0`). `top_k_filter(logits, k)`: giữ mọi logit `>=` logit lớn thứ `k` của hàng (hòa
+    với nó đều được giữ), `k >= V` giữ hết, `ValueError` khi `k < 1`. `top_p_filter(logits, top_p)`: với `p =
+    softmax` của hàng, giữ token `i` khi tổng `p_j` của các token có `z_j > z_i` (lớn hơn hẳn) nhỏ hơn `top_p`;
+    `top_p == 1` trả về nguyên logit; `ValueError` trừ khi `0 < top_p <= 1`. `min_p_filter(logits, min_p)`: giữ
+    token khi `exp(z_i - max z) >= min_p`; `ValueError` trừ khi `0 <= min_p <= 1`.
+  - `process_logits(logits, config, prompt_ids, output_ids)` (một chiều), đúng thứ tự: logit bias; repetition
+    penalty trên `prompt_ids + output_ids`; frequency và presence trên `output_ids`; `ValueError` nếu không còn logit
+    hữu hạn nào; nếu `temperature == 0` trả về ngay (greedy); ngược lại temperature, top-k (nếu `top_k > 0`), top-p
+    (nếu `top_p < 1`), min-p (nếu `min_p > 0`). Bước bị tắt thì bỏ qua.
+  - `sample_token(logits, config, prompt_ids, output_ids, rng) -> Sample`: `z = process_logits(...)`. Greedy: chỉ số
+    nhỏ nhất của `max(z)`, không lấy số ngẫu nhiên nào. Ngược lại: `p = exp(log_softmax(z))`, `cdf = cumsum(p)`,
+    `u = rng.random()` (đúng một lần), `token = searchsorted(cdf, u * cdf[-1], side="right")`, không vượt quá chỉ số
+    cuối có `p > 0`. `logprob = log_softmax(z)[token]`, `raw_logprob = log_softmax(logits)[token]`.
+files: [processors.py]
+hints:
+  - "Logit lớn thứ k của mỗi hàng: np.partition(z, -k, axis=-1)[..., -k, None]; so sánh z >= giá trị đó giữ luôn các token hòa."
+  - "top-p: argsort giảm dần (kind='stable'), tổng dồn trừ chính nó cho phần đứng trước; trong một đoạn logit bằng nhau, mọi token lấy phần đứng trước của token đầu đoạn (np.maximum.accumulate trên chỉ số bắt đầu đoạn), rồi put_along_axis để trả về thứ tự cũ."
+  - "Repetition penalty: np.unique(context) rồi np.where(v > 0, v / penalty, v * penalty) trên đúng các vị trí đó. Chia một logit âm làm nó tăng lên."
+  - "Kiểm tra thứ tự với ví dụ của bài: p = (0,4; 0,3; 0,2; 0,1), top_p = 0,75, min_p = 0,3 phải giữ 3 token (top-p trước min-p)."
+  - "Chỉ tạo rng.random() trong nhánh lấy mẫu: test so trạng thái của generator trước và sau một bước greedy."
