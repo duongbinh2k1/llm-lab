@@ -2,6 +2,7 @@ import { useId } from "react";
 import { useSystem } from "@/shared/api";
 import { Button, ErrorBlock, LoadingBlock, Panel } from "@/shared/ui";
 import { gpuLine, machineRows, MISSING } from "./format";
+import { GpuLoad } from "./GpuLoad";
 import styles from "./System.module.css";
 
 /** What the lab runs on: GPU first, since most exercises past the basics need one (docs/07). */
@@ -51,6 +52,7 @@ export function SystemPanel() {
                 Không thấy GPU: <code>nvidia-smi</code> không có hoặc không chạy được. Trong container, GPU đi qua CDI.
               </p>
             )}
+            <GpuLoad gpuCount={system.data.gpus.length} />
           </section>
           <dl className={styles.rows}>
             {machineRows(system.data).map(([label, value]) => (

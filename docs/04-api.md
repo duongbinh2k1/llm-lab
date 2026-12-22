@@ -77,7 +77,8 @@ Hình dạng `answer` theo loại câu hỏi:
 
 | Method | Đường dẫn | Trả về |
 |---|---|---|
-| GET | `/system` | Python, CPU, RAM, GPU (`nvidia-smi`), PyTorch/CUDA, g++/nvcc/cmake. Cache 15 giây |
+| GET | `/system` | Python, CPU, RAM, GPU (`nvidia-smi`), PyTorch/CUDA, g++/nvcc/cmake. Cache 15 giây. `cpu_count`, `memory_total_mb` là của máy (trong container: của VM); `cpu_limit`, `memory_limit_mb` là giới hạn của container đọc từ cgroup v2 (`cpu.max`, `memory.max`, lấy mức chặt nhất trên đường từ cgroup của tiến trình lên gốc), `null` khi không có giới hạn hoặc không đọc được (macOS, cgroup v1) |
+| GET | `/system/gpu` | `{gpus: [{index, name, utilization_percent, memory_used_mb, memory_total_mb, temperature_c, power_w, power_limit_w}]}`, một lần `nvidia-smi --query-gpu`; trường GPU không báo thì `null`; không có `nvidia-smi`, hoặc nó lỗi/quá giờ (ghi log cảnh báo), thì `gpus` rỗng. Cache 1 giây, đóng dấu thời gian sau khi đọc xong |
 | GET | `/health` | `{status, question_types, runners}` |
 | WS | `/terminal` | Shell tương tác (xem dưới) |
 

@@ -95,7 +95,7 @@ Chi tiết hành vi:
 - Scratchpad dùng `CodeEditor` và `RunOutput` do feature `exercise` export qua `index.ts`.
 - Tab trong terminal mặc định gửi vào shell (tự hoàn thành). Cùng phím với Monaco (Ctrl+M, trên Mac Ctrl+Shift+M) bật/tắt để Tab chuyển focus ra ngoài; dòng hướng dẫn dưới terminal nói trạng thái hiện tại.
 - Scratchpad: chọn Python hoặc C++, mã của từng ngôn ngữ lưu trong localStorage, `⌘/Ctrl+Enter` chạy (`POST /scratch/run`), không tính tiến độ.
-- Panel "Máy" (`GET /system`): GPU trước tiên, rồi PyTorch/CUDA, Python, CPU, RAM, hệ thống, công cụ (`g++`, `nvcc`, `cmake`). Có nút làm mới.
+- Panel "Máy" (`GET /system`): GPU trước tiên, rồi PyTorch/CUDA, Python, CPU, RAM, hệ thống, công cụ (`g++`, `nvcc`, `cmake`). Có nút làm mới. CPU và RAM ghi giới hạn của container trước, máy sau ("8 luồng (máy có 16)"), vì trong container `os.cpu_count()` và `/proc/meminfo` là số của VM; giới hạn không chặt hơn máy thì chỉ ghi số của máy. Kích thước ghi bằng GiB. Có GPU thì dưới tên GPU là số liệu sống (`GET /system/gpu` mỗi 2 giây, chỉ khi tab đang hiện): tải, VRAM (một chữ số thập phân cố định để số không nhảy) và công suất trên giới hạn có thanh nằm dưới giá trị, nhiệt độ; số GPU không báo thì bỏ dòng; nhiều GPU thì mỗi GPU có tiêu đề "GPU <index> · <tên>". Đọc lỗi, hoặc danh sách rỗng (`nvidia-smi` hỏng trong khi danh sách tĩnh có GPU), thì báo một dòng cố định, danh sách GPU vẫn giữ.
 
 ### Quy ước của lý thuyết
 

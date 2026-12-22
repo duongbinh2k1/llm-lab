@@ -10,9 +10,11 @@ export {
   useSolution,
 } from "./practice";
 export {
+  GPU_STATS_INTERVAL_MS,
   progressQueryKeys,
   queryKeys,
   useDashboard,
+  useGpuStats,
   useInvalidateProgress,
   useLesson,
   useModule,

@@ -36,6 +36,8 @@ export type SolutionView = Schemas["SolutionView"];
 
 export type SystemView = Schemas["SystemView"];
 export type GpuInfo = Schemas["GpuInfo"];
+export type GpuStats = Schemas["GpuStats"];
+export type GpuStatsView = Schemas["GpuStatsView"];
 
 export type NotesView = Schemas["NotesView"];
 export type NoteEntry = Schemas["NoteEntry"];

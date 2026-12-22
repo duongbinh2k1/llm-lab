@@ -12,7 +12,7 @@ afterEach(() => {
 
 describe("LabPage", () => {
   it("opens on the terminal and keeps it mounted while the scratchpad is shown", async () => {
-    stubApi({ "GET /api/system": { python: "3.12", platform: "Linux", cpu_count: 8, memory_total_mb: 16384, gpus: [], torch: null, torch_cuda: null, tools: {} } });
+    stubApi({ "GET /api/system": { python: "3.12", platform: "Linux", cpu_count: 8, cpu_limit: null, memory_total_mb: 16384, memory_limit_mb: null, gpus: [], torch: null, torch_cuda: null, tools: {} } });
     const router = renderAt("/lab");
     expect(await screen.findByRole("heading", { name: "Lab", level: 1 })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Terminal" })).toHaveAttribute("aria-selected", "true");

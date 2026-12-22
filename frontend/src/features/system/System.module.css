@@ -74,3 +74,38 @@
 .row dd.missing {
   color: var(--faint);
 }
+
+.load {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* A live reading: label and value on one line, the bar under the value, so row height never depends on the value. */
+.meterRow {
+  composes: row;
+  row-gap: var(--space-1);
+}
+
+.meterValue {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.meterBar {
+  grid-column: 2;
+  line-height: 0;
+}
+
+.gpuTitle {
+  margin-bottom: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--faint);
+  font-size: var(--text-xs);
+}

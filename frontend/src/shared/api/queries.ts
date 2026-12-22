@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPath, apiSend } from "./client";
-import type { DashboardView, LessonView, ModuleView, RoadmapView, SystemView } from "./types";
+import type { DashboardView, GpuStatsView, LessonView, ModuleView, RoadmapView, SystemView } from "./types";
 
 /** Query keys in one place, so a progress write can invalidate exactly these (docs/06, "Quy ước dữ liệu"). */
 export const queryKeys = {
@@ -11,6 +11,7 @@ export const queryKeys = {
   notes: ["notes"] as const,
   note: (module: string, lesson: string) => ["note", module, lesson] as const,
   system: ["system"] as const,
+  gpuStats: ["system", "gpu"] as const,
 };
 
 export function useDashboard() {
@@ -49,6 +50,19 @@ export function useSystem() {
     queryKey: queryKeys.system,
     queryFn: ({ signal }) => apiGet<SystemView>("/system", signal),
     staleTime: 60_000,
+  });
+}
+
+/** How often the machine panel asks for GPU load; the backend caches its `nvidia-smi` query for 1 s. */
+export const GPU_STATS_INTERVAL_MS = 2_000;
+
+/** Live GPU load, polled while the page is visible. Pass `false` to skip it (no GPU to watch). */
+export function useGpuStats(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.gpuStats,
+    queryFn: ({ signal }) => apiGet<GpuStatsView>("/system/gpu", signal),
+    enabled,
+    refetchInterval: GPU_STATS_INTERVAL_MS,
   });
 }
 

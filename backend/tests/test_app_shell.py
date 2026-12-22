@@ -34,6 +34,7 @@ def test_system_reports_the_machine(client: TestClient) -> None:
     body = client.get("/api/system").json()
     assert body["python"].count(".") == 2
     assert body["cpu_count"] >= 1
+    assert {"cpu_limit", "memory_limit_mb"} <= set(body)  # None outside a cgroup v2 container
     assert set(body["tools"]) == {"g++", "nvcc", "cmake"}
     assert client.get("/api/system").json() == body  # served from the 15 s cache
 

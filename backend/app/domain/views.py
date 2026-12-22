@@ -220,11 +220,33 @@ class GpuInfo(_View):
     driver_version: str | None
 
 
+class GpuStats(_View):
+    """One GPU right now; a field is None when `nvidia-smi` reports it as not available."""
+
+    index: int
+    name: str
+    utilization_percent: int | None
+    memory_used_mb: int | None
+    memory_total_mb: int | None
+    temperature_c: int | None
+    power_w: float | None
+    power_limit_w: float | None
+
+
+class GpuStatsView(_View):
+    gpus: tuple[GpuStats, ...]
+
+
 class SystemView(_View):
+    """`cpu_count` and `memory_total_mb` describe the machine (in a container: the VM); the `*_limit` fields are
+    the container's own caps from cgroup v2, None when there is none or it cannot be read."""
+
     python: str
     platform: str
     cpu_count: int | None
+    cpu_limit: float | None
     memory_total_mb: int | None
+    memory_limit_mb: int | None
     gpus: tuple[GpuInfo, ...]
     torch: str | None
     torch_cuda: str | None
