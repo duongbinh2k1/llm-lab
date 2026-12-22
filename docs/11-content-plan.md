@@ -76,6 +76,7 @@ Câu hỏi trung tâm: *vì sao decode bị chặn bởi băng thông bộ nhớ
 | `memory-hierarchy-and-matmul` | Cache, locality, duyệt theo hàng/cột, blocking, SIMD, đa luồng (C++) | `single`, `numeric` (số lần chạm bộ nhớ), `code_output` | `benchmark` (C++): matmul chia khối nhanh hơn bản ngây thơ ≥ ngưỡng, **kết quả đúng** |
 | `arithmetic-intensity-roofline` | FLOP/byte, đỉnh tính toán, băng thông, roofline | `numeric` (cường độ số học), `ordering`, `matching` | `implement`: hàm phân loại phép toán là compute-bound hay memory-bound theo thông số phần cứng |
 | `llm-decode-back-of-envelope` | FLOPs/token ≈ 2·N, vì sao decode memory-bound, TPOT lý thuyết = byte đọc mỗi bước / băng thông, tác động của batch | **nhiều `numeric`**, `single`, `multi` | `implement`: công cụ ước lượng TTFT/TPOT/số request đồng thời từ thông số model + GPU; `benchmark`: đo thật và so với ước lượng |
+| `profiling-in-practice` | PyTorch Profiler, Nsight Systems/Compute (kiểm tra trên WSL2 trước, xem docs/07), `perf`; đọc timeline, tìm thời gian GPU rảnh, khớp số đo với ước lượng roofline | `ordering`, `single`, `matching` | `implement`: từ một trace đã ghi, tính thời gian GPU rảnh và kernel chiếm nhiều thời gian nhất |
 
 Ví dụ kiểm chứng (số làm tròn, mang tính minh họa): model 8 tỉ tham số bf16 ≈ 16 GB trọng số; GPU băng thông 1 TB/s ⇒ mỗi bước decode batch 1 đọc ~16 GB ⇒ **~16 ms/token (~62 token/s)** là cận trên lý thuyết. Tăng batch thì tải trọng số được chia cho nhiều request nên tốc độ tổng tăng gần tuyến tính cho tới khi chạm giới hạn tính toán.
 
@@ -101,6 +102,8 @@ Milestone: ước lượng TTFT/TPOT trên GPU của bạn rồi so với số �
 Mỗi mục được chia thành các section con (số thập phân), mỗi section con một module viết kỹ theo chuẩn của ba module mẫu: 3-6 bài, mỗi bài lý thuyết chi tiết (khoảng 1500-2500 từ, có ví dụ tính tay và số đo thật), ít nhất 6 câu hỏi thuộc ≥ 3 loại, 1-2 bài tập có test ẩn, review độc lập trước khi commit. Thứ tự viết là thứ tự học: không bài nào dùng kiến thức chưa được dạy ở bài trước nó. Hai module đã viết trước (2.6, 8.3-8.6) được rà lại khi các module nền xong, để thêm liên kết ngược.
 
 Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu với file lộ trình gốc khi có; bảng dưới là phạm vi tối thiểu.
+
+Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục 13.1 mới (`gpu-architecture` thành 13.2), và một bài mới trong 13.2, 14, 18.1, 19.1, 22.1. Mỗi phần thêm vào lấp một chỗ mà các bài sau dựa vào nhưng chưa ai dạy: encoder cho mục 10.1, MoE cho expert parallelism, interconnect cho prefill/decode tách rời và collectives. Nếu file lộ trình gốc đã có chủ đề nào trong số đó thì theo file gốc, không nhân đôi.
 
 | Section | Module | Bài (dự kiến) | Runner |
 |---|---|---|---|
@@ -133,6 +136,9 @@ Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu vớ
 | 8.3-8.6 | `attention-kv-cache` | (đã xong) | python |
 | 8.7 | `mini-gpt` | assembling-gpt, training-a-small-gpt | python |
 | 8.8 | `sampling-decoding` | greedy-temperature-top-k-top-p, beam-and-constraints | python |
+| 8.9 | `encoder-models` | bidirectional-encoders (BERT, MLM, pooling, bi-encoder và cross-encoder: nền của mục 10.1), encoder-decoder-cross-attention (T5, Whisper, cache của cross-attention tính một lần) | python |
+| 8.10 | `mixture-of-experts` | routing-and-load-balancing (router top-k, gating, loss cân bằng tải, capacity và token bị bỏ, shared expert), moe-cost (tham số tổng và tham số hoạt động, FLOP so với byte trọng số khi decode theo batch; nền của expert parallelism ở mục 23.1) | python |
+| 8.11 | `state-space-models` (OPTIONAL) | linear-attention-and-recurrence (ôn RNN/LSTM của mục 7.2, linear attention như một RNN), selective-ssm-and-hybrids (Mamba, scan song song, mô hình lai; trạng thái cố định so với KV cache lớn dần) | python |
 | 9.1 | `pretraining-scaling` | data-and-tokens, compute-6nd, scaling-laws | python |
 | 9.2 | `fine-tuning-lora` | full-fine-tuning, lora-and-qlora | python |
 | 9.3 | `post-training` | sft, reward-models-rlhf, dpo-and-grpo | python |
@@ -141,17 +147,18 @@ Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu vớ
 | 10.3 | `agents-tools` | tool-calling, agent-loops | python |
 | 11.1 | `data-engineering` | formats-parquet-arrow, data-pipelines | python |
 | 12.1 | `mlops` | experiment-tracking, model-registry-and-deployment | python |
-| 13.1 | `gpu-architecture` | sms-warps-threads, memory-hierarchy, tensor-cores | python |
-| 14 | `perf-modeling` | (xem Module 3 ở trên) | python, cpp |
+| 13.1 | `computer-architecture` | cpu-pipeline-and-virtual-memory (pipeline, out-of-order, dự đoán nhánh, bộ nhớ ảo, page table, TLB, page fault, huge page; cache và memory order đã có ở mục 1.1, 1.4), host-memory-and-pcie (NUMA, pinned memory, DMA, PCIe, chép host ↔ device) | python, cpp |
+| 13.2 | `gpu-architecture` | sms-warps-threads, memory-hierarchy, tensor-cores, gpu-memory-allocator (caching allocator của PyTorch, phân mảnh, OOM khi vẫn còn VRAM trống) | python |
+| 14 | `perf-modeling` | (xem Module 3 ở trên, thêm bài profiling-in-practice) | python, cpp |
 | 15.1 | `cuda-basics` | kernels-and-indexing, memory-and-transfers | cpp (CUDA) |
 | 15.2 | `cuda-optimization` | coalescing-and-shared-memory, reductions, tiled-matmul | cpp (CUDA) |
 | 16.1 | `triton-kernels` | triton-programming-model, fused-softmax, triton-matmul | python |
 | 17.1 | `inference-loop` | prefill-decode-loop, latency-metrics | python |
-| 18.1 | `paged-kv-cache` | paged-attention, prefix-caching | python |
-| 19.1 | `continuous-batching` | static-vs-continuous, schedulers-and-preemption, chunked-prefill | python |
+| 18.1 | `paged-kv-cache` | paged-attention, prefix-caching, kv-offload-and-tiering (GPU → RAM → SSD, chính sách đuổi, khi nào nạp lại rẻ hơn tính lại) | python |
+| 19.1 | `continuous-batching` | static-vs-continuous, schedulers-and-preemption (gồm tính lại hay swap khi preempt), chunked-prefill, fairness-and-slo-scheduling (công bằng giữa tenant, độ ưu tiên, SLO, head-of-line blocking, routing theo prefix cache) | python |
 | 20.1 | `inference-optimizations` | speculative-decoding, cuda-graphs-and-fusion | python |
 | 21.1 | `quantization` | int8-int4-basics, gptq-awq, kv-cache-quantization | python |
-| 22.1 | `advanced-serving` | disaggregated-prefill-decode, multi-lora-serving, structured-output | python |
+| 22.1 | `advanced-serving` | interconnects-and-kv-transfer (NVLink, NVSwitch, InfiniBand và RDMA, topology, thời gian chuyển KV; nền của collectives ở mục 23.1), disaggregated-prefill-decode, multi-lora-serving, structured-output (phía serving: grammar engine, chi phí mask trong batch; thuật toán mask ở mục 8.8, bài 2) | python |
 | 23.1 | `parallelism` | collectives, data-tensor-pipeline, expert-parallelism | python |
 | 24.1 | `alternative-hardware` (OPTIONAL) | tpu-and-accelerators | python |
 | 25.1 | `mini-engine` | engine-architecture, building-the-engine | python |

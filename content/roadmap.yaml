@@ -233,8 +233,8 @@ phases:
       - id: transformer
         title: "8. Transformer Architecture"
         tag: CORE
-        summary: Positional encoding, khối decoder-only hoàn chỉnh, sampling. Attention và KV cache ở mục 8.3-8.6.
-        topics: [positional encoding, RoPE, decoder-only block, sampling]
+        summary: Positional encoding, khối decoder-only hoàn chỉnh, sampling. Attention và KV cache ở mục 8.3-8.6. Thêm encoder và encoder-decoder, mixture-of-experts, và (tùy chọn) state space model.
+        topics: [positional encoding, RoPE, decoder-only block, sampling, encoder models, cross-attention, mixture of experts, state space models]
       - id: positional-encoding-rope
         title: "8.1 Mã hóa vị trí và RoPE"
         tag: CORE
@@ -287,13 +287,13 @@ phases:
       - id: gpu-architecture
         title: "13. GPU Architecture"
         tag: CORE
-        summary: SM, warp, phân cấp bộ nhớ GPU.
-        topics: [SM, warp, HBM, shared memory]
+        summary: Kiến trúc máy tính phía host (pipeline CPU, bộ nhớ ảo, NUMA, PCIe), rồi SM, warp, phân cấp bộ nhớ GPU và bộ cấp phát bộ nhớ của PyTorch.
+        topics: [CPU pipeline, virtual memory, TLB, NUMA, pinned memory, PCIe, SM, warp, HBM, shared memory, caching allocator]
       - id: perf-modeling-profiling
         title: "14. Performance Modeling & Profiling"
         tag: CORE
-        summary: Roofline, cường độ số học, profiling.
-        topics: [roofline, arithmetic intensity, profiling]
+        summary: Roofline, cường độ số học, profiling thực hành.
+        topics: [roofline, arithmetic intensity, profiling, PyTorch Profiler, Nsight]
       - id: cuda
         title: "15. CUDA Programming"
         tag: CORE
@@ -316,13 +316,13 @@ phases:
       - id: kv-cache-management
         title: "18. KV Cache Management"
         tag: CORE
-        summary: Quản lý bộ nhớ KV cache, paged attention.
-        topics: [paged KV cache, memory fragmentation]
+        summary: Quản lý bộ nhớ KV cache, paged attention, KV cache nhiều tầng.
+        topics: [paged KV cache, memory fragmentation, prefix caching, KV offload]
       - id: scheduling-batching
         title: "19. Scheduling & Batching"
         tag: CORE
-        summary: Continuous batching và lập lịch request.
-        topics: [continuous batching, scheduling]
+        summary: Continuous batching và lập lịch request, công bằng và SLO.
+        topics: [continuous batching, scheduling, preemption, fairness, SLO]
       - id: inference-optimizations
         title: "20. Inference Optimizations"
         tag: CORE
@@ -336,8 +336,8 @@ phases:
       - id: advanced-serving
         title: "22. Advanced Serving"
         tag: PRACTICE
-        summary: Kiến trúc serving nâng cao.
-        topics: [disaggregated serving, routing]
+        summary: Kiến trúc serving nâng cao và interconnect giữa các GPU.
+        topics: [interconnects, RDMA, disaggregated serving, routing, multi-LoRA, structured output]
       - id: parallelism
         title: "23. Parallelism"
         tag: CORE
