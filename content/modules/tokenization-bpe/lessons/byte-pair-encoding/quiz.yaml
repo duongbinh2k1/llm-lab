@@ -1,0 +1,103 @@
+questions:
+  - id: first-merges
+    type: ordering
+    prompt: >-
+      Kho có low 5 lần, lower 2 lần, newest 6 lần, widest 3 lần; hòa thì chọn cặp nhỏ nhất theo mã byte. Sắp bốn phép
+      gộp đầu tiên theo thứ tự chúng được học.
+    items:
+      - "e + s → es"
+      - "es + t → est"
+      - "l + o → lo"
+      - "lo + w → low"
+    explanation: >-
+      Ban đầu es và st cùng 9 lần (newest 6, widest 3), we 8, lo và ow 7. es thắng st vì (e, s) = (101, 115) nhỏ hơn
+      (115, 116). Sau phép gộp đó cặp (es, t) có 9 lần nên est đến ngay sau, và we chỉ còn 2 vì newest đã thành
+      n e w est. Tiếp theo lo và ow hòa ở 7, lo nhỏ hơn; sau khi gộp lo, cặp (lo, w) có 7 lần.
+
+  - id: overlap-count
+    type: numeric
+    prompt: >-
+      Một kho chỉ gồm từ "aaaa" lặp 10 lần. Số đếm của cặp (a, a), tính như bài tập (mọi vị trí liền kề, có trọng số
+      theo tần suất), là bao nhiêu?
+    answer: 30
+    tolerance_pct: 0
+    explanation: >-
+      "aaaa" có 3 vị trí liền kề, cả ba đều là (a, a), nhân 10 lần xuất hiện được 30. Gộp từ trái sang không chồng
+      thì từ thành X X (hai lần gộp, không phải ba), và lần đếm tiếp theo có cặp (X, X) 10 lần.
+
+  - id: incremental-cost
+    type: single
+    prompt: >-
+      Huấn luyện với chỉ mục từ cặp tới các từ chứa nó. Sau khi gộp cặp (t, h) thành token mới, số đếm của những cặp
+      nào có thể thay đổi?
+    options:
+      - "Chỉ số đếm của (t, h)"
+      - "Số đếm của các cặp nằm trong những từ chứa (t, h); các từ khác giữ nguyên"
+      - "Số đếm của mọi cặp có chứa t hoặc h, trong mọi từ"
+      - "Mọi số đếm, vì thứ hạng của các cặp đã đổi"
+    answer: 1
+    explanation: >-
+      Một từ không chứa (t, h) không đổi gì, nên các cặp trong nó giữ nguyên đóng góp. Trong một từ có chứa (t, h),
+      các cặp hàng xóm như (x, t) và (h, y) mất đi và các cặp (x, th), (th, y) xuất hiện. Trừ đóng góp của từ cũ, cộng
+      đóng góp của từ mới là đủ; đo trên kho bài giảng, trung bình mỗi phép gộp chỉ chạm 5,6 trong 5 649 từ.
+
+  - id: encode-widest
+    type: single
+    prompt: >-
+      Với năm phép gộp đã học theo thứ tự es, est, lo, low, ew, từ "widest" được mã hóa thành những token nào?
+    options:
+      - "w, i, d, est"
+      - "w, i, d, es, t"
+      - "wi, d, est"
+      - "w, i, de, st"
+    answer: 0
+    explanation: >-
+      Các cặp liền kề của w i d e s t có thứ hạng: (e, s) là 0, các cặp khác không có trong danh sách. Gộp es, rồi
+      (es, t) có hạng 1 nên thành est. Còn lại (w, i), (i, d), (d, est) không có thứ hạng: dừng. wi, de, st chưa bao
+      giờ được học.
+
+  - id: special-tokens
+    type: multi
+    prompt: Những phát biểu nào đúng về token đặc biệt trong một tokenizer BPE?
+    options:
+      - "Id của token đặc biệt nằm ngoài phần do các phép gộp tạo ra, và không phép gộp nào sinh ra nó."
+      - "Token đặc biệt được tách ra trước bước tách thô và trước BPE."
+      - "Mặc định, encode của tiktoken mã hóa chuỗi <|endoftext|> trong văn bản thành token đặc biệt mà không báo gì."
+      - "Mặc định, tokenizer của Hugging Face coi chuỗi </s> trong văn bản đầu vào là token đặc biệt."
+      - "Giải mã một token đặc biệt luôn cho chuỗi rỗng."
+    answer: [0, 1, 3]
+    explanation: >-
+      Token đặc biệt được thêm vào từ vựng sau, với id riêng, và được khớp như một chuỗi cố định trước khi tách thô.
+      tiktoken mặc định có disallowed_special="all", nên gặp chuỗi đó là báo lỗi; phải chọn rõ allowed_special hay
+      disallowed_special=(). Hugging Face mặc định split_special_tokens=False: "xin chào </s> bạn" cho id 2 với
+      tokenizer của MiniLM. Giải mã token đặc biệt cho tên của nó, trừ khi yêu cầu bỏ qua token đặc biệt.
+
+  - id: diminishing-returns
+    type: numeric
+    prompt: >-
+      Trên phần bài giảng giữ lại, BPE với 2 000 phép gộp cho 28 714 token, với 4 000 phép gộp cho 26 642 token. Tăng
+      gấp đôi số phép gộp bớt được bao nhiêu phần trăm số token?
+    answer: 7.2
+    tolerance_pct: 3
+    unit: "%"
+    explanation: >-
+      (28 714 − 26 642) / 28 714 ≈ 7,2 %. Từ 1 000 lên 2 000 phép gộp bớt 12,8 %. Mỗi phép gộp mới gộp một cặp hiếm hơn
+      các cặp trước, nên lợi ích giảm dần, trong khi embedding và LM head vẫn lớn lên tuyến tính theo kích thước từ
+      vựng (bài 1).
+
+  - id: algorithm-match
+    type: matching
+    prompt: Nối mỗi thuật toán hay công cụ với đặc điểm của nó.
+    pairs:
+      - left: "BPE mức byte"
+        right: "Gộp cặp nhiều nhất khi huấn luyện, mã hóa theo thứ hạng gộp, không có token lạ"
+      - left: "WordPiece"
+        right: "Mã hóa bằng tiền tố dài nhất có trong từ vựng, từ không tách được thành [UNK]"
+      - left: "Unigram"
+        right: "Cắt tỉa một từ vựng lớn theo likelihood, mã hóa bằng Viterbi, lấy mẫu được nhiều cách cắt"
+      - left: "SentencePiece"
+        right: "Làm việc trên văn bản thô, thay khoảng trắng bằng ▁"
+    explanation: >-
+      BPE và WordPiece cùng xây từ vựng bằng cách gộp, khác ở điểm chọn cặp và cách mã hóa. Unigram đi theo chiều
+      ngược lại, từ lớn tới nhỏ, và là mô hình xác suất nên chọn được cách cắt tốt nhất hoặc lấy mẫu. SentencePiece là
+      thư viện cài cả BPE và Unigram; tokenizer của MiniLM là SentencePiece Unigram, và token của nó có dạng ▁Việt.

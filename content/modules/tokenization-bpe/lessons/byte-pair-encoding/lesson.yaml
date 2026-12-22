@@ -1,0 +1,11 @@
+id: byte-pair-encoding
+title: Byte-pair encoding
+summary: "Huấn luyện BPE (đếm cặp có trọng số, quy tắc phá hòa, cặp chồng nhau) và cập nhật số đếm tăng dần đo được, mã hóa theo thứ hạng gộp và vì sao nó cho cùng kết quả với việc áp dụng các phép gộp theo thứ tự, giải mã và khứ hồi, token đặc biệt, BPE huấn luyện trên tiếng Việt với lợi ích giảm dần theo kích thước từ vựng, và WordPiece cùng Unigram để so sánh."
+estimated_minutes: 100
+objectives:
+  - Chạy tay các bước huấn luyện BPE trên một bảng tần suất từ, kể cả phá hòa và cặp chồng nhau.
+  - Cài huấn luyện BPE với số đếm cặp cập nhật tăng dần, và ước lượng số thao tác so với cách đếm lại.
+  - Mã hóa theo thứ hạng gộp và chứng minh nó tương đương áp dụng các phép gộp theo thứ tự học.
+  - Giải mã khứ hồi đúng từng byte, và xử lý token đặc biệt khi mã hóa và giải mã.
+  - So sánh BPE với WordPiece và Unigram ở cách huấn luyện, cách mã hóa và cách xử lý token lạ.
+exercises: [bpe-tokenizer]

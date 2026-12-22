@@ -1,0 +1,11 @@
+id: text-to-tokens
+title: Từ văn bản tới token
+summary: "Những gì nằm dưới thuật toán tách từ: code point và byte UTF-8 (tiếng Việt đo được 1,28 byte mỗi ký tự), các dạng chuẩn NFC, NFD, NFKC và cách hai tokenizer thật xử lý chúng, chọn từ, ký tự hay byte làm đơn vị (OOV, <unk>, byte fallback, bảng byte của GPT-2), tách thô bằng regex của GPT-2 khi Python không có \\p{L}, và cái giá của kích thước từ vựng về tham số, bộ nhớ logits và độ dài chuỗi."
+estimated_minutes: 90
+objectives:
+  - Mã hóa và giải mã UTF-8 bằng tay, nhận ra chuỗi byte không hợp lệ, và tính số byte của văn bản tiếng Việt.
+  - Phân biệt NFC, NFD và NFKC, và giải thích vì sao văn bản NFD làm tăng số token hoặc làm mất dấu.
+  - So sánh từ, ký tự và byte làm đơn vị cơ sở, và giải thích vì sao BPE mức byte không có OOV.
+  - Tách thô văn bản đúng như regex của GPT-2 bằng unicodedata, và dự đoán các mảnh của một câu.
+  - Ước lượng tham số, FLOP và bộ nhớ logits theo kích thước từ vựng, và đặt chúng cạnh độ dài chuỗi.
+exercises: [utf8-and-pretokenize]

@@ -1,0 +1,35 @@
+id: utf8-and-pretokenize
+title: UTF-8 viết tay và tách thô kiểu GPT-2
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `text_bytes.py` chỉ bằng thư viện chuẩn (`unicodedata`, không `regex`), và không gọi `str.encode`,
+  `bytes.decode`, `codecs`, hay `str`, `bytes`, `bytearray` với nhiều hơn một đối số (`str(b, "utf-8")`,
+  `bytes(s, "utf-8")` cũng là codec). Có sẵn các hằng số `UTF8_FORMS`, `PAYLOAD_BITS`, `PAYLOAD_MASK`,
+  `CONTRACTIONS` và hai hàm `is_continuation`, `sequence_length`.
+
+  - `utf8_encode(text)`: `bytes` UTF-8 của `text`, dựng từ code point bằng phép toán bit (1 byte dưới U+0080,
+    2 byte dưới U+0800, 3 byte dưới U+10000, còn lại 4 byte). `ValueError` với code point surrogate
+    (U+D800–U+DFFF).
+  - `utf8_decode(data)`: giải mã chặt `bytes` hay `bytearray` thành `str`. `ValueError` có chuỗi
+    `position {i}` (với `i` là chỉ số byte đầu của chuỗi lỗi) khi: byte không mở đầu được một chuỗi (byte nối tiếp,
+    0xF8–0xFF), chuỗi bị cắt bởi hết dữ liệu hay bởi một byte không phải byte nối tiếp, dạng dài thừa (code point
+    vừa với ít byte hơn, ví dụ C0 80), surrogate, hay code point lớn hơn U+10FFFF.
+  - `complete_prefix_length(data)`: số byte đầu giải mã được ngay. Nếu dữ liệu kết thúc giữa một ký tự nhiều byte
+    (byte đầu cuối cùng, trong ba byte cuối, báo cần nhiều byte hơn số còn lại tính từ nó, và mọi byte sau nó đều là
+    byte nối tiếp), trả về chỉ số của byte đầu đó; ngược lại trả về `len(data)` (byte lỗi để bộ giải mã báo).
+  - `bytes_to_unicode()`: `dict` mới từ mỗi byte 0..255 tới một ký tự. Byte trong 33..126, 161..172, 174..255 giữ
+    ký tự cùng mã; 68 byte còn lại, theo thứ tự tăng dần, lần lượt thành `chr(256)`, `chr(257)`, ...
+  - `char_class(ch)`: `"S"` nếu `ch.isspace()`, `"L"` nếu `unicodedata.category(ch)` bắt đầu bằng `L`, `"N"` nếu
+    bắt đầu bằng `N`, còn lại `"O"`. `ValueError` nếu `ch` không phải `str` đúng một ký tự.
+  - `pretokenize(text)`: danh sách các mảnh, đúng như regex của GPT-2
+    `'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+` với `\p{L}`, `\p{N}`, `\s`
+    theo `char_class`. Ở mỗi vị trí thử các nhánh theo thứ tự đó, nhánh đầu tiên khớp thắng; `' ?'` là một khoảng
+    trắng ASCII tùy chọn; các dạng rút gọn phân biệt hoa thường. Ghép các mảnh lại phải ra đúng `text`.
+files: [text_bytes.py]
+hints:
+  - "utf8_encode: với n byte, byte đầu là prefix | (cp >> 6*(n-1)), byte thứ k sau đó là 0x80 | ((cp >> 6*(n-1-k)) & 0x3F), với 6 = PAYLOAD_BITS và 0x3F = PAYLOAD_MASK."
+  - "utf8_decode: lấy n = sequence_length(data[i]), kiểm tra đủ n-1 byte nối tiếp, ghép bit, rồi so code point với giá trị nhỏ nhất của dạng n byte (UTF8_FORMS[n-1][0]) để bắt dạng dài thừa."
+  - "complete_prefix_length: đi lùi tối đa 3 byte, bỏ qua byte nối tiếp; byte đầu tiên gặp được báo cần sequence_length byte, so với số byte từ nó tới cuối."
+  - "pretokenize: ở vị trí i, nếu text[i] là ' ' và còn ký tự sau thì xét lớp của text[i+1]; lớp L, N hay O thì lấy hết dãy cùng lớp. Nếu là khoảng trắng thì lấy cả dãy khoảng trắng từ i, và chừa lại ký tự cuối nếu dãy dài từ 2 và chưa tới cuối văn bản."
+  - "Thử pretokenize(\"x \\n\\ny\"): kết quả đúng là ['x', ' \\n', '\\n', 'y']."

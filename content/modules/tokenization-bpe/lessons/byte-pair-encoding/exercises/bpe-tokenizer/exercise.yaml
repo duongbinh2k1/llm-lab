@@ -1,0 +1,36 @@
+id: bpe-tokenizer
+title: Tokenizer BPE mức byte
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `bpe.py` chỉ bằng thư viện chuẩn. Có sẵn `BPEModel(merges)` (frozen; `merges[r]` là cặp id tạo ra id
+  `256 + r`, `vocab_size = 256 + len(merges)`), `pretokenize(text)` (tách thô bằng `re`, các mảnh ghép lại ra
+  `text`) và `split_specials(text, specials)`. Không sửa dữ liệu vào.
+
+  - `word_counts(text)`: `dict` từ tuple các byte UTF-8 của mỗi mảnh của `pretokenize(text)` tới số lần xuất hiện.
+  - `count_pairs(words)`: `dict` từ mỗi cặp id liền kề tới tổng tần suất của nó trên mọi từ; mọi vị trí đều tính,
+    kể cả chồng nhau (`(a, a, a)` cho cặp `(a, a)` hai lần). Không có cặp có số đếm 0.
+  - `merge_word(word, pair, new_id)`: tuple mới, thay mỗi lần xuất hiện của `pair`, quét từ trái sang không chồng.
+  - `train_bpe(text, vocab_size)`: học `vocab_size - 256` phép gộp (ít hơn nếu hết cặp). Mỗi bước gộp cặp có số
+    đếm lớn nhất; hòa thì cặp nhỏ nhất khi so như tuple id; phép gộp thứ `r` tạo id `256 + r` trong mọi từ.
+    `count_pairs` được gọi **đúng một lần** (trên các từ ban đầu); sau đó số đếm phải được cập nhật tăng dần chỉ
+    từ các từ chứa cặp vừa gộp: mỗi bước gọi `merge_word` đúng một lần cho mỗi từ khác nhau chứa cặp đó, và không
+    gọi cho từ nào khác. `ValueError` nếu `vocab_size < 256`. Trả về `BPEModel`.
+  - `token_bytes(model)`: `list` các `bytes` của mọi id: `bytes([i])` với `i < 256`, rồi phần trái nối phần phải
+    của mỗi phép gộp.
+  - `encode_piece(piece, ranks)`: `list` id của một mảnh (`bytes`); `ranks` ánh xạ cặp tới thứ hạng `r`. Bắt đầu từ
+    các byte; chừng nào còn cặp liền kề có thứ hạng, lấy cặp có thứ hạng nhỏ nhất và gộp mọi lần xuất hiện của nó
+    (trái sang, không chồng) thành `256 + r`.
+  - `encode(text, model, specials=None)`: `specials` ánh xạ chuỗi tới id. Văn bản được cắt bằng `split_specials`:
+    mỗi chuỗi đặc biệt thành id của nó, mỗi đoạn còn lại được `pretokenize` và mã hóa từng mảnh bằng (một lần gọi)
+    `encode_piece`. `ValueError` nếu một chuỗi đặc biệt rỗng, một id đặc biệt nhỏ hơn `model.vocab_size` (kể cả id
+    của một token gộp) hay hai chuỗi đặc biệt cùng id.
+  - `decode(ids, model, specials=None)`: nối byte của các id (id đặc biệt góp byte UTF-8 của chuỗi của nó) rồi giải
+    mã UTF-8 với `errors="replace"`. `ValueError` với id không thuộc từ vựng (kể cả id âm) và không phải id đặc biệt.
+files: [bpe.py]
+hints:
+  - "count_pairs: for pair in itertools.pairwise(word): counts[pair] += freq."
+  - "Cặp lớn nhất, hòa thì nhỏ nhất: min(counts, key=lambda p: (-counts[p], p))."
+  - "Cập nhật tăng dần: giữ index[pair] = tập các từ chứa pair. Với mỗi từ trong index của cặp vừa gộp: trừ freq khỏi số đếm của mọi cặp của từ cũ (xóa khóa khi về 0), cộng freq cho mọi cặp của từ mới, rồi sửa index."
+  - "encode_piece: pair = min(itertools.pairwise(word), key=lambda p: ranks.get(p, len(ranks))); dừng nếu pair không có trong ranks."
+  - "decode: nối mọi byte vào một bytearray rồi giải mã một lần ở cuối; giải mã từng token riêng sẽ cắt đôi các ký tự nhiều byte."

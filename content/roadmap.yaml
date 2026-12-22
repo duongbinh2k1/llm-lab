@@ -216,6 +216,13 @@ phases:
         tag: CORE
         summary: Biểu diễn văn bản, embedding, mô hình ngôn ngữ.
         topics: [tokenization, embeddings, language modeling]
+      - id: tokenization-bpe
+        title: "7.1 Tokenization và BPE"
+        tag: CORE
+        summary: Byte UTF-8 và chuẩn hóa Unicode, tách thô kiểu GPT-2, huấn luyện và mã hóa BPE mức byte, và các lỗi tokenizer gây ra khi phục vụ LLM.
+        topics: [Unicode code points, UTF-8, overlong encoding, NFC, NFD, NFKC, OOV, byte fallback, GPT-2 byte-to-unicode table, pre-tokenization, GPT-2 regex, cl100k_base, vocabulary size trade-off, logits memory, BPE training, tie-breaking, incremental pair counts, lazy-deletion heap, merge ranks, round-trip decoding, special tokens, WordPiece, Unigram, SentencePiece, subword regularization, tokens per language, digit splitting, whitespace tokens, prompt boundary, token healing, special-token injection, chat templates, ChatML, duplicate BOS, streaming detokenization, context budgeting, under-trained tokens, vocabulary extension]
+        project: UTF-8 viết tay với giải mã chặt, độ dài tiền tố đủ ký tự cho stream, bảng byte của GPT-2 và tách thô đúng như regex của GPT-2 bằng unicodedata; tokenizer BPE mức byte với số đếm cặp cập nhật tăng dần, mã hóa theo thứ hạng gộp, token đặc biệt và giải mã khứ hồi; sửa năm lỗi trong phần tokenizer của một server chat (chuẩn hóa, chèn token đặc biệt, cắt lịch sử theo ngữ cảnh, stream ký tự nhiều byte, token healing).
+        module: tokenization-bpe
       - id: transformer
         title: "8. Transformer Architecture"
         tag: CORE

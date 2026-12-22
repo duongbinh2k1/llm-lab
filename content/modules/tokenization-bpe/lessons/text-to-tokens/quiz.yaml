@@ -1,0 +1,88 @@
+questions:
+  - id: utf8-bytes
+    type: numeric
+    prompt: >-
+      Chuỗi "người Việt" (dạng NFC, có một khoảng trắng) dài bao nhiêu byte khi mã hóa UTF-8?
+    answer: 15
+    tolerance_pct: 0
+    unit: byte
+    explanation: >-
+      Đếm từng chữ: n, g, i, khoảng trắng, V, i, t là ASCII, 7 byte. ư (U+01B0) nằm trong Latin Extended-B, 2 byte. ờ
+      (U+1EDD) và ệ (U+1EC7) nằm trong khối U+1EA0–U+1EF9, mỗi chữ 3 byte. Tổng 7 + 2 + 3 + 3 = 15 byte cho 10 ký tự.
+      Python cho len("người Việt") = 10 nhưng len("người Việt".encode()) = 15.
+
+  - id: nfd-length
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import unicodedata
+
+      s = unicodedata.normalize("NFD", "Việt")
+      print(len(s), len(s.encode("utf-8")))
+    answers: ["6 8"]
+    explanation: >-
+      Ở NFD, ệ tách thành e, dấu nặng U+0323 và dấu mũ U+0302 (dấu nặng có lớp tổ hợp 220 nên đứng trước dấu mũ lớp
+      230). Chuỗi có V, i, e, hai dấu, t: 6 code point. V, i, e, t mỗi chữ 1 byte, hai dấu tổ hợp mỗi dấu 2 byte: 8
+      byte. Ở NFC cùng chữ đó là 4 code point và 6 byte.
+
+  - id: unit-choice
+    type: multi
+    prompt: Những phát biểu nào đúng về đơn vị cơ sở của tokenizer?
+    options:
+      - "Một tokenizer BPE mức byte mã hóa được mọi chuỗi Unicode hợp lệ mà không cần token <unk>."
+      - "Một tokenizer Unigram dùng ký tự làm đơn vị nhỏ nhất, không có byte fallback, có thể trả <unk> cho emoji hiếm."
+      - "Dùng byte làm đơn vị làm dãy token của lời văn tiếng Việt ngắn hơn dùng ký tự."
+      - "Byte fallback của LLaMA tách một ký tự không có trong từ vựng thành các byte UTF-8 của nó."
+      - "Bảng bytes_to_unicode của GPT-2 thay đổi cách BPE ghép các byte."
+    answer: [0, 1, 3]
+    explanation: >-
+      256 byte phủ mọi chuỗi, nên BPE mức byte không có OOV. Tokenizer của MiniLM trả <unk> (id 3) cho 🦜 hay 𓀀 vì chúng
+      không có trong 250 002 mục và nó không có byte fallback. Byte làm dãy dài hơn, không ngắn hơn: 1,28 byte mỗi ký tự
+      trên kho bài giảng. Byte fallback là cách LLaMA tránh <unk> với tokenizer dựa trên ký tự. bytes_to_unicode chỉ đổi
+      cách hiển thị byte thành ký tự in được trong file từ vựng; thuật toán không đổi.
+
+  - id: pretokenize-output
+    type: code_output
+    prompt: >-
+      Regex sau xấp xỉ cách tách thô của GPT-2 bằng module re ([^\W\d_] là chữ cái). Đoạn code in ra gì?
+    code: |
+      import re
+
+      pat = r" ?[^\W\d_]+| ?\d+| ?[^\w\s]+|\s+(?!\S)|\s+"
+      print(re.findall(pat, "Giá 1.500 đồng  nhé!"))
+    answers: ["['Giá', ' 1', '.', '500', ' đồng', ' ', ' nhé', '!']"]
+    explanation: >-
+      Khoảng trắng đứng trước dính vào mảnh sau nó (' 1', ' đồng', ' nhé'). Dấu chấm không đi cùng chữ số, nên 1.500 bị
+      cắt thành ' 1', '.', '500': ba mảnh, không token nào chứa cả số. Hai khoảng trắng trước "nhé": nhánh \s+(?!\S) lấy
+      một khoảng trắng và chừa khoảng trắng cuối để nó dính vào ' nhé'. Dấu chấm than là một mảnh riêng.
+
+  - id: vocab-params
+    type: numeric
+    prompt: >-
+      Llama 3 8B có từ vựng V = 128 256, d = 4 096, ma trận embedding và LM head riêng (không dùng chung). Hai ma trận
+      đó chiếm bao nhiêu GiB ở BF16 (2 byte mỗi tham số)?
+    answer: 1.957
+    tolerance_pct: 2
+    unit: GiB
+    explanation: >-
+      Mỗi ma trận có Vd = 128 256 × 4 096 = 525 336 576 tham số; hai ma trận là 1 050 673 152 tham số, ở BF16 là 2 101
+      346 304 byte, chia 2^30 được khoảng 1,96 GiB, khoảng 13 % của 8 tỉ tham số. Nếu dùng chung một ma trận (weight
+      tying, mục 5.3, bài 1), con số giảm một nửa.
+
+  - id: vocab-tradeoffs
+    type: matching
+    prompt: Tăng kích thước từ vựng V (giữ nguyên dữ liệu huấn luyện tokenizer). Nối mỗi đại lượng với cách nó thay đổi.
+    pairs:
+      - left: "Số tham số của các khối transformer (attention, MLP)"
+        right: "Không đổi"
+      - left: "Số token cho cùng một văn bản"
+        right: "Giảm, nhưng chậm dần và chỉ với ngôn ngữ có trong dữ liệu của tokenizer"
+      - left: "Bộ nhớ của tensor logits khi huấn luyện"
+        right: "Tăng tuyến tính theo V với cùng số token"
+      - left: "Số lần mỗi token xuất hiện trong dữ liệu huấn luyện mô hình"
+        right: "Giảm, nên token hiếm nhận ít gradient"
+    explanation: >-
+      Các khối transformer không phụ thuộc V; chỉ embedding và LM head (V × d) và logits ((số token) × V) lớn lên theo
+      V. Mỗi token mới gộp một cặp hiếm hơn các cặp trước (bài 2), nên lợi ích nén giảm dần: trên bài giảng mục 5.1–5.3,
+      CLIP với 49 408 mục chỉ nén tiếng Việt hơn byte thuần 1,7 lần. Cùng một lượng dữ liệu chia cho nhiều token hơn thì
+      mỗi token hiếm có ít ví dụ hơn để học embedding của nó.

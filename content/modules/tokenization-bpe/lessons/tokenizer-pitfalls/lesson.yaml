@@ -1,0 +1,11 @@
+id: tokenizer-pitfalls
+title: Những cái bẫy của tokenizer
+summary: "Tokenizer trong một hệ thống thật: cùng nội dung tiếng Việt tốn gần bốn lần token tiếng Anh với một tokenizer thiên về tiếng Anh, cách cắt số và khoảng trắng, ranh giới prompt và token healing, chèn token đặc biệt từ văn bản người dùng, chat template, stream từng token mà không làm vỡ chữ có dấu, đếm token cho cửa sổ ngữ cảnh và chi phí, và token chưa được huấn luyện."
+estimated_minutes: 90
+objectives:
+  - Đo số token của cùng nội dung ở hai ngôn ngữ với các tokenizer khác nhau và suy ra hệ quả về chi phí, ngữ cảnh và độ trễ.
+  - Giải thích cách các tokenizer cắt số và khoảng trắng, và vì sao một khoảng trắng cuối prompt làm đổi phân phối của token sinh ra; áp dụng token healing.
+  - Ngăn văn bản người dùng giả mạo token đặc biệt, và áp chat template đúng như lúc huấn luyện.
+  - Stream văn bản theo token mà không gửi nửa ký tự UTF-8.
+  - Cắt lịch sử hội thoại theo số token thật sau khi áp template, thay vì ước lượng theo ký tự.
+exercises: [debug-tokenizer-serving]

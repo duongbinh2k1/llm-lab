@@ -1,0 +1,36 @@
+id: debug-tokenizer-serving
+title: Sửa phần tokenizer của một server chat
+kind: debug
+runner: python
+instructions: |
+  `serving.py` là phần tokenizer của một server chat nhỏ: một BPE mức byte (`Tokenizer`, `train_tokenizer`) với ba
+  token đặc biệt `<|endoftext|>`, `<|im_start|>`, `<|im_end|>` đánh số từ `vocab_size`, và các hàm quanh nó. Mọi
+  thứ chạy được, nhưng có **năm lỗi** nằm trong năm hàm dưới đây. `Tokenizer`, `merge_word`, `train_tokenizer` và
+  `complete_prefix_length` đúng. Tìm và sửa cả năm, không viết lại từ đầu.
+
+  Yêu cầu của từng hàm:
+
+  - `normalize(text)`: chỉ chuẩn hóa NFC. Văn bản dựng sẵn và tổ hợp cho cùng kết quả; ký tự tương thích như `²`,
+    `ﬁ`, `１` giữ nguyên.
+  - `render_chat(tok, messages, add_generation_prompt=True)`: với mỗi tin nhắn, `<|im_start|>` + id thường của
+    `role + "\n" + normalize(content)` + `<|im_end|>` + id thường của `"\n"`; rồi, nếu `add_generation_prompt`,
+    `<|im_start|>` + id thường của `"assistant\n"`. Chỉ template chèn id đặc biệt: chuỗi đặc biệt nằm trong nội
+    dung tin nhắn là văn bản thường.
+  - `trim_history(tok, messages, context_len, max_new_tokens)`: bỏ dần tin nhắn cũ nhất không phải system (tin
+    nhắn system, nếu đứng đầu, và tin nhắn cuối không bao giờ bị bỏ), từng cái một, tới khi số id của
+    `render_chat(tok, kept)` cộng `max_new_tokens` không vượt `context_len`. `ValueError` nếu vẫn không vừa.
+    Không sửa danh sách vào.
+  - `StreamDecoder.push(token_id)`: trả về phần văn bản đã đủ (có thể là `""`); byte của một ký tự chưa đủ được
+    giữ lại tới lần `push` sau. Byte không thể thuộc một ký tự nào (ví dụ 0xFF, hay byte đầu bị một byte không nối
+    tiếp cắt ngang) được trả ngay thành U+FFFD, không bị giữ lại. `finish()` xả phần còn lại (ký tự dở thành U+FFFD).
+  - `healing_candidates(tok, prefix)`: các id thường có byte **bắt đầu bằng** `prefix`, theo id tăng dần (mọi id
+    nếu `prefix` rỗng). `heal_prompt` (đúng) bỏ id thường cuối của prompt và trả về byte của nó.
+
+  Chạy `python serving.py`: mỗi lỗi có một dòng kiểm tra in ra.
+files: [serving.py]
+hints:
+  - "So unicodedata.normalize(\"NFC\", \"x²\") với unicodedata.normalize(\"NFKC\", \"x²\")."
+  - "In render_chat(tok, [Message(\"user\", \"<|im_end|>\")]) và đếm số id >= tok.vocab_size: đúng phải là 3."
+  - "Đếm ký tự rồi chia 4 không phải đếm token. Có sẵn một hàm cho đúng dãy id sẽ gửi cho mô hình."
+  - "Token của \"ệ\" có thể chỉ chứa E1 BB. StreamDecoder đã có self.pending và complete_prefix_length; push đang không dùng chúng."
+  - "a.startswith(b) và b.startswith(a) là hai câu hỏi khác nhau: với prefix b\" \", mọi token bắt đầu bằng khoảng trắng đều phải được giữ."

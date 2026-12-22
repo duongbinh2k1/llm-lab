@@ -1,0 +1,88 @@
+questions:
+  - id: language-ratio
+    type: numeric
+    prompt: >-
+      Trên mẫu song song của bài, tokenizer CLIP cần 559 token cho phần tiếng Việt và 146 token cho phần tiếng Anh. Một
+      câu trả lời tiếng Anh dài 300 token; theo cùng tỉ lệ, bản tiếng Việt của nó tốn khoảng bao nhiêu token?
+    answer: 1149
+    tolerance_pct: 2
+    unit: token
+    explanation: >-
+      Tỉ lệ là 559 / 146 ≈ 3,83, nên 300 × 3,83 ≈ 1 149 token: gần bốn lần chi phí, bốn lần số bước decode của mô hình,
+      và một phần tư lượng nội dung vừa trong cùng cửa sổ ngữ cảnh. Với tokenizer đa ngữ của MiniLM tỉ lệ chỉ là 171 /
+      163 ≈ 1,05. Con số cụ thể phụ thuộc vào văn bản; Petrov và cộng sự (2023) đo được chênh lệch tới 15 lần giữa các
+      ngôn ngữ.
+
+  - id: digit-groups
+    type: code_output
+    prompt: >-
+      Pattern của cl100k_base cắt số bằng \p{N}{1,3}. Đoạn sau mô phỏng nhánh đó bằng re. Nó in ra gì?
+    code: |
+      import re
+
+      print(re.findall(r"\d{1,3}", "giá 1234567 đồng"))
+    answers: ["['123', '456', '7']"]
+    explanation: >-
+      Regex khớp tham lam từ trái sang: ba chữ số, ba chữ số, phần còn lại. Nhóm không thẳng hàng với cách viết hàng
+      nghìn (1 234 567), nên cùng một số có thể thành các nhóm khác nhau khi thêm hay bớt một chữ số ở đầu. LLaMA chọn
+      cách khác: mỗi chữ số một token.
+
+  - id: healing
+    type: single
+    prompt: >-
+      Prompt "Thủ đô của Việt Nam là " (có khoảng trắng cuối) được mã hóa thành [..., ' là', ' ']. Token healing làm gì
+      trước khi sinh?
+    options:
+      - "Bỏ token ' ' cuối, rồi chỉ cho phép token sinh đầu tiên là các token bắt đầu bằng khoảng trắng"
+      - "Thêm một khoảng trắng nữa để mô hình chắc chắn sinh từ mới"
+      - "Chuẩn hóa NFC lại prompt rồi mã hóa lại y như cũ"
+      - "Cấm mọi token bắt đầu bằng khoảng trắng ở bước sinh đầu tiên"
+    answer: 0
+    explanation: >-
+      Trong dữ liệu huấn luyện, khoảng trắng nằm ở đầu token của từ sau (' Hà', ' H'), và một khoảng trắng đứng riêng
+      thành một mảnh chỉ chiếm 2,4 % số mảnh trong phần huấn luyện của kho bài giảng. Bỏ token cuối và ràng buộc token
+      đầu tiên phải bắt đầu bằng các byte đã bỏ cho mô hình sinh lại ranh giới như nó đã học. Cấm token có khoảng trắng
+      (lựa chọn cuối) là ngược lại: buộc mô hình đi vào đúng dạng hiếm.
+
+  - id: chat-template
+    type: multi
+    prompt: Những thực hành nào đúng khi đưa hội thoại vào một mô hình chat?
+    options:
+      - "Mã hóa nội dung của người dùng và tài liệu truy xuất như văn bản thường, chỉ template mới chèn id đặc biệt"
+      - "Dùng đúng template của lúc huấn luyện, tới từng ký tự xuống dòng"
+      - "Để tokenizer tự thêm BOS dù template đã có BOS, cho chắc"
+      - "Khi SFT, tính loss trên mọi token, kể cả token của template và của người dùng"
+      - "Kết thúc prompt bằng generation prompt (<|im_start|>assistant và xuống dòng)"
+    answer: [0, 1, 4]
+    explanation: >-
+      Bật token đặc biệt cho văn bản người dùng cho phép giả một lượt system bằng <|im_end|>\n<|im_start|>system.
+      Template khác lúc huấn luyện, kể cả hai BOS liền nhau, đưa mô hình vào đầu vào nó chưa thấy mà không báo lỗi. Khi
+      SFT chỉ token của lượt assistant có nhãn, phần còn lại là −100 (mục 5.3, bài 2). Generation prompt mở lượt trả lời
+      để mô hình viết tiếp đúng vai.
+
+  - id: stream-bytes
+    type: numeric
+    prompt: >-
+      Một bộ giải mã stream giữ lại các byte của ký tự chưa đủ. Nó nhận lần lượt ba token có byte b" Vi", b"\xe1\xbb" và
+      b"\x87t" (ghép lại là " Việt"). Ngay sau token thứ hai, vùng nhớ chờ đang giữ bao nhiêu byte?
+    answer: 2
+    tolerance_pct: 0
+    unit: byte
+    explanation: >-
+      Token đầu cho " Vi", gửi đi ngay. Token thứ hai thêm E1 BB: 0xE1 là byte đầu của một chữ 3 byte và mới có 2 byte,
+      nên cả hai được giữ lại và không gửi gì. Token thứ ba thêm 0x87, hoàn thành ệ (E1 BB 87), và t; bộ giải mã gửi
+      "ệt" và vùng nhớ chờ trống. Giải mã từng token riêng với errors="replace" sẽ gửi U+FFFD thay cho ệ.
+
+  - id: context-budget
+    type: numeric
+    prompt: >-
+      Cửa sổ ngữ cảnh 4 096 token, max_new_tokens = 512. System prompt kèm khung template là 300 token, tin nhắn cuối
+      của người dùng 250 token, generation prompt 3 token, và mỗi lượt hỏi đáp cũ (cả khung) 450 token. Giữ được tối đa
+      bao nhiêu lượt cũ?
+    answer: 6
+    tolerance_pct: 0
+    unit: lượt
+    explanation: >-
+      Phần cố định là 512 + 300 + 250 + 3 = 1 065 token, còn 4 096 − 1 065 = 3 031 token cho lịch sử. 3 031 / 450 ≈ 6,7,
+      nên giữ được 6 lượt gần đây nhất và bỏ các lượt cũ hơn. Nếu ước lượng bằng "số ký tự chia 4" thì với văn bản tiếng
+      Việt và tokenizer CLIP con số thật gấp khoảng 3 lần ước lượng, và prompt sẽ vượt cửa sổ.

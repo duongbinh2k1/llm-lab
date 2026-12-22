@@ -1,0 +1,12 @@
+id: tokenization-bpe
+title: Tokenization và BPE
+summary: "Đường đi từ văn bản tới id token và ngược lại, đo trên tiếng Việt: byte UTF-8 và chuẩn hóa Unicode, đơn vị cơ sở và tách thô kiểu GPT-2, cái giá của kích thước từ vựng; huấn luyện BPE với cập nhật số đếm cặp tăng dần, mã hóa theo thứ hạng gộp, giải mã và token đặc biệt, so với WordPiece và Unigram; và các lỗi tokenizer gây ra trong một hệ thống LLM: chênh lệch số token giữa các ngôn ngữ, số và khoảng trắng, ranh giới prompt và token healing, chèn token đặc biệt, chat template, stream mà không cắt đôi ký tự nhiều byte, đếm token cho ngữ cảnh và chi phí."
+section: tokenization-bpe
+tag: CORE
+estimated_hours: 5
+prerequisites: [complexity-data-structures, probability-information, pytorch-training]
+lessons: [text-to-tokens, byte-pair-encoding, tokenizer-pitfalls]
+milestones:
+  - Mã hóa và giải mã UTF-8 bằng tay, chuẩn hóa NFC ở biên hệ thống, và tách thô văn bản đúng như regex của GPT-2.
+  - Huấn luyện một tokenizer BPE mức byte với số đếm cặp cập nhật tăng dần, mã hóa theo thứ hạng gộp, và giải mã khứ hồi đúng từng byte.
+  - "Tìm và sửa các lỗi tokenizer của một server chat: chuẩn hóa, chèn token đặc biệt, đếm token cho ngữ cảnh, stream không cắt đôi ký tự nhiều byte và token healing."
