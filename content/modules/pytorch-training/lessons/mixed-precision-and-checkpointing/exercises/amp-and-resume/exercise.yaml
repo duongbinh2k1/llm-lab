@@ -1,0 +1,47 @@
+id: amp-and-resume
+title: Loss scaling, checkpoint chạy tiếp và activation checkpointing
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `amp.py` bằng PyTorch (CPU). Có sẵn dataclass `AmpStepResult(loss, skipped, scale, grad_norm)`, hằng số
+  `CHECKPOINT_KEYS`, phần khởi tạo và hai property `scale`, `growth_tracker` của `DynamicLossScaler`, và hai hàm
+  `_numpy_state()` / `_set_numpy_state(state)` đổi trạng thái NumPy sang dạng lưu được với `weights_only=True`.
+
+  - `DynamicLossScaler`: máy trạng thái của `torch.amp.GradScaler` trên số Python. `scale_loss(loss)` trả về `loss *
+    scale` (tensor mới). `unscale_(params)` nhân tại chỗ mọi `.grad` khác `None` với `1 / scale` và trả về `bool`
+    Python: `True` nếu có gradient chứa `inf` hay `NaN`. `update(found_inf)`: nếu `found_inf` thì `scale *=
+    backoff_factor` và bộ đếm về 0; nếu không thì bộ đếm tăng 1, và khi bằng `growth_interval` thì `scale *=
+    growth_factor` và bộ đếm về 0. `state_dict()` trả về đúng các khóa của `GradScaler`: `scale`, `growth_factor`,
+    `backoff_factor`, `growth_interval`, `_growth_tracker`; `load_state_dict` khôi phục chúng.
+  - `amp_step(model, optimizer, scaler, inputs, targets, loss_fn, max_grad_norm, dtype=torch.bfloat16)`, đúng thứ tự:
+    `optimizer.zero_grad(set_to_none=True)`; `loss = loss_fn(model(inputs), targets)` trong `torch.autocast("cpu",
+    dtype=dtype)` (tắt autocast khi `dtype is None`); **ngoài** autocast, backward của
+    `scaler.scale_loss(loss.float())`; `found_inf = scaler.unscale_(model.parameters())`; nếu `found_inf` thì không gọi
+    `optimizer.step()` và `grad_norm = inf`, ngược lại `grad_norm = clip_grad_norm_(model.parameters(), max_grad_norm)`
+    rồi `optimizer.step()`; cuối cùng `scaler.update(found_inf)`. `AmpStepResult.scale` là scale đã dùng (trước update),
+    `loss` là `loss.item()`. `ValueError` khi `max_grad_norm <= 0`.
+  - `batch_indices(n, batch_size, seed, step)`: `epoch, b = divmod(step, n // batch_size)`, `order = torch.randperm(n,
+    generator=torch.Generator().manual_seed(seed + epoch))`, trả về `order[b * batch_size:(b + 1) * batch_size]`.
+    `ValueError` khi `batch_size < 1`, `n < batch_size` hay `step < 0`.
+  - `save_checkpoint(path, *, model, optimizer, scheduler, scaler, step)`: lưu bằng `torch.save` dict `{"step", "model",
+    "optimizer", "scheduler", "scaler", "rng"}` (bốn khóa giữa là `state_dict()` tương ứng), với `"rng" = {"torch":
+    torch.get_rng_state(), "python": random.getstate(), "numpy": _numpy_state()}`. Ghi nguyên tử: lưu vào `path` cộng
+    hậu tố `.tmp` trong cùng thư mục rồi `os.replace` sang `path`.
+  - `load_checkpoint(path, *, model, optimizer, scheduler, scaler)`: `torch.load(path, weights_only=True)`, nạp lại bốn
+    state_dict và ba trạng thái ngẫu nhiên, trả về `step`. `ValueError` khi thiếu một khóa trong `CHECKPOINT_KEYS`.
+  - `saved_activation_bytes(fn, params)`: chạy `fn()` trong `torch.autograd.graph.saved_tensors_hooks` và trả về tổng
+    `untyped_storage().nbytes()` của các storage **khác nhau** (phân biệt bằng `untyped_storage().data_ptr()`) mà
+    autograd giữ lại, không tính storage của `params`.
+  - `checkpointed_sequential(blocks, x, segments)`: chạy các khối theo thứ tự, chia thành `segments` nhóm liên tiếp có
+    kích thước chênh nhau tối đa 1 (các nhóm đầu nhận khối dư, như `np.array_split`); mỗi nhóm chạy qua
+    `torch.utils.checkpoint.checkpoint(..., use_reentrant=False)`. Tham số trong các khối phải nhận gradient cả khi `x`
+    không cần gradient. `ValueError` trừ khi `1 <= segments <= len(blocks)`. `segments` là số đoạn $k$, không phải cỡ
+    đoạn $s$ như `segment` của mục 5.1, bài 2.
+files: [amp.py]
+hints:
+  - "Máy trạng thái: chỉ khi bộ đếm đạt đúng growth_interval mới nhân growth_factor; mọi lần thấy inf đều đặt bộ đếm về 0."
+  - "Thứ tự trong amp_step: unscale trước clip. Clip trên gradient còn nhân scale gần như luôn cắt, và grad_norm báo về sẽ lớn gấp scale lần."
+  - "Vòng lặp chạy tiếp chỉ khớp từng bit khi mọi nguồn trạng thái đều được nạp: optimizer (m, v), scheduler, scaler, torch.set_rng_state, random.setstate và _set_numpy_state."
+  - "saved_tensors_hooks(pack, unpack): pack(t) ghi lại t.untyped_storage().data_ptr() và nbytes() rồi trả về t; unpack là lambda t: t."
+  - "checkpointed_sequential: base, extra = divmod(len(blocks), segments); nhóm s có base + (1 if s < extra else 0) khối. Bọc nhóm trong một hàm def run(t, group=group) để giữ đúng nhóm trong vòng lặp."

@@ -1,0 +1,109 @@
+questions:
+  - id: autocast-memory
+    type: numeric
+    prompt: >-
+      Huấn luyện bằng AdamW trong torch.autocast(dtype=torch.bfloat16), tham số tạo ở FP32 như mặc định. Không tính
+      activation và các bản sao BF16 tạm thời, mỗi tham số tốn bao nhiêu byte cho trọng số, gradient và trạng thái
+      optimizer?
+    answer: 16
+    tolerance_pct: 0
+    tolerance_abs: 0.5
+    unit: byte
+    explanation: >-
+      autocast không đổi kiểu của tham số: trọng số FP32 (4 byte), gradient FP32 vì tham số là FP32 (4 byte), m và v
+      của AdamW FP32 (8 byte), tổng 16. Bộ nhớ tiết kiệm được nằm ở activation lưu cho backward (đầu vào của các phép
+      nhân ma trận ở BF16), không ở tham số; giảm phần 16 byte cần chia trạng thái ra nhiều GPU (mục 23.1, bài 2).
+
+  - id: autocast-dtypes
+    type: code_output
+    prompt: Chạy trên CPU với PyTorch 2.16, đoạn sau in ra gì?
+    code: |
+      import torch
+      from torch import nn
+
+      lin = nn.Linear(4, 4)
+      x = torch.randn(2, 4)
+      with torch.autocast("cpu", dtype=torch.bfloat16):
+          y = lin(x)
+          p = torch.softmax(y, dim=-1)
+          loss = nn.functional.cross_entropy(y, torch.tensor([0, 1]))
+      loss.backward()
+      print(y.dtype, p.dtype, loss.dtype, lin.weight.grad.dtype)
+    answers: ["torch.bfloat16 torch.bfloat16 torch.float32 torch.float32"]
+    explanation: >-
+      linear nằm trong danh sách chạy ở BF16 nên y là BF16. Trên CPU, softmax không có trong danh sách nào nên chạy ở
+      dtype của đầu vào, BF16 (trên CUDA nó nằm trong danh sách FP32). cross_entropy thuộc danh sách FP32 trên cả hai.
+      Tham số vẫn là FP32, nên gradient của nó là FP32: autocast chỉ ép kiểu bản sao dùng trong phép tính.
+
+  - id: scaler-trace
+    type: numeric
+    prompt: >-
+      GradScaler với mặc định (init_scale 65 536, growth_factor 2, backoff_factor 0,5, growth_interval 2 000). Bước 1
+      và bước 2 đều có gradient inf, rồi 2 000 bước tiếp theo đều sạch. Scale sau bước 2 002 là bao nhiêu?
+    answer: 32768
+    tolerance_pct: 0
+    tolerance_abs: 0.5
+    explanation: >-
+      Mỗi bước có inf bỏ qua optimizer.step() và nhân scale với 0,5: 65 536 → 32 768 → 16 384, bộ đếm về 0. Sau đúng
+      2 000 bước sạch liên tiếp, scale nhân 2 thành 32 768 và bộ đếm lại về 0. Scale tự dò quanh mức lớn nhất chưa gây
+      tràn.
+
+  - id: amp-order
+    type: ordering
+    prompt: Sắp xếp các bước của một bước huấn luyện FP16 có loss scaling động và gradient clipping.
+    items:
+      - "Forward và tính loss trong torch.autocast"
+      - "Backward trên loss nhân với scale"
+      - "Chia gradient cho scale (unscale) và kiểm tra inf/NaN"
+      - "Clip gradient theo chuẩn toàn cục"
+      - "optimizer.step(), hoặc bỏ qua nếu có inf/NaN"
+      - "Cập nhật scale: giảm một nửa nếu có inf, tăng gấp đôi sau đủ số bước sạch"
+    explanation: >-
+      Backward phải chạy trên loss đã nhân scale để gradient nhỏ không rơi xuống dưới phạm vi FP16. Unscale phải đứng
+      trước clip: ngưỡng clip áp lên gradient thật; clip trên gradient còn nhân 65 536 thì gần như luôn cắt. Bước
+      optimizer bị bỏ khi có inf, và scale chỉ được cập nhật sau khi biết kết quả kiểm tra.
+
+  - id: resume-state
+    type: multi
+    prompt: >-
+      Mô hình có dropout, huấn luyện bằng AdamW với lịch warmup + cosine, dữ liệu xáo lại mỗi epoch. Để chạy tiếp từ
+      checkpoint mà loss giống từng bit với lần chạy không bị ngắt, phải lưu những gì?
+    options:
+      - "model.state_dict()"
+      - "optimizer.state_dict() (m, v và số bước của Adam)"
+      - "scheduler.state_dict()"
+      - "Trạng thái các bộ sinh ngẫu nhiên (PyTorch, và Python/NumPy nếu code dùng chúng)"
+      - "Vị trí trong dữ liệu (epoch và bước, hay số bước khi thứ tự chỉ phụ thuộc seed và epoch)"
+    answer: [0, 1, 2, 3, 4]
+    explanation: >-
+      Thiếu bất kỳ thứ nào thì kết quả cũng khác: không có m, v thì Adam khởi động lại từ 0; không có scheduler thì
+      warmup chạy lại; không có trạng thái ngẫu nhiên thì dropout rút mặt nạ khác (trong thí nghiệm của bài, loss khác
+      tới 0,097 dù đã nạp mô hình, optimizer và scheduler); không có vị trí dữ liệu thì mô hình thấy lại các batch đã
+      học.
+
+  - id: checkpoint-interval
+    type: numeric
+    prompt: >-
+      Lưu một checkpoint mất C = 30 s, và cụm máy trung bình gặp sự cố mỗi M = 8 giờ. Theo xấp xỉ của Young,
+      √(2CM), nên lưu cách nhau bao nhiêu phút?
+    answer: 21.91
+    tolerance_pct: 2
+    unit: phút
+    explanation: >-
+      M = 8 × 3 600 = 28 800 s. √(2 × 30 × 28 800) = √1 728 000 ≈ 1 314,5 s ≈ 21,9 phút. Lưu dày hơn thì tốn thời
+      gian lưu, thưa hơn thì mỗi sự cố mất trung bình nửa khoảng cách giữa hai lần lưu.
+
+  - id: checkpoint-api
+    type: multi
+    prompt: Những phát biểu nào về torch.utils.checkpoint.checkpoint(fn, x, use_reentrant=False) là đúng?
+    options:
+      - "Lượt forward của đoạn chỉ giữ lại đầu vào x cho backward"
+      - "Với preserve_rng_state=True (mặc định), dropout trong lượt tính lại rút đúng mặt nạ của lượt forward"
+      - "Nó giảm bộ nhớ của tham số và trạng thái AdamW"
+      - "Nếu fn đọc một biến toàn cục đã bị đổi giữa forward và backward, gradient sai mà không báo lỗi"
+      - "Với use_reentrant=True, khi không đầu vào nào cần gradient, tham số bên trong đoạn không nhận gradient"
+    answer: [0, 1, 3, 4]
+    explanation: >-
+      checkpoint chỉ giữ đầu vào và chạy lại fn khi backward cần, phát lại trạng thái RNG để dropout giống hệt. Nó không
+      đụng tới tham số hay trạng thái optimizer. Lượt tính lại phải cho đúng kết quả cũ, nên trạng thái ngoài (biến toàn
+      cục) đổi giữa hai lượt làm gradient sai âm thầm. Bản reentrant cũ cần ít nhất một đầu vào có requires_grad=True.

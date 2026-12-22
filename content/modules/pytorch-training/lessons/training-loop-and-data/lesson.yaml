@@ -1,0 +1,11 @@
+id: training-loop-and-data
+title: Vòng lặp huấn luyện và dữ liệu
+summary: "Đưa dữ liệu vào mô hình và viết vòng lặp quanh nó: Dataset, Sampler và DataLoader, collate có padding, attention mask và nhãn −100, cái giá của padding và cách gom theo độ dài, các nguồn ngẫu nhiên và tính tất định (generator riêng, seed của worker), thứ tự lệnh của một bước, gradient accumulation chuẩn hóa theo token và khi nào nó không còn tương đương, đánh giá trong inference_mode với loss gộp theo token."
+estimated_minutes: 100
+objectives:
+  - Viết collate_fn cho mô hình ngôn ngữ với nhãn dịch một vị trí, padding, attention mask và nhãn −100, và đo phần tính toán bỏ phí vì padding.
+  - Liệt kê các nguồn ngẫu nhiên của một lần huấn luyện và cố định thứ tự dữ liệu độc lập với khởi tạo mô hình.
+  - Viết bước huấn luyện đúng thứ tự, và gradient accumulation cho cùng gradient với một batch lớn khi số token mỗi micro-batch khác nhau.
+  - Nhận ra các trường hợp accumulation không tương đương với batch lớn (BatchNorm, mẫu âm trong batch, dropout).
+  - Đánh giá mô hình ở chế độ eval, không dựng đồ thị, với loss và perplexity gộp theo token.
+exercises: [training-step]

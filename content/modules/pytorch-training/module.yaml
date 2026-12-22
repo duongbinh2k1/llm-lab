@@ -1,0 +1,12 @@
+id: pytorch-training
+title: Huấn luyện với PyTorch
+summary: "Những gì nằm giữa một engine autograd và một lần huấn luyện LLM thật: tensor và nn.Module (tham số, buffer, state_dict, weight tying, chế độ train/eval, hook, nhóm weight decay), vòng lặp huấn luyện và dữ liệu (Dataset, DataLoader, padding và mask, seed và tính tất định, gradient accumulation chuẩn hóa theo token, đánh giá không dựng đồ thị), và mixed precision cùng checkpoint (autocast BF16 và FP16, loss scaling động, lưu và nạp lại khớp từng bit, activation checkpointing)."
+section: pytorch-training
+tag: CORE
+estimated_hours: 5
+prerequisites: [micrograd-autograd, neural-networks, numpy-arrays, numerical-computing]
+lessons: [tensors-and-modules, training-loop-and-data, mixed-precision-and-checkpointing]
+milestones:
+  - Viết một nn.Module có tham số, buffer và weight tying đúng cách, đọc và kiểm tra state_dict, và chia tham số thành nhóm weight decay.
+  - Viết một bước huấn luyện với padding, mask và gradient accumulation cho cùng gradient với một batch lớn, và một hàm đánh giá gộp loss theo token.
+  - Huấn luyện với autocast và loss scaling động, lưu checkpoint để chạy tiếp khớp từng bit, và đổi bộ nhớ activation lấy tính toán bằng activation checkpointing.

@@ -1,0 +1,11 @@
+id: tensors-and-modules
+title: Tensor và nn.Module
+summary: "Từ engine tự viết sang PyTorch: tensor khác mảng NumPy ở dtype mặc định, quy tắc ép kiểu, chia sẻ bộ nhớ và thiết bị; nn.Module đăng ký tham số và module con, khởi tạo mặc định và cái giá của nó, parameter và buffer, state_dict và weight tying, chế độ train/eval, hook, và nhóm tham số cho weight decay."
+estimated_minutes: 90
+objectives:
+  - Dự đoán dtype và việc chép hay chia sẻ bộ nhớ khi tạo tensor từ số Python và mảng NumPy.
+  - Viết một nn.Module có tham số, buffer persistent và không persistent, module con trong ModuleList, và weight tying.
+  - Đọc và kiểm tra state_dict, đếm tham số đúng khi có ma trận dùng chung, và kiểm tra loss bước 0 so với ln V.
+  - Phân biệt chế độ eval với việc tắt autograd, và dùng hook để quan sát activation mà không để lại hook thừa.
+  - Chia tham số thành nhóm có và không có weight decay cho AdamW.
+exercises: [module-anatomy]

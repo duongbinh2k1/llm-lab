@@ -1,0 +1,10 @@
+id: mixed-precision-and-checkpointing
+title: Mixed precision, checkpoint và activation checkpointing
+summary: "Chạy vòng lặp huấn luyện ở quy mô thật: công thức mixed precision (bản chính FP32 của trọng số, autocast và danh sách phép toán trên CUDA và CPU, sai số của BF16, TF32), FP16 và loss scaling động với máy trạng thái của GradScaler, lưu và chạy tiếp khớp từng bit (optimizer, scheduler, scaler, trạng thái ngẫu nhiên, vị trí dữ liệu, weights_only, ghi nguyên tử, khoảng cách lưu), và activation checkpointing trong vòng lặp PyTorch, đo bằng byte."
+estimated_minutes: 110
+objectives:
+  - Giải thích vì sao bản chính của trọng số và trạng thái optimizer ở FP32, và dự đoán dtype của từng phép toán trong autocast trên CUDA và CPU.
+  - Đo gradient rơi xuống vùng subnormal của FP16, và cài loss scaling động với đúng thứ tự scale, unscale, clip, step, update.
+  - Lưu và nạp checkpoint chứa đủ trạng thái để chạy tiếp giống từng bit, an toàn với weights_only và ghi nguyên tử, và chọn khoảng cách lưu.
+  - Dùng torch.utils.checkpoint để đổi bộ nhớ activation lấy tính toán, và ước lượng bộ nhớ đỉnh theo số đoạn.
+exercises: [amp-and-resume]

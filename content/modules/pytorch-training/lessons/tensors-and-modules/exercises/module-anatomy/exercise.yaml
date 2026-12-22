@@ -1,0 +1,37 @@
+id: module-anatomy
+title: "Bên trong một nn.Module: tham số, buffer, hook và nhóm weight decay"
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `modules.py` bằng PyTorch (CPU). Có sẵn các dataclass `DecaySplit(decay, no_decay)`, `ActivationStats(mean,
+  std, absmax)`, `StateDictReport(missing, unexpected, shape_mismatch)` và hàm `_stats`.
+
+  - `TinyLM(vocab_size, d_model, d_hidden, max_len)`: tạo các module con **theo đúng thứ tự** `embed =
+    nn.Embedding(vocab_size, d_model)`, `pos = nn.Embedding(max_len, d_model)`, `norm = nn.LayerNorm(d_model)`, `fc1 =
+    nn.Linear(d_model, d_hidden)`, `fc2 = nn.Linear(d_hidden, d_model)`, `lm_head = nn.Linear(d_model, vocab_size,
+    bias=False)`, rồi gán `self.lm_head.weight = self.embed.weight`: hai lớp dùng chung **một** `Parameter`, giữ khởi
+    tạo N(0, 1) của `nn.Embedding`. Buffer không persistent `positions = torch.arange(max_len)`. `forward(ids)` với
+    `ids` dạng `(B, T)`: `x = embed(ids) + pos(positions[:T])`, `h = x + fc2(gelu(fc1(norm(x))))` (`F.gelu` mặc định),
+    trả về `lm_head(h)` dạng `(B, T, vocab_size)`. `ValueError` khi `T > max_len`, hay khi tạo với một kích thước `< 1`.
+  - `count_parameters(model, trainable_only=False)`: số tham số vô hướng, mỗi `Parameter` đếm một lần dù dùng chung; với
+    `trainable_only` chỉ đếm tham số có `requires_grad`. Buffer không tính.
+  - `split_decay(model)`: tên các tham số có `requires_grad`, theo thứ tự `named_parameters()`: `ndim >= 2` vào `decay`,
+    còn lại vào `no_decay`. Tham số đóng băng không vào nhóm nào.
+  - `decay_groups(model, weight_decay)`: `[{"params": [...], "weight_decay": weight_decay}, {"params": [...],
+    "weight_decay": 0.0}]` chứa chính các đối tượng `Parameter` theo thứ tự của `split_decay`. `ValueError` khi
+    `weight_decay < 0`.
+  - `activation_stats(model, inputs, module_types=(nn.Linear,))`: chạy `model(inputs)` một lần trong `torch.no_grad()`,
+    với forward hook trên mọi module trong `named_modules()` (kể cả gốc, tên `""`) là instance của một kiểu trong
+    `module_types`; trả về `{tên: ActivationStats}` của tensor đầu ra, tính ở float64 (`std` với `correction=0`). Module
+    gọi nhiều lần giữ kết quả của lần cuối. Mọi hook phải được gỡ trước khi trả về, kể cả khi forward báo lỗi (lỗi được
+    ném lại). Không đổi cờ `training` của mô hình và mọi module con.
+  - `state_dict_report(model, state_dict)`: so `state_dict` với `model.state_dict()` (không nạp gì): khóa thiếu, khóa
+    thừa, và khóa có ở cả hai nhưng khác shape; mỗi tuple sắp xếp tăng dần. Không sửa mô hình hay dữ liệu vào.
+files: [modules.py]
+hints:
+  - "Weight tying: sau khi tạo cả hai lớp, self.lm_head.weight = self.embed.weight. named_parameters() tự bỏ trùng, còn state_dict() vẫn có cả hai khóa."
+  - "Buffer: self.register_buffer(\"positions\", torch.arange(max_len), persistent=False); trong forward dùng self.positions[:T]."
+  - "count_parameters: model.parameters() đã bỏ trùng theo danh tính; đừng cộng trên state_dict()."
+  - "Hook: handle = module.register_forward_hook(lambda m, args, out: ...); gom các handle vào list và gọi handle.remove() trong khối finally."
+  - "Hàm tạo hook trong vòng lặp phải giữ tên qua một hàm bao (def make_hook(name): ...), nếu không mọi hook thấy tên cuối cùng."

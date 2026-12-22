@@ -1,0 +1,42 @@
+id: training-step
+title: Bước huấn luyện với padding và gradient accumulation
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `training.py` bằng PyTorch (CPU). Có sẵn hằng số `IGNORE_INDEX = -100`, các dataclass `Batch(input_ids,
+  attention_mask, labels)`, `StepResult(loss, grad_norm, n_tokens)`, `EvalResult(loss, perplexity, n_tokens)` và hàm
+  `as_sequence` (bản sao 1-D `int64` có ít nhất 2 token, `ValueError` khi sai). Mô hình là hàm `model(input_ids)` trả về
+  logit dạng `(B, T, V)`. Không sửa dữ liệu vào.
+
+  - `pad_collate(sequences, pad_id, ignore_index=-100)`: với chuỗi `s` dài `n`, đầu vào là `s[:-1]`, nhãn là `s[1:]`.
+    `T` là `n - 1` lớn nhất trong batch; hàng ngắn hơn được pad bên phải: `input_ids` bằng `pad_id`, `labels` bằng
+    `ignore_index`, `attention_mask` (bool) bằng `False`. Mask lấy theo độ dài từng chuỗi, không so với `pad_id`
+    (`pad_id` có thể là một token thật). `ValueError` khi batch rỗng hay có chuỗi ngắn hơn 2.
+  - `token_loss_sum(logits, labels, ignore_index=-100)`: `(tổng cross-entropy trên các vị trí có nhãn khác ignore_index,
+    số vị trí đó)`: tensor 0-D giữ đồ thị để backward được và một `int`. `ValueError` khi shape không khớp `(B, T, V)`
+    với `(B, T)`.
+  - `accumulation_step(model, optimizer, micro_batches, max_grad_norm)`: đếm `N` = tổng số token có nhãn trên mọi
+    micro-batch **trước** forward đầu tiên; `optimizer.zero_grad(set_to_none=True)`; với mỗi micro-batch, backward của
+    `token_loss_sum / N`; rồi `grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)` và
+    `optimizer.step()`. Trả về loss trung bình theo token của cả bước, `grad_norm` (trước khi clip) và `N`. `ValueError`
+    khi không có micro-batch, `N == 0` hay `max_grad_norm <= 0`.
+  - `evaluate(model, batches)`: loss gộp theo token (tổng `token_loss_sum` chia tổng số token), chạy ở chế độ eval trong
+    `torch.inference_mode()`, rồi trả lại đúng chế độ trước đó của mô hình, kể cả khi có lỗi. `perplexity = exp(loss)`.
+    `ValueError` khi không có token nào.
+  - `make_loader(sequences, batch_size, seed, pad_id)`: `DataLoader` với `shuffle=True`,
+    `generator=torch.Generator().manual_seed(seed)`, `collate_fn` là `pad_collate` với `pad_id` đó, `num_workers=0`,
+    `drop_last=False`. `ValueError` khi `batch_size < 1`.
+  - `length_grouped_batches(lengths, batch_size, seed)`: sắp chỉ số theo độ dài tăng dần (ổn định: cùng độ dài thì chỉ
+    số nhỏ trước), cắt thành các nhóm liên tiếp `batch_size` phần tử (nhóm cuối có thể nhỏ hơn), rồi đổi thứ tự các nhóm
+    theo `torch.randperm(số nhóm, generator=torch.Generator().manual_seed(seed))`: nhóm thứ `j` của kết quả là nhóm
+    `perm[j]`. Trả về `list[list[int]]`. `ValueError` khi `batch_size < 1` hay có độ dài âm.
+  - `padding_fraction(lengths, batches)`: `1 - sum(độ dài) / sum(len(batch) * độ dài lớn nhất của batch)`, hai tổng lấy
+    trên mọi batch trong `batches`. `ValueError` khi có batch rỗng, chỉ số ngoài phạm vi, hay không có vị trí nào.
+files: [training.py]
+hints:
+  - "pad_collate: tạo trước torch.full((B, T), pad_id) và torch.full((B, T), ignore_index), rồi ghi row[:-1] và row[1:] vào n - 1 ô đầu của mỗi hàng."
+  - "token_loss_sum: F.cross_entropy(logits.flatten(0, 1), labels.flatten(), ignore_index=ignore_index, reduction=\"sum\")."
+  - "Accumulation: chia cho N của cả bước, không phải cho số token của micro-batch rồi chia cho số micro-batch; hai cách chỉ trùng khi mọi micro-batch có cùng số token."
+  - "evaluate: was_training = model.training; model.eval(); try: ... finally: model.train(was_training)."
+  - "Sắp ổn định theo độ dài: sorted(range(len(lengths)), key=lambda i: lengths[i])."

@@ -1,0 +1,107 @@
+questions:
+  - id: collate-output
+    type: code_output
+    prompt: Đoạn sau dựng đầu vào và nhãn cho dự đoán token kế tiếp, padding bên phải. Nó in ra gì?
+    code: |
+      import torch
+
+      seqs = [[3, 1, 4, 1], [5, 9]]
+      width = max(len(s) for s in seqs) - 1
+      input_ids = torch.zeros(len(seqs), width, dtype=torch.long)
+      labels = torch.full((len(seqs), width), -100)
+      for i, s in enumerate(seqs):
+          n = len(s) - 1
+          input_ids[i, :n] = torch.tensor(s[:-1])
+          labels[i, :n] = torch.tensor(s[1:])
+      print(input_ids.tolist())
+      print(labels.tolist())
+    answers:
+      - "[[3, 1, 4], [5, 0, 0]]\n[[1, 4, 1], [9, -100, -100]]"
+    explanation: >-
+      Chuỗi dài 4 cho 3 cặp (đầu vào, nhãn): đầu vào [3, 1, 4], nhãn [1, 4, 1]. Chuỗi dài 2 cho một cặp: đầu vào [5],
+      nhãn [9], rồi được pad tới độ rộng 3: đầu vào bằng 0, nhãn bằng -100 để cross-entropy bỏ qua hai vị trí
+      đó.
+
+  - id: padding-waste
+    type: numeric
+    prompt: >-
+      Một batch gồm bốn chuỗi dài 100, 20, 20 và 20 token, được pad tới chuỗi dài nhất. Bao nhiêu phần trăm vị trí
+      trong batch là padding?
+    answer: 60
+    tolerance_pct: 1
+    unit: "%"
+    explanation: >-
+      Batch có 4 × 100 = 400 vị trí, trong đó 100 + 3 × 20 = 160 là token thật, nên 240/400 = 60 % là padding: hơn
+      một nửa tính toán bỏ phí vì một chuỗi dài. Gom các chuỗi có độ dài gần nhau vào cùng batch đưa con số này về vài
+      phần trăm; packing nhiều tài liệu vào một chuỗi dài cố định gần như bỏ hẳn padding.
+
+  - id: rng-sources
+    type: single
+    prompt: >-
+      Hai lần chạy đều gọi torch.manual_seed(0) rồi tạo mô hình và một DataLoader(shuffle=True) không truyền generator.
+      Lần thứ hai thêm một lớp Linear vào mô hình. Thứ tự dữ liệu của hai lần chạy thế nào?
+    options:
+      - "Giống nhau, vì seed giống nhau"
+      - "Khác nhau, vì RandomSampler lấy seed từ bộ sinh toàn cục mà khởi tạo lớp mới đã tiêu thụ thêm số ngẫu nhiên"
+      - "Khác nhau, vì DataLoader luôn xáo theo thời gian hệ thống"
+      - "Giống nhau, vì DataLoader dùng bộ sinh riêng của nó"
+    answer: 1
+    explanation: >-
+      Không có generator riêng, RandomSampler rút seed của mỗi epoch từ bộ sinh toàn cục của PyTorch, cùng bộ sinh mà
+      khởi tạo trọng số và dropout dùng. Khởi tạo thêm một lớp làm dịch trạng thái của nó, nên thứ tự dữ liệu đổi theo.
+      Truyền generator=torch.Generator().manual_seed(seed) tách thứ tự dữ liệu khỏi phần còn lại.
+
+  - id: step-order
+    type: ordering
+    prompt: Sắp xếp các lệnh của một bước huấn luyện chuẩn trong PyTorch.
+    items:
+      - "optimizer.zero_grad(set_to_none=True)"
+      - "logits = model(input_ids); loss = F.cross_entropy(...)"
+      - "loss.backward()"
+      - "grad_norm = clip_grad_norm_(model.parameters(), 1.0)"
+      - "optimizer.step()"
+      - "scheduler.step()"
+    explanation: >-
+      Gradient cộng dồn nên phải xóa trước khi backward. Clip cần gradient đã tính đầy đủ và phải xong trước khi
+      optimizer dùng nó. Scheduler đặt learning rate cho bước sau nên gọi sau optimizer.step(); gọi ngược thứ tự thì
+      PyTorch cảnh báo và giá trị learning rate đầu tiên của lịch bị bỏ qua.
+
+  - id: accum-weighting
+    type: numeric
+    prompt: >-
+      Một bước accumulation có hai micro-batch: A có 30 token với loss trung bình 3,0, B có 270 token với loss trung
+      bình 2,0. Loss trung bình theo token của cả bước, con số mà một batch lớn sẽ cho, là bao nhiêu?
+    answer: 2.1
+    tolerance_pct: 1
+    explanation: >-
+      (30 × 3,0 + 270 × 2,0) / 300 = (90 + 540) / 300 = 2,1. Lấy trung bình của hai trung bình cho 2,5, tức mỗi token
+      của A nặng gấp 9 lần một token của B. Vì vậy mỗi micro-batch phải backward tổng loss của nó chia cho tổng số token
+      của cả bước, đếm trước khi backward.
+
+  - id: accum-breaks
+    type: multi
+    prompt: >-
+      Gradient accumulation (chuẩn hóa đúng theo tổng số token) cho cùng gradient với một batch lớn, chỉ khác ở sai số
+      làm tròn, trong những trường hợp nào?
+    options:
+      - "MLP và transformer không có dropout, loss cross-entropy trên từng token"
+      - "Mô hình có BatchNorm ở chế độ train"
+      - "Contrastive loss dùng các ví dụ khác trong batch làm mẫu âm"
+      - "Mô hình có dropout, và ta đòi kết quả giống từng bit"
+      - "Loss là tổng của các số hạng chỉ phụ thuộc từng ví dụ, chia cho tổng số token của cả bước"
+    answer: [0, 4]
+    explanation: >-
+      Tương đương cần loss là tổng các số hạng độc lập theo ví dụ. BatchNorm tính thống kê trên micro-batch thay vì cả
+      batch; contrastive loss có ít mẫu âm hơn trong micro-batch nhỏ; dropout cho cùng phân phối nhưng mặt nạ khác,
+      nên chỉ tương đương về kỳ vọng.
+
+  - id: eval-aggregate
+    type: numeric
+    prompt: >-
+      Tập validation có hai batch: batch 1 có 300 token với loss trung bình 2,0, batch 2 (batch cuối, nhỏ hơn) có 100
+      token với loss trung bình 3,0. Perplexity của mô hình trên tập này là bao nhiêu?
+    answer: 9.49
+    tolerance_pct: 1
+    explanation: >-
+      Loss gộp theo token là (300 × 2,0 + 100 × 3,0) / 400 = 2,25, perplexity = e^2,25 ≈ 9,49. Lấy trung bình hai
+      loss batch cho 2,5 và perplexity e^2,5 ≈ 12,18, một con số sai chỉ vì cách chia batch.

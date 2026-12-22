@@ -1,0 +1,109 @@
+questions:
+  - id: dtype-defaults
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+      import torch
+
+      a = torch.tensor([0.1])
+      b = torch.tensor([1]) + 0.5
+      c = torch.from_numpy(np.array([0.1]))
+      print(a.dtype, b.dtype, c.dtype)
+    answers: ["torch.float32 torch.float32 torch.float64"]
+    explanation: >-
+      Số thực Python thành dtype mặc định của PyTorch, float32 (NumPy chọn float64). Tensor nguyên cộng một số thực
+      Python cũng cho dtype mặc định, float32. torch.from_numpy giữ nguyên dtype của mảng và dùng chung bộ nhớ, nên mảng
+      float64 của NumPy vào PyTorch vẫn là float64 và sẽ báo lỗi dtype ở lớp Linear float32 đầu tiên.
+
+  - id: init-loss
+    type: numeric
+    prompt: >-
+      Một mô hình ngôn ngữ vừa khởi tạo có từ vựng 32 000 token. Loss cross-entropy trung bình ở bước 0 nên gần bao
+      nhiêu (nat) nếu khởi tạo hợp lý? Làm tròn hai chữ số thập phân.
+    answer: 10.37
+    tolerance_pct: 1
+    unit: nat
+    explanation: >-
+      Mô hình chưa học gì nên dự đoán gần như đều trên V token, cho cross-entropy ln V = ln 32 000 ≈ 10,37. Loss ban đầu
+      lớn hơn hẳn (như 255 khi embedding N(0, 1) dùng chung với lớp đầu ra ở d = 256) cho biết logit ban đầu quá lớn,
+      mô hình đã chắc chắn sai trước khi học.
+
+  - id: registration
+    type: multi
+    prompt: >-
+      Trong __init__ của một nn.Module có các dòng dưới đây. Những tensor nào sẽ nằm trong model.state_dict() và được
+      model.to("cuda") chuyển sang GPU?
+    options:
+      - "self.proj = nn.Linear(8, 8) (weight và bias của nó)"
+      - "self.blocks = [nn.Linear(8, 8) for _ in range(4)] (weight của các lớp trong list)"
+      - "self.register_buffer(\"mask\", torch.ones(8, 8))"
+      - "self.register_buffer(\"pos\", torch.arange(8), persistent=False)"
+      - "self.scale = torch.ones(8) (tensor thường, không phải Parameter)"
+    answer: [0, 2]
+    explanation: >-
+      Module con và buffer persistent được đăng ký nên vừa được lưu vừa được chuyển. List Python không được đăng ký:
+      các lớp trong đó không có trong state_dict, không được chuyển và optimizer không thấy (cần nn.ModuleList). Buffer
+      persistent=False được chuyển theo to() nhưng không được lưu. Tensor gán thẳng không được đăng ký nên không được
+      lưu cũng không được chuyển.
+
+  - id: tied-count
+    type: numeric
+    prompt: >-
+      GPT-2 bản nhỏ có 124 439 808 tham số khi ma trận embedding token (V = 50 257, d = 768) dùng chung với lớp đầu ra.
+      Nếu lớp đầu ra có ma trận riêng (không bias), mô hình có bao nhiêu triệu tham số?
+    answer: 163.04
+    tolerance_pct: 0.5
+    unit: triệu
+    explanation: >-
+      Thêm một ma trận V × d = 50 257 × 768 = 38 597 376 tham số: 124 439 808 + 38 597 376 = 163 037 184, khoảng 163,04
+      triệu. Với weight tying, parameters() chỉ thấy ma trận đó một lần, còn state_dict() có cả embed.weight lẫn
+      lm_head.weight trỏ tới cùng storage; đếm trên state_dict sẽ ra con số không dùng chung.
+
+  - id: train-eval
+    type: single
+    prompt: Để tính loss validation của một mô hình có dropout, cần làm gì?
+    options:
+      - "Chỉ cần model.eval(): nó vừa tắt dropout vừa tắt autograd"
+      - "Chỉ cần torch.no_grad(): nó vừa tắt autograd vừa tắt dropout"
+      - "model.eval() để tắt dropout, cùng no_grad() hay inference_mode() để không dựng đồ thị, rồi model.train() khi huấn luyện tiếp"
+      - "Không cần gì, dropout không ảnh hưởng loss"
+    answer: 2
+    explanation: >-
+      Cờ training và autograd là hai công tắc độc lập. Ở chế độ eval, đầu ra vẫn có requires_grad=True và activation
+      vẫn được giữ. Trong no_grad, Dropout ở chế độ train vẫn tắt ngẫu nhiên phần tử. Thiếu eval() thì loss dao động,
+      thiếu no_grad thì tốn bộ nhớ, quên train() thì phần huấn luyện còn lại chạy không có dropout.
+
+  - id: hook-kinds
+    type: matching
+    prompt: Ghép mỗi loại hook với một việc nó làm được.
+    pairs:
+      - left: "module.register_forward_pre_hook"
+        right: "Kiểm tra hay sửa đầu vào trước khi forward của module chạy"
+      - left: "module.register_forward_hook"
+        right: "Ghi thống kê đầu ra của từng lớp để tìm activation phình to"
+      - left: "tensor.register_hook"
+        right: "Xem hay thay gradient theo một tensor khi backward đi qua nó"
+      - left: "handle.remove()"
+        right: "Gỡ hook để nó không chạy ở các bước sau và không giữ tham chiếu tới tensor"
+    explanation: >-
+      Pre-hook nhận đầu vào, forward hook nhận cả đầu vào và đầu ra (trả về giá trị khác None thì thay đầu ra), hook
+      trên tensor nhận gradient theo tensor đó. Mọi hàm register trả về một handle; hook tạm thời phải được gỡ trong
+      finally, nếu không nó chạy mãi và có thể giữ activation trong bộ nhớ.
+
+  - id: hook-order
+    type: ordering
+    prompt: >-
+      Lớp lin có một forward pre-hook và một forward hook; forward hook gọi out.register_hook(fn) trên đầu ra. Sắp xếp
+      các sự kiện khi chạy loss = lin(x).sum() rồi loss.backward().
+    items:
+      - "Forward pre-hook được gọi với đầu vào x"
+      - "lin.forward tính đầu ra"
+      - "Forward hook được gọi với đầu vào và đầu ra, và đăng ký hook lên tensor đầu ra"
+      - "loss.backward() bắt đầu từ gradient 1 theo loss"
+      - "Hook trên tensor đầu ra nhận gradient theo đầu ra"
+      - "Gradient theo lin.weight được cộng vào lin.weight.grad"
+    explanation: >-
+      Hai hook của module bao quanh forward: pre-hook trước, forward hook sau. Hook trên tensor chạy trong backward, khi
+      gradient theo tensor đó vừa được tính và trước khi nó được truyền tiếp về các nút phía trước, trong đó có weight;
+      vì thế hook trên tensor có thể sửa gradient mà weight nhận được.

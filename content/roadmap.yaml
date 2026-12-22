@@ -188,6 +188,13 @@ phases:
         topics: [MLP, universal approximation, depth vs width, ReLU, GELU, SiLU, dead units, GLU, SwiGLU, FFN width, variance propagation, Xavier/Glorot init, He/Kaiming init, residual connections, residual scaling, BatchNorm, LayerNorm, RMSNorm, scale invariance, pre-LN vs post-LN, SGD vs Adam, LR range test, gradient noise scale, critical batch size, batch size warmup, Adam epsilon, BF16 master weights, optimizer state memory, Adafactor, 8-bit Adam, Lion, loss spikes]
         project: GELU, SiLU và khối SwiGLU với backward viết tay khớp PyTorch cùng quy tắc d_ff của Llama; khởi tạo Xavier và Kaiming theo torch.nn.init, LayerNorm, RMSNorm và BatchNorm hai chế độ với một backward chung; LR range test, gradient noise scale từ hai batch size, bước Lion, mô-men bậc hai dạng tích của Adafactor và làm tròn BF16 bằng thao tác bit.
         module: neural-networks
+      - id: pytorch-training
+        title: "5.3 Huấn luyện với PyTorch"
+        tag: CORE
+        summary: Tensor và nn.Module, vòng lặp huấn luyện và dữ liệu, mixed precision, checkpoint và activation checkpointing.
+        topics: [torch.Tensor, dtype promotion, from_numpy, device, nn.Module, nn.Parameter, ModuleList, buffers, state_dict, weight tying, train/eval, hooks, parameter groups, weight decay groups, Dataset, DataLoader, collate_fn, padding, attention mask, ignore_index, length grouping, packing, seeding, worker seeds, determinism, gradient accumulation, token-level loss normalization, torch.compile, inference_mode, perplexity, mixed precision, autocast, BF16, FP16, TF32, loss scaling, GradScaler, checkpoint/resume, RNG state, weights_only, atomic writes, checkpoint interval, activation checkpointing]
+        project: TinyLM có weight tying và buffer không persistent cùng các công cụ đếm tham số, nhóm weight decay, hook thống kê activation và báo cáo state_dict; collate có padding và nhãn −100, gradient accumulation chuẩn hóa theo token khớp batch lớn, đánh giá trong inference_mode và DataLoader tất định; loss scaler động khớp GradScaler, bước autocast, checkpoint chạy tiếp khớp từng bit và activation checkpointing theo số đoạn.
+        module: pytorch-training
       - id: computer-vision
         title: "6. Computer Vision"
         tag: OPTIONAL
