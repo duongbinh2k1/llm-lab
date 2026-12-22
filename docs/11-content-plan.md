@@ -128,8 +128,8 @@ Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu vớ
 | 6.1 | `cnn-vision` (OPTIONAL) | (đã xong) convolution, cnn-architectures | python |
 | 7.1 | `tokenization-bpe` | (đã xong) text-to-tokens, byte-pair-encoding, tokenizer-pitfalls | python |
 | 7.2 | `embeddings-language-models` | (đã xong) n-gram-models-and-perplexity, word-embeddings, neural-language-models | python |
-| 8.1 | `positional-encoding-rope` | sinusoidal-and-learned, rope | python |
-| 8.2 | `transformer-block` | layernorm-rmsnorm, mlp-swiglu, residual-and-decoder-block (LayerNorm/RMSNorm, SwiGLU, pre-LN/post-LN và residual đã dạy ở 5.2 bài 1–2: chỉ tóm tắt, tập trung vào việc ghép chúng trong khối decoder) | python |
+| 8.1 | `positional-encoding-rope` | (đã xong) sinusoidal-and-learned, rope | python |
+| 8.2 | `transformer-block` | (đã xong) layernorm-rmsnorm, mlp-swiglu, residual-and-decoder-block (LayerNorm/RMSNorm, SwiGLU, pre-LN/post-LN và residual đã dạy ở 5.2 bài 1–2: chỉ tóm tắt, tập trung vào việc ghép chúng trong khối decoder) | python |
 | 8.3-8.6 | `attention-kv-cache` | (đã xong) | python |
 | 8.7 | `mini-gpt` | assembling-gpt, training-a-small-gpt | python |
 | 8.8 | `sampling-decoding` | greedy-temperature-top-k-top-p, beam-and-constraints | python |
