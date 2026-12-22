@@ -1,0 +1,37 @@
+id: ridge-lasso
+title: Đường ridge từ một SVD và lasso bằng coordinate descent
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `regularize.py` bằng NumPy (`np.linalg.svd` được dùng; không dùng `np.linalg.lstsq`,
+  `inv`, `pinv` hay `solve`). Có sẵn `LassoFit`, `as_xy` và `as_lambdas` (kiểm tra đầu vào, trả về bản
+  sao, `ValueError` khi sai). Hệ số chặn không bao giờ bị phạt: làm việc trên dữ liệu đã trừ trung bình,
+  rồi `b = ȳ − x̄ · w`. Không sửa dữ liệu vào.
+
+  - `centered_svd(X)`: `(x_mean, U, s, Vt)` của `X` đã trừ trung bình cột (`full_matrices=False`), với
+    các giá trị kỳ dị `<= RANK_TOL · max(s)` đặt bằng 0.
+  - `ridge_path(X, y, lambdas)`: nghiệm của `‖y − Xw − b‖² + λ‖w‖²` cho từng `λ` (phạt cộng vào **tổng**
+    bình phương), từ **một** SVD: `w = V diag(s / (s² + λ)) Uᵀ(y − ȳ)`, giá trị kỳ dị bằng 0 không
+    đóng góp gì (nên `λ = 0` cho nghiệm chuẩn nhỏ nhất). Trả về `(coefs (k, p), intercepts (k,))`.
+  - `effective_dof(X, lambdas)`: `Σ s²/(s² + λ)` trên `X` đã trừ trung bình, mỗi `λ` một giá trị;
+    `ValueError` khi `X` không phải mảng 2-D hữu hạn có ít nhất 2 hàng.
+  - `soft_threshold(z, t)`: `sign(z) · max(|z| − t, 0)`; `ValueError` khi `t < 0`.
+  - `lasso_cd(X, y, lam, coef0, max_iter, tol)`: cực tiểu `1/(2n)‖y − Xw − b‖² + λ‖w‖₁` bằng coordinate
+    descent đúng như docstring: mỗi vòng cập nhật `j = 0, 1, …, p − 1` theo thứ tự, mỗi lần dùng phần
+    dư hiện tại; cột hằng số giữ hệ số 0; dừng sau vòng đầu tiên có thay đổi lớn nhất `<= tol`, trả về
+    số vòng đã chạy. `RuntimeError` khi hết `max_iter` vòng; `ValueError` khi `lam < 0`, `tol <= 0`,
+    `max_iter < 1` hay `coef0` không hữu hạn hoặc sai hình dạng. "Cột hằng số" là cột có mọi giá trị bằng
+    nhau (`np.ptp(X, axis=0) == 0`), không so phương sai với 0.
+  - `lasso_lambda_max(X, y)`: `max |X_cᵀ(y − ȳ)| / n`, `λ` nhỏ nhất cho nghiệm toàn 0.
+  - `lasso_path(X, y, n_lambdas, eps, tol)`: lưới `λ_max · np.geomspace(1, eps, n_lambdas)`, mỗi điểm
+    warm start: gọi `lasso_cd` (hàm của module) với `coef0` là
+    nghiệm của điểm trước (điểm đầu tiên bắt đầu từ 0). Trả về `(lambdas, coefs, intercepts)`. `ValueError` khi `n_lambdas < 1`,
+    `eps` ngoài (0, 1), hay `λ_max = 0`.
+
+files: [regularize.py]
+hints:
+  - "SVD: u, s, vt = np.linalg.svd(X − x_mean, full_matrices=False). Mọi λ cùng lúc: d = s / (s² + λ[:, None]) có hình dạng (k, p'), rồi coefs = (d * (u.T @ yc)) @ vt."
+  - "Chia an toàn khi s = 0 và λ = 0: np.divide(s, denom, out=np.zeros_like(denom), where=s > 0)."
+  - "Coordinate descent: giữ r = yc − Xc @ w. rho = Xc[:, j] @ r / n + col_sq[j] * w[j] (tương quan với phần dư khi bỏ j), w_new = soft_threshold(rho, λ) / col_sq[j], rồi r −= (w_new − w[j]) * Xc[:, j]."
+  - "Copy coef0 (np.array(coef0, dtype=float)) trước khi sửa, để không đổi mảng của người gọi."
+  - "Đường lasso: coef = np.zeros(p); với mỗi λ, fit = lasso_cd(..., coef0=coef); coef = fit.coef."

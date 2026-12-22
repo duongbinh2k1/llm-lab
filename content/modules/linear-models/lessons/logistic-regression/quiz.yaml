@@ -1,0 +1,107 @@
+questions:
+  - id: mse-vs-bce
+    type: single
+    prompt: >-
+      Một mẫu có nhãn y = 1 nhưng mô hình logistic cho logit z = −10. Vì sao huấn luyện bằng BCE sửa sai này nhanh hơn
+      nhiều so với MSE (σ(z) − y)²?
+    options:
+      - "BCE có learning rate hiệu dụng lớn hơn vì nó dùng log"
+      - "Gradient BCE theo z là p − y ≈ −1, còn gradient MSE có thêm thừa số p(1 − p) ≈ 4,5·10⁻⁵ nên gần như bằng 0"
+      - "MSE không khả vi tại z = −10"
+      - "BCE bỏ qua các mẫu bị đoán đúng"
+    answer: 1
+    explanation: >-
+      ∂BCE/∂z = p − y, lớn khi sai nặng. ∂MSE/∂z = 2(p − y)·p(1 − p): khi p ≈ 4,5·10⁻⁵ thì gradient chỉ khoảng −9·10⁻⁵,
+      nên mẫu sai một cách tự tin gần như không được sửa. Ngoài ra MSE qua sigmoid không lồi theo w, còn BCE thì lồi.
+
+  - id: stable-bce
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import math
+      z, y = 40.0, 0
+      p = 1 / (1 + math.exp(-z))
+      stable = max(z, 0) + math.log1p(math.exp(-abs(z))) - y * z
+      print(p == 1.0, round(stable, 1))
+    answers: ["True 40.0"]
+    explanation: >-
+      σ(40) = 1 − 4·10⁻¹⁸, mà độ lệch 4·10⁻¹⁸ nhỏ hơn nhiều so với khoảng cách 1,1·10⁻¹⁶ giữa 1 và số float64 liền trước
+      nó, nên p làm tròn thành đúng 1,0; công thức ngây thơ −log(1 − p) cho log(0) = −∞. Viết theo logit, log(1 + e^z) −
+      y·z = 40 + log1p(e⁻⁴⁰) ≈ 40: loss đúng là 40 nats, hữu hạn.
+
+  - id: newton-steps
+    type: ordering
+    prompt: Sắp xếp các việc trong một vòng lặp Newton có line search lùi cho hồi quy logistic.
+    items:
+      - "Tính p = σ(X₁w)"
+      - "Tính gradient X₁ᵀ(p − y)/n và dừng nếu nó đủ nhỏ"
+      - "Tính Hessian X₁ᵀ diag(p(1 − p)) X₁/n"
+      - "Giải H·d = gradient"
+      - "Chia đôi bước t cho tới khi loss tại w − t·d không lớn hơn loss hiện tại"
+      - "Cập nhật w ← w − t·d"
+    explanation: >-
+      Gradient và Hessian cần p; điều kiện dừng kiểm tra ngay khi có gradient để không tốn công giải hệ khi đã hội tụ.
+      Hướng Newton giải từ hệ tuyến tính (không nghịch đảo H). Line search giữ cho loss không tăng khi bước đầy đủ vượt
+      quá; gần nghiệm, t = 1 luôn được nhận và Newton hội tụ bậc hai.
+
+  - id: separable-data
+    type: multi
+    prompt: >-
+      Hai lớp tách được hoàn toàn bởi một siêu phẳng. Những phát biểu nào đúng về hồi quy logistic không regularization
+      trên dữ liệu đó?
+    options:
+      - "MLE không tồn tại: nhân trọng số với hằng số lớn hơn luôn làm loss nhỏ hơn"
+      - "Thuật toán tối ưu có thể báo hội tụ với các hệ số rất lớn và vô nghĩa"
+      - "Thêm phạt L2 cho nghiệm hữu hạn, và hệ số càng lớn khi λ càng nhỏ"
+      - "Mô hình cho xác suất được hiệu chuẩn tốt trên dữ liệu mới"
+      - "Có nhiều đặc trưng so với số mẫu làm việc tách được hoàn toàn dễ xảy ra hơn"
+    answer: [0, 1, 2, 4]
+    explanation: >-
+      Khi tách được, loss tiến về 0 khi ‖w‖ → ∞ nên không có cực tiểu. Gradient nhỏ dần theo hàm mũ, nên tiêu chí dừng
+      theo gradient vẫn có thể được thỏa ở ‖w‖ rất lớn. L2 làm loss lồi chặt và có nghiệm hữu hạn. Xác suất dự đoán gần
+      0 hay 1 tuyệt đối, quá tự tin trên dữ liệu mới. Với hệ số chặn, n ≤ p + 1 điểm ở vị trí tổng quát luôn tách được
+      với mọi nhãn, và tới khoảng 2p điểm thì nhãn ngẫu nhiên vẫn thường tách được (định lý Cover).
+
+  - id: softmax-facts
+    type: single
+    prompt: >-
+      Softmax regression với K lớp, không regularization. Cộng cùng một vector c vào mọi cột của W (mỗi lớp một cột) thì
+      sao?
+    options:
+      - "Mọi xác suất dự đoán giữ nguyên, nên nghiệm không duy nhất"
+      - "Xác suất của lớp có logit lớn nhất tăng lên"
+      - "Loss tăng đúng ‖c‖²"
+      - "Mô hình trở thành one-vs-rest"
+    answer: 0
+    explanation: >-
+      Mọi logit của một mẫu tăng cùng cᵀx, và softmax không đổi khi cộng cùng một hằng số vào mọi logit. Mô hình chỉ có
+      K − 1 bậc tự do thật; với K = 2 nó đúng bằng logistic với w = w₁ − w₀. L2 chọn các hàng trọng số duy nhất, có tổng
+      mỗi hàng bằng 0 (hàng hệ số chặn không bị phạt nên vẫn chỉ xác định tới một hằng số).
+
+  - id: odds-update
+    type: numeric
+    prompt: >-
+      Một mô hình logistic báo 20 % khả năng một câu trả lời bị đánh giá sai. Đặc trưng "câu trả lời dài hơn 500 token"
+      có hệ số 1,1, và đặc trưng này chuyển từ 0 sang 1 (các đặc trưng khác giữ nguyên). Xác suất mới là bao nhiêu phần
+      trăm?
+    answer: 42.9
+    tolerance_pct: 1
+    explanation: >-
+      Log-odds ban đầu là log(0,2/0,8) = −1,386. Cộng 1,1 được −0,286, nên p = σ(−0,286) = 0,429, tức 42,9 %. Odds nhân
+      với e^1,1 ≈ 3 (từ 0,25 thành 0,75), nhưng xác suất không nhân 3: hiệu ứng lên xác suất phụ thuộc điểm xuất phát.
+
+  - id: llm-match
+    type: matching
+    prompt: Ghép mỗi thành phần của một hệ thống LLM với dạng hồi quy logistic mà nó là.
+    pairs:
+      - left: "lm_head cộng cross-entropy"
+        right: "Softmax regression trên hidden state cuối, K bằng số token trong từ vựng"
+      - left: "Reward model Bradley–Terry"
+        right: "BCE với logit là hiệu điểm của phản hồi được chọn và phản hồi bị loại"
+      - left: "Temperature scaling"
+        right: "Softmax regression với đúng một tham số, fit trên logits của tập validation"
+      - left: "Linear probe phân loại"
+        right: "Logistic hay softmax có L2 trên hidden state của một lớp đã đóng băng"
+    explanation: >-
+      Cả bốn đều là mô hình tuyến tính trên một biểu diễn cố định, với loss là log-likelihood âm của Bernoulli hay
+      categorical. Gradient theo logit luôn là xác suất dự đoán trừ nhãn.

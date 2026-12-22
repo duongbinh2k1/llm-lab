@@ -1,0 +1,11 @@
+id: logistic-regression
+title: Hồi quy logistic và softmax
+summary: "Dự đoán xác suất bằng mô hình tuyến tính: sigmoid và log-odds, binary cross-entropy như MLE và vì sao không dùng MSE, tính loss ổn định từ logits, gradient descent và phương pháp Newton, dữ liệu tách được làm trọng số phình ra, softmax regression nhiều lớp, ngưỡng và lớp mất cân bằng, và các chỗ logistic xuất hiện trong LLM: lm_head, reward model, linear probe."
+estimated_minutes: 110
+objectives:
+  - Viết mô hình logistic theo log-odds, đọc hệ số như tỉ số odds, và tính xác suất sau khi một đặc trưng thay đổi.
+  - Dẫn ra binary cross-entropy từ likelihood, gradient Xᵀ(p − y) và Hessian, và giải thích vì sao MSE qua sigmoid học kém.
+  - Tính BCE và log-softmax ổn định từ logits cho mọi giá trị.
+  - Huấn luyện bằng Newton có line search lùi, và nhận ra khi dữ liệu tách được làm MLE không tồn tại.
+  - Mở rộng sang softmax regression, và nhận ra cùng mô hình đó trong lm_head, reward model Bradley–Terry và linear probe.
+exercises: [logistic]

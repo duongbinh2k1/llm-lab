@@ -1,0 +1,11 @@
+id: regularization
+title: "Regularization: ridge, lasso và weight decay"
+summary: "Chống quá khớp bằng cách phạt độ phức tạp: ridge (nghiệm đóng, nhìn qua SVD như hệ số co, bậc tự do hiệu dụng, đặc trưng cộng tuyến, góc nhìn Bayes), lasso (soft thresholding, nghiệm thưa, điều kiện tối ưu, coordinate descent, đường regularization với warm start), chọn λ trên validation, và cùng ý tưởng đó trong mạng nơ-ron: weight decay, AdamW, early stopping."
+estimated_minutes: 110
+objectives:
+  - Nhận ra quá khớp bằng số đo trên dữ liệu mới, và giải thích vì sao sai số huấn luyện không chọn được mức phạt.
+  - Tính ridge cho nhiều λ từ một SVD, đọc hệ số co và bậc tự do hiệu dụng, và dùng ridge cho đặc trưng cộng tuyến.
+  - Giải thích vì sao lasso cho nghiệm thưa, kiểm tra nghiệm bằng điều kiện tối ưu, và cài đặt coordinate descent với đường regularization.
+  - Chọn giữa ridge, lasso và elastic net theo cấu trúc tín hiệu, và chọn λ trên validation mà không rò rỉ.
+  - Liên hệ với weight decay, AdamW, nhóm tham số không decay và early stopping khi huấn luyện LLM.
+exercises: [ridge-lasso]

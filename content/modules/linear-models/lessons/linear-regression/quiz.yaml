@@ -1,0 +1,92 @@
+questions:
+  - id: slope-by-hand
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      x = [1, 2, 3, 4, 5]
+      y = [1, 3, 2, 5, 4]
+      mx, my = sum(x) / 5, sum(y) / 5
+      sxy = sum((a - mx) * (b - my) for a, b in zip(x, y))
+      sxx = sum((a - mx) ** 2 for a in x)
+      w = sxy / sxx
+      print(round(w, 2), round(my - w * mx, 2))
+    answers: ["0.8 0.6"]
+    explanation: >-
+      x̄ = ȳ = 3, S_xy = 4 + 0 + 0 + 2 + 2 = 8, S_xx = 4 + 1 + 0 + 1 + 4 = 10, nên độ dốc là 0,8 và hệ số chặn 3 − 0,8 ·
+      3 = 0,6. Đường fit luôn đi qua điểm trung bình (x̄, ȳ).
+
+  - id: residual-properties
+    type: multi
+    prompt: >-
+      Fit bình phương tối thiểu có hệ số chặn trên tập huấn luyện. Những phát biểu nào luôn đúng, với mọi dữ liệu?
+    options:
+      - "Tổng các phần dư bằng 0"
+      - "Phần dư vuông góc với mọi cột đặc trưng"
+      - "Phần dư có phân phối chuẩn"
+      - "Thêm một cột đặc trưng (kể cả cột số ngẫu nhiên) không làm R² huấn luyện giảm"
+      - "R² trên tập kiểm tra luôn nằm trong [0, 1]"
+    answer: [0, 1, 3]
+    explanation: >-
+      Nghiệm là hình chiếu vuông góc của y lên không gian cột, nên phần dư vuông góc với mọi cột, kể cả cột toàn 1 (tổng
+      phần dư bằng 0). Thêm cột chỉ làm không gian cột rộng ra, nên RSS huấn luyện không tăng. Phân phối của phần dư phụ
+      thuộc vào dữ liệu, không phải tính chất của phương pháp. Trên tập kiểm tra, R² âm khi mô hình tệ hơn việc đoán
+      hằng số.
+
+  - id: normal-equations-cond
+    type: numeric
+    prompt: >-
+      Ma trận đặc trưng X có số điều kiện κ(X) = 10⁶. Số điều kiện của XᵀX là 10ᵏ. Nhập k.
+    answer: 12
+    tolerance_pct: 0
+    explanation: >-
+      κ(XᵀX) = κ(X)² vì các giá trị kỳ dị của XᵀX là bình phương của các giá trị kỳ dị của X. Với float64 (khoảng 16 chữ
+      số), giải normal equations mất cỡ 12 chữ số, chỉ còn khoảng 4 chữ số đúng; QR làm việc với R có κ(R) = κ(X), chỉ
+      mất cỡ 6 khi phần dư nhỏ.
+
+  - id: gd-scaling
+    type: single
+    prompt: >-
+      Hai đặc trưng có độ lệch chuẩn 1 và 1 000. Gradient descent trên MSE (không chuẩn hóa) hội tụ rất chậm. Lý do
+      chính là gì?
+    options:
+      - "Gradient của đặc trưng lớn bị tràn số float64"
+      - "Hessian có số điều kiện cỡ 10⁶: learning rate phải nhỏ để không nổ theo hướng đặc trưng lớn, nên hướng đặc trưng nhỏ gần như không di chuyển"
+      - "MSE không lồi khi các đặc trưng lệch thang"
+      - "Gradient descent chỉ hội tụ khi mọi đặc trưng có trung bình 0"
+    answer: 1
+    explanation: >-
+      Hessian ∝ XcᵀXc có trị riêng tỉ lệ với phương sai các đặc trưng (khi chúng không tương quan): chênh 1000² = 10⁶
+      lần. Learning rate bị chặn bởi 2/λ_max, và hướng λ_min giảm mỗi bước chỉ khoảng 2/κ, nên cần cỡ triệu bước. Chuẩn
+      hóa đưa κ về gần 1 và cùng bài toán hội tụ trong vài chục bước. MSE vẫn lồi; trừ trung bình giúp nhưng không đủ.
+
+  - id: concept-match
+    type: matching
+    prompt: Ghép mỗi đại lượng với điều nó đo.
+    pairs:
+      - left: "R²"
+        right: "Tỉ lệ phương sai của y mà mô hình giải thích được"
+      - left: "Sai số chuẩn của một hệ số"
+        right: "Độ lệch chuẩn của hệ số ước lượng qua các lần lấy mẫu dữ liệu"
+      - left: "Leverage hᵢᵢ"
+        right: "Mức một điểm kéo được đường fit về phía nó, do vị trí của xᵢ"
+      - left: "Số điều kiện κ(X)"
+        right: "Sai số tương đối của dữ liệu bị khuếch đại tối đa bao nhiêu lần trong nghiệm"
+    explanation: >-
+      R² = 1 − RSS/TSS. Sai số chuẩn = σ̂ √[(XcᵀXc)⁻¹]ⱼⱼ, cơ sở cho khoảng tin cậy. Leverage là đường chéo của ma trận
+      chiếu H = X(XᵀX)⁻¹Xᵀ, chỉ phụ thuộc vào X. κ(X) = σ_max/σ_min cho biết bài toán nhạy tới đâu với nhiễu làm tròn.
+
+  - id: fit-workflow
+    type: ordering
+    prompt: >-
+      Sắp xếp các bước để fit và báo cáo một mô hình hồi quy tuyến tính dự đoán độ trễ, sao cho không rò rỉ thông tin từ
+      tập kiểm tra.
+    items:
+      - "Chia dữ liệu thành tập huấn luyện và tập kiểm tra"
+      - "Tính trung bình và độ lệch chuẩn của từng đặc trưng trên tập huấn luyện"
+      - "Chuẩn hóa cả hai tập bằng các con số đó và fit mô hình trên tập huấn luyện"
+      - "Vẽ phần dư huấn luyện theo giá trị dự đoán để tìm cong, phễu, ngoại lai"
+      - "Báo RMSE trên tập kiểm tra, một lần, bằng đơn vị ms"
+    explanation: >-
+      Mọi thứ học từ dữ liệu, kể cả tham số chuẩn hóa, chỉ học từ tập huấn luyện; tập kiểm tra chỉ dùng một lần ở cuối,
+      nếu không nó thành một tập huấn luyện thứ hai và con số báo cáo lạc quan quá mức. Kiểm tra phần dư trước khi báo
+      cáo để sửa mô hình khi còn được phép.

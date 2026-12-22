@@ -1,0 +1,35 @@
+id: logistic
+title: Hồi quy logistic và softmax từ đầu
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `logistic.py` chỉ bằng NumPy; được dùng `np.linalg.solve` cho bước Newton. Có sẵn
+  `LogisticFit`, `with_intercept` (thêm cột 1 vào đầu, kiểm tra `X`), `as_labels` (kiểm tra nhãn
+  nguyên trong `0..K−1`) và `penalty_mask`. Trọng số luôn xếp hệ số chặn **đầu tiên**, và L2 không
+  bao giờ phạt hệ số chặn. Không sửa dữ liệu vào, không để NumPy phát cảnh báo tràn số.
+
+  - `sigmoid(z)`: đúng với mọi `z`, kể cả `±1000` và `±inf`, không cảnh báo.
+  - `bce_with_logits(z, y)`: trung bình `log(1 + e^z) − y·z`, tính ổn định và chính xác cả khi `y = 1`,
+    `z` lớn (loss nhỏ cỡ `e^(−z)` phải đúng tới sai số tương đối nhỏ, không được thành 0); một `float`.
+    `ValueError` khi hai mảng khác hình dạng hay rỗng.
+  - `loss_grad_hess(w, X1, y, l2)`: loss `BCE + l2/2 · ‖w[1:]‖²`, gradient
+    `X1ᵀ(p − y)/n + l2 · mask · w` và Hessian `X1ᵀ diag(p(1 − p)) X1 / n + l2 · diag(mask)`.
+  - `fit_logistic(X, y, l2, tol, max_iter)`: Newton từ `w = 0` đúng như docstring: dừng khi
+    `max |grad| <= tol`, ngược lại giải `hess · d = grad`, chia đôi `t` (bắt đầu từ 1) khi loss tại
+    `w − t·d` lớn hơn loss hiện tại, rồi cập nhật. `n_iter` là số bước đã đi. `RuntimeError` khi hết
+    `max_iter` bước hay Hessian suy biến (`np.linalg.LinAlgError`); `ValueError` khi nhãn không phải 0/1,
+    hình dạng sai, `l2 < 0`, `tol <= 0` hay `max_iter < 1`.
+  - `log_softmax(z)` theo trục cuối, trừ cực đại mỗi hàng.
+  - `softmax_loss_grad(W, X, y, l2)`: `W` cỡ `(p + 1, K)`, trả về `(loss, grad)` với loss là cross-entropy
+    trung bình cộng `l2/2 · ‖W[1:]‖²`, gradient `X1ᵀ(P − Y)/n` cộng phần phạt (hàng 0 không phạt).
+    `ValueError` khi `W` sai hình dạng hay nhãn ngoài `0..K−1`.
+  - `fit_softmax(X, y, n_classes, lr, steps, l2)`: gradient descent thường từ `W = 0`, mỗi bước
+    `W = W − lr · grad`. `ValueError` khi `n_classes < 2`, `lr <= 0`, `steps < 0`, `l2 < 0`, hay nhãn
+    không hợp lệ (kể cả khi `steps = 0`).
+files: [logistic.py]
+hints:
+  - "sigmoid: e = np.exp(−|z|) không bao giờ tràn; rồi np.where(z >= 0, 1 / (1 + e), e / (1 + e))."
+  - "BCE: np.maximum(z, 0) − y * z + np.log1p(np.exp(−np.abs(z))). Viết np.logaddexp(0, z) − y * z thì không tràn, nhưng hai số lớn gần bằng nhau trừ nhau khi y = 1 và z lớn, mất chữ số."
+  - "Hessian không cần tạo ma trận đường chéo n × n: (X1.T * s) @ X1 với s = p * (1 − p)."
+  - "Line search: for _ in range(MAX_HALVINGS): if loss(w − t·d) <= loss: break; t /= 2."
+  - "Gradient softmax: P = np.exp(log_p); P[np.arange(n), y] −= 1 cho P − Y mà không cần one-hot."

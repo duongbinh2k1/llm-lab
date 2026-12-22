@@ -1,0 +1,11 @@
+id: linear-regression
+title: Hồi quy tuyến tính
+summary: "Bình phương tối thiểu từ công thức tới thực tế: hệ số chặn bằng cách trừ trung bình, góc nhìn hình chiếu và R², vì sao normal equations mất chữ số và QR thì không, gradient descent và chuẩn hóa đặc trưng, đọc hệ số cho đúng, MLE dưới nhiễu chuẩn và sai số chuẩn của hệ số, và fit scaling law trong không gian log mà không bị nó lừa."
+estimated_minutes: 110
+objectives:
+  - Viết bài toán bình phương tối thiểu, tính tay nghiệm một đặc trưng, và giải thích nghiệm như một phép chiếu vuông góc.
+  - Giải thích vì sao không giải bằng inv(XᵀX), và giải bằng QR hay SVD, kể cả phát hiện cột phụ thuộc tuyến tính.
+  - Chạy gradient descent cho hồi quy tuyến tính, liên hệ tốc độ hội tụ với số điều kiện, và đổi hệ số từ đặc trưng chuẩn hóa về thang gốc.
+  - Tính sai số chuẩn và khoảng tin cậy của hệ số, và biết khi nào chúng sai (nhiễu không đều, dữ liệu theo cụm).
+  - Fit một luật lũy thừa trong không gian log và nhận ra giới hạn khi ngoại suy.
+exercises: [least-squares]

@@ -137,6 +137,13 @@ phases:
         tag: CORE
         summary: Hồi quy, phân loại, đánh giá mô hình.
         topics: [regression, classification, evaluation, regularization]
+      - id: linear-models
+        title: "4.1 Mô hình tuyến tính"
+        tag: CORE
+        summary: Hồi quy tuyến tính, hồi quy logistic và softmax, ridge, lasso và weight decay.
+        topics: [least squares, normal equations, QR, condition number, feature scaling, standard errors, R², power-law fit, logistic regression, log-odds, binary cross-entropy, softmax regression, Newton method, separable data, Bradley-Terry, ridge, SVD shrinkage, effective degrees of freedom, lasso, soft thresholding, coordinate descent, regularization path, elastic net, weight decay, early stopping]
+        project: Bình phương tối thiểu bằng QR kèm sai số chuẩn và fit luật lũy thừa, logistic và softmax regression với Newton và gradient kiểm bằng sai phân, đường ridge từ một SVD và lasso bằng coordinate descent kiểm bằng điều kiện tối ưu.
+        module: linear-models
 
   - id: deep-learning
     title: "III. Deep Learning"

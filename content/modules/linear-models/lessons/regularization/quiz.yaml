@@ -1,0 +1,86 @@
+questions:
+  - id: overfit-signs
+    type: single
+    prompt: >-
+      Đa thức bậc 15 trên 20 điểm, không phạt: MSE huấn luyện 0,0014, MSE trên dữ liệu mới 33, hệ số lớn nhất cỡ 10⁴.
+      Tăng dần λ của ridge, điều gì xảy ra với MSE huấn luyện?
+    options:
+      - "Giảm, vì mô hình ổn định hơn"
+      - "Luôn tăng (hay giữ nguyên), nên MSE huấn luyện không chọn được λ"
+      - "Giảm rồi tăng, giống MSE trên dữ liệu mới"
+      - "Không đổi, vì ridge chỉ thay đổi các hệ số"
+    answer: 1
+    explanation: >-
+      λ = 0 là cực tiểu của loss huấn luyện không phạt; mọi λ > 0 tối ưu một mục tiêu khác nên sai số huấn luyện không
+      thể nhỏ hơn. Sai số trên dữ liệu mới mới có hình chữ U (33 ở λ = 0, 0,077 ở λ = 10⁻⁴, 0,28 ở λ = 10), và chỉ đo
+      được trên dữ liệu không dùng để fit.
+
+  - id: ridge-dof
+    type: numeric
+    prompt: >-
+      X đã trừ trung bình có ba giá trị kỳ dị 3; 1 và 0,5. Bậc tự do hiệu dụng của ridge với λ = 1 là bao nhiêu?
+    answer: 1.6
+    tolerance_pct: 1
+    explanation: >-
+      df(λ) = Σ s²/(s² + λ) = 9/10 + 1/2 + 0,25/1,25 = 0,9 + 0,5 + 0,2 = 1,6. Hướng có s² ≫ λ gần như giữ nguyên (đóng
+      góp gần 1), hướng có s² ≪ λ gần như bị bỏ (đóng góp gần 0). Không phạt (λ = 0) thì df = 3, đúng bằng hạng.
+
+  - id: soft-threshold
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      def soft(z, t):
+          return z - t if z > t else z + t if z < -t else 0.0
+
+      print([soft(z, 1.0) for z in [-3.0, -0.5, 0.2, 2.5]])
+    answers: ["[-2.0, 0.0, 0.0, 1.5]"]
+    explanation: >-
+      Giá trị có trị tuyệt đối không vượt ngưỡng về đúng 0; giá trị lớn hơn bị kéo về phía 0 một lượng đúng bằng ngưỡng.
+      Với các cột trực giao, đó chính là nghiệm lasso theo từng tọa độ: hệ số bình phương tối thiểu nhỏ hơn λ bị loại.
+
+  - id: lasso-vs-ridge
+    type: multi
+    prompt: Những phát biểu nào đúng khi so sánh lasso với ridge?
+    options:
+      - "Lasso có thể cho hệ số đúng bằng 0, ridge (với λ hữu hạn) thì gần như không bao giờ"
+      - "Khi tín hiệu thật chỉ nằm trên vài đặc trưng trong rất nhiều đặc trưng, lasso thường dự đoán tốt hơn ridge"
+      - "Giữa hai đặc trưng gần trùng nhau, lasso chia đều hệ số cho cả hai"
+      - "Ridge có nghiệm đóng; lasso cần thuật toán lặp như coordinate descent"
+      - "Các hệ số lasso giữ lại không bị co, chúng bằng hệ số bình phương tối thiểu"
+    answer: [0, 1, 3]
+    explanation: >-
+      Phạt L1 có độ dốc ±λ ngay cạnh 0 nên giữ được hệ số ở đúng 0; L2 thì không. Với tín hiệu thưa, lasso loại được các
+      đặc trưng nhiễu thay vì chỉ co chúng. Với hai đặc trưng gần trùng, lasso thường chọn một cách gần như tùy ý
+      (elastic net mới chia đều). Hệ số lasso giữ lại cũng bị trừ λ, nên chệch về 0; refit trên tập đã chọn sửa điều đó.
+
+  - id: lambda-workflow
+    type: ordering
+    prompt: Sắp xếp các bước chọn λ cho lasso và báo cáo kết quả mà không rò rỉ thông tin.
+    items:
+      - "Tách tập kiểm tra ra và không động tới nó"
+      - "Chia phần còn lại thành huấn luyện và validation, chuẩn hóa bằng thống kê của phần huấn luyện"
+      - "Tính λ_max và một lưới λ chia đều theo log từ λ_max xuống"
+      - "Fit đường lasso với warm start trên phần huấn luyện, đo sai số trên validation"
+      - "Chọn λ (tốt nhất, hay lớn nhất trong một sai số chuẩn) và fit lại trên huấn luyện cộng validation"
+      - "Báo sai số trên tập kiểm tra một lần"
+    explanation: >-
+      λ là siêu tham số nên chỉ chọn trên validation; mọi thứ học từ dữ liệu, kể cả chuẩn hóa, chỉ học trên phần huấn
+      luyện. Lưới log vì ảnh hưởng của λ đi theo bậc độ lớn, và bắt đầu từ λ_max vì từ λ_max trở lên mọi hệ số đều bằng
+      0. Tập kiểm tra dùng đúng một lần để con số báo cáo không lạc quan.
+
+  - id: deep-match
+    type: matching
+    prompt: Ghép mỗi kỹ thuật khi huấn luyện mạng nơ-ron với ý nghĩa regularization của nó.
+    pairs:
+      - left: "Weight decay trong AdamW"
+        right: "Nhân trọng số với (1 − ηλ) mỗi bước, tách khỏi phép chia cho √v̂ của Adam"
+      - left: "Dừng sớm theo loss validation"
+        right: "Ridge ngầm: hướng có giá trị kỳ dị nhỏ chưa kịp học, mức phạt chọn bằng số bước"
+      - left: "Không decay bias và hệ số của LayerNorm"
+        right: "Giống không phạt hệ số chặn của ridge"
+      - left: "LoRA"
+        right: "Giới hạn bản cập nhật trong không gian hạng thấp, regularization bằng cấu trúc"
+    explanation: >-
+      Cộng λw vào gradient của Adam thì phần phạt cũng bị chia cho √v̂, nên AdamW tách nó ra. Gradient descent từ 0 sau
+      t bước co mỗi hướng theo 1 − (1 − ηs²)ᵗ, giống s²/(s² + λ) với λ ≈ 1/(ηt). Bias và hệ số chuẩn hóa đặt mức và
+      thang, phạt chúng không có nghĩa. LoRA hạn chế bậc tự do thay vì phạt độ lớn.

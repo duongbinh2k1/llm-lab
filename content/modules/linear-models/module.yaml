@@ -1,0 +1,12 @@
+id: linear-models
+title: Mô hình tuyến tính
+summary: "Ba mô hình nền tảng của học máy: hồi quy tuyến tính (bình phương tối thiểu giải bằng QR, gradient descent và chuẩn hóa, sai số chuẩn của hệ số, fit scaling law), hồi quy logistic và softmax (cross-entropy tính ổn định, Newton, dữ liệu tách được, đọc hệ số theo log-odds, nối với lm_head và reward model), và regularization (ridge qua SVD, lasso bằng coordinate descent, đường regularization, weight decay và early stopping)."
+section: linear-models
+tag: CORE
+estimated_hours: 6
+prerequisites: [linear-algebra, calculus-optimization, probability-information, statistics-experiments]
+lessons: [linear-regression, logistic-regression, regularization]
+milestones:
+  - Fit hồi quy tuyến tính ổn định số học, kèm sai số chuẩn của hệ số, và fit một luật lũy thừa mà biết giới hạn ngoại suy của nó.
+  - Huấn luyện hồi quy logistic và softmax với loss tính ổn định, kiểm tra gradient bằng sai phân, và giải thích được vì sao lm_head là một softmax regression.
+  - Chọn và tính ridge hay lasso cho dữ liệu nhiều đặc trưng, đọc đường regularization, và liên hệ với weight decay trong huấn luyện LLM.

@@ -1,0 +1,35 @@
+id: least-squares
+title: Bình phương tối thiểu bằng QR, gradient descent và thanh sai số
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `linreg.py` bằng NumPy và `scipy.linalg.solve_triangular`. Không dùng
+  `np.linalg.lstsq`, `np.linalg.inv`, `np.linalg.solve`, `np.linalg.pinv` hay `np.polyfit`. `LinearFit`
+  và `as_xy` (kiểm tra đầu vào, trả về bản sao float64, `ValueError` khi sai) có sẵn. Không sửa dữ
+  liệu vào. Mọi mô hình đều có hệ số chặn, không bị phạt.
+
+  - `centered_qr(X, y)`: trừ trung bình từng cột của `X`, phân tích `np.linalg.qr` (dạng rút gọn), và
+    trả về `(x_mean, Q, R, y_mean)`. `ValueError` khi `n <= p`, hay khi
+    `min |R[j, j]| <= RANK_TOL · max |R[j, j]|` (có cột phụ thuộc tuyến tính, kể cả cột hằng số, vốn
+    trùng với hệ số chặn).
+  - `fit_qr(X, y)`: giải `R w = Qᵀ (y − ȳ)` bằng thế ngược, hệ số chặn `ȳ − x̄ · w`, trả về
+    `LinearFit` (hệ số chặn là `float`).
+  - `fit_gd(X, y, lr, steps)`: làm đúng như docstring để test dựng lại được quỹ đạo: chuẩn hóa
+    bằng độ lệch chuẩn quần thể (`X.std(axis=0)`), xuất phát từ 0, mỗi bước cập nhật `w` và `b` từ
+    cùng một phần dư, rồi đổi về thang gốc: `coef = w / std`, `intercept = b − mean · coef`.
+    `ValueError` khi có cột hằng số (mọi giá trị bằng nhau, `np.ptp(X, axis=0) == 0`), `lr <= 0` hay
+    `steps < 0`.
+  - `r2_score(y, y_pred)`: `1 − SS_res / SS_tot`; `ValueError` khi hai mảng không cùng hình dạng 1-D,
+    hay khi `y` là hằng số.
+  - `standard_errors(X, y)`: sai số chuẩn cổ điển của các hệ số (không gồm hệ số chặn), với
+    `σ̂² = RSS / (n − p − 1)` và đường chéo của `(X_cᵀ X_c)⁻¹` lấy từ `R⁻¹`. `ValueError` khi
+    `n <= p + 1`.
+  - `fit_power_law(n, loss)`: `(a, alpha)` với `loss ≈ a · n^(−alpha)`, bằng `fit_qr` trên log.
+    `ValueError` khi có giá trị không dương hay hai mảng khác độ dài.
+files: [linreg.py]
+hints:
+  - "Thêm from scipy.linalg import solve_triangular. QR rút gọn: q, r = np.linalg.qr(X - x_mean) cho q cỡ (n, p), r cỡ (p, p)."
+  - "Phát hiện hạng thiếu: diag = np.abs(np.diag(r)); diag.min() <= RANK_TOL * diag.max()."
+  - "fit_gd: cập nhật song song, tính r một lần rồi w = w − lr · 2/n · z.T @ r và b = b − lr · 2/n · r.sum()."
+  - "Sai số chuẩn: r_inv = solve_triangular(R, np.eye(p)); diag((XcᵀXc)⁻¹) = (r_inv ** 2).sum(axis=1)."
+  - "Luật lũy thừa: fit = fit_qr(np.log(n)[:, None], np.log(loss)); a = exp(fit.intercept), alpha = −fit.coef[0]."
