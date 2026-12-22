@@ -106,7 +106,7 @@ Với cổng, mỗi GPU phải nhận phần gate **và** phần up của cùng 
 
 :::question tp-split
 
-**MoE thay MLP, không thay attention.** Mục 5.2, bài 1 đã nêu lý do: MLP áp riêng cho từng token, nên mixture-of-experts chọn cho mỗi token vài MLP "chuyên gia" trong nhiều MLP, tăng tổng tham số mà giữ nguyên FLOP mỗi token (mục 23.1, bài 3). Hai bảng tham số và FLOP ở trên thêm lý do định lượng: phần lớn tham số và, ở ngữ cảnh ngắn, phần lớn FLOP nằm ở MLP, nên đây là chỗ thay có lợi nhất.
+**MoE thay MLP, không thay attention.** Mục 5.2, bài 1 đã nêu lý do: MLP áp riêng cho từng token, nên mixture-of-experts chọn cho mỗi token vài MLP "chuyên gia" trong nhiều MLP, tăng tổng tham số mà giữ nguyên FLOP mỗi token (mục 8.10; chia expert ra nhiều GPU ở mục 23.1, bài 3). Hai bảng tham số và FLOP ở trên thêm lý do định lượng: phần lớn tham số và, ở ngữ cảnh ngắn, phần lớn FLOP nằm ở MLP, nên đây là chỗ thay có lợi nhất.
 
 :::question mlp-facts
 

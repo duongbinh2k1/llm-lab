@@ -145,7 +145,7 @@ Một lớp attention có bốn ma trận $d \times d$ (Q, K, V và chiếu đ�
 
 Vì mỗi tham số tốn khoảng 2 FLOP cho mỗi token ở forward (một phép nhân, một phép cộng), FFN cũng chiếm phần lớn tính toán khi ngữ cảnh ngắn; khi ngữ cảnh dài, phần $QK^\top$ của attention (mục 8.3–8.6) lớn dần lên.
 
-FFN áp riêng cho từng token, không trộn thông tin giữa các vị trí: việc đó là của attention. Đó cũng là lý do các mô hình **mixture-of-experts** (MoE, nhiều FFN "chuyên gia" và một bộ định tuyến (router) chọn vài cái cho mỗi token) thay FFN, không thay attention: chọn vài trong nhiều FFN cho mỗi token tăng tham số mà không tăng FLOP mỗi token (mục 23.1, bài 3). Mục 8.2, bài 3 ghép SwiGLU, RMSNorm và kết nối residual thành một khối decoder hoàn chỉnh.
+FFN áp riêng cho từng token, không trộn thông tin giữa các vị trí: việc đó là của attention. Đó cũng là lý do các mô hình **mixture-of-experts** (MoE, nhiều FFN "chuyên gia" và một bộ định tuyến (router) chọn vài cái cho mỗi token) thay FFN, không thay attention: chọn vài trong nhiều FFN cho mỗi token tăng tham số mà không tăng FLOP mỗi token (mục 8.10). Mục 8.2, bài 3 ghép SwiGLU, RMSNorm và kết nối residual thành một khối decoder hoàn chỉnh.
 
 :::question ffn-share
 
