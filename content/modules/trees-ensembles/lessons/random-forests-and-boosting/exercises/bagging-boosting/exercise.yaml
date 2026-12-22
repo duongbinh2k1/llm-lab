@@ -1,0 +1,56 @@
+id: bagging-boosting
+title: Bagging với sai số out-of-bag và gradient boosting
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `ensembles.py` bằng NumPy. `trees.py` có sẵn (không sửa): `fit_tree(X, y, max_depth,
+  min_samples_leaf, max_features, rng)` dựng cây hồi quy bình phương tối thiểu, `tree_apply` trả về chỉ
+  số nút lá của mỗi dòng, `tree_predict` trả về giá trị của lá, `with_values(tree, value)` trả về bản sao
+  với giá trị mới cho mọi nút. Trong `ensembles.py` có sẵn `BaggingModel`, `BoostingModel`, `as_xy`,
+  `check_loss`, `sigmoid`, `stage_rows`, `as_validation` (kiểm tra đầu vào, `ValueError` khi sai). Không sửa
+  dữ liệu vào.
+
+  Bagging:
+  - `bootstrap_indices(n, n_estimators, seed)`: đúng một lệnh
+    `np.random.default_rng(seed).integers(0, n, size=(n_estimators, n))`; `ValueError` khi `n < 1` hay
+    `n_estimators < 1`.
+  - `oob_mask(indices, n)`: mảng bool `(n_estimators, n)`, `True` khi dòng `i` không có trong mẫu của cây `b`.
+  - `fit_bagging(X, y, n_estimators, max_depth, min_samples_leaf, max_features, seed)`: cây `b` là
+    `fit_tree(X[rows_b], y[rows_b], max_depth, min_samples_leaf, max_features,
+    rng=np.random.default_rng([seed, b]))` với `rows_b` là hàng `b` của `bootstrap_indices(n, n_estimators,
+    seed)`. `oob_prediction[i]` là trung bình dự đoán của các cây không thấy dòng `i` (`nan` nếu không có cây
+    nào); `oob_mse` là MSE trên các dòng có ít nhất một cây như vậy. `RuntimeError` khi không dòng nào có;
+    `ValueError` khi `max_features` ngoài `[1, p]`.
+  - `bagging_predict(model, X)`: trung bình dự đoán của các cây.
+
+  Gradient boosting, `loss` là `"squared"` (`½(y − F)²`) hoặc `"logistic"` (`log(1 + e^F) − yF`, `y ∈ {0, 1}`):
+  - `initial_score(loss, y)`: `mean(y)`, hoặc `log(p / (1 − p))` với `p = mean(y)`; `ValueError` khi `p` là 0
+    hay 1 (và qua `check_loss`).
+  - `mean_loss(loss, y, raw)`: trung bình loss trên các dòng, logistic tính bằng `np.logaddexp` để không tràn.
+  - `gradients(loss, y, raw)`: `(g, h)` với `g` là gradient **âm** và `h` là đạo hàm bậc hai theo `F`:
+    `(y − F, 1)` hoặc `(y − σ(F), σ(F)(1 − σ(F)))`.
+  - `newton_leaf_values(tree, leaf, g, h, reg_lambda)`: mảng `(tree.n_nodes,)`, với mỗi nút
+    `Σg / (Σh + reg_lambda)` trên các dòng có `leaf == nút`, 0 cho nút không có dòng nào; `ValueError` khi
+    `reg_lambda < 0`.
+  - `fit_stage(X, y, raw, loss, max_depth, min_samples_leaf, reg_lambda)`: `(g, h) = gradients(...)`,
+    cấu trúc là `fit_tree(X, g, max_depth, min_samples_leaf)`, giá trị nút là `newton_leaf_values` với
+    `leaf = tree_apply(tree, X)`. Trả về cây (giá trị chưa nhân learning rate).
+  - `fit_gradient_boosting(...)`: `F = initial_score(loss, y)` cho mọi dòng. Một
+    `rng = np.random.default_rng(seed)` cho cả lần fit; bước `m = 1, …, n_estimators`:
+    `rows = stage_rows(n, subsample, rng)`, `tree = fit_stage(X[rows], y[rows], F[rows], ...)`, rồi
+    `F += learning_rate · tree_predict(tree, X)` trên **mọi** dòng (và trên validation). `train_loss` và
+    `val_loss` (hoặc `None` khi không có validation) ghi `mean_loss` sau 0, 1, 2, … bước. Với
+    `early_stopping_rounds = k`: bước tốt nhất là bước có `val_loss` nhỏ hơn hẳn mọi bước trước (bước 0 tính
+    là ứng viên đầu tiên); dừng ngay sau bước `m` khi `m − tốt nhất >= k`, và chỉ giữ các cây tới bước tốt
+    nhất. Không có early stopping thì giữ mọi cây. `ValueError` khi `n_estimators < 1`, `learning_rate`
+    ngoài `(0, 1]`, `subsample` ngoài `(0, 1]`, `reg_lambda < 0`, hay early stopping thiếu validation hoặc
+    `k < 1`.
+  - `boosting_raw(model, X, n_trees)`: `init + learning_rate · Σ` của `n_trees` cây đầu (mọi cây nếu `None`);
+    `ValueError` khi `n_trees` ngoài `[0, số cây]`.
+files: [ensembles.py]
+hints:
+  - "oob_mask: drawn = np.zeros((B, n), bool); drawn[np.arange(B)[:, None], indices] = True; trả về ~drawn."
+  - "Dự đoán OOB: cộng np.where(mask[b], tree_predict(tree_b, X), 0) qua các cây, chia cho mask.sum(axis=0) bằng np.divide(..., where=counts > 0) để dòng không có cây nào thành nan."
+  - "Logistic: σ(F) = sigmoid(F) có sẵn; loss = np.logaddexp(0, F) - y * F không tràn kể cả khi |F| = 800."
+  - "newton_leaf_values: np.bincount(leaf, weights=g, minlength=tree.n_nodes) cho G của mọi nút trong một lệnh, tương tự cho H."
+  - "Early stopping: giữ chỉ số best (bắt đầu 0); sau mỗi bước, nếu val_loss[-1] < val_loss[best] thì best = bước này, ngược lại nếu bước - best >= k thì dừng. Có early stopping thì giữ trees[:best], không có thì giữ mọi cây."

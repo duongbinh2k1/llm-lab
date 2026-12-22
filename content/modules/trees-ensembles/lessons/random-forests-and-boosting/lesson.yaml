@@ -1,0 +1,12 @@
+id: random-forests-and-boosting
+title: Random forest và gradient boosting
+summary: "Ghép nhiều cây thành một mô hình mạnh: bagging và vì sao lấy trung bình giảm phương sai (ρσ² + (1 − ρ)σ²/B, đo thật), random forest và sai số out-of-bag, boosting như mô hình cộng dần từng bước, gradient boosting như gradient descent trong không gian hàm với lá tính bằng bước Newton, learning rate, số cây, độ sâu và subsample, mục tiêu bậc hai kiểu XGBoost, early stopping trên validation, và vì sao cây boosting vẫn thắng trên dữ liệu bảng, kể cả trong mô hình chi phí (cost model) của compiler như TVM."
+estimated_minutes: 110
+objectives:
+  - Giải thích vì sao trung bình nhiều cây giảm phương sai mà không giảm độ chệch, và vai trò của tương quan giữa các cây.
+  - Dùng sai số out-of-bag để đánh giá random forest mà không cần tập validation riêng, và biết khi nào nó bi quan.
+  - Viết gradient boosting cho squared loss và logistic loss như gradient descent trong không gian hàm, với giá trị lá theo bước Newton.
+  - Chọn learning rate, số cây, độ sâu, subsample và phạt λ, dùng early stopping trên validation.
+  - Đọc công thức gain bậc hai của XGBoost và nhận ra nó là công thức của bài 1 khi h = 1, λ = 0.
+  - Nhận ra chỗ cây boosting phù hợp trong hệ thống LLM (cost model học được, dữ liệu bảng từ log) và giới hạn của nó.
+exercises: [bagging-boosting]

@@ -151,6 +151,13 @@ phases:
         topics: [train/validation/test, data leakage, benchmark contamination, k-fold, stratified k-fold, group k-fold, time series split, nested cross-validation, winner's curse, confusion matrix, precision, recall, F1, macro vs micro, cost-sensitive threshold, ROC AUC, average precision, calibration, ECE, Brier score, log loss, pass@k, LLM-as-judge, Cohen's kappa, bias-variance decomposition, learning curve, validation curve, double descent]
         project: Bộ chia k-fold phân tầng, theo nhóm và theo thời gian cùng nested CV, thư viện metric phân loại kiểm với cách tính vét cạn (AUC có hòa, average precision, ECE, pass@k không chệch), và mô phỏng phân rã độ chệch, phương sai và nhiễu.
         module: model-evaluation
+      - id: trees-ensembles
+        title: "4.3 Cây quyết định và ensemble"
+        tag: CORE
+        summary: Cây quyết định, bagging, random forest và gradient boosting.
+        topics: [decision tree, Gini, entropy, information gain, prefix sums, histogram binning, greedy growth, cost-complexity pruning, categorical features, missing values, impurity importance, permutation importance, bagging, random forest, out-of-bag error, boosting, gradient boosting, Newton leaf values, XGBoost objective, shrinkage, subsampling, early stopping, leaf-wise growth, TreeSHAP, learned cost models]
+        project: Cây quyết định tìm điểm cắt bằng tổng tiền tố với permutation importance, bagging có sai số out-of-bag và gradient boosting cho squared và logistic loss có shrinkage, subsample và early stopping.
+        module: trees-ensembles
 
   - id: deep-learning
     title: "III. Deep Learning"

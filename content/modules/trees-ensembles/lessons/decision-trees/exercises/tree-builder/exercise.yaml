@@ -1,0 +1,44 @@
+id: tree-builder
+title: Cây quyết định với điểm cắt bằng tổng tiền tố
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `tree.py` bằng NumPy. Có sẵn `SplitRule`, `Tree`, `LEAF = -1`, `as_features`, `as_targets`
+  (kiểm tra đầu vào, trả về bản sao, `ValueError` khi sai), `target_matrix` (ma trận thống kê `(n, k)`:
+  `y` đã trừ trung bình cho `"mse"`, one-hot cho `"gini"`), `node_value` và `prediction_loss`. Không sửa dữ liệu vào.
+
+  - `best_split_on_feature(x, Y, min_samples_leaf)`: sắp `x` bằng `np.argsort(x, kind="stable")`. Phép
+    chia "i dòng đầu sang trái" hợp lệ khi `x_(i) < x_(i+1)` (giá trị đã sắp) và mỗi bên có ít nhất
+    `min_samples_leaf` dòng. Với tổng tiền tố `S_L` của các hàng của `Y` và `S_R = S − S_L`, gain là
+    `‖S_L‖²/n_L + ‖S_R‖²/n_R − ‖S‖²/n`. Gain lớn nhất thắng, hòa thì ngưỡng nhỏ nhất thắng. Ngưỡng là
+    `(a + b) / 2` của hai giá trị liền kề, hoặc `a` nếu điểm giữa đó làm tròn bằng `b`. Trả về
+    `(threshold, gain)` dạng float, hoặc `None` khi không có phép chia hợp lệ. Chi phí `O(n log n)`:
+    vector hóa bằng NumPy, không có vòng lặp Python qua các dòng.
+  - `best_split(X, Y, min_samples_leaf)`: duyệt đặc trưng `j = 0, 1, …`; đặc trưng sau chỉ thắng khi gain
+    **lớn hơn hẳn**. Trả về `SplitRule(feature, threshold, gain)` hoặc `None`.
+  - `build_tree(X, y, criterion, max_depth, min_samples_leaf, n_classes)`: dựng tham lam, gốc ở độ sâu 0.
+    Một nút thành lá khi độ sâu bằng `max_depth`, khi có ít hơn `2 · min_samples_leaf` dòng, khi mọi giá
+    trị `y` của nó bằng nhau, hoặc khi `best_split` trên `target_matrix` tính từ **chính các dòng của
+    nút** trả về `None` hay gain `<= 0`. Dòng có `x[feature] <= threshold` sang trái. Các nút xếp theo
+    **preorder** (nút, cả cây con trái, rồi cây con phải), nút 0 là gốc. Ở lá: `feature = left = right =
+    LEAF`, `threshold = nan`, `gain = 0`. Mọi nút có `value = node_value(...)` của các dòng của nó (hình
+    dạng `(n_nodes, 1)` cho `"mse"`, `(n_nodes, n_classes)` cho `"gini"`) và `n_samples`. `ValueError` khi
+    `max_depth < 0`, `min_samples_leaf < 1`, hay `X`/`y` sai (dùng `as_features`, `as_targets`).
+  - `apply(tree, X)`: chỉ số lá của mỗi dòng (int64), duyệt mọi dòng cùng lúc; `ValueError` khi `X` không
+    có đúng `tree.n_features` cột.
+  - `predict(tree, X)`: `"mse"` trả về trung bình của lá (float64); `"gini"` trả về lớp có tỉ lệ lớn nhất
+    trong lá (int64, hòa thì lớp nhỏ nhất).
+  - `impurity_importance(tree)`: tổng gain các phép chia trên từng đặc trưng chia cho tổng gain của cả
+    cây, hình dạng `(n_features,)`; toàn 0 khi cây không có phép chia.
+  - `permutation_importance(tree, X, y, n_repeats, seed)`: loss là MSE (`"mse"`) hay tỉ lệ sai
+    (`"gini"`). `rng = np.random.default_rng(seed)`; với mỗi lần lặp, với `j = 0, …, p − 1` theo thứ tự:
+    `perm = rng.permutation(n)`, một bản sao của `X` có cột `j` thay bằng `X[perm, j]`, ghi lại loss tăng
+    bao nhiêu so với `X` gốc. Trả về trung bình qua các lần lặp, hình dạng `(p,)`. `ValueError` khi
+    `n_repeats < 1`.
+files: [tree.py]
+hints:
+  - "Một đặc trưng: order = np.argsort(x, kind='stable'); xs = x[order]; prefix = np.cumsum(Y[order], axis=0). Với n_left = np.arange(1, n): S_L = prefix[:-1], S_R = prefix[-1] - S_L."
+  - "Ứng viên không hợp lệ đặt gain −inf rồi lấy np.argmax: argmax trả về chỉ số đầu tiên, tức ngưỡng nhỏ nhất khi hòa."
+  - "Preorder: dùng một hàm đệ quy grow(rows, depth) thêm nút hiện tại vào danh sách trước, rồi gọi grow cho con trái, rồi con phải, và ghi lại chỉ số của chúng. Con trái của nút i luôn là i + 1."
+  - "apply theo vector: node = np.zeros(n, int); lặp khi còn dòng ở nút trong, mỗi vòng chuyển các dòng đó xuống một tầng bằng np.where(goes_left, tree.left[at], tree.right[at])."
+  - "Impurity importance: np.add.at(total, tree.feature[internal], tree.gain[internal]) với internal = tree.feature != LEAF."

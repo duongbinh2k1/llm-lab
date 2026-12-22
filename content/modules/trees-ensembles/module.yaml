@@ -1,0 +1,12 @@
+id: trees-ensembles
+title: Cây quyết định và ensemble
+summary: "Mô hình mạnh nhất cho dữ liệu bảng: cây quyết định (độ không thuần, tìm điểm cắt bằng sắp xếp và tổng tiền tố, tăng trưởng tham lam, tỉa cây, đặc trưng hạng mục, độ quan trọng của đặc trưng và bẫy của nó), rồi ensemble của cây: bagging và random forest (vì sao lấy trung bình giảm phương sai, sai số out-of-bag), gradient boosting như gradient descent trong không gian hàm, mục tiêu bậc hai kiểu XGBoost, early stopping, và mô hình chi phí (cost model) học được trong compiler như TVM."
+section: trees-ensembles
+tag: CORE
+estimated_hours: 4
+prerequisites: [linear-models, model-evaluation]
+lessons: [decision-trees, random-forests-and-boosting]
+milestones:
+  - Cài đặt cây quyết định với tìm điểm cắt O(n log n) mỗi đặc trưng, và giải thích vì sao cây sâu quá khớp còn cây tham lam không tối ưu.
+  - Đọc đúng độ quan trọng của đặc trưng, phân biệt impurity importance với permutation importance trên dữ liệu mới.
+  - Cài đặt bagging với sai số out-of-bag và gradient boosting cho squared loss và logistic loss, chọn learning rate, độ sâu và số cây bằng early stopping trên validation.

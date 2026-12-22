@@ -1,0 +1,108 @@
+questions:
+  - id: gini-gain
+    type: numeric
+    prompt: >-
+      Một nút có 8 dòng, 4 lớp A và 4 lớp B. Phép chia đưa 3 dòng A sang trái, còn 1 A và 4 B sang phải. Gain theo
+      Gini (Gini cha trừ Gini có trọng số của hai con) là bao nhiêu?
+    answer: 0.3
+    tolerance_pct: 1
+    explanation: >-
+      Gini cha = 1 − 0,5² − 0,5² = 0,5. Con trái thuần nên Gini = 0. Con phải: 1 − 0,2² − 0,8² = 0,32, trọng số 5/8,
+      đóng góp 0,2. Gain = 0,5 − 0 − 0,2 = 0,3. Theo đơn vị tổng thì nhân với 8: (9 + 0)/3 + (1 + 16)/5 − (16 + 16)/8 =
+      3 + 3,4 − 4 = 2,4 = 8 × 0,3.
+
+  - id: prefix-gain
+    type: code_output
+    prompt: Các dòng đã sắp theo đặc trưng x. Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+
+      y = np.array([1.0, 1.0, 4.0, 4.0, 4.0])
+      yc = y - y.mean()
+      s = np.cumsum(yc)[:-1]
+      n_left = np.arange(1, 5)
+      gain = s**2 / n_left + s**2 / (5 - n_left)
+      print(int(np.argmax(gain)) + 1, round(float(gain.max()), 2))
+    answers: ["2 10.8"]
+    explanation: >-
+      Sau khi trừ trung bình 2,8, tổng của cả nút bằng 0, nên S_R = −S_L và gain = S_L²/n_L + S_L²/n_R. Tổng tiền tố
+      là −1,8; −3,6; −2,4; −1,2, cho gain 4,05; 10,8; 4,8; 1,8. Tốt nhất là đưa 2 dòng đầu sang trái, gain 10,8, đúng
+      bằng toàn bộ SSE của nút (2 · 1,8² + 3 · 1,2²) vì hai nút con đều thuần.
+
+  - id: greedy-xor
+    type: single
+    prompt: >-
+      Bốn điểm (0, 0), (0, 1), (1, 0), (1, 1) có nhãn 0, 1, 1, 0 (XOR). Cây tham lam chỉ chia khi gain > 0 (như trong
+      bài tập), với max_depth = 2, trả về một lá duy nhất. Vì sao?
+    options:
+      - "Độ sâu 2 không đủ để biểu diễn XOR"
+      - "Mọi phép chia ở gốc theo một đặc trưng đều để lại hai con 50/50, gain bằng 0, nên thuật toán dừng"
+      - "Gini không dùng được cho dữ liệu nhị phân, phải dùng entropy"
+      - "Cần chuẩn hóa đặc trưng trước khi dựng cây"
+    answer: 1
+    explanation: >-
+      Cây độ sâu 2 chia x₁ rồi x₂ phân loại đúng cả 4 điểm, nên vấn đề không phải độ sâu. Thuật toán tham lam chỉ nhìn
+      một tầng: ở gốc, chia theo x₁ hay x₂ đều cho hai nửa mỗi nửa một điểm mỗi lớp, gain đúng bằng 0, và không phép
+      chia nào qua được điều kiện gain > 0. Entropy cho cùng kết quả, và cây bất biến với phép biến đổi đơn điệu nên
+      chuẩn hóa không đổi gì. scikit-learn (min_impurity_decrease = 0) chấp nhận gain bằng 0 nên vẫn chia ở đây, nhưng
+      phép chia ở gốc đó không dựa vào thông tin nào.
+
+  - id: ccp-alpha
+    type: numeric
+    prompt: >-
+      Một nút trong t có SSE 50 nếu biến thành lá. Nhánh con gốc ở t có 4 lá với tổng SSE 20. Giá trị α_eff(t) dùng
+      trong tỉa cây weakest link là bao nhiêu?
+    answer: 10
+    tolerance_pct: 1
+    explanation: >-
+      α_eff = (R(t) − R(T_t)) / (|T_t| − 1) = (50 − 20) / (4 − 1) = 10. Với α lớn hơn 10, phạt 3 lá thừa (3α) đắt
+      hơn 30 đơn vị SSE mà nhánh con đem lại, nên cắt nhánh thành một lá thì R(T) + α|T| nhỏ hơn.
+
+  - id: categorical-missing
+    type: multi
+    prompt: Những phát biểu nào đúng về đặc trưng hạng mục và giá trị thiếu trong cây quyết định?
+    options:
+      - "Với hồi quy, sắp các hạng mục theo trung bình y thì phép chia tối ưu là một điểm cắt trên thứ tự đó"
+      - "Đặc trưng hạng mục có hàng nghìn giá trị (như user id) giúp cây dự đoán tốt hơn trên dữ liệu mới"
+      - "XGBoost học cho mỗi nút một hướng mặc định cho các dòng thiếu giá trị"
+      - "Giá trị thiếu luôn phải được điền bằng trung bình trước khi dựng cây"
+      - "Việc một giá trị bị thiếu có thể tự nó mang thông tin về y"
+    answer: [0, 2, 4]
+    explanation: >-
+      Kết quả của Fisher (1958) đưa 2^(q−1) − 1 cách chia về q − 1 điểm cắt. Hạng mục nhiều giá trị cho cây rất nhiều
+      cách tách nhiễu nên dễ quá khớp. XGBoost thử đưa dòng thiếu sang hai phía và giữ phía có gain lớn hơn, nên không
+      cần điền; điền trung bình còn xóa mất thông tin "bị thiếu", vốn thường không ngẫu nhiên.
+
+  - id: importance-pitfalls
+    type: single
+    prompt: >-
+      Một cây sâu dùng đặc trưng request_id (mỗi request một giá trị) và đặc trưng prompt_tokens. Impurity importance
+      của request_id là 0,4. Cách nào cho biết mô hình có thật sự dựa vào request_id để dự đoán đúng không?
+    options:
+      - "Tin impurity importance, vì nó cộng gain trên đúng dữ liệu mô hình đã học"
+      - "Permutation importance trên tập huấn luyện"
+      - "Permutation importance trên dữ liệu chưa dùng để huấn luyện"
+      - "Đếm số lần request_id xuất hiện trong các nút của cây"
+    answer: 2
+    explanation: >-
+      Impurity importance và số lần xuất hiện đều đo trên dữ liệu huấn luyện, nơi một đặc trưng nhiều giá trị luôn tách
+      được nhiễu ở các nút sâu. Permutation trên tập huấn luyện mắc cùng lỗi vì cây đã học thuộc nhiễu đó (trong bài,
+      1,89 cho một đặc trưng nhiễu). Xáo cột trên dữ liệu mới thì mức tăng sai số gần 0.
+
+  - id: tree-facts
+    type: matching
+    prompt: Ghép mỗi tính chất của cây quyết định với hệ quả thực tế của nó.
+    pairs:
+      - left: "Bất biến với phép biến đổi đơn điệu của từng đặc trưng"
+        right: "Không cần chuẩn hóa hay lấy log đặc trưng"
+      - left: "Dự đoán là hằng số trên mỗi lá"
+        right: "Không ngoại suy ra ngoài miền dữ liệu huấn luyện"
+      - left: "Biên quyết định song song trục"
+        right: "Biên chéo cần nhiều lá, trừ khi thêm đặc trưng như x₁ − x₂"
+      - left: "Phép chia gần gốc thay đổi khi dữ liệu đổi một chút"
+        right: "Phương sai cao, là lý do lấy trung bình nhiều cây ở bài 2"
+    explanation: >-
+      Phép chia chỉ phụ thuộc thứ tự các giá trị nên mọi biến đổi đơn điệu cho cùng cách chia dữ liệu huấn luyện (chỉ
+      ngưỡng dịch theo). Lá biên giữ giá trị cố định ngoài miền dữ liệu (batch 512 được dự đoán như batch 64).
+      Biên x₁ > x₂ cần 45 lá trong bài mà vẫn sai 2 %. Cây không giới hạn độ sâu có phương sai dự đoán ngang phương sai nhiễu, và
+      bagging ở bài 2 giảm chính phần đó.

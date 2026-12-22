@@ -1,0 +1,106 @@
+questions:
+  - id: bagging-variance
+    type: numeric
+    prompt: >-
+      Mỗi cây có phương sai dự đoán σ_T² = 4 tại một điểm, và hai cây bất kỳ có hệ số tương quan ρ = 0,25. Phương
+      sai của trung bình 100 cây là bao nhiêu?
+    answer: 1.03
+    tolerance_pct: 1
+    explanation: >-
+      ρσ_T² + (1 − ρ)σ_T²/B = 0,25 · 4 + 0,75 · 4/100 = 1 + 0,03 = 1,03. Dù thêm bao nhiêu cây, phương sai không
+      xuống dưới ρσ_T² = 1: muốn giảm tiếp phải làm các cây bớt tương quan, đó là việc random forest làm bằng cách
+      chọn ngẫu nhiên đặc trưng ở mỗi nút.
+
+  - id: oob-fraction
+    type: single
+    prompt: >-
+      Một bagging 10 cây có sai số OOB 6,38, còn MSE trên tập kiểm tra riêng là 5,74. Giải thích nào đúng nhất cho chênh
+      lệch đó?
+    options:
+      - "Sai số OOB bị rò rỉ dữ liệu huấn luyện nên luôn lạc quan"
+      - "Mỗi dòng chỉ được khoảng 37 % số cây (những cây không thấy nó) dự đoán, nên sai số OOB đo một ensemble nhỏ hơn"
+      - "Mẫu bootstrap rút không hoàn lại nên các cây quá giống nhau"
+      - "Sai số OOB chỉ dùng được cho phân loại"
+    answer: 1
+    explanation: >-
+      Mỗi dòng nằm ngoài một mẫu bootstrap với xác suất khoảng e⁻¹ ≈ 0,368, nên với 10 cây nó được trung bình trên
+      khoảng 3–4 cây, có phương sai lớn hơn ensemble 10 cây thật: sai số OOB bi quan. Với 200 cây khoảng cách đó gần như
+      biến mất. Sai số OOB không rò rỉ (các cây dự đoán đều chưa thấy dòng đó), và bootstrap rút có hoàn lại.
+
+  - id: gradient-pairs
+    type: code_output
+    prompt: Bốn dòng rơi vào cùng một lá, điểm hiện tại F = 0. Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+
+      y = np.array([1.0, 1.0, 0.0, 1.0])
+      raw = np.zeros(4)
+      p = 1 / (1 + np.exp(-raw))
+      g, h = y - p, p * (1 - p)
+      print(g.sum(), h.sum(), g.sum() / (h.sum() + 1.0))
+    answers: ["1.0 1.0 0.5"]
+    explanation: >-
+      Với F = 0 thì p = 0,5, nên g = y − p = ±0,5 (tổng 3 · 0,5 − 0,5 = 1) và h = p(1 − p) = 0,25 (tổng 1). Giá trị lá
+      G/(H + λ) với λ = 1 là 0,5; không phạt thì bước Newton là 1,0. λ kéo giá trị lá về 0 như ridge, mạnh nhất khi H
+      nhỏ.
+
+  - id: boosting-vs-bagging
+    type: multi
+    prompt: Những phát biểu nào đúng khi so sánh gradient boosting với bagging?
+    options:
+      - "Bagging huấn luyện các cây độc lập; boosting huấn luyện mỗi cây trên gradient của tổng các cây trước"
+      - "Bagging chủ yếu giảm phương sai; boosting chủ yếu giảm độ chệch"
+      - "Thêm cây vào boosting không bao giờ làm sai số trên dữ liệu mới tăng"
+      - "Learning rate nhỏ hơn thường cần nhiều cây hơn nhưng cho sai số validation tốt hơn"
+      - "Boosting cần cây rất sâu, vì mỗi cây phải tự đạt độ chệch thấp"
+    answer: [0, 1, 3]
+    explanation: >-
+      Bagging lấy trung bình các cây sâu, độc lập, nên giảm phương sai mà giữ nguyên độ chệch; boosting cộng dần các cây
+      nông, mỗi cây sửa phần còn thiếu, nên giảm độ chệch. Boosting có quá khớp: với ν = 1 sai số validation tăng sau
+      10 cây. Trong bài, ν = 0,1 cần 387 cây và cho MSE validation 2,79 so với 5,87 khi ν = 1, và cây độ sâu 2 là tốt
+      nhất.
+
+  - id: xgb-gain
+    type: numeric
+    prompt: >-
+      Theo công thức gain bậc hai của XGBoost, với G_L = 4, H_L = 3, G_R = −2, H_R = 1, λ = 1 và γ = 0,5, gain của
+      phép chia là bao nhiêu?
+    answer: 2.1
+    tolerance_pct: 1
+    explanation: >-
+      ½ [G_L²/(H_L + λ) + G_R²/(H_R + λ) − (G_L + G_R)²/(H_L + H_R + λ)] − γ = ½ [16/4 + 4/2 − 4/5] − 0,5 = ½ · 5,2 −
+      0,5 = 2,1. Gain dương nên phép chia được giữ; với γ > 2,6 nó bị bỏ. Giá trị hai lá là 4/4 = 1 và −2/2 = −1.
+
+  - id: boosting-workflow
+    type: ordering
+    prompt: Sắp xếp các bước huấn luyện và báo cáo một mô hình gradient boosting với early stopping.
+    items:
+      - "Tách tập kiểm tra ra và không động tới nó"
+      - "Chia phần còn lại thành huấn luyện và validation"
+      - "Huấn luyện, đo loss validation sau mỗi cây, dừng khi đã patience bước liên tiếp không cải thiện mức tốt nhất"
+      - "Giữ số cây tại điểm loss validation tốt nhất"
+      - "Báo sai số trên tập kiểm tra một lần"
+    explanation: >-
+      Số cây được chọn trên validation, nên sai số validation đã lạc quan và con số báo cáo phải đến từ tập kiểm tra
+      riêng. Tập kiểm tra phải tách ra trước mọi lựa chọn, kể cả trước khi chia huấn luyện và validation. Số cây do
+      early stopping quyết định trong cùng một lần huấn luyện, nên chỉ cần giữ lại số cây tại điểm tốt nhất trước khi
+      đánh giá. Patience đủ dài để nhiễu của đường validation không làm dừng quá sớm.
+
+  - id: ensemble-match
+    type: matching
+    prompt: Ghép mỗi siêu tham số với tác dụng của nó.
+    pairs:
+      - left: "max_features (mtry) của random forest"
+        right: "Giảm tương quan giữa các cây, đổi lại mỗi cây kém hơn"
+      - left: "λ trong mục tiêu của XGBoost"
+        right: "Co giá trị lá G/(H + λ) về 0, mạnh nhất ở lá có H nhỏ"
+      - left: "γ trong mục tiêu của XGBoost"
+        right: "Gain tối thiểu để giữ một phép chia, như tỉa cây"
+      - left: "Độ sâu cây trong boosting"
+        right: "Bậc tương tác giữa các đặc trưng mà mỗi bước học được"
+      - left: "subsample"
+        right: "Mỗi cây học trên một phần dòng chọn ngẫu nhiên, rẻ hơn và các cây bớt giống nhau"
+    explanation: >-
+      mtry nhỏ làm ρ giảm (0,116 xuống 0,036 trong bài) nhưng σ_T² của từng cây tăng. λ là phạt L2 trên giá trị lá, γ là
+      phạt trên số lá. Stump (độ sâu 1) chỉ cho mô hình cộng từng đặc trưng; Friedman #1 có tương tác x₁x₂ nên độ sâu 2
+      tốt nhất. Subsample 0,5 là stochastic gradient boosting của Friedman.

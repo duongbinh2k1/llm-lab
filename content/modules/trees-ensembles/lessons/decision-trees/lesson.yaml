@@ -1,0 +1,11 @@
+id: decision-trees
+title: Cây quyết định
+summary: "Cây quyết định như một hàm hằng từng khúc: độ không thuần (Gini, entropy, phương sai) và một công thức chung cho cả ba trường hợp, tìm điểm cắt tốt nhất bằng sắp xếp và tổng tiền tố, vì sao tăng trưởng tham lam không tối ưu, điều kiện dừng và tỉa cây theo cost-complexity, đặc trưng hạng mục và giá trị thiếu, độ chệch và phương sai của một cây, và độ quan trọng của đặc trưng (impurity so với permutation)."
+estimated_minutes: 100
+objectives:
+  - Tính độ không thuần Gini, entropy và phương sai của một nút, và mức giảm của chúng khi chia.
+  - Tìm điểm cắt tốt nhất của một đặc trưng trong O(n log n) bằng sắp xếp và tổng tiền tố, với quy tắc phá hòa rõ ràng.
+  - Giải thích vì sao cây tham lam có thể bỏ lỡ cây tốt, và chọn độ sâu, số dòng tối thiểu mỗi lá hay mức tỉa trên validation.
+  - Xử lý đặc trưng hạng mục và giá trị thiếu, và nhận ra cây có phương sai cao với biên quyết định song song trục.
+  - Phân biệt impurity importance với permutation importance, và biết khi nào mỗi loại cho kết luận sai.
+exercises: [tree-builder]
