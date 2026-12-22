@@ -122,14 +122,14 @@ Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu vớ
 | 4.2 | `model-evaluation` | (đã xong) splits-and-cross-validation, metrics, bias-variance | python |
 | 4.3 | `trees-ensembles` | (đã xong) decision-trees, random-forests-and-boosting | python |
 | 4.4 | `unsupervised-learning` | (đã xong) k-means, pca | python |
-| 5.1 | `micrograd-autograd` | computational-graphs, reverse-mode-autodiff, tensor-autograd | python |
-| 5.2 | `neural-networks` | mlp-and-activations, initialization-and-normalization, optimizers-sgd-adam | python |
-| 5.3 | `pytorch-training` | tensors-and-modules, training-loop-and-data, mixed-precision-and-checkpointing | python |
+| 5.1 | `micrograd-autograd` | (đã xong) computational-graphs, reverse-mode-autodiff, tensor-autograd | python |
+| 5.2 | `neural-networks` | (đã xong) mlp-and-activations, initialization-and-normalization, optimizers-sgd-adam | python |
+| 5.3 | `pytorch-training` | (đã xong) tensors-and-modules, training-loop-and-data, mixed-precision-and-checkpointing | python |
 | 6.1 | `cnn-vision` (OPTIONAL) | convolution, cnn-architectures | python |
 | 7.1 | `tokenization-bpe` | text-to-tokens, byte-pair-encoding, tokenizer-pitfalls | python |
 | 7.2 | `embeddings-language-models` | n-gram-models-and-perplexity, word-embeddings, neural-language-models | python |
 | 8.1 | `positional-encoding-rope` | sinusoidal-and-learned, rope | python |
-| 8.2 | `transformer-block` | layernorm-rmsnorm, mlp-swiglu, residual-and-decoder-block | python |
+| 8.2 | `transformer-block` | layernorm-rmsnorm, mlp-swiglu, residual-and-decoder-block (LayerNorm/RMSNorm, SwiGLU, pre-LN/post-LN và residual đã dạy ở 5.2 bài 1–2: chỉ tóm tắt, tập trung vào việc ghép chúng trong khối decoder) | python |
 | 8.3-8.6 | `attention-kv-cache` | (đã xong) | python |
 | 8.7 | `mini-gpt` | assembling-gpt, training-a-small-gpt | python |
 | 8.8 | `sampling-decoding` | greedy-temperature-top-k-top-p, beam-and-constraints | python |
