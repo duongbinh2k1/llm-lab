@@ -93,7 +93,7 @@ Chuẩn hóa không đổi bài toán: nếu $z_j = (x_j - \mu_j)/\sigma_j$ và 
 
 $$w_j = \frac{v_j}{\sigma_j}, \qquad b = c - \sum_j \frac{v_j \mu_j}{\sigma_j}.$$
 
-Hai điều cần cẩn thận. Thứ nhất, $\mu$ và $\sigma$ tính **chỉ trên tập huấn luyện** rồi áp nguyên cho tập kiểm tra; tính trên toàn bộ dữ liệu là rò rỉ thông tin (leakage), tuy nhỏ nhưng là thói quen xấu sẽ trả giá ở những bước tiền xử lý lớn hơn. Thứ hai, chuẩn hóa chỉ chữa được tỉ lệ thang khác nhau; nếu hai đặc trưng gần cộng tuyến, $\kappa$ vẫn lớn sau chuẩn hóa, và cần regularization.
+Hai điều cần cẩn thận. Thứ nhất, $\mu$ và $\sigma$ tính **chỉ trên tập huấn luyện** rồi áp nguyên cho tập kiểm tra; tính trên toàn bộ dữ liệu là rò rỉ dữ liệu (data leakage), tuy nhỏ nhưng là thói quen xấu sẽ trả giá ở những bước tiền xử lý lớn hơn. Thứ hai, chuẩn hóa chỉ chữa được tỉ lệ thang khác nhau; nếu hai đặc trưng gần cộng tuyến, $\kappa$ vẫn lớn sau chuẩn hóa, và cần regularization.
 
 Đây cũng là một phần động cơ của các lớp chuẩn hóa trong mạng nơ-ron (LayerNorm, RMSNorm, mục 8.2) và của các optimizer thích nghi như Adam (chia gradient theo từng tham số cho độ lớn của nó): cả hai đều cố làm bài toán tối ưu "tròn" hơn.
 
@@ -140,7 +140,7 @@ Nếu biết dạng phương sai của nhiễu, **bình phương tối thiểu c
 
 $R^2$ là một con số; nó không cho biết mô hình sai ở đâu. Ba thói quen tối thiểu:
 
-1. **Tách dữ liệu trước khi làm gì khác.** Mọi thứ học từ dữ liệu, kể cả trung bình và độ lệch chuẩn để chuẩn hóa, chỉ học từ tập huấn luyện. Mục 4.2 đi sâu vào chia tập và cross-validation.
+1. **Tách dữ liệu trước khi làm gì khác.** Mọi thứ học từ dữ liệu, kể cả trung bình và độ lệch chuẩn để chuẩn hóa, chỉ học từ tập huấn luyện. Mục 4.2, bài 1 đi sâu vào chia tập và cross-validation.
 2. **Vẽ phần dư theo giá trị dự đoán** (và theo từng đặc trưng). Một đám mây không cấu trúc là tốt. Hình cong nghĩa là thiếu một số hạng phi tuyến; hình phễu nghĩa là nhiễu không đều (dùng sai số chuẩn bền, hay biến đổi log cho $y$); vài điểm tách xa là ngoại lai cần xem tận mắt.
 3. **Báo sai số trên tập kiểm tra** bằng đơn vị của $y$: RMSE hay MAE ("sai trung bình 12 ms") dễ hành động hơn $R^2 = 0{,}87$.
 

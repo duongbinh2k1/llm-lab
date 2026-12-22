@@ -1,5 +1,7 @@
+import ast
 import itertools
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -156,13 +158,15 @@ class TestFitLogistic:
 
     def test_gives_up_when_out_of_iterations(self):
         X, y = logistic_data(6)
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError) as info:
             fit_logistic(X, y, max_iter=1)
+        assert not isinstance(info.value, NotImplementedError)
 
     def test_singular_hessian_is_a_runtime_error(self):
         X, y = logistic_data(7)
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError) as info:
             fit_logistic(np.column_stack([X, X[:, 0]]), y)
+        assert not isinstance(info.value, NotImplementedError)
 
     @pytest.mark.parametrize(
         ("X", "y", "kwargs"),
@@ -282,3 +286,14 @@ class TestFitSoftmax:
             fit_softmax(X, y, 1, lr=0.1, steps=1)
         with pytest.raises(ValueError):
             fit_softmax(X, y, 2, lr=0.1, steps=0)  # labels go up to 2
+
+
+def test_uses_numpy_only():
+    tree = ast.parse((Path(__file__).resolve().parents[1] / "logistic.py").read_text(encoding="utf-8"))
+    modules = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules |= {alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            modules.add(node.module.split(".")[0])
+    assert modules <= {"__future__", "dataclasses", "numpy", "typing"}, f"do not import {sorted(modules)}"

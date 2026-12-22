@@ -104,7 +104,7 @@ L2 chọn được các hàng trọng số duy nhất, có $\sum_k W_{jk} = 0$ m
 
 ## Xác suất, ngưỡng và lớp mất cân bằng
 
-Hồi quy logistic cho xác suất; quyết định cần một **ngưỡng**. Ngưỡng 0,5 chỉ tối ưu khi hai loại sai có giá như nhau. Bộ lọc nội dung độc hại, nơi bỏ sót đắt hơn chặn nhầm, cần ngưỡng thấp hơn; chọn ngưỡng theo chi phí và theo các metric của mục 4.2, không phải theo mặc định.
+Hồi quy logistic cho xác suất; quyết định cần một **ngưỡng**. Ngưỡng 0,5 chỉ tối ưu khi hai loại sai có giá như nhau. Bộ lọc nội dung độc hại, nơi bỏ sót đắt hơn chặn nhầm, cần ngưỡng thấp hơn; chọn ngưỡng theo chi phí và theo các metric của mục 4.2, bài 2, không phải theo mặc định.
 
 Khi lớp dương hiếm (1 % dữ liệu), người ta hay lấy mẫu lại cho cân bằng. Hồi quy logistic xử lý việc này sạch: lấy thêm mẫu dương $k$ lần chỉ làm **hệ số chặn** tăng $\log k$, các hệ số khác (về kỳ vọng) không đổi. Muốn xác suất trên phân phối thật, trừ $\log k$ khỏi hệ số chặn. Quên bước này, mô hình báo xác suất dương cao gấp nhiều lần thực tế.
 

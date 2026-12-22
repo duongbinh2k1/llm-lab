@@ -15,7 +15,7 @@ Lấy 20 điểm từ $y = \sin(2\pi x) + \varepsilon$ với $\varepsilon \sim \
 | 1 | 0,042 | 0,166 | 1,0 | 4,1 |
 | 10 | 0,194 | 0,280 | 0,4 | 2,4 |
 
-Không phạt, mô hình đi qua gần đúng từng điểm huấn luyện (MSE 0,0014, nhỏ hơn cả phương sai nhiễu 0,04) với các hệ số cỡ hàng chục nghìn triệt tiêu lẫn nhau, và giữa các điểm thì dao động dữ dội: MSE trên dữ liệu mới là 33, tệ gấp 800 lần mức nhiễu. Một phạt rất nhỏ ($10^{-6}$) đã kéo hệ số về cỡ chục và sai số mới giảm 60 lần. Phạt quá lớn thì mô hình quá cứng, thiếu khớp (underfit) cả trên tập huấn luyện. Ở giữa có một vùng tốt nhất, và **sai số huấn luyện luôn tăng theo $\lambda$**: nó không bao giờ chỉ cho ta vùng đó. Đây là đánh đổi độ chệch và phương sai (mục 2.3, bài 2), mà mục 4.2 phân tích đầy đủ; ở đây ta tập trung vào chính các phương pháp phạt.
+Không phạt, mô hình đi qua gần đúng từng điểm huấn luyện (MSE 0,0014, nhỏ hơn cả phương sai nhiễu 0,04) với các hệ số cỡ hàng chục nghìn triệt tiêu lẫn nhau, và giữa các điểm thì dao động dữ dội: MSE trên dữ liệu mới là 33, tệ gấp 800 lần mức nhiễu. Một phạt rất nhỏ ($10^{-6}$) đã kéo hệ số về cỡ chục và sai số mới giảm 60 lần. Phạt quá lớn thì mô hình quá cứng, thiếu khớp (underfit) cả trên tập huấn luyện. Ở giữa có một vùng tốt nhất, và **sai số huấn luyện luôn tăng theo $\lambda$**: nó không bao giờ chỉ cho ta vùng đó. Đây là đánh đổi độ chệch và phương sai (mục 2.3, bài 2), mà mục 4.2, bài 3 phân tích đầy đủ; ở đây ta tập trung vào chính các phương pháp phạt.
 
 :::question overfit-signs
 
@@ -35,7 +35,7 @@ Ba quy ước cần đúng ngay từ đầu:
 
 $$w_\lambda = (X_c^\top X_c + \lambda I)^{-1} X_c^\top y_c.$$
 
-Với $\lambda > 0$, ma trận $X_c^\top X_c + \lambda I$ luôn khả nghịch, kể cả khi các cột phụ thuộc tuyến tính hay khi $p > n$: ridge luôn có nghiệm duy nhất. Đó là động cơ ban đầu của ridge trong thống kê: thêm một "sống" $\lambda$ dọc đường chéo để bài toán hết suy biến (tên gọi thật ra Hoerl mượn từ "ridge analysis", một kỹ thuật cũ hơn của ông).
+Với $\lambda > 0$, ma trận $X_c^\top X_c + \lambda I$ luôn khả nghịch, kể cả khi các cột phụ thuộc tuyến tính hay khi $p > n$: ridge luôn có nghiệm duy nhất. Đó là động cơ ban đầu của ridge trong thống kê: thêm một "sống" $\lambda$ dọc đường chéo để bài toán hết suy biến (Hoerl và Kennard, 1970; tên gọi thật ra Hoerl mượn từ "ridge analysis", một kỹ thuật cũ hơn của ông).
 
 **Nhìn qua SVD.** Với $X_c = U \Sigma V^\top$ (mục 2.1, bài 4), các giá trị kỳ dị $s_1 \ge s_2 \ge \dots$:
 
@@ -112,7 +112,7 @@ Mức sàn là 1,0 (phương sai nhiễu). Khi tín hiệu thật sự thưa, la
 
 $\lambda$ là một **siêu tham số**: không học được bằng cách cực tiểu loss huấn luyện (loss đó luôn nhỏ nhất khi $\lambda = 0$). Cách chuẩn:
 
-1. Tách tập validation (hay dùng cross-validation, mục 4.2) khỏi tập huấn luyện; tập kiểm tra để riêng và chưa động tới.
+1. Tách tập validation (hay dùng cross-validation, mục 4.2, bài 1) khỏi tập huấn luyện; tập kiểm tra để riêng và chưa động tới.
 2. Lấy lưới $\lambda$ theo **thang log**, vì ảnh hưởng của $\lambda$ đi theo bậc độ lớn: bảng đầu bài cho thấy $10^{-6}$ và $10^{-4}$ khác nhau rất nhiều, còn 1,0 và 1,1 gần như như nhau. Với lasso, bắt đầu từ $\lambda_{\max}$.
 3. Fit trên tập huấn luyện cho mọi $\lambda$ (dùng SVD hay warm start), đo sai số trên validation.
 4. Chọn $\lambda$ tốt nhất, hay theo **quy tắc một sai số chuẩn**: $\lambda$ lớn nhất (mô hình đơn giản nhất) có sai số validation không quá tốt nhất cộng một sai số chuẩn của nó. Các $\lambda$ gần tốt nhất khác nhau chủ yếu do nhiễu của tập validation, nên chọn mô hình đơn giản hơn trong số đó.
