@@ -73,7 +73,7 @@ Deleter cũng không bắt buộc phải **giải phóng**: deleter của bài t
 
 ## `std::shared_ptr`: nhiều chủ sở hữu
 
-Khi một đối tượng thật sự có nhiều chủ sở hữu và không ai biết ai dùng nó cuối cùng, `std::shared_ptr<T>` đếm số chủ: mỗi bản sao tăng **bộ đếm tham chiếu**, mỗi bản bị hủy giảm nó, bản cuối cùng `delete` đối tượng. Ví dụ: các tensor view trong PyTorch cùng giữ một `Storage`; vùng nhớ chỉ được trả khi view cuối cùng bị hủy (PyTorch dùng `c10::intrusive_ptr`, bộ đếm nằm ngay trong đối tượng, cùng ý tưởng mà `make_shared` xấp xỉ). Các khối KV cache dùng chung tiền tố (prefix caching, mục 8) cũng đếm tham chiếu theo cách tương tự.
+Khi một đối tượng thật sự có nhiều chủ sở hữu và không ai biết ai dùng nó cuối cùng, `std::shared_ptr<T>` đếm số chủ: mỗi bản sao tăng **bộ đếm tham chiếu**, mỗi bản bị hủy giảm nó, bản cuối cùng `delete` đối tượng. Ví dụ: các tensor view trong PyTorch cùng giữ một `Storage`; vùng nhớ chỉ được trả khi view cuối cùng bị hủy (PyTorch dùng `c10::intrusive_ptr`, bộ đếm nằm ngay trong đối tượng, cùng ý tưởng mà `make_shared` xấp xỉ). Các khối KV cache dùng chung tiền tố (prefix caching, mục 18.1) cũng đếm tham chiếu theo cách tương tự.
 
 Bộ đếm nằm trong một **khối điều khiển** (control block) riêng, cùng với deleter và bộ đếm của `weak_ptr`. Một `shared_ptr` vì thế rộng 16 byte (con trỏ tới đối tượng và con trỏ tới khối điều khiển). Chi phí đo được:
 

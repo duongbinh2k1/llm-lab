@@ -65,7 +65,7 @@ Sự bất đối xứng có hệ quả rất cụ thể khi mô hình **không 
 
 Trong LLM:
 
-- **Tiền huấn luyện** (MLE) cực tiểu KL thuận, nên mô hình **rải** xác suất ra rộng: nó gán một ít xác suất cho rất nhiều phần tiếp nối kỳ quặc, vì không dám gán 0 cho bất cứ thứ gì có thể xuất hiện trong dữ liệu. Lấy mẫu thẳng từ phân phối đó thỉnh thoảng rơi vào cái đuôi dài này; đó là lý do các phương pháp lấy mẫu cắt bỏ đuôi như top-k hay top-p (bài 4, mục 8.8).
+- **Tiền huấn luyện** (MLE) cực tiểu KL thuận, nên mô hình **rải** xác suất ra rộng: nó gán một ít xác suất cho rất nhiều phần tiếp nối kỳ quặc, vì không dám gán 0 cho bất cứ thứ gì có thể xuất hiện trong dữ liệu. Lấy mẫu thẳng từ phân phối đó thỉnh thoảng rơi vào cái đuôi dài này; đó là lý do các phương pháp lấy mẫu cắt bỏ đuôi như top-k hay top-p (mục 8.8, bài 1).
 - **RLHF** và các phương pháp học tăng cường phạt $\text{KL}(\pi \,\|\, \pi_\text{ref})$, KL **ngược** từ chính sách đang học tới mô hình tham chiếu: chính sách được phép tập trung vào một số kiểu trả lời, miễn là không đi ra chỗ mô hình tham chiếu cho xác suất thấp (mục 9.3).
 - **Distillation** thường cực tiểu KL thuận từ phân phối của mô hình thầy tới mô hình trò trên từng token; một số phương pháp distillation "on-policy" dùng KL ngược để mô hình trò không cố bắt chước những thứ nó không làm được.
 

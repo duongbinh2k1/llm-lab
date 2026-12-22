@@ -57,7 +57,7 @@ Hai chi tiết đáng nhớ:
 
 **`out[idx] += v` mất các chỉ số lặp lại.** Biểu thức này được dịch thành `out[idx] = out[idx] + v`: đọc mọi ô, cộng, rồi ghi; một ô xuất hiện ba lần trong `idx` chỉ được ghi giá trị cuối cùng, tức chỉ cộng một lần. `np.add.at` làm phép cộng **không đệm**, mỗi lần xuất hiện cộng một lần. Gom tổng của một triệu hàng 16 chiều vào 1000 nhóm: vòng lặp Python theo hàng 780 ms, `np.add.at` 110 ms, sắp xếp rồi `reduceat` 153 ms, `bincount` từng cột 71 ms. Đây chính là phép `index_add_` / `scatter_add_` của PyTorch, và là backward của một lớp embedding: một token xuất hiện nhiều lần trong batch thì gradient của mọi lần xuất hiện phải cộng dồn vào cùng một hàng của ma trận embedding.
 
-**`argpartition` là $O(n)$.** `np.argpartition(x, -k, axis=-1)[..., -k:]` cho chỉ số của $k$ phần tử lớn nhất, nhưng không theo thứ tự: nó chỉ bảo đảm phần tử ở vị trí `-k` đứng đúng chỗ, mọi phần tử lớn hơn nằm sau nó; sắp xếp lại $k$ phần tử đó tốn $O(k \log k)$. `torch.topk` làm việc tương tự trên GPU, và là bước đầu của top-k sampling (mục 8.8).
+**`argpartition` là $O(n)$.** `np.argpartition(x, -k, axis=-1)[..., -k:]` cho chỉ số của $k$ phần tử lớn nhất, nhưng không theo thứ tự: nó chỉ bảo đảm phần tử ở vị trí `-k` đứng đúng chỗ, mọi phần tử lớn hơn nằm sau nó; sắp xếp lại $k$ phần tử đó tốn $O(k \log k)$. `torch.topk` làm việc tương tự trên GPU, và là bước đầu của top-k sampling (mục 8.8, bài 1).
 
 :::question scatter-add
 

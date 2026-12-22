@@ -128,7 +128,7 @@ View không chép dữ liệu và không cấp phát: mỗi phần tử được
 
 ## Bài tập
 
-Bạn sẽ viết `top_k`, generic theo kiểu điểm và phép so sánh, và `nucleus`, bộ lọc top-p mà hầu hết API sinh văn bản dùng mặc định. Test so sánh với một lời giải brute force trên dữ liệu có nhiều giá trị bằng nhau, dùng `std::greater` và một lambda so sánh theo độ dài chuỗi, và đếm số lần gọi comparator trên 100 000 logit: sắp xếp toàn bộ vượt ngân sách 8 n.
+Bạn sẽ viết `top_k`, generic theo kiểu điểm và phép so sánh, và `nucleus`, bộ lọc top-p mà hầu hết API sinh văn bản cho phép đặt (mục 8.8, bài 1). Test so sánh với một lời giải brute force trên dữ liệu có nhiều giá trị bằng nhau, dùng `std::greater` và một lambda so sánh theo độ dài chuỗi, và đếm số lần gọi comparator trên 100 000 logit: sắp xếp toàn bộ vượt ngân sách 8 n.
 
 :::exercise topk-sampling
 

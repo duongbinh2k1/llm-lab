@@ -52,7 +52,7 @@ delete[] many;                       // every new[] has exactly one delete[]
 
 Heap có chi phí. Đo trong container Lab, một cặp `malloc` + `free` tốn khoảng 7 ns cho khối 16 hay 256 byte và 15 ns cho 4 KiB; nhỏ, nhưng một vòng lặp gọi nó hàng triệu lần thì thành đáng kể. Mỗi khối còn tốn thêm chỗ cho thông tin quản lý: trên glibc, `malloc(1)` thật ra giữ 24 byte dùng được, `malloc(25)` giữ 40. Sau nhiều lần xin và trả xen kẽ, heap bị **phân mảnh** (fragmentation): tổng chỗ trống đủ nhưng không có đoạn liên tục nào đủ lớn. (Trình biên dịch có thể bỏ hẳn một cặp `new`/`delete` khi thấy không cần, nên muốn đo phải chặn việc tối ưu đó.)
 
-Đây là lý do các hệ thống hiệu năng cao **tự quản lý bộ nhớ** phía trên `malloc`: PyTorch giữ một **caching allocator** cho GPU (`cudaMalloc` chậm hơn `malloc` nhiều bậc và `cudaFree` đồng bộ cả GPU, nên khối đã trả được giữ lại để dùng lại; `torch.cuda.memory_reserved()` lớn hơn `memory_allocated()` chính vì thế), vLLM chia KV cache thành các khối cố định cấp từ một vùng xin sẵn (PagedAttention, mục 8), và llama.cpp đặt mọi tensor của một đồ thị tính toán trong một vùng nhớ xin một lần.
+Đây là lý do các hệ thống hiệu năng cao **tự quản lý bộ nhớ** phía trên `malloc`: PyTorch giữ một **caching allocator** cho GPU (`cudaMalloc` chậm hơn `malloc` nhiều bậc và `cudaFree` đồng bộ cả GPU, nên khối đã trả được giữ lại để dùng lại; `torch.cuda.memory_reserved()` lớn hơn `memory_allocated()` chính vì thế), vLLM chia KV cache thành các khối cố định cấp từ một vùng xin sẵn (PagedAttention, mục 18.1), và llama.cpp đặt mọi tensor của một đồ thị tính toán trong một vùng nhớ xin một lần.
 
 :::question stack-or-heap
 
