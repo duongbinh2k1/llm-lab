@@ -1,0 +1,104 @@
+questions:
+  - id: saved-tensors
+    type: multi
+    prompt: >-
+      x và w là hai tensor cỡ (1024, 1024) float32, cả hai có requires_grad=True. Với những phép toán nào sau đây,
+      autograd của PyTorch không giữ lại tensor nào cho lượt backward?
+    options:
+      - "x + w"
+      - "x * w"
+      - "x * 2"
+      - "x.relu()"
+      - "x.sum()"
+      - "x ** 2"
+    answer: [0, 2, 4]
+    explanation: >-
+      Phép cộng, nhân với hằng số và tổng có đạo hàm cục bộ là hằng số (1, 2 và một tensor toàn số 1 cùng shape), nên
+      backward chỉ cần shape. x * w cần w để tính gradient theo x và x để tính gradient theo w (8 MiB). relu giữ đầu ra
+      của nó, x ** 2 giữ đầu vào vì đạo hàm 2x cần x (4 MiB mỗi phép).
+
+  - id: activation-memory
+    type: numeric
+    prompt: >-
+      Một mô hình 32 lớp huấn luyện trên batch 8 chuỗi × 2048 token, d = 4096. Giả sử mỗi lớp giữ lại 10 tensor khác
+      nhau cỡ (số token, d) ở BF16 (2 byte mỗi phần tử), bỏ qua ma trận attention. Activation memory là bao nhiêu GiB?
+    answer: 40
+    tolerance_pct: 1
+    unit: GiB
+    explanation: >-
+      Số token là 8 × 2048 = 16 384. Một tensor (16 384, 4096) BF16 là 16 384 × 4096 × 2 byte = 128 MiB. Mỗi lớp 10
+      tensor là 1 280 MiB, 32 lớp là 40 960 MiB = 40 GiB, lớn hơn nhiều so với khoảng 15 GiB tham số BF16 của một mô
+      hình 8 tỉ tham số. Con số tỉ lệ thuận với số token: gấp đôi độ dài chuỗi là gấp đôi activation memory. Con số
+      10 ở đây là giả định; Korthikanti và cộng sự (2022) đếm chính xác cho một lớp GPT ở 16-bit: 34d byte mỗi token,
+      tương đương khoảng 17 tensor 16-bit cỡ (số token, d), cộng phần của các ma trận attention.
+
+  - id: retain-graph
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import torch
+
+      x = torch.tensor(3.0, requires_grad=True)
+      y = x * x
+      y.backward(retain_graph=True)
+      y.backward()
+      print(x.grad.item())
+    answers: ["12.0"]
+    explanation: >-
+      dy/dx = 2x = 6. retain_graph=True giữ saved tensors của phép nhân nên lần backward thứ hai chạy được, và gradient
+      cộng dồn vào .grad của lá: 6 + 6 = 12. Không có retain_graph=True ở lần đầu, lần thứ hai báo RuntimeError "Trying
+      to backward through the graph a second time".
+
+  - id: leak-pattern
+    type: single
+    prompt: >-
+      Vòng lặp huấn luyện gọi loss.backward() và optimizer.step() mỗi bước, và thêm history.append(loss) để vẽ biểu đồ
+      loss sau này. Bộ nhớ tăng chậm theo số bước. Cách sửa nào đúng?
+    options:
+      - "Gọi loss.backward(retain_graph=True)"
+      - "history.append(loss.item())"
+      - "Gọi optimizer.zero_grad() hai lần mỗi bước"
+      - "Bọc history.append(loss) trong torch.no_grad()"
+    answer: 1
+    explanation: >-
+      Mỗi phần tử của history là một tensor còn trỏ tới grad_fn, nên đồ thị (các nút, và mọi thứ chưa được backward
+      giải phóng) của mọi bước bị giữ. .item() trả về một số Python, không có đồ thị. retain_graph=True làm tệ hơn: giữ
+      cả saved tensors. no_grad không có tác dụng vì append không phải một phép toán tensor; đồ thị đã được dựng ở lượt
+      forward.
+
+  - id: grad-modes
+    type: matching
+    prompt: Nối mỗi công cụ với tác dụng của nó.
+    pairs:
+      - left: "with torch.no_grad():"
+        right: "Không ghi phép toán nào vào đồ thị trong khối; đầu ra có requires_grad=False"
+      - left: "with torch.inference_mode():"
+        right: "Như no_grad, bỏ cả bộ đếm phiên bản; tensor tạo ra không được lưu cho backward"
+      - left: "x.detach()"
+        right: "Tensor mới dùng chung bộ nhớ và bộ đếm phiên bản với x, nằm ngoài đồ thị"
+      - left: "p.requires_grad_(False)"
+        right: "Đóng băng một lá cho mọi lượt forward về sau"
+      - left: "h.retain_grad()"
+        right: "Giữ .grad của một tensor trung gian sau backward"
+    explanation: >-
+      no_grad và inference_mode tác động lên mọi phép toán trong một khối; inference_mode nhanh hơn một chút vì không
+      theo dõi phiên bản, đổi lại tensor của nó không được lưu làm saved tensor của một phép tính có ghi đồ thị
+      (inf_t * w báo lỗi, inf_t + w thì không). detach tác động lên một giá trị, không chép dữ liệu, nên sửa in-place
+      bản detach cũng sửa bản gốc. requires_grad_(False) là cách đóng băng tham số (LoRA).
+      retain_grad là ngoại lệ cho quy tắc chỉ lá mới giữ .grad.
+
+  - id: inplace-version
+    type: single
+    prompt: >-
+      z = torch.randn(4, requires_grad=True). Đoạn nào làm s.sum().backward() báo lỗi "modified by an inplace
+      operation"?
+    options:
+      - "s = z + 1; s.mul_(2)"
+      - "s = z.exp(); s.add_(1)"
+      - "s = z * 3; s.mul_(2)"
+      - "s = z.sum() * 0 + z; s.mul_(2)"
+    answer: 1
+    explanation: >-
+      exp giữ đầu ra của nó (đạo hàm của eˣ là chính eˣ), nên sửa s in-place làm phiên bản của saved tensor đổi từ 0
+      thành 1, và backward báo lỗi. Phép cộng và nhân với hằng số không giữ gì, nên sửa đầu ra của chúng an toàn; mul_
+      được ghi vào đồ thị và gradient vẫn đúng.

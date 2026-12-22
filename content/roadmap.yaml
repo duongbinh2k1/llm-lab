@@ -174,6 +174,13 @@ phases:
         tag: CORE
         summary: Backpropagation, autograd, huấn luyện mạng nơ-ron với PyTorch.
         topics: [backpropagation, autograd, optimizers, PyTorch]
+      - id: micrograd-autograd
+        title: "5.1 Autograd từ bên trong"
+        tag: CORE
+        summary: Đồ thị define-by-run và bộ nhớ của autograd, forward mode và reverse mode, đạo hàm bậc hai và gradient checkpointing, engine autograd trên tensor.
+        topics: [computational graph, define-by-run, tape, grad_fn, saved tensors, activation memory, activation offloading, retain_graph, leaf tensors, requires_grad, no_grad, inference_mode, detach, version counter, in-place operations, JVP, VJP, forward mode, reverse mode, dual numbers, jacfwd, jacrev, double backward, Hessian-vector product, Gauss-Newton, gradient checkpointing, selective recomputation, unbroadcast, batched matmul, scatter-add, embedding backward, fused log-softmax, custom autograd Function, gradcheck]
+        project: Tape NumPy có saved values, giải phóng đồ thị sau backward và bộ đếm phiên bản; JVP, VJP, Jacobian theo mode, Hessian-vector product forward-over-reverse và gradient checkpointing đo bằng tracemalloc; engine autograd trên tensor với unbroadcast, nhân ma trận có trục batch, scatter-add, log-softmax gộp và Function tự viết, huấn luyện khớp PyTorch tới 10 chữ số.
+        module: micrograd-autograd
       - id: computer-vision
         title: "6. Computer Vision"
         tag: OPTIONAL

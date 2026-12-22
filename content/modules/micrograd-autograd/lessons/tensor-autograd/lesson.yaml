@@ -1,0 +1,12 @@
+id: tensor-autograd
+title: Một engine autograd trên tensor
+summary: "Ghép autograd thành một engine trên tensor NumPy: hợp đồng VJP của mỗi phép toán và chi phí mỗi nút, unbroadcast cho mọi cặp shape, nhân ma trận có trục batch, phép rút gọn, gather và scatter-add cho embedding (bẫy của phép gán theo chỉ số, tính tất định), log-softmax gộp với backward chỉ từ đầu ra, Function tự viết với ctx, và huấn luyện một mô hình nhỏ khớp PyTorch tới 10 chữ số."
+estimated_minutes: 110
+objectives:
+  - Viết lượt backward của một phép toán như một VJP trả về gradient cùng shape với từng đầu vào.
+  - Đưa gradient về shape của một đầu vào đã broadcast, kể cả các trục có cỡ 1 và trục batch của nhân ma trận.
+  - Cài đặt gather và scatter-add cho embedding và cross-entropy, và tránh lỗi mất cộng dồn khi id lặp lại.
+  - Suy ra và cài đặt backward gộp của log-softmax chỉ từ đầu ra, và giải thích lợi ích bộ nhớ và số học.
+  - Viết một Function tự định nghĩa với ctx.save_for_backward và kiểm tra nó bằng sai phân.
+  - Huấn luyện một mô hình bằng engine tự viết và đối chiếu loss với PyTorch tới sai số làm tròn.
+exercises: [tensor-engine]

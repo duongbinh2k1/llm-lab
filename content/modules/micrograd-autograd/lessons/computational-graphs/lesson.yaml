@@ -1,0 +1,12 @@
+id: computational-graphs
+title: "Đồ thị tính toán: tape, bộ nhớ và các quy tắc của autograd"
+summary: "Define-by-run và đồ thị tĩnh, những gì autograd giữ lại cho lượt backward (saved tensors) và activation memory đo được, vòng đời của đồ thị (giải phóng sau backward, retain_graph, rò rỉ khi cộng dồn loss), lá và nút trung gian, requires_grad, no_grad, inference_mode, detach, và phép toán in-place với bộ đếm phiên bản."
+estimated_minutes: 90
+objectives:
+  - Phân biệt define-by-run với đồ thị tĩnh và nói được hệ quả của mỗi cách với điều khiển luồng và tối ưu hóa.
+  - Đọc được đồ thị của PyTorch (grad_fn, next_functions, AccumulateGrad) và nói mỗi phép toán giữ lại gì cho backward.
+  - Ước lượng activation memory theo số token, số lớp và lựa chọn hàm kích hoạt, và giải thích vì sao nó vượt bộ nhớ tham số.
+  - Giải thích khi nào đồ thị được giải phóng, khi nào cần retain_graph, và tìm ra lỗi rò rỉ bộ nhớ do giữ tham chiếu tới loss.
+  - Dùng đúng no_grad, inference_mode, detach, requires_grad_ và retain_grad.
+  - Giải thích bộ đếm phiên bản và dự đoán phép toán in-place nào làm hỏng backward.
+exercises: [tape-engine]

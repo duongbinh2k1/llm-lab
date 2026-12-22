@@ -1,0 +1,11 @@
+id: reverse-mode-autodiff
+title: Forward mode, reverse mode, đạo hàm bậc hai và gradient checkpointing
+summary: "JVP và VJP, chi phí của một Jacobian đầy đủ theo từng mode (đo được), số đối ngẫu và forward-mode AD, bộ nhớ của mỗi mode, đạo hàm bậc hai bằng cách vi phân lượt backward, Hessian-vector product theo reverse-over-reverse và forward-over-reverse, và gradient checkpointing với đoạn √n lớp, đo bộ nhớ và thời gian."
+estimated_minutes: 100
+objectives:
+  - Định nghĩa JVP và VJP, và chọn mode rẻ hơn để tính một Jacobian đầy đủ theo hình dạng của nó.
+  - Tính đạo hàm bằng số đối ngẫu, và giải thích vì sao forward mode không cần activation memory.
+  - Giải thích create_graph và đạo hàm bậc hai, và kể được các kỹ thuật dùng Hessian-vector product.
+  - Suy ra lượt backward của forward-over-reverse cho một mạng tanh và phân biệt Hessian với xấp xỉ Gauss-Newton.
+  - Tính bộ nhớ đỉnh và chi phí của gradient checkpointing theo cỡ đoạn, và chọn đoạn √n.
+exercises: [forward-reverse-checkpoint]

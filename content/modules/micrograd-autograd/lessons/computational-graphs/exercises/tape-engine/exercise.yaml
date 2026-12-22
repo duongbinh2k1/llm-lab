@@ -1,0 +1,41 @@
+id: tape-engine
+title: Một tape autograd quản lý bộ nhớ và bộ đếm phiên bản
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `tape.py` bằng NumPy (mảng float64, các phép toán không broadcast: hai toán hạng khác shape là
+  `ValueError`). Có sẵn `VersionCounter`, `SavedValue` (lưu một tensor kèm phiên bản lúc lưu; `unpack()` trả về
+  mảng, hoặc báo `RuntimeError` có chữ `modified by an inplace operation` nếu phiên bản đã đổi), `Node(name, inputs,
+  saved, backward)` (`apply(grad)` gọi `backward(grad, các mảng đã lưu)` và trả về một gradient hoặc `None` cho mỗi
+  đầu vào; `RuntimeError` có chữ `backward through the graph a second time` nếu đã `release()`), `Tensor` với
+  `data`, `requires_grad`, `grad`, `grad_fn`, `is_leaf`, `version`, `retain_grad()`, các hàm `make_result`,
+  `save_output`, `as_tensor`, `same_shape`, `initial_grad`, `is_grad_enabled`.
+
+  - `add`, `mul`, `exp`, `sigmoid`, `sum_all` (tổng mọi phần tử, tensor 0 chiều): dựng kết quả bằng `make_result`,
+    tên nút lần lượt `AddBackward`, `MulBackward`, `ExpBackward`, `SigmoidBackward`, `SumBackward`. Mỗi phép giữ
+    đúng: `add` và `sum_all` không giữ gì; `mul(a, b)` giữ `b` nếu `a` cần gradient rồi `a` nếu `b` cần gradient
+    (theo thứ tự đó); `exp` và `sigmoid` giữ **đầu ra** của chính chúng. `sigmoid` không được tràn số với |x| = 1000.
+  - `topological_order(output)`: danh sách các tensor cần gradient mà `output` phụ thuộc vào (kể cả `output`), mỗi
+    tensor một lần, đầu vào đứng trước nơi dùng nó.
+  - `Tensor.backward(grad=None, retain_graph=False)`: `RuntimeError` nếu `self` không cần gradient; gradient khởi
+    đầu từ `initial_grad`. Mỗi nút chạy **đúng một lần**, theo thứ tự tô pô ngược, không đệ quy (test dùng chuỗi
+    20 000 nút). Gradient chỉ đi vào đầu vào cần gradient; lá cần gradient **cộng dồn** vào `.grad` (lần đầu là một
+    bản sao riêng, không dùng chung mảng với tensor nào khác); nút trung gian chỉ nhận `.grad` sau `retain_grad()`,
+    và khi đó cũng cộng dồn như lá. Nếu không `retain_graph`, mọi nút đã đi qua gọi `release()` sau khi xong.
+  - `Tensor.detach()`: tensor ngoài đồ thị (`requires_grad=False`, `grad_fn=None`) dùng **cùng mảng** `data` và
+    **cùng** bộ đếm phiên bản.
+  - `Tensor._inplace(other, ufunc)` (dùng bởi `add_`, `mul_`): `RuntimeError` nếu grad mode đang bật và `self` cần
+    gradient; `ValueError` nếu `other` không phải số vô hướng (0 chiều) và khác shape, kể cả shape broadcast được
+    như `(1,)`; ghi kết quả vào **chính mảng** `self.data` (không gán mảng mới, để mọi bản `detach()` thấy thay
+    đổi), tăng phiên bản 1, trả về `self`. Không ghi gì vào đồ thị.
+  - `no_grad()`: context manager tắt grad mode trong khối (lồng nhau được) và luôn khôi phục chế độ trước đó, kể cả
+    khi có exception. Trong khối, kết quả không cần gradient, không có nút, không giữ gì.
+  - `saved_nbytes(output)`: tổng `nbytes` của các mảng đang được giữ bởi các nút **chưa** `release()` đi tới được từ
+    `output` (qua `grad_fn.inputs`), mỗi mảng (theo đối tượng `data`) đếm một lần, kể cả khi nhiều nút cùng giữ nó.
+files: [tape.py]
+hints:
+  - "mul: tính trước need_a = a.requires_grad, need_b = b.requires_grad rồi dùng chúng trong closure; giá trị lưu được lấy ra theo đúng thứ tự đã lưu."
+  - "exp và sigmoid giữ đầu ra, mà đầu ra chỉ có sau make_result: tạo kết quả với saved rỗng rồi gọi save_output(out) (có sẵn)."
+  - "sigmoid ổn định: z = exp(-|x|); x >= 0 cho 1 / (1 + z), x < 0 cho z / (1 + z)."
+  - "backward: một dict id(tensor) -> gradient đang chờ; duyệt reversed(topological_order(self)), lấy gradient của tensor ra, cộng vào .grad nếu là lá hoặc đã retain_grad, rồi gọi grad_fn.apply và cộng kết quả vào gradient chờ của các đầu vào."
+  - "detach: Tensor.__new__(Tensor) rồi gán từng thuộc tính, với out.data = self.data và out._version = self._version (không chép)."

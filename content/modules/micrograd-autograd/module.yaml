@@ -1,0 +1,12 @@
+id: micrograd-autograd
+title: Autograd từ bên trong
+summary: "Autograd như một kỹ sư cần biết: tape và đồ thị define-by-run, saved tensors và activation memory, vòng đời đồ thị, no_grad, detach và bộ đếm phiên bản của phép toán in-place; forward mode với số đối ngẫu và reverse mode, chi phí Jacobian đầy đủ, đạo hàm bậc hai và Hessian-vector product, gradient checkpointing đo được; và một engine autograd trên tensor NumPy với broadcast, nhân ma trận, scatter-add cho embedding, log-softmax gộp và Function tự viết, huấn luyện cho cùng dãy loss với PyTorch."
+section: micrograd-autograd
+tag: CORE
+estimated_hours: 5
+prerequisites: [calculus-optimization, numpy-arrays, numerical-computing]
+lessons: [computational-graphs, reverse-mode-autodiff, tensor-autograd]
+milestones:
+  - Nêu mỗi phép toán giữ lại gì cho backward, ước lượng activation memory, tìm ra lỗi rò rỉ đồ thị, và tìm lỗi in-place nhờ bộ đếm phiên bản.
+  - Chọn forward hay reverse mode theo hình dạng Jacobian, tính Hessian-vector product chính xác, và dùng gradient checkpointing với đoạn √n lớp và đo được bộ nhớ tiết kiệm.
+  - Viết một engine autograd trên tensor với broadcast, nhân ma trận, scatter-add và log-softmax gộp, và huấn luyện một mô hình khớp PyTorch tới sai số làm tròn.

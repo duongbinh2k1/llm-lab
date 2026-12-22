@@ -1,0 +1,43 @@
+id: tensor-engine
+title: Một engine autograd trên tensor NumPy
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `tensor.py` bằng NumPy (mọi dữ liệu float64). Có sẵn `Tensor` (`data`, `requires_grad`, `grad`,
+  các toán tử `+ - * @`, `sum`, `mean`, `zero_grad`), `topological_order`, `as_tensor`, `normalize_axes`,
+  `check_indices` (`ValueError` nếu chỉ số không nguyên, âm, hay ngoài `[0, size)`), `Context`, `model_loss` và
+  `make(data, parents, backward)`: tạo tensor kết quả; `backward(g)` nhận gradient theo đầu ra (shape của đầu ra) và
+  trả về một tuple, mỗi đầu vào một gradient cùng shape hoặc `None`. Không sửa dữ liệu vào.
+
+  - `Tensor.backward()`: `ValueError` nếu `self` không có đúng một phần tử; gradient khởi đầu 1; duyệt
+    `reversed(topological_order(self))`, mỗi nút một lần; mọi tensor cần gradient (lá lẫn trung gian) **cộng dồn**
+    vào `.grad` qua các lần gọi `backward` (lần đầu là một bản sao riêng); gradient chỉ đi vào đầu vào cần
+    gradient; `RuntimeError` nếu một gradient khác shape đầu vào.
+  - `unbroadcast(grad, shape)`: cộng theo các trục thừa ở đầu, rồi cộng `keepdims=True` theo mọi trục mà `shape` có
+    cỡ 1 còn `grad` thì không. `ValueError` nếu `shape` không broadcast được thành `grad.shape`.
+  - `add`, `mul` (broadcast như NumPy), `matmul` (cả hai toán hạng ≥ 2 chiều, ngược lại `ValueError`; trục batch
+    broadcast như `np.matmul`), `tsum(a, axis=None, keepdims=False)` (như `np.sum`, trục qua `normalize_axes`),
+    `reshape(a, shape)`, `exp`, `log`, `relu` (đạo hàm tại 0 bằng 0).
+  - `embedding(weight, ids)`: `weight[ids]`, shape `ids.shape + (dim,)`; backward **scatter-add** bằng `np.add.at`
+    (id lặp lại cộng dồn). `ValueError` nếu `weight` không 2 chiều hay `ids` sai (qua `check_indices`).
+  - `gather_last(a, index)`: `np.take_along_axis(a, index, axis=-1)`; `index` cùng số chiều và cùng các trục đầu
+    với `a`, ngược lại `ValueError`; chỉ số kiểm tra bằng `check_indices`; backward scatter-add về các vị trí đã lấy.
+  - `log_softmax(a)` theo trục cuối: `(a - max) - log(sum(exp(a - max)))`, **một** nút với cha duy nhất `a`;
+    backward chỉ từ đầu ra: `g - exp(out) * g.sum(axis=-1, keepdims=True)`.
+  - `cross_entropy(logits, targets)`: trung bình theo hàng của `-log_softmax(logits)[i, targets[i]]`, ghép từ
+    `log_softmax` và `gather_last`. `ValueError` nếu `logits` không phải `(N, C)` hay `targets` không phải `(N,)`.
+  - `Function.apply(*inputs)`: tạo một `Context`, gọi `cls.forward(ctx, *mảng của các đầu vào)`, trả về kết quả qua
+    `make` với backward gọi `cls.backward(ctx, g)`; `RuntimeError` (lúc backward) nếu số gradient trả về khác số đầu
+    vào. `SiLU.forward` tính `x * sigmoid(x)` không tràn số (|x| = 1000) và lưu `(x, sigmoid(x))` bằng
+    `ctx.save_for_backward`; `SiLU.backward` trả về một tuple một phần tử.
+  - `train(params, ids, targets, lr, steps)`: SGD trên `model_loss` từ bản sao của `params` (khóa đúng bằng
+    `PARAM_NAMES`, ngược lại `ValueError`; `ValueError` nếu `lr <= 0` hay `steps < 1`). Mỗi bước: xóa gradient, tính
+    loss, backward, ghi `float(loss)`, rồi `p = p - lr * grad` cho mọi tham số. Trả về list loss **trước** mỗi lần cập
+    nhật.
+files: [tensor.py]
+hints:
+  - "unbroadcast: extra = grad.ndim - len(shape); cộng theo tuple(range(extra)); rồi axes = các i với shape[i] == 1 và grad.shape[i] != 1, cộng với keepdims=True."
+  - "matmul backward: g @ np.swapaxes(b, -1, -2) và np.swapaxes(a, -1, -2) @ g, rồi unbroadcast mỗi cái về shape của toán hạng tương ứng."
+  - "tsum backward: nếu không keepdims thì np.expand_dims(g, axes) trước, rồi np.broadcast_to(g, shape).copy()."
+  - "gather_last backward: grad = zeros; lead = np.indices(index.shape, sparse=True)[:-1]; np.add.at(grad, (*lead, index), g)."
+  - "SiLU ổn định: sigmoid(x) = exp(-logaddexp(0, -x)). Đạo hàm: s + x s (1 - s) = s (1 + x (1 - s))."

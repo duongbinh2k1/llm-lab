@@ -1,0 +1,37 @@
+id: forward-reverse-checkpoint
+title: JVP, VJP, Hessian-vector product và gradient checkpointing
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `modes.py` bằng NumPy. Mạng là danh sách ma trận `ws`, `ws[i]` cỡ `(width_{i+1}, width_i)`, và
+  `forward(ws, x)` (có sẵn) tính `h_0 = x`, `h_{i+1} = layer(ws[i], h_i) = tanh(h_i @ ws[i].T)`, `f(x) = h_n`. Có
+  sẵn `as_network` (bản sao float64 và kiểm tra shape, `x` cỡ `(width_0,)` hoặc `(batch, width_0)`),
+  `as_vector_input` (như trên nhưng `x` phải là một vector), `as_like(v, shape, name)` (bản sao, `ValueError` nếu
+  khác shape), các dataclass `JacobianResult(matrix, passes)` và `GradResult(grad_x, grad_ws, peak_stored,
+  layer_evals)`. Không sửa dữ liệu vào; mọi `ValueError` về shape đến từ các hàm có sẵn.
+
+  - `jvp(ws, x, v)`: trả về `(f(x), J v)` trong **một** lượt forward mang tangent, không dựng `J`.
+  - `vjp(ws, x, u)`: trả về `(f(x), Jᵀ u)`: lượt forward giữ mọi `h_k`, rồi một lượt backward.
+  - `jacobian(ws, x, mode="auto")`: ma trận `(m, n)`. `"forward"`: cột `j` là `jvp` với vector đơn vị thứ `j`
+    (`passes = n`, đúng `n` lời gọi `jvp`); `"reverse"`: hàng `i` là `vjp` với vector đơn vị thứ `i`
+    (`passes = m`); `"auto"`: `"reverse"` nếu `m <= n`, ngược lại `"forward"`. `ValueError` với mode khác.
+  - `hvp(ws, x, v)`: `H v` với `H` là Hessian theo `x` của `L(x) = ½ ||f(x)||²`, tính theo forward-over-reverse
+    (tangent qua lượt forward, rồi tangent của mọi gradient qua lượt backward), không sai phân hữu hạn, không dựng
+    `H`. Kết quả chính xác tới sai số làm tròn của float64, với mọi độ lớn của `v`.
+  - `checkpointed_grad(ws, x, segment=None)`: gradient của `L = ½ Σ f(x)²` (tổng qua mọi phần tử, kể cả qua batch)
+    theo `x` và theo từng `ws[i]` (cùng shape). Mọi lần tính một lớp phải gọi `layer`. `segment=None`: backprop
+    thường, giữ `h_0..h_n`, trả về `peak_stored = n + 1`, `layer_evals = n`. `segment = s` (một `int` của Python
+    trong `[1, n]`, không phải bool; giá trị khác báo `ValueError`): lượt forward chỉ giữ các checkpoint `h_k` với
+    `k` trong `{0, s, 2s, …}` và `k < n`; lượt backward xử lý các đoạn `[a, b)`, `b = min(a + s, n)`, từ đoạn cuối
+    về đoạn đầu: tính lại `h_{a+1}..h_b` từ `h_a`, backprop qua chúng, rồi bỏ chúng. Gradient khởi đầu là `h_n` lấy
+    từ lần tính lại của đoạn cuối. Checkpoint giữ tới cuối, nên `peak_stored = ceil(n / s) + s` (mọi checkpoint
+    cộng đoạn dài nhất) và `layer_evals = 2n`. `backward_segment` là hàm phụ tùy chọn, không được chấm riêng.
+  - `best_segment(n)`: `s` trong `[1, n]` làm `ceil(n / s) + s` nhỏ nhất, chọn `s` nhỏ nhất khi hòa; `ValueError`
+    nếu `n < 1`.
+files: [modes.py]
+hints:
+  - "jvp: trong vòng lặp, h = layer(w, h) rồi t = (1 - h**2) * (w @ t): tangent dùng h của chính lớp đó."
+  - "vjp: giữ hs = [x, h_1, ..., h_n]; đi ngược, g = w.T @ ((1 - h_out**2) * g) với h_out là đầu ra của lớp."
+  - "hvp: giữ cả hs và các tangent dots. Đi ngược với cặp (g, g_dot) khởi đầu (h_n, dot_n): ga = s * g, ga_dot = s * g_dot - 2 * h_out * h_out_dot * g với s = 1 - h_out**2, rồi g, g_dot = w.T @ ga, w.T @ ga_dot."
+  - "Gradient theo trọng số của một lớp với x là batch: ga.T @ h_in (cỡ (out, in)); với x là vector, np.outer(ga, h_in). np.atleast_2d làm cả hai trường hợp như nhau."
+  - "checkpointed_grad: viết một hàm backprop qua một danh sách activation [h_a, ..., h_b] của một đoạn, nhận gradient theo h_b và trả về gradient theo h_a; bản thường là trường hợp một đoạn duy nhất."

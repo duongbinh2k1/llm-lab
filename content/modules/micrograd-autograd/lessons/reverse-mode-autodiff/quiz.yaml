@@ -1,0 +1,94 @@
+questions:
+  - id: jacobian-passes
+    type: numeric
+    prompt: >-
+      Cần Jacobian đầy đủ của vector logits (từ vựng V = 128 256) theo đầu ra của một khối transformer ở giữa mạng
+      (d = 4096) của một token, với các lớp phía sau phi tuyến. Ít nhất cần bao nhiêu lượt JVP hoặc VJP (một lượt cho
+      một cột hoặc một hàng)?
+    answer: 4096
+    tolerance_pct: 0
+    explanation: >-
+      Jacobian cỡ 128 256 × 4096. Forward mode cần một JVP cho mỗi cột, tức d = 4096 lượt; reverse mode cần một VJP cho
+      mỗi hàng, tức 128 256 lượt. Ma trận "cao" nên forward mode thắng, ít lượt hơn khoảng 31 lần. Với loss (một
+      đầu ra) thì ngược lại: một VJP là đủ. Nếu hỏi theo trạng thái ẩn cuối cùng thì logits = W_U h là hàm tuyến tính,
+      Jacobian chính là ma trận unembedding W_U và không cần lượt nào.
+
+  - id: dual-numbers
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      class Dual:
+          def __init__(self, a, b):
+              self.a, self.b = a, b
+
+          def __add__(self, o):
+              return Dual(self.a + o.a, self.b + o.b)
+
+          def __mul__(self, o):
+              return Dual(self.a * o.a, self.a * o.b + self.b * o.a)
+
+
+      x = Dual(3.0, 1.0)
+      y = x * x * x + x
+      print(y.a, y.b)
+    answers: ["30.0 28.0"]
+    explanation: >-
+      Phần a là giá trị: 3³ + 3 = 30. Phần b là đạo hàm theo x (tangent khởi đầu 1): __mul__ cài quy tắc tích vì ε² = 0,
+      nên b = 3x² + 1 = 28. Một lượt forward cho cả giá trị lẫn đạo hàm theo một hướng, không cần tape.
+
+  - id: hvp-methods
+    type: single
+    prompt: Phát biểu nào về Hessian-vector product Hv của một loss L(θ) là đúng?
+    options:
+      - "Phải dựng Hessian trước rồi nhân với v, nên chỉ làm được với mô hình nhỏ"
+      - "Hv là JVP của g = ∇L theo hướng v, và cũng là gradient của gᵀv; cả hai chính xác, giá cỡ vài lần một gradient"
+      - "Hv chỉ ước lượng được bằng sai phân hữu hạn của gradient"
+      - "Bỏ số hạng độ cong của hàm kích hoạt khỏi forward-over-reverse vẫn cho đúng Hv"
+    answer: 1
+    explanation: >-
+      Hessian là Jacobian của g = ∇L, nên Hv là một JVP của g (forward-over-reverse) và cũng là ∇(gᵀv)
+      (reverse-over-reverse). Cả hai chính xác tới sai số làm tròn: đo được chênh 1,7·10⁻¹⁶ giữa hai cách. Sai phân hữu
+      hạn chỉ là cách kiểm tra. Bỏ số hạng độ cong của tanh cho JᵀJv, xấp xỉ Gauss-Newton, không phải Hessian thật.
+
+  - id: checkpoint-peak
+    type: numeric
+    prompt: >-
+      Một mạng 100 lớp dùng gradient checkpointing với đoạn s = 10 lớp: lượt forward giữ checkpoint ở các lớp 0, 10,
+      20, …, 90, và lượt backward tính lại từng đoạn rồi bỏ đi. Lúc đỉnh, có bao nhiêu activation được giữ cùng lúc
+      (checkpoint cộng activation của đoạn đang tính lại)?
+    answer: 20
+    tolerance_pct: 0
+    explanation: >-
+      ⌈100/10⌉ = 10 checkpoint, cộng 10 activation của đoạn đang tính lại: 20, so với 101 khi không checkpoint. s = 10 =
+      √100 là cỡ đoạn tối ưu của công thức ⌈n/s⌉ + s. Cái giá là mỗi lớp được tính forward hai lần.
+
+  - id: checkpoint-tradeoffs
+    type: multi
+    prompt: Những phát biểu nào về gradient checkpointing là đúng?
+    options:
+      - "Gradient tính được giống hệt khi không checkpoint, nếu lượt tính lại cho đúng kết quả như lượt forward"
+      - "Với đoạn √n lớp, bộ nhớ activation giảm từ cỡ n xuống cỡ 2√n"
+      - "Nó làm giảm bộ nhớ của tham số và trạng thái optimizer"
+      - "Một bước huấn luyện chậm thêm khoảng một lượt forward, cỡ 33 % theo ước lượng 3 lượt forward mỗi bước"
+      - "Đoạn có dropout cần phát lại đúng trạng thái RNG khi tính lại"
+    answer: [0, 1, 3, 4]
+    explanation: >-
+      Checkpointing chỉ đổi khi nào activation có mặt, không đổi phép tính, nên gradient giống hệt nếu tính lại đúng;
+      vì vậy dropout phải dùng lại cùng mặt nạ ngẫu nhiên (PyTorch lưu và khôi phục trạng thái RNG). Nó không đụng tới
+      tham số, gradient hay trạng thái optimizer; những thứ đó cần các kỹ thuật khác.
+
+  - id: mode-choice
+    type: matching
+    prompt: Nối mỗi việc với cách tính rẻ nhất.
+    pairs:
+      - left: "Gradient của loss theo 8 tỉ tham số"
+        right: "Một VJP (reverse mode)"
+      - left: "Độ nhạy của cả vector đầu ra theo một siêu tham số vô hướng"
+        right: "Một JVP (forward mode)"
+      - left: "Trị riêng lớn nhất của Hessian bằng phép lặp lũy thừa"
+        right: "Nhiều Hessian-vector product"
+      - left: "Huấn luyện khi activation không vừa bộ nhớ"
+        right: "Gradient checkpointing"
+    explanation: >-
+      Một đầu ra nhiều đầu vào là việc của VJP; một đầu vào nhiều đầu ra là việc của JVP. Phép lặp lũy thừa chỉ cần
+      nhân Hessian với vector, mỗi lần một HVP. Checkpointing trả thêm một lượt forward để giữ ít activation hơn.
