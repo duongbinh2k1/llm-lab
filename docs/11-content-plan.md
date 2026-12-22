@@ -118,7 +118,7 @@ Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu vớ
 | 3.1 | `numpy-arrays` | (đã xong) memory-layout-strides-views, vectorization, dtypes-and-memmap | python |
 | 3.2 | `pandas-data` | (đã xong) dataframes-and-groupby, cleaning-and-joins, memory-and-performance | python |
 | 3.3 | `statistics-experiments` | (đã xong) confidence-and-bootstrap, hypothesis-tests, benchmarking-statistics | python |
-| 4.1 | `linear-models` | linear-regression, logistic-regression, regularization | python |
+| 4.1 | `linear-models` | (đã xong) linear-regression, logistic-regression, regularization | python |
 | 4.2 | `model-evaluation` | splits-and-cross-validation, metrics, bias-variance | python |
 | 4.3 | `trees-ensembles` | decision-trees, random-forests-and-boosting | python |
 | 4.4 | `unsupervised-learning` | k-means, pca | python |
