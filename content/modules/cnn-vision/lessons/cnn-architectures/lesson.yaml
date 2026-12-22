@@ -1,0 +1,12 @@
+id: cnn-architectures
+title: "Kiến trúc CNN: từ LeNet tới ViT"
+summary: "Ghép các lớp tích chập thành mạng: LeNet, VGG và chồng các lớp 3 × 3, tham số khác số phép tính, ResNet với hiện tượng thoái hóa đo được và kết nối residual, gộp BatchNorm vào tích chập để suy luận, tích chập depthwise-separable và cái giá băng thông của nó, patch embedding của ViT là một tích chập có stride với cấu hình thật của CLIP ViT-L/14, và các lớp tích chập còn nằm trong hệ thống LLM."
+estimated_minutes: 100
+objectives:
+  - Đếm tham số và MAC của LeNet, VGG-16 và ResNet-50, và giải thích vì sao tham số và số phép tính phân bố khác nhau giữa các loại lớp.
+  - Giải thích hiện tượng thoái hóa của mạng plain sâu và cách khối residual, nhánh tắt chiếu và khối bottleneck xử lý nó.
+  - Gộp BatchNorm ở chế độ đánh giá vào tích chập trước nó và kiểm tra kết quả không đổi.
+  - Tính tỉ lệ MAC của tích chập depthwise-separable và giải thích vì sao phần depthwise bị giới hạn bởi băng thông.
+  - Viết patch embedding của ViT như một tích chập kernel bằng stride, và tính số token ảnh mà một vision encoder đưa vào LLM.
+  - Nhận ra các lớp tích chập trong Whisper, Mamba và vision encoder của mô hình đa phương thức.
+exercises: [resnet-and-patches]

@@ -1,0 +1,46 @@
+id: conv2d-im2col
+title: Tích chập 2-D bằng im2col, forward và backward
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `conv.py` bằng NumPy (chỉ được import `numpy`, `collections`, `dataclasses`, `typing`). Có sẵn các
+  dataclass `ConvSpec(kernel, stride=1, dilation=1)`, `ReceptiveField(size, jump)`, `Conv2dCache(x_shape, cols, weight,
+  stride, padding, dilation)`, `Conv2dGrads(dx, dweight, dbias)`, `MaxPoolCache(x_shape, argmax, kernel, stride)` và
+  các hàm `as_float_array(name, values)` (bản sao float64 hữu hạn, không rỗng, `ValueError` khi sai) và
+  `_check_4d(name, arr)`. Mọi mảng ảnh có dạng `(N, C, H, W)`. Không sửa dữ liệu vào.
+
+  - `conv_output_size(size, kernel, stride=1, padding=0, dilation=1)`:
+    `(size + 2 * padding - dilation * (kernel - 1) - 1) // stride + 1`. `ValueError` khi `size`, `kernel`, `stride`
+    hay `dilation < 1`, `padding < 0`, hay kết quả `< 1`.
+  - `receptive_fields(layers)`: với `size = jump = 1` ban đầu, lần lượt cho mỗi `ConvSpec`:
+    `size += dilation * (kernel - 1) * jump` rồi `jump *= stride`; trả về tuple `ReceptiveField` sau từng lớp.
+    `ValueError` khi `layers` rỗng hay một lớp có giá trị `< 1`.
+  - `im2col(x, kernel_h, kernel_w, stride=1, padding=0, dilation=1)`: đệm số 0 `padding` ô mỗi bên của H và W, trả về
+    mảng mới (ghi được) dạng `(N, C * kernel_h * kernel_w, H_out * W_out)`; hàng `c * kernel_h * kernel_w + i * kernel_w
+    + j`, cột `oh * W_out + ow` chứa pixel `(c, oh * stride + i * dilation, ow * stride + j * dilation)` của ảnh đã đệm.
+    `ValueError` khi `x` không 4-D hay kích thước sai như `conv_output_size`.
+  - `col2im(cols, x_shape, kernel_h, kernel_w, stride=1, padding=0, dilation=1)`: chuyển vị của `im2col`: cộng dồn mỗi
+    phần tử của `cols` về pixel nó được đọc từ, bỏ phần đệm, trả về mảng dạng `x_shape`. `ValueError` khi `cols` không
+    có đúng dạng mà `im2col` cho với `x_shape`.
+  - `conv2d_forward(x, weight, bias=None, stride=1, padding=0, dilation=1)` như `torch.nn.functional.conv2d` (không
+    lật kernel, `groups=1`): với `cols = im2col(x, ...)`, `y[n] = weight.reshape(C_out, -1) @ cols[n] + bias[:, None]`
+    (bias `None` là 0), reshape thành `(N, C_out, H_out, W_out)`. Trả về `(y, Conv2dCache)` với `cols` là kết quả
+    im2col và `weight` là bản float64 của trọng số. `ValueError` khi `x` hay `weight` không 4-D, số kênh không khớp,
+    `bias` khác dạng `(C_out,)` hay kích thước sai.
+  - `conv2d_backward(grad_y, cache)`: gradient của `sum(grad_y * y)`: `dweight = sum_n grad_y[n] @ cols[n].T`
+    (reshape về dạng của `weight`), `dbias` là tổng của `grad_y` theo trục `(0, 2, 3)`, `dx = col2im(W_mat.T @
+    grad_y[n], ...)` với `W_mat = weight.reshape(C_out, -1)`. `ValueError` khi `grad_y` không hữu hạn hay khác dạng đầu
+    ra `(N, C_out, H_out, W_out)` (so cả bốn trục, không chỉ số phần tử).
+  - `max_pool2d_forward(x, kernel, stride=None)`: không padding, stride mặc định bằng `kernel`; mỗi đầu ra là giá trị
+    lớn nhất của cửa sổ `kernel × kernel`; `argmax` dạng `(N, C, H_out, W_out)` là chỉ số phẳng `row * W + col` của
+    pixel lớn nhất trong mặt phẳng ảnh vào, khi bằng nhau lấy pixel đầu tiên theo thứ tự hàng của cửa sổ. Trả về
+    `(y, MaxPoolCache)`. `ValueError` khi `x` không 4-D hay kích thước sai.
+  - `max_pool2d_backward(grad_y, cache)`: cộng mỗi gradient đầu ra vào pixel `argmax` của nó (cửa sổ chồng nhau chung
+    một pixel thì cộng dồn), các pixel khác 0. `ValueError` khi `grad_y` khác dạng đầu ra.
+files: [conv.py]
+hints:
+  - "Cửa sổ có dilation: sliding_window_view(padded, (d*(kh-1)+1, d*(kw-1)+1), axis=(2, 3)), rồi lấy [:, :, ::stride, ::stride, ::d, ::d] và cắt còn H_out, W_out vị trí."
+  - "Mảng cửa sổ dạng (N, C, H_out, W_out, kh, kw); transpose(0, 1, 4, 5, 2, 3) rồi reshape(N, C*kh*kw, H_out*W_out) cho đúng thứ tự hàng của trọng số. Gọi .copy() ở cuối để kết quả là một mảng riêng, ghi được."
+  - "col2im: reshape cols thành (N, C, kh, kw, H_out, W_out), rồi với mỗi (i, j) cộng khối [:, :, i, j] vào padded[:, :, i*d : i*d + stride*H_out : stride, j*d : j*d + stride*W_out : stride] bằng +=, cuối cùng cắt bỏ phần đệm."
+  - "dweight cộng theo cả batch: np.einsum(\"nop,nkp->ok\", g, cols) với g dạng (N, C_out, H_out*W_out)."
+  - "Max pooling: flat = windows.reshape(N, C, H_out, W_out, k*k); argmax theo trục cuối đã chọn phần tử đầu tiên khi bằng nhau; hàng = oh*stride + local // k, cột = ow*stride + local % k. Backward cộng bằng np.add.at."

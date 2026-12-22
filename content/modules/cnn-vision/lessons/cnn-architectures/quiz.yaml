@@ -1,0 +1,114 @@
+questions:
+  - id: vgg-params
+    type: numeric
+    prompt: >-
+      Lớp tuyến tính đầu tiên của VGG-16 nhận bản đồ đặc trưng 512 × 7 × 7 đã làm phẳng và cho 4 096 đầu ra, có bias.
+      Lớp này có bao nhiêu triệu tham số?
+    answer: 102.76
+    tolerance_pct: 1
+    unit: triệu
+    explanation: >-
+      25 088 · 4 096 + 4 096 = 102 764 544 tham số, khoảng 74 % của toàn bộ 138 357 544 tham số của VGG-16, trong khi
+      lớp đó chỉ tốn 102,8 triệu MAC trong tổng 15,47 tỉ. ResNet thay các lớp này bằng global average pooling và một
+      lớp 2 048 → 1 000 (2 049 000 tham số).
+
+  - id: three-3x3
+    type: single
+    prompt: Vì sao VGG thay một lớp 7 × 7 (C kênh vào, C kênh ra) bằng ba lớp 3 × 3 liên tiếp?
+    options:
+      - "Cùng trường tiếp nhận 7 × 7, ít trọng số hơn (27C² so với 49C²) và thêm hai hàm kích hoạt"
+      - "Ba lớp 3 × 3 có trường tiếp nhận lớn hơn 7 × 7"
+      - "Ba lớp 3 × 3 tốn ít bộ nhớ activation hơn một lớp 7 × 7"
+      - "Kernel 7 × 7 không chạy được trên GPU"
+    answer: 0
+    explanation: >-
+      Trường tiếp nhận của ba lớp 3 × 3 stride 1 là 3, 5, 7, đúng bằng một lớp 7 × 7. Số trọng số là 3 · 9C² = 27C² so
+      với 49C², ít hơn 45 %, và mỗi lớp có ReLU riêng nên hàm biểu diễn được phi tuyến hơn. Cái giá là ba bản đồ đặc
+      trưng trung gian phải giữ cho backward thay vì một, nên bộ nhớ activation tăng chứ không giảm.
+
+  - id: resnet-shortcut
+    type: multi
+    prompt: Về ResNet, những phát biểu nào đúng?
+    options:
+      - "Thoái hóa (degradation) là mạng plain sâu hơn có sai số huấn luyện cao hơn, nên nó không phải quá khớp"
+      - "Khi stride 2 hay số kênh thay đổi, nhánh tắt là tích chập 1 × 1 có stride cùng BatchNorm để khớp kích thước"
+      - "Phép cộng residual đặt sau ReLU thứ hai của khối, nên đầu ra của khối luôn lớn hơn đầu vào"
+      - "Khối bottleneck của ResNet-50 là 1 × 1 giảm số kênh, 3 × 3, rồi 1 × 1 tăng số kênh gấp 4"
+      - "Trong thí nghiệm của bài, mạng plain 33 lớp và mạng residual 33 lớp khớp tập huấn luyện như nhau"
+    answer: [0, 1, 3]
+    explanation: >-
+      Khối cơ bản tính ReLU(BN(conv(ReLU(BN(conv(x))))) + shortcut(x)): ReLU đặt sau phép cộng. Trong thí nghiệm, với 33
+      lớp tích chập, bản plain chỉ đạt 53,5–81,9 % độ chính xác trên chính tập huấn luyện (10 seed), bản residual đạt
+      91,7–99,4 %. He và cộng sự (2016) thấy hiện tượng này với mạng plain 56 lớp so với 20 lớp trên CIFAR-10.
+
+  - id: bn-fold
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import torch
+      from torch import nn
+      from torch.nn.utils.fusion import fuse_conv_bn_eval
+
+      conv = nn.Conv2d(1, 2, 1).double().eval()
+      bn = nn.BatchNorm2d(2, eps=0.0).double().eval()
+      with torch.no_grad():
+          conv.weight.copy_(torch.tensor([2.0, -1.0]).view(2, 1, 1, 1))
+          conv.bias.copy_(torch.tensor([1.0, 0.5]))
+          bn.weight.copy_(torch.tensor([3.0, 1.0]))
+          bn.bias.copy_(torch.tensor([0.0, 2.0]))
+          bn.running_mean.copy_(torch.tensor([1.0, -0.5]))
+          bn.running_var.copy_(torch.tensor([4.0, 0.25]))
+      fused = fuse_conv_bn_eval(conv, bn)
+      print(fused.weight.flatten().tolist(), fused.bias.tolist())
+    answers: ["[3.0, -2.0] [0.0, 4.0]"]
+    explanation: >-
+      a = γ/√(σ² + ε) = (3/2; 1/0,5) = (1,5; 2). Trọng số mới là a nhân trọng số cũ: (2 · 1,5; −1 · 2) = (3; −2). Bias
+      mới là a(b − μ) + β: 1,5 · (1 − 1) + 0 = 0 và 2 · (0,5 + 0,5) + 2 = 4. Kiểm tra với x = 1: hai lớp gốc cho (3; 2),
+      lớp gộp cho 3 · 1 + 0 = 3 và −2 · 1 + 4 = 2. fuse_conv_bn_eval từ chối khi conv hay bn đang ở chế độ huấn luyện,
+      vì lúc đó BatchNorm dùng thống kê của batch chứ không phải thống kê chạy.
+
+  - id: depthwise-cost
+    type: numeric
+    prompt: >-
+      Thay một tích chập 3 × 3 từ 512 lên 512 kênh bằng depthwise 3 × 3 rồi pointwise 1 × 1 (cùng kích thước đầu ra).
+      Số MAC giảm đi bao nhiêu lần?
+    answer: 8.84
+    tolerance_pct: 1
+    unit: lần
+    explanation: >-
+      Tỉ lệ MAC là 1/C + 1/k² = 1/512 + 1/9 ≈ 0,1131, tức giảm khoảng 8,84 lần. Khi C lớn, tỉ lệ tiến tới 1/k² = 1/9:
+      phần pointwise 1 × 1 chiếm gần hết số phép tính còn lại. Thời gian không giảm tương ứng, vì phần depthwise chỉ làm
+      khoảng 4,4 MAC trên mỗi phần tử phải đọc hay ghi (với bản đồ 14 × 14 như trong bài) nên bị giới hạn bởi băng thông
+      bộ nhớ.
+
+  - id: vit-patches
+    type: numeric
+    prompt: >-
+      Một ViT-B/16 nhận ảnh 384 × 384 (patch 16, có token CLS). Chuỗi đưa vào khối transformer đầu tiên dài bao nhiêu
+      vị trí?
+    answer: 577
+    tolerance_pct: 0
+    explanation: >-
+      (384/16)² = 24² = 576 mảnh, cộng token CLS thành 577. Patch embedding là Conv2d(3, 768, 16, stride=16) với
+      3 · 16 · 16 · 768 = 589 824 trọng số. So với ảnh 224 (196 mảnh), chuỗi dài gần gấp 3 lần, nên phần QKᵀ và nhân
+      với V của attention, tỉ lệ với bình phương độ dài, tốn khoảng (577/197)² ≈ 8,6 lần (các phép chiếu và MLP tăng
+      tuyến tính, khoảng 2,9 lần). Bảng position embedding học ở 224 (197 vị trí) phải được nội suy 2-D lên lưới 24 × 24
+      trước khi tinh chỉnh ở 384, như bài báo ViT làm.
+
+  - id: llm-conv
+    type: matching
+    prompt: Ghép mỗi thành phần với lớp tích chập (hay phép tương đương) bên trong nó.
+    pairs:
+      - left: "Patch embedding của CLIP ViT-L/14"
+        right: "Conv2d(3, 1024, 14, stride=14, bias=False) trên ảnh 224, cho 256 mảnh"
+      - left: "Encoder của Whisper"
+        right: "Hai Conv1d kernel 3, lớp thứ hai stride 2 giảm một nửa số vị trí"
+      - left: "Khối Mamba"
+        right: "Conv1d depthwise nhân quả kernel 4; khi sinh chỉ cần nhớ 3 đầu vào gần nhất của mỗi kênh"
+      - left: "LLaVA-1.5"
+        right: "576 token ảnh từ CLIP-ViT-L ở 336 px, qua một MLP chiếu vào không gian embedding của LLM"
+    explanation: >-
+      Các cấu hình đọc từ config.json và trọng số của openai/clip-vit-large-patch14, mã nguồn WhisperEncoder của
+      Hugging Face, mamba_simple.py của mã nguồn Mamba và bài báo LLaVA-1.5. Số token ảnh, (độ phân giải / patch)²,
+      quyết định ảnh chiếm bao nhiêu chỗ trong ngữ cảnh và KV cache; trạng thái tích chập của Mamba có kích thước cố
+      định.

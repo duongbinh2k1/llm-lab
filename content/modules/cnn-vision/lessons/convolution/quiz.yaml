@@ -1,0 +1,99 @@
+questions:
+  - id: corr-vs-conv
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+
+      x = np.array([1, 2, 0, -1, 3])
+      w = np.array([1, 0, -1])
+      print(np.correlate(x, w, "valid"))
+      print(np.convolve(x, w, "valid"))
+      print(np.correlate(x, w[::-1], "valid"))
+    answers: ["[ 1  3 -3]\n[-1 -3  3]\n[-1 -3  3]"]
+    explanation: >-
+      np.correlate trượt w mà không lật: (1·1 + 2·0 + 0·(−1), 2 − (−1), 0 − 3) = (1, 3, −3), đúng phép mà Conv2d của
+      PyTorch tính. np.convolve là tích chập theo nghĩa toán học, lật kernel trước khi trượt, nên bằng tương quan chéo
+      với w[::-1] = (−1, 0, 1) và cho dấu ngược lại. Trong một mạng, kernel được học, nên lật hay không chỉ đổi chỗ
+      các trọng số; khi nạp trọng số từ code xử lý tín hiệu sang PyTorch thì phải lật.
+
+  - id: output-size
+    type: numeric
+    prompt: >-
+      Ảnh vào cao 227 pixel, tích chập kernel 11, stride 4, không padding, dilation 1. Đầu ra cao bao nhiêu pixel?
+    answer: 55
+    tolerance_pct: 0
+    explanation: >-
+      ⌊(227 + 2·0 − 1·(11 − 1) − 1)/4⌋ + 1 = ⌊216/4⌋ + 1 = 54 + 1 = 55. Với ảnh 224 thì ⌊213/4⌋ + 1 = 54, và cửa sổ
+      cuối bỏ sót 1 pixel: phép chia lấy phần nguyên lặng lẽ bỏ phần ảnh mà kernel không phủ hết.
+
+  - id: conv-macs
+    type: numeric
+    prompt: >-
+      Một lớp tích chập 3 × 3, 256 kênh vào, 256 kênh ra, đầu ra 14 × 14. Một ảnh tốn bao nhiêu triệu MAC (không
+      tính phép cộng bias)?
+    answer: 115.6
+    tolerance_pct: 1
+    unit: triệu MAC
+    explanation: >-
+      MAC = H_out · W_out · C_out · C_in · k² = 196 · 256 · 256 · 9 = 115 605 504, khoảng 115,6 triệu MAC hay 0,23
+      GFLOP. Lớp có 256 · 256 · 9 = 589 824 trọng số, mỗi trọng số dùng 196 lần cho một ảnh. Bài 2 so lớp này với bản
+      depthwise-separable chỉ tốn khoảng 11,5 % số MAC.
+
+  - id: equivariance
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "Với stride 1, dịch ảnh vào 1 pixel làm bản đồ đặc trưng dịch đúng 1 pixel, trừ vùng biên"
+      - "Một chồng tích chập stride 2 đẳng biến với mọi phép dịch 1 pixel"
+      - "Global average pooling đặt sau các lớp đẳng biến cho đầu ra gần như không phụ thuộc vị trí của đối tượng"
+      - "Max pooling 2 × 2 stride 2 giữ nguyên mọi đầu ra khi ảnh dịch 1 pixel"
+      - "Nhờ chia sẻ tham số, số tham số của một lớp tích chập không phụ thuộc kích thước ảnh"
+    answer: [0, 2, 4]
+    explanation: >-
+      Stride lấy mẫu thưa: dịch 1 pixel với stride 2 không còn là một phép dịch của đầu ra (hiệu đo được bằng 1,53 lần
+      chuẩn của đầu ra), chỉ các phép dịch là bội của tích các stride mới được giữ. Với max pooling 2 × 2, một đầu ra
+      chỉ giữ nguyên khi giá trị lớn nhất trong 6 giá trị nằm ở cột chung, xác suất 1/3 (đo được 32,9 %). Phần đệm số
+      0 không dịch theo ảnh, nên vùng biên luôn là ngoại lệ.
+
+  - id: receptive-field
+    type: numeric
+    prompt: >-
+      Một chồng gồm tích chập 7 × 7 stride 2, max pooling 3 × 3 stride 2, rồi hai tích chập 3 × 3 stride 1 (mọi
+      dilation bằng 1). Trường tiếp nhận của một đầu ra cuối rộng bao nhiêu pixel ảnh vào?
+    answer: 27
+    tolerance_pct: 0
+    explanation: >-
+      r và j bắt đầu từ 1. Lớp 1: r = 1 + 6·1 = 7, j = 2. Pooling: r = 7 + 2·2 = 11, j = 4. Hai lớp 3 × 3: r = 11 + 2·4
+      = 19 rồi 19 + 2·4 = 27, j giữ 4. Sau hai lần stride 2, mỗi lớp 3 × 3 nới trường tiếp nhận thêm 8 pixel thay vì 2,
+      nên các mạng sâu giảm kích thước sớm để trường tiếp nhận lớn nhanh.
+
+  - id: im2col-memory
+    type: numeric
+    prompt: >-
+      Đầu vào một ảnh (128, 28, 28) FP32, tích chập 3 × 3, stride 1, padding 1. Ma trận im2col chiếm bao nhiêu MiB?
+    answer: 3.445
+    tolerance_pct: 1
+    unit: MiB
+    explanation: >-
+      Ma trận cột có C_in · k² = 1 152 hàng và H_out · W_out = 784 cột: 903 168 số FP32 = 3 612 672 byte ≈ 3,45 MiB,
+      gấp 9 lần đầu vào (0,38 MiB), vì mỗi pixel được chép vào tới 9 cột. Đó là lý do các thư viện có thuật toán
+      implicit GEMM không dựng ma trận này trong bộ nhớ chính.
+
+  - id: conv-backward
+    type: matching
+    prompt: Ghép mỗi gradient với cách tính nó.
+    pairs:
+      - left: "∂ℓ/∂W"
+        right: "Tổng theo batch của G · X_colᵀ: một phép nhân ma trận cùng số MAC với forward"
+      - left: "∂ℓ/∂x"
+        right: "W_matᵀ · G rồi col2im cộng dồn về các pixel: một tích chập chuyển vị"
+      - left: "∂ℓ/∂b"
+        right: "Tổng gradient đầu ra theo batch và mọi vị trí, riêng từng kênh"
+      - left: "∂ℓ/∂x của max pooling"
+        right: "Toàn bộ gradient của mỗi đầu ra về pixel lớn nhất trong cửa sổ của nó"
+    explanation: >-
+      Forward là Y = W_mat · X_col cho mỗi ảnh, nên hai gradient đầu theo quy tắc của phép nhân ma trận, và bước
+      col2im là chuyển vị của im2col: pixel được nhiều cửa sổ đọc nhận tổng của nhiều phần. Với stride 1, không
+      padding, ∂ℓ/∂x bằng tích chập "full" của G với kernel lật 180°. Max pooling không có tham số; gradient của nó
+      chỉ là một phép định tuyến, cộng dồn khi các cửa sổ chồng nhau chung một pixel lớn nhất.

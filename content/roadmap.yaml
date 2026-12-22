@@ -200,6 +200,13 @@ phases:
         tag: OPTIONAL
         summary: CNN và các bài toán thị giác máy tính.
         topics: [CNN, image classification]
+      - id: cnn-vision
+        title: "6.1 CNN và thị giác máy tính"
+        tag: OPTIONAL
+        summary: Tích chập và cách tính nó bằng im2col, các kiến trúc từ LeNet, VGG và ResNet tới patch embedding của ViT, và các lớp tích chập còn nằm trong hệ thống LLM.
+        topics: [convolution, cross-correlation, padding, stride, dilation, output size, causal convolution, parameter sharing, translation equivariance, receptive field, effective receptive field, MACs vs FLOPs, im2col, implicit GEMM, Winograd, cudnn.benchmark, col2im, transposed convolution, max pooling, global average pooling, LeNet, VGG, ResNet, degradation, residual block, projection shortcut, bottleneck block, ResNet-50 v1.5, BatchNorm folding, depthwise-separable convolution, MobileNet, ViT, patch embedding, CLS token, inductive bias, CLIP ViT-L/14, LLaVA image tokens, Whisper Conv1d, Mamba causal Conv1d]
+        project: Tích chập 2-D bằng im2col với forward, backward và col2im khớp PyTorch, max pooling có backward, công thức kích thước đầu ra và trường tiếp nhận; đếm tham số và MAC bằng forward hook, khối residual và ResNet nhỏ, gộp BatchNorm vào tích chập, patch embedding của ViT như một tích chập có stride khớp CLIP ViT-L/14, và vòng huấn luyện tất định trên tác vụ ảnh tổng hợp.
+        module: cnn-vision
 
   - id: nlp-transformers-llm
     title: "IV. NLP, Transformers & LLMs"

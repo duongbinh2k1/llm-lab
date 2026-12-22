@@ -1,0 +1,11 @@
+id: cnn-vision
+title: CNN và thị giác máy tính
+summary: "Tích chập như một kỹ sư hệ thống cần biết: tích vô hướng trượt và phép nhân ma trận qua im2col, padding, stride, dilation và công thức kích thước đầu ra, trường tiếp nhận, chia sẻ tham số và tính đẳng biến tịnh tiến, đếm tham số và MAC, backward là một tích chập chuyển vị, pooling; rồi các kiến trúc từ LeNet, VGG tới ResNet, gộp BatchNorm vào tích chập, tích chập depthwise-separable, patch embedding của ViT và CLIP là một tích chập có stride, và những mảnh CNN còn nằm trong hệ thống LLM (vision encoder của mô hình đa phương thức, conv1d của Whisper và Mamba)."
+section: cnn-vision
+tag: OPTIONAL
+estimated_hours: 4
+prerequisites: [numpy-arrays, neural-networks, pytorch-training]
+lessons: [convolution, cnn-architectures]
+milestones:
+  - Tính kích thước đầu ra, trường tiếp nhận, số tham số và số MAC của một chồng lớp tích chập, và cài đặt forward và backward của tích chập 2-D bằng im2col khớp PyTorch.
+  - Đếm tham số và MAC của LeNet, VGG và ResNet, viết khối residual, gộp BatchNorm vào tích chập để suy luận, và viết patch embedding của ViT như một tích chập có stride với số tham số khớp CLIP ViT-L/14.

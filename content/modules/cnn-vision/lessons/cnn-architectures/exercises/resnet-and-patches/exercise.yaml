@@ -1,0 +1,56 @@
+id: resnet-and-patches
+title: Khối residual, gộp BatchNorm và patch embedding
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `blocks.py` bằng PyTorch (CPU). Có sẵn dataclass `ConvCost(params, macs)` và hàm `_check_positive(**sizes)`
+  (`ValueError` khi một giá trị `< 1`). Không sửa dữ liệu vào.
+
+  - `conv_cost(c_in, c_out, kernel, h_out, w_out, groups=1, bias=True)`: kernel vuông, cho một ảnh:
+    `params = c_out * (c_in // groups) * kernel**2 (+ c_out nếu bias)`,
+    `macs = h_out * w_out * c_out * (c_in // groups) * kernel**2`. `ValueError` khi một kích thước `< 1` hay `groups`
+    không chia hết `c_in` và `c_out`.
+  - `count_macs(model, inputs)`: MAC của một lần `model(inputs)` (cả batch), đếm bằng forward hook trên mọi
+    `nn.Conv2d` (`out.numel() * (in_channels // groups) * kh * kw`) và `nn.Linear` (`out.numel() * in_features`), các
+    module khác 0. Chạy trong `torch.no_grad()`; gỡ mọi hook trước khi trả về, kể cả khi forward báo lỗi (lỗi được ném
+    lại); không đổi chế độ train/eval.
+  - `ResidualBlock(c_in, c_out, stride=1)`: tạo **theo đúng thứ tự** `conv1 = Conv2d(c_in, c_out, 3, stride=stride,
+    padding=1, bias=False)`, `bn1 = BatchNorm2d(c_out)`, `conv2 = Conv2d(c_out, c_out, 3, padding=1, bias=False)`,
+    `bn2 = BatchNorm2d(c_out)`, `shortcut = nn.Identity()` nếu `stride == 1` và `c_in == c_out`, ngược lại
+    `nn.Sequential(Conv2d(c_in, c_out, 1, stride=stride, bias=False), BatchNorm2d(c_out))`.
+    `forward(x) = relu(bn2(conv2(relu(bn1(conv1(x))))) + shortcut(x))`. `ValueError` khi một kích thước `< 1`.
+  - `SmallResNet(in_channels, num_classes, width=16)`: theo thứ tự `stem = Sequential(Conv2d(in_channels, width, 3,
+    padding=1, bias=False), BatchNorm2d(width), ReLU())`, `layer1 = ResidualBlock(width, width, 1)`, `layer2 =
+    ResidualBlock(width, 2 * width, 2)`, `pool = AdaptiveAvgPool2d(1)`, `head = Linear(2 * width, num_classes)`;
+    `forward` trả về logits `(B, num_classes)`. `ValueError` khi một kích thước `< 1`.
+  - `fold_batchnorm(conv, bn)`: một `Conv2d` **mới** (cùng kênh, kernel, stride, padding, dilation, groups, dtype, có
+    bias) bằng `bn(conv(x))` với `bn` ở chế độ đánh giá: `scale = bn.weight / sqrt(bn.running_var + bn.eps)`,
+    `weight = conv.weight * scale[:, None, None, None]`, `bias = (conv.bias hoặc 0 - bn.running_mean) * scale +
+    bn.bias`. `ValueError` khi `bn.num_features != conv.out_channels`, hay `bn` không affine hoặc không có thống kê
+    chạy.
+  - `patchify(images, patch_size)`: `(B, C, H, W)` thành tensor mới `(B, (H // P) * (W // P), C * P * P)`, các mảnh
+    theo thứ tự hàng, mỗi mảnh làm phẳng theo thứ tự (kênh, hàng, cột). `ValueError` khi không 4-D, `patch_size < 1`
+    hay `P` không chia hết `H` và `W`.
+  - `PatchEmbedding(image_size, patch_size, in_channels, dim)`: thuộc tính `num_patches = (image_size //
+    patch_size) ** 2`; theo thứ tự `proj = Conv2d(in_channels, dim, patch_size, stride=patch_size, bias=False)`,
+    `cls = Parameter(0.02 * torch.randn(dim))`, `pos = Parameter(0.02 * torch.randn(num_patches + 1, dim))`.
+    `forward(images)` trả về `(B, num_patches + 1, dim)`: vector `cls` rồi `proj(images)` làm phẳng theo lưới mảnh
+    (thứ tự hàng), cộng `pos`. `ValueError` khi tạo với kích thước `< 1` hay `patch_size` không chia hết `image_size`,
+    và trong `forward` khi ảnh không có dạng `(B, in_channels, image_size, image_size)`.
+  - `train_classifier(model, images, labels, steps, batch_size, lr, seed)`: `model.train()`; `gen =
+    torch.Generator().manual_seed(seed)`; `opt = torch.optim.Adam(model.parameters(), lr=lr)`; mỗi bước `idx =
+    torch.randint(0, len(images), (batch_size,), generator=gen)`, `loss = F.cross_entropy(model(images[idx]),
+    labels[idx])`, `opt.zero_grad()`, `loss.backward()`, `opt.step()`. Trả về tuple loss (`float`) của từng bước.
+    Không ép kiểu: mô hình và ảnh có thể là float32 hay float64 (test huấn luyện ở float64 với một luồng CPU).
+    `ValueError` khi `steps` hay `batch_size < 1`, `lr <= 0`, hay `images` và `labels` rỗng hoặc khác độ dài.
+  - `accuracy(model, images, labels)`: tỉ lệ `argmax(model(images), dim=1) == labels`, tính ở chế độ đánh giá trong
+    `torch.no_grad()`, rồi khôi phục cờ `training` cũ của mô hình (kể cả khi forward báo lỗi). `ValueError` khi rỗng
+    hay khác độ dài.
+files: [blocks.py]
+hints:
+  - "count_macs: dùng một list một phần tử làm bộ đếm trong hook; gom các handle của register_forward_hook và gọi handle.remove() trong khối finally."
+  - "ResidualBlock: stride chỉ đặt ở conv1 và ở tích chập 1 x 1 của nhánh tắt; ReLU cuối áp sau phép cộng."
+  - "fold_batchnorm: tạo nn.Conv2d(..., bias=True, dtype=conv.weight.dtype) rồi gán bằng fused.weight.copy_(...) bên trong torch.no_grad(); đừng sửa conv.weight tại chỗ."
+  - "patchify: reshape (B, C, H/P, P, W/P, P), permute(0, 2, 4, 1, 3, 5), reshape (B, N, C*P*P). Kiểm tra bằng F.unfold(x, P, stride=P).transpose(1, 2)."
+  - "PatchEmbedding.forward: proj(images).flatten(2).transpose(1, 2) cho (B, N, dim); self.cls.expand(B, 1, -1) rồi torch.cat theo dim=1 và cộng self.pos."

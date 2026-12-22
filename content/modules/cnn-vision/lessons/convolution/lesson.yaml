@@ -1,0 +1,12 @@
+id: convolution
+title: Tích chập
+summary: "Một lớp tích chập từ định nghĩa tới cách tính: tích vô hướng trượt và khác biệt với tích chập lật kernel, padding, stride, dilation và công thức kích thước đầu ra, tích chập nhân quả, đếm tham số và MAC, chia sẻ tham số và tính đẳng biến tịnh tiến đo được, trường tiếp nhận, im2col biến tích chập thành một phép nhân ma trận, backward là một tích chập chuyển vị, và pooling."
+estimated_minutes: 100
+objectives:
+  - Tính kích thước đầu ra của một lớp tích chập với padding, stride và dilation, và viết tích chập nhân quả cho chuỗi.
+  - Đếm tham số và MAC của một lớp tích chập, và giải thích vì sao số tham số không phụ thuộc kích thước ảnh còn số phép tính thì có.
+  - Giải thích tính đẳng biến tịnh tiến, khi nào stride và pooling phá vỡ nó, và cách global pooling biến nó thành bất biến.
+  - Tính trường tiếp nhận của một chồng lớp có stride và dilation.
+  - Cài đặt tích chập 2-D bằng im2col và một phép nhân ma trận, và ước lượng bộ nhớ của ma trận cột.
+  - Suy ra backward của tích chập, nhận ra gradient theo đầu vào là một tích chập chuyển vị, và cài đặt backward của max pooling.
+exercises: [conv2d-im2col]
