@@ -1,8 +1,8 @@
 """Running one child process under hard limits.
 
 These limits only keep the lab from hanging. The security boundary is the rootless container
-(docs/05-execution-security.md); memory, process count and GPU are limited there, because
-`setrlimit` on memory is unreliable with PyTorch/CUDA.
+(docs/05-execution-security.md); memory and process count are capped there, because
+`setrlimit` on memory is unreliable with PyTorch/CUDA. The GPU is shared whole: nothing caps VRAM or load.
 """
 
 from __future__ import annotations

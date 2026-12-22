@@ -45,7 +45,7 @@ Giới hạn theo nhóm tiến trình có một lỗ hổng đã biết: code t�
 
 Request bị giới hạn kích thước ngay ở `api/schemas.py`: tối đa 32 file, mỗi file hoặc mỗi đoạn code 512 KB ký tự, ghi chú 100.000 ký tự, và mọi chuỗi phải là Unicode hợp lệ (JSON cho phép surrogate lẻ như `"\ud800"`, sẽ làm hỏng việc ghi file); sai thì trả 422.
 
-Số lần chạy đồng thời (Run, Check, scratch) bị giới hạn bởi `LAB_MAX_CONCURRENT_RUNS` (mặc định 2); request vượt quá sẽ chờ lượt. Giới hạn **RAM, số tiến trình, GPU** được áp ở cấp container (xem [07](07-lab-environment.md)), vì `setrlimit` trên bộ nhớ không đáng tin với PyTorch/CUDA.
+Số lần chạy đồng thời (Run, Check, scratch) bị giới hạn bởi `LAB_MAX_CONCURRENT_RUNS` (mặc định 2); request vượt quá sẽ chờ lượt. Giới hạn **RAM và số tiến trình** được áp ở cấp container (xem [07](07-lab-environment.md)), vì `setrlimit` trên bộ nhớ không đáng tin với PyTorch/CUDA. GPU thì **không** bị giới hạn: container chỉ chọn card nào được thấy, còn VRAM và mức tải của card đó là của mọi tiến trình trong lab (xem [07](07-lab-environment.md), "GPU không bị chia").
 
 ## Runner
 
@@ -79,7 +79,7 @@ Biên dịch C++ có timeout tối thiểu 30 giây (biên dịch template nặn
 
 Terminal là shell thật trên pty, chạy với quyền của user trong container, thư mục gốc là `workspace/`. Nó không có sandbox riêng; chính container là sandbox. Đây là lý do cổng chỉ publish trên `127.0.0.1` và WebSocket cũng bị middleware Origin/Host chặn.
 
-- Không áp rlimit của `process.py`: terminal được phép chạy việc dài (huấn luyện, profiler). RAM, PID, GPU giới hạn ở mức container.
+- Không áp rlimit của `process.py`: terminal được phép chạy việc dài (huấn luyện, profiler). RAM, PID giới hạn ở mức container; GPU dùng trọn (xem [07](07-lab-environment.md), "GPU không bị chia").
 - Tối đa `LAB_MAX_TERMINALS` shell cùng lúc, để các tab bị quên không cộng dồn.
 - Shell có session riêng ngay từ lúc fork (`start_new_session`), rồi một shim nhận pty làm terminal điều khiển và `exec` shell; không dùng `preexec_fn`. Nhờ vậy Ctrl+C và job control chạy đúng, và nhóm tiến trình của shell luôn gửi tín hiệu được.
 - Khi đọc pty không kịp gửi (client chậm), backend ngừng đọc thay vì đệm vô hạn; shell khi đó bị chặn ở lệnh ghi như trên terminal thật. Input chờ shell đọc tối đa 1 MiB. Nhận input không bao giờ chờ shell, nên client rời đi luôn được phát hiện.

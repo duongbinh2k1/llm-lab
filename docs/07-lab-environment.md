@@ -71,7 +71,7 @@ podman run -d --name lab \
 
 | Tùy chọn | Vì sao |
 |---|---|
-| `--device nvidia.com/gpu=all` | Cấp GPU qua CDI. `LAB_GPU_DEVICE=` (rỗng) để chạy không GPU |
+| `--device nvidia.com/gpu=all` | Cấp GPU qua CDI. `LAB_GPU_DEVICE=` (rỗng) để chạy không GPU. Chỉ chọn card, không giới hạn VRAM hay mức tải (xem "GPU không bị chia") |
 | `--userns=keep-id:uid=1000,gid=1000` | User WSL của bạn thành `lab` (uid 1000) trong container, nên file tạo trong bind mount thuộc về bạn, dù uid của bạn ngoài kia là gì |
 | `-p 127.0.0.1:8000:8000` | Chỉ máy này truy cập được; trình duyệt Windows vào `http://localhost:8000` |
 | `--shm-size=2g` | PyTorch DataLoader và nhiều thư viện cần `/dev/shm` lớn hơn mặc định |
@@ -136,6 +136,18 @@ Hai chế độ, chọn theo việc đang làm:
 | Sửa frontend | `npm run dev` (Vite) trên WSL; proxy `/api` và `/api/terminal` về backend; chỉ build lại khi cần phát hành |
 
 Khi chạy backend **ngoài** container (chế độ phát triển), bài tập sẽ chạy trên máy WSL chứ không trong lab; chỉ dùng chế độ này để dev giao diện và logic, không để làm bài thật.
+
+### GPU không bị chia
+
+`--device nvidia.com/gpu=all` (Podman) hay `--gpus all` (Docker) chỉ quyết định card nào được đưa vào container. Khác CPU và RAM, GPU NVIDIA không có cgroup cho VRAM hay phần trăm tải, nên code trong lab dùng được gần hết VRAM và đẩy tải lên 100 %. Đã kiểm trên RTX 5060 Ti: một vòng nhân ma trận trong lab đạt 100 % tải, 180 / 180 W. Chia một card thành phần cứng riêng chỉ có MIG (A100, H100, không có trên card GeForce); MPS không chạy trên WSL2.
+
+Hệ quả:
+
+- GPU dùng chung với Windows (màn hình và ứng dụng desktop giữ sẵn vài trăm MiB VRAM) và với mọi container, chương trình GPU khác trên máy. Chạy cùng lúc thì bên cấp phát sau có thể gặp `CUDA out of memory`.
+- Panel "Máy" của trang Lab chỉ hiển thị tải, VRAM, nhiệt độ, công suất ([06](06-frontend.md)); nó không chặn gì.
+- Muốn tự giới hạn thì làm trong từng chương trình, ví dụ `torch.cuda.set_per_process_memory_fraction(0.5)`. Mức đó chỉ áp cho bộ cấp phát của PyTorch trong tiến trình ấy, không cho tiến trình khác hay code CUDA viết tay.
+
+Với một người học trên máy riêng, dùng trọn GPU là điều muốn có: bài CUDA và PyTorch về sau cần đủ VRAM.
 
 ## Giới hạn đã biết (cần kiểm tra trước khi hứa hẹn)
 
