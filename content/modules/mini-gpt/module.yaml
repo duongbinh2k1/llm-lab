@@ -1,0 +1,12 @@
+id: mini-gpt
+title: Một GPT nhỏ
+summary: "Ghép khối decoder của mục 8.2 thành một GPT kiểu Llama và huấn luyện nó trên CPU: embedding, các khối, chuẩn hóa cuối, lm_head dùng chung ma trận với embedding, so sánh với GPT-2 (wpe, LayerNorm, GELU, bias), đếm tham số, khởi tạo và loss ban đầu ≈ ln V đo trên mô hình thật, loss của token kế tiếp với nhãn dịch và padding, sinh văn bản bằng prefill rồi decode với KV cache cho một batch đệm bên trái (attention_mask, position_ids, EOS, giới hạn ngữ cảnh), hàm chọn token cắm vào được; rồi huấn luyện trên kho byte của mục 7.2 (cửa sổ liền ngẫu nhiên, AdamW với nhóm decay, warmup và cosine, clipping, kiểm tra quá khớp một batch, quá khớp theo số lần đi qua dữ liệu, đánh giá bằng cửa sổ trượt, ngữ cảnh và kích thước mô hình, so với Kneser–Ney trên cùng tập kiểm tra, văn bản theo checkpoint, compute 6N)."
+section: mini-gpt
+tag: CORE
+estimated_hours: 4
+prerequisites: [pytorch-training, embeddings-language-models, positional-encoding-rope, transformer-block, attention-kv-cache]
+lessons: [assembling-gpt, training-a-small-gpt]
+milestones:
+  - Dựng một GPT kiểu Llama có weight tying quanh khối decoder, khớp một bản cài đặt độc lập từ state_dict, với số tham số đếm từ config và loss ban đầu gần ln V.
+  - Sinh văn bản theo batch với prompt đệm bên trái, attention_mask, position_ids và KV cache, cho cùng token như từng prompt chạy riêng và như một vòng tính lại không cache.
+  - Huấn luyện một GPT byte trên CPU với cửa sổ ngẫu nhiên, AdamW, warmup và cosine, đo bits per byte bằng cửa sổ trượt, và vượt Kneser–Ney bậc 8 của mục 7.2 trên cùng tập kiểm tra.

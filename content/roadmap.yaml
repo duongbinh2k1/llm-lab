@@ -256,6 +256,13 @@ phases:
         topics: [attention, causal mask, multi-head, GQA, MLA, KV cache]
         project: Tự viết attention và GQA, cài decode có KV cache khớp decode không cache, tính bộ nhớ KV cache.
         module: attention-kv-cache
+      - id: mini-gpt
+        title: "8.7 Một GPT nhỏ"
+        tag: CORE
+        summary: Ghép khối decoder của mục 8.2 thành một GPT kiểu Llama có weight tying, với loss ban đầu, nhãn dịch, sinh văn bản theo batch đệm bên trái có KV cache, rồi huấn luyện nó trên CPU trên kho byte của mục 7.2 và so với Kneser–Ney trên cùng tập kiểm tra.
+        topics: [GPT architecture, token embedding, final norm, LM head, weight tying, GPT-2 vs Llama, learned position embeddings, Conv1D transpose, parameter count, initialization, initial loss ln V, next-token loss, label shift, ignore_index, padding and labels, generation loop, prefill, decode, KV cache, EOS, context window limit, left padding, attention mask, position_ids, fully masked rows, pluggable token choice, byte-level language model, BOS, random contiguous windows, dedicated generator, AdamW decay groups, warmup and cosine decay, gradient clipping, gradient norm monitoring, overfit one batch, overfitting from repeated passes, sliding-window evaluation, bits per byte, context length vs model size, n-gram baseline, samples by checkpoint, 6N FLOPs, attention FLOPs, tokens per second]
+        project: GPT kiểu Llama có weight tying quanh khối decoder, khớp một bản cài đặt độc lập từ state_dict, với khởi tạo và loss ban đầu ≈ ln V, nhãn dịch có padding, và sinh văn bản theo batch đệm bên trái với attention_mask, position_ids và KV cache khớp từng prompt chạy riêng và vòng tính lại không cache; vòng huấn luyện với cửa sổ ngẫu nhiên, AdamW hai nhóm, warmup và cosine, clipping, kiểm tra quá khớp một batch và bits per byte đo bằng cửa sổ trượt.
+        module: mini-gpt
       - id: llm-training
         title: "9. LLM Training & Post-training"
         tag: CORE

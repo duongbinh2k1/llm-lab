@@ -1,0 +1,11 @@
+id: assembling-gpt
+title: Ghép một GPT
+summary: "Ghép khối decoder của mục 8.2 thành một GPT kiểu Llama: embedding, L khối, chuẩn hóa cuối, lm_head dùng chung ma trận với embedding; so sánh với GPT-2 (wpe, LayerNorm, GELU, bias, Conv1D) và đếm tham số; khởi tạo và loss ban đầu ≈ ln V + σ²/2 đo trên mô hình thật (5,59 so với 186 nat khi embedding dùng chung khởi tạo N(0, 1)), argmax lặp lại token đầu vào khi chưa huấn luyện; loss của token kế tiếp với nhãn dịch, ignore_index và padding; sinh văn bản bằng prefill rồi decode với KV cache, EOS và giới hạn ngữ cảnh; batch đệm bên trái với attention_mask, position_ids và hàng toàn mask; hàm chọn token cắm vào được (greedy, lấy mẫu)."
+estimated_minutes: 100
+objectives:
+  - Dựng một GPT kiểu Llama quanh khối decoder có sẵn, với weight tying, và đếm tham số của nó từ config.
+  - Chỉ ra các khác biệt giữa GPT-2 và một mô hình kiểu Llama và hệ quả của chúng khi chuyển checkpoint hay chạy chuỗi dài.
+  - Khởi tạo sao cho loss ở bước 0 gần ln V, và đọc loss ban đầu như một phép kiểm tra.
+  - Tính loss của token kế tiếp với nhãn dịch một vị trí, ignore_index và padding, và biết vị trí nào được tính.
+  - Viết vòng sinh văn bản có KV cache cho một batch prompt đệm bên trái, với attention_mask, position_ids, EOS và giới hạn ngữ cảnh.
+exercises: [assemble-gpt]

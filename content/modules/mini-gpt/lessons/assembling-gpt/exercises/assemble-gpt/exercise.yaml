@@ -1,0 +1,54 @@
+id: assemble-gpt
+title: Một GPT kiểu Llama với sinh văn bản theo batch
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `gpt.py` bằng PyTorch (CPU). Có sẵn và đúng: `IGNORE_INDEX = -100`, `GPTConfig` (`hd = d_model //
+  n_heads`, `max_seq_len` là cửa sổ ngữ cảnh), `RMSNorm`, `rope_cos_sin(positions, head_dim, base)` với `positions`
+  dạng `(batch, n)`, `apply_rope`, `Attention`, `MLP`, `Block`. `Block.forward(x, cos, sin, mask, past)` nhận mask bool
+  `(batch, 1, n_q, n_k)` (True là được nhìn) và cache `(k, v)` của lớp, trả về `(x, present)`. Không sửa dữ liệu vào.
+
+  - `position_ids(attention_mask)`: `cumsum - 1` theo hàng của mask (bool hay 0/1), ô đệm đặt 0; int64.
+  - `make_attention_mask(attention_mask, n_q)`: mask `(batch, 1, n_q, n_k)` cho `n_q` query là `n_q` ô **cuối** của
+    `n_k` ô; query ở ô `s` nhìn được key `j` khi `j <= s` và (key `j` là token thật hoặc `j == s`). `ValueError` khi
+    không có `1 <= n_q <= n_k`.
+  - `GPT.__init__(config)`: `self.config`, `self.embed = nn.Embedding(V, d)`, `self.blocks` (`nn.ModuleList` của `L`
+    `Block`), `self.norm = RMSNorm(d, rms_eps)`, `self.lm_head = nn.Linear(d, V, bias=False)`; khi `tie_embeddings`,
+    `self.lm_head.weight = self.embed.weight`.
+  - `GPT.forward(ids, attention_mask=None, past=None)`: `n_past` = độ dài cache (0 khi `past` là `None`);
+    `attention_mask` dạng `(batch, n_past + n)` phủ cả ô cũ lẫn ô mới (`None` = toàn token thật). Vị trí là `n` cột
+    cuối của `position_ids(attention_mask)`, mask là `make_attention_mask(attention_mask, n)`. `embed`, các khối,
+    `norm`, `lm_head`; trả về `(logits, danh sách cache của từng lớp)`. `ValueError` khi mask sai kích thước hay
+    `n_past + n > max_seq_len`.
+  - `init_weights(model, std=0.02)`: dưới `torch.no_grad()`, theo thứ tự `model.named_parameters()`: tên kết thúc bằng
+    `norm.weight` bằng 1; tên kết thúc bằng `o_proj.weight` hay `down_proj.weight` theo `normal_(0, std / sqrt(2 *
+    n_layers))`; mọi tham số khác (cả embedding) theo `normal_(0, std)`.
+  - `count_parameters(config)`: số tham số của `GPT(config)` chỉ từ config.
+  - `shift_labels(ids, attention_mask=None, ignore_index=-100)`: tensor mới `(batch, n)` int64, `labels[:, t] =
+    ids[:, t + 1]` khi ô `t` **và** ô `t + 1` là token thật, ngược lại `ignore_index`; cột cuối luôn là `ignore_index`.
+    `ValueError` khi `ids` không 2 chiều hay mask khác kích thước.
+  - `lm_loss(logits, labels, ignore_index=-100)`: cross-entropy trung bình trên các nhãn khác `ignore_index`, tính ở
+    dtype `torch.promote_types(logits.dtype, torch.float32)`, tensor 0 chiều giữ đồ thị. `ValueError` khi kích thước
+    không phải `(B, n, V)` và `(B, n)` hay không có nhãn nào được tính.
+  - `left_pad(prompts, pad_id)`: `(ids, mask)` dạng `(batch, độ dài prompt dài nhất)`, prompt căn phải, `pad_id` phía
+    trước, mask bool True ở token thật. `ValueError` khi không có prompt hay có prompt rỗng.
+  - `greedy(logits)`: argmax theo hàng của `(batch, V)`, hòa thì id nhỏ nhất.
+  - `sample(logits, generator, temperature=1.0)`: `torch.multinomial(softmax(logits ở float64 / temperature), 1,
+    generator=generator)`, trả về `(batch,)`. `ValueError` khi `temperature <= 0`.
+  - `generate(model, prompts, max_new_tokens, choose=greedy, eos_id=None, pad_id=0)`: đệm bằng `left_pad`;
+    `ValueError` khi `max_new_tokens < 1`, có id ngoài `[0, V)` (kể cả `pad_id`), hay độ dài sau đệm cộng
+    `max_new_tokens` vượt `max_seq_len`. Chạy ở chế độ eval trong `torch.inference_mode()` và trả lại chế độ cũ. Một forward prefill trên cả
+    batch; mỗi bước: `choose(logits[:, -1])`, hàng đã xong nhận `pad_id`, ghi token vào đầu ra của hàng chưa xong (hàng
+    xong sau khi sinh `eos_id`, EOS được giữ trong đầu ra); dừng khi mọi hàng xong hay đủ `max_new_tokens`, **không**
+    forward sau token cuối; ngược lại nối một cột True vào mask cho mọi hàng và forward đúng một token mỗi hàng với
+    cache. Trả về `list[list[int]]`, các token sinh ra của từng prompt (không gồm prompt).
+
+  Chạy `python gpt.py`: số tham số, loss ban đầu so với ln V, và văn bản greedy của một mô hình chưa huấn luyện.
+files: [gpt.py]
+hints:
+  - "Weight tying là một phép gán Parameter: self.lm_head.weight = self.embed.weight. named_parameters() khi đó chỉ liệt kê embed.weight, nên init_weights khởi tạo nó một lần."
+  - "make_attention_mask: slots = torch.arange(n_k - n_q, n_k)[:, None], keys = torch.arange(n_k)[None, :]; causal = keys <= slots; cộng thêm điều kiện mask[:, None, :] | (keys == slots), rồi thêm chiều head bằng [:, None]."
+  - "Trong forward, position_ids tính trên cả attention_mask (ô cũ và ô mới) rồi mới lấy n cột cuối: vị trí của token mới phụ thuộc số token thật đứng trước nó, kể cả trong cache."
+  - "shift_labels: keep = mask[:, :-1] & mask[:, 1:]; labels[:, :-1] = torch.where(keep, ids[:, 1:], ignore_index)."
+  - "generate: kiểm tra điều kiện dừng ngay sau khi ghi token, trước khi gọi forward. Hàng đã xong vẫn nằm trong batch và nhận pad_id."

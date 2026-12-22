@@ -1,0 +1,12 @@
+id: training-a-small-gpt
+title: Huấn luyện một GPT nhỏ
+summary: "Huấn luyện GPT của bài 1 trên CPU, trên đúng kho byte của mục 7.2 (dựng lại từ git, cùng cách chia theo file, BOS để mọi byte được tính): cửa sổ liền rút ngẫu nhiên với bộ sinh riêng, AdamW với nhóm decay và embedding dùng chung, warmup rồi cosine về mức sàn, gradient clipping và chuẩn gradient như tín hiệu theo dõi, kiểm tra quá khớp một batch (và dấu hiệu của việc quên dịch nhãn), đường loss và quá khớp khi đi qua dữ liệu quá nhiều lần, đánh giá bằng cửa sổ trượt so với khúc rời (đủ để đổi thứ tự các cấu hình ngữ cảnh), ảnh hưởng của ngữ cảnh và kích thước mô hình, 1,766 bit mỗi byte trên tập kiểm tra so với 1,84 của Kneser–Ney bậc 8, văn bản sinh ra theo checkpoint, và compute 6N."
+estimated_minutes: 110
+objectives:
+  - Dựng batch từ một dòng token bằng các cửa sổ liền rút ngẫu nhiên, có tái lập bằng một bộ sinh riêng.
+  - Cấu hình AdamW với nhóm decay, lịch warmup và cosine có mức sàn, gradient clipping, và đọc chuẩn gradient khi huấn luyện.
+  - Kiểm tra quá khớp một batch trước khi chạy dài và nhận ra loss ban đầu bất thường.
+  - Đánh giá bits per byte bằng cửa sổ trượt chấm mọi token đúng một lần, và giải thích vì sao cắt khúc rời cho con số bi quan.
+  - Đọc đường loss huấn luyện và validation, chọn cấu hình trên validation, và so mô hình với n-gram trên cùng tập kiểm tra.
+  - Ước lượng compute của một lần chạy bằng 6N mỗi token cộng phần attention.
+exercises: [train-small-gpt]

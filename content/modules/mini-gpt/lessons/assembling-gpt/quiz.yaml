@@ -1,0 +1,110 @@
+questions:
+  - id: count-small
+    type: numeric
+    prompt: >-
+      Một GPT kiểu Llama có V = 257, d = 128, L = 4, 4 head, 2 head key/value (d_head = 32), d_ff = 344, không bias,
+      embedding và lm_head dùng chung ma trận. Mô hình có bao nhiêu tham số? (Nhập số không có dấu phân cách.)
+    answer: 759040
+    tolerance_pct: 0.01
+    explanation: >-
+      Mỗi lớp: attention 2 · 128 · 128 + 2 · 128 · 64 = 49 152, MLP 3 · 128 · 344 = 132 096, hai RMSNorm 256, tổng
+      181 504; bốn lớp là 726 016. Cộng embedding 257 · 128 = 32 896 (một lần, vì dùng chung với lm_head) và chuẩn hóa
+      cuối 128: 759 040. Đây là mô hình nhỏ của bài 2; không dùng weight tying thì thêm 32 896 nữa.
+
+  - id: gpt2-vs-llama
+    type: matching
+    prompt: Nối mỗi thành phần của GPT-2 với thành phần đóng cùng vai trò trong một mô hình kiểu Llama.
+    pairs:
+      - left: "wpe: bảng vị trí học được, cộng vào embedding"
+        right: "RoPE: phép xoay q và k trong attention, không có tham số"
+      - left: "LayerNorm có bias"
+        right: "RMSNorm không bias"
+      - left: "MLP rộng 4d với GELU"
+        right: "SwiGLU rộng khoảng 8d/3 với ba ma trận"
+      - left: "c_attn: Q, K, V gộp, cùng số head"
+        right: "q_proj, k_proj, v_proj với ít head key/value hơn (GQA)"
+    explanation: >-
+      Khung bốn phần (embedding, L khối pre-norm, chuẩn hóa cuối, lm_head) giống nhau; từng thành phần được thay. Với
+      d_ff = 8d/3, SwiGLU có 3 · d · 8d/3 = 8d² tham số, đúng bằng MLP 4d của GPT-2, nên ở d = 768, L = 12 hai mô hình
+      chỉ chênh nhau chủ yếu ở wpe (786 432 tham số). wpe còn đặt giới hạn cứng 1 024 vị trí; RoPE không có bảng nhưng
+      mô hình chỉ được huấn luyện tới một độ dài nhất định.
+
+  - id: init-loss
+    type: numeric
+    prompt: >-
+      Một GPT-2 có từ vựng V = 50 257, khởi tạo đúng cách (logit ban đầu nhỏ, gần như bằng nhau). Loss cross-entropy ở
+      bước 0 khoảng bao nhiêu nat mỗi token? Làm tròn hai chữ số thập phân.
+    answer: 10.82
+    tolerance_pct: 0.5
+    unit: nat
+    explanation: >-
+      Logit gần bằng nhau cho phân phối gần đều, nên loss ≈ ln V = ln 50 257 ≈ 10,82 nat (15,6 bit). Với logit có độ
+      lệch chuẩn σ nhỏ, loss ≈ ln V + σ²/2. Đo trên mô hình byte của bài (V = 257): 5,59 nat so với ln V = 5,549 và
+      σ = 0,30. Khởi tạo embedding dùng chung theo N(0, 1) mặc định của nn.Embedding cho 186 nat ở bước 0.
+
+  - id: shift-labels
+    type: code_output
+    prompt: >-
+      Batch có một hàng đệm bên trái và một hàng đầy. Dòng đầu đếm số mục tiêu khi đặt nhãn của ô đệm bằng −100 rồi dịch
+      (cách ForCausalLMLoss của transformers dịch nhãn), và khi đòi cả vị trí dự đoán lẫn vị trí mục tiêu là token thật
+      (cách shift_labels của bài tập). Đoạn code in ra gì?
+    code: |
+      import torch
+
+      ids = torch.tensor([[0, 0, 7, 8, 9], [4, 5, 6, 7, 8]])
+      mask = torch.tensor([[0, 0, 1, 1, 1], [1, 1, 1, 1, 1]]).bool()
+      hf_labels = ids.masked_fill(~mask, -100)[:, 1:]
+      keep = mask[:, :-1] & mask[:, 1:]
+      ours = torch.where(keep, ids[:, 1:], -100)
+      print(int((hf_labels != -100).sum()), int((ours != -100).sum()))
+      print(ours[0].tolist())
+    answers:
+      - "7 6\n[-100, -100, 8, 9]"
+    explanation: >-
+      Hàng đầy có 4 mục tiêu theo cả hai cách. Ở hàng đệm, nhãn đã dịch là [-100, 7, 8, 9]: cách thứ nhất tính cả token
+      7, được dự đoán từ trạng thái của ô đệm ở cột 1, nên có 3 mục tiêu; cách thứ hai bỏ nó vì vị trí dự đoán là ô đệm,
+      còn 2. Tổng 7 và 6. Token đầu của một chuỗi không có ngữ cảnh thật nào nên không là mục tiêu, như khi không đệm.
+
+  - id: cache-cost
+    type: numeric
+    prompt: >-
+      Sinh 100 token sau một prompt 100 token. Không dùng KV cache, mỗi bước chạy forward lại trên toàn bộ chuỗi hiện
+      có. Tổng cộng bao nhiêu vị trí đi qua mô hình? (Nhập số không có dấu phân cách.)
+    answer: 14950
+    tolerance_pct: 0.01
+    explanation: >-
+      Bước thứ i (từ 0) chạy trên 100 + i vị trí, i = 0..99: 100 · 100 + (0 + 1 + … + 99) = 10 000 + 4 950 = 14 950.
+      Có cache: một prefill 100 vị trí rồi 99 bước một vị trí, 199. Token thứ 100 sinh ra không cần đưa lại vào mô
+      hình.
+
+  - id: left-padding
+    type: multi
+    prompt: Về một batch prompt đệm bên trái khi sinh văn bản với mô hình dùng RoPE, những phát biểu nào đúng?
+    options:
+      - "Token cuối của mọi hàng nằm ở cùng một cột, nên logit để chọn token kế tiếp lấy từ cột cuối cho mọi hàng"
+      - "position_ids = attention_mask.cumsum(-1) − 1 đặt token thật đầu tiên của mọi hàng ở vị trí 0"
+      - "Có mask đúng thì ô đệm không tốn gì: không tốn compute và không chiếm chỗ trong KV cache"
+      - "Ở FP32, logit của một hàng đệm có thể chênh logit của cùng prompt chạy một mình ở vài chữ số cuối"
+      - "Với softmax viết tay, query ở một ô đệm bên trái có thể cho NaN vì mọi key của nó đều bị che"
+    answer: [0, 1, 3, 4]
+    explanation: >-
+      Căn phải đặt vị trí cuối của mọi hàng ở cùng cột, và token mới được nối vào cùng một cột. Vị trí lấy từ mask theo
+      đúng cách transformers làm, nên token thật có cùng vị trí như khi chạy một mình. Ô đệm vẫn đi qua mọi lớp và nằm
+      trong cache tới hết lượt sinh: hai prompt 40 và 7 byte nghĩa là 33 ô đệm. Đo trên mô hình của bài: chênh tối đa
+      8,9e-6 ở FP32, 1,9e-14 ở FP64, vì phép cộng dồn theo thứ tự khác. Hàng toàn −∞ cho NaN qua softmax; bài tập cho
+      mỗi query thấy chính nó.
+
+  - id: generate-loop
+    type: ordering
+    prompt: Sắp các bước của hàm generate trong bài tập theo đúng thứ tự.
+    items:
+      - "Đệm bên trái các prompt, kiểm tra độ dài sau khi đệm cộng max_new_tokens không vượt max_seq_len"
+      - "Prefill: một forward trên cả batch đệm với attention_mask, nhận logit và cache"
+      - "Gọi hàm chọn token trên logit của cột cuối; hàng đã xong nhận token đệm"
+      - "Ghi token vào đầu ra của các hàng chưa xong và đánh dấu hàng vừa sinh EOS"
+      - "Nếu mọi hàng đã xong hoặc đủ max_new_tokens thì dừng, không chạy thêm forward"
+      - "Nối một cột 1 vào attention_mask và chạy forward một token với cache"
+    explanation: >-
+      Giới hạn ngữ cảnh được kiểm tra trước khi tốn compute. Sau prefill, mỗi vòng chọn token, ghi lại, kiểm tra điều
+      kiện dừng, rồi mới chạy forward cho bước sau; đặt kiểm tra dừng sau forward thì tốn một lượt forward vô ích ở bước
+      cuối. Mask nối thêm cột 1 cho mọi hàng, kể cả hàng đã xong, như generate của transformers.

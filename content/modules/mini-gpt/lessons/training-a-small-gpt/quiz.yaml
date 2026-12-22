@@ -1,0 +1,120 @@
+questions:
+  - id: tokens-per-epoch
+    type: numeric
+    prompt: >-
+      Huấn luyện với batch 16 cửa sổ, mỗi cửa sổ 256 token, trong 2 000 bước, trên một dòng huấn luyện 698 615 token.
+      Mô hình đã đi qua tập huấn luyện bao nhiêu lần (số token đã xử lý chia độ dài dòng)? Làm tròn một chữ số thập
+      phân.
+    answer: 11.7
+    tolerance_pct: 1
+    unit: lần
+    explanation: >-
+      Mỗi bước 16 · 256 = 4 096 token; 2 000 bước là 8 192 000 token; chia 698 615 được 11,7. Vị trí bắt đầu rút có
+      hoàn lại nên đây là số lần trung bình, không phải số epoch chính xác. Đo trên mô hình 2,4 triệu tham số của bài,
+      chừng ấy lần là quá nhiều: validation tốt nhất trong các mốc đo là ở bước 1 500 (1,89 bit) rồi tăng lên 1,98 ở
+      bước 2 000.
+
+  - id: lr-schedule
+    type: numeric
+    prompt: >-
+      Lịch của bài: warmup 50 bước, tổng 1 000 bước, learning rate đỉnh 1e-3, mức sàn 1e-4, bước đếm từ 0. Learning
+      rate ở bước 550 bằng bao nhiêu, tính theo đơn vị 1e-4? Làm tròn hai chữ số thập phân.
+    answer: 5.13
+    tolerance_pct: 0.5
+    unit: × 1e-4
+    explanation: >-
+      progress = (550 − 50) / (1 000 − 50) = 0,5263; cos(π · 0,5263) = −0,0826; η = 1e-4 + 0,5 · 9e-4 · (1 − 0,0826) =
+      1e-4 + 4,128e-4 = 5,128e-4. Bước 550 đã qua nửa số bước nên learning rate vừa xuống dưới trung điểm 5,5e-4 giữa
+      đỉnh và sàn. Bước 49 cho đúng đỉnh 1e-3, vì warmup dùng (step + 1) / 50.
+
+  - id: decay-groups
+    type: multi
+    prompt: >-
+      Mô hình của bài: embedding dùng chung với lm_head, các khối kiểu Llama không bias, chuẩn hóa cuối. Với quy tắc
+      "decay mọi tham số có ndim ≥ 2", những phát biểu nào đúng?
+    options:
+      - "Ma trận embedding dùng chung có weight decay"
+      - "Trọng số của mọi RMSNorm, kể cả chuẩn hóa cuối, không có weight decay"
+      - "Nếu duyệt model.modules() và lấy tham số của từng module, ma trận embedding có thể vào nhóm hai lần"
+      - "lm_head có một ma trận riêng trong nhóm decay, khác ma trận của embedding"
+      - "Mô hình 2 411 136 tham số có đúng 13 tham số không decay: 12 RMSNorm trong các khối và chuẩn hóa cuối"
+    answer: [0, 1, 2, 4]
+    explanation: >-
+      Ma trận dùng chung có 2 chiều nên bị decay, và named_parameters() chỉ liệt kê nó một lần. lm_head không có ma
+      trận riêng: lm_head.weight chính là embed.weight, nên nhóm decay chỉ chứa một ma trận cho cả hai. Duyệt từng
+      module thì gặp nó ở embed rồi lại ở lm_head; PyTorch 2.16 cảnh báo "optimizer contains a parameter group with
+      duplicate parameters" và báo trước rằng các bản sau sẽ coi đó là lỗi. Mỗi khối có hai RMSNorm, sáu khối là 12,
+      cộng chuẩn hóa cuối là 13 vector một chiều; mô hình không có bias nào.
+
+  - id: overfit-check
+    type: single
+    prompt: >-
+      Kiểm tra quá khớp một batch (V = 257). Ở bước 0 loss là 3,67 nat, và sau 25 bước đã xuống 0,18. Điều gì đáng
+      nghi nhất?
+    options:
+      - "Nhãn không được dịch: mô hình đang học chép token đầu vào"
+      - "Learning rate quá nhỏ"
+      - "Mô hình quá nhỏ để học thuộc một batch"
+      - "Không có gì bất thường, loss giảm nhanh là tốt"
+    answer: 0
+    explanation: >-
+      Loss ban đầu phải gần ln 257 = 5,55. Thấp hơn hẳn nghĩa là mô hình chưa học gì đã đoán được nhãn, và với weight
+      tying, mô hình vừa khởi tạo dự đoán chính token đầu vào (bài 1). Learning rate quá nhỏ hay mô hình quá nhỏ làm
+      loss giảm chậm hoặc dừng ở mức cao, không làm nó bắt đầu thấp và về gần 0 trong vài chục bước. Đo trên mô hình
+      của bài: nhãn đúng bắt đầu ở 5,558 và cần 121 bước để xuống dưới 0,1; quên dịch thì bắt đầu ở 3,665 và về 0,18
+      sau 25 bước.
+
+  - id: eval-stride
+    type: code_output
+    prompt: >-
+      Đoạn sau liệt kê các cửa sổ của evaluate_bits cho một dòng 25 token (token 0 chỉ làm ngữ cảnh), ngữ cảnh 8, bước
+      trượt 4. Phần tử thứ ba của mỗi bộ là số mục tiêu mà cửa sổ đó chấm. Đoạn code in ra gì?
+    code: |
+      T, context, stride = 25, 8, 4
+      last, prev_end, windows = T - 1, 0, []
+      for begin in range(0, last, stride):
+          end = min(begin + context, last)
+          windows.append((begin, end, end - prev_end))
+          prev_end = end
+          if end == last:
+              break
+      print(len(windows), [w[2] for w in windows])
+      print(sum(w[2] for w in windows))
+    answers:
+      - "5 [8, 4, 4, 4, 4]\n24"
+    explanation: >-
+      Cửa sổ đầu [0, 8) chấm 8 mục tiêu (token 1 tới 8); mỗi cửa sổ sau dịch 4 và chấm 4 mục tiêu mới, mỗi mục tiêu có
+      ít nhất 8 − 4 = 4 token ngữ cảnh. Cửa sổ thứ năm kết thúc ở 24 = T − 1. Tổng 24 = T − 1: mọi token trừ token đầu
+      được chấm đúng một lần. Cắt khúc rời (stride = 8) chỉ cần 3 lượt forward, nhưng token đầu mỗi khúc chỉ có 1 token
+      ngữ cảnh.
+
+  - id: compare-ngram
+    type: single
+    prompt: >-
+      Mô hình GPT tốt nhất của bài đạt 1,766 bit mỗi byte trên tập kiểm tra của mục 7.2, Kneser–Ney bậc 8 đạt 1,84. Điều gì
+      làm cho phép so sánh này có nghĩa?
+    options:
+      - "Cùng các byte của tập kiểm tra, cùng đơn vị bit mỗi byte, mọi byte được tính, và cấu hình chọn trên validation"
+      - "GPT có nhiều tham số hơn nên luôn so được với mô hình ít tham số hơn"
+      - "Cả hai mô hình dùng cùng một độ dài ngữ cảnh"
+      - "Tập kiểm tra được dùng để chọn số bước huấn luyện tốt nhất cho GPT"
+    answer: 0
+    explanation: >-
+      So sánh chỉ có nghĩa khi mọi thứ trừ mô hình đều giống nhau: cùng 242 136 byte, cùng bits per byte (không phụ
+      thuộc tokenizer), BOS để byte đầu cũng được tính, và siêu tham số (ở đây ngữ cảnh, kích thước, số bước) chọn trên
+      validation rồi đo tập kiểm tra một lần. Chọn số bước trên tập kiểm tra sẽ làm con số lạc quan và phép so sánh mất
+      giá trị. Số tham số không quyết định hai mô hình có so được với nhau hay không: đó là thứ được so. Kneser–Ney nhìn
+      7 byte, GPT 64 byte; khác ngữ cảnh là một phần của khác biệt giữa hai mô hình, không phải lỗi đo.
+
+  - id: compute-6n
+    type: numeric
+    prompt: >-
+      Mô hình 2 411 136 tham số được huấn luyện trên 4 096 000 token. Theo ước lượng 6N mỗi token, lần chạy tốn bao
+      nhiêu FLOP? Trả lời theo đơn vị 1e13, làm tròn hai chữ số thập phân.
+    answer: 5.93
+    tolerance_pct: 0.5
+    unit: × 1e13 FLOP
+    explanation: >-
+      6 · 2 411 136 = 14 466 816 FLOP mỗi token; nhân 4 096 000 token được 5,93e13. Ước lượng này bỏ qua lõi attention:
+      ở ngữ cảnh 256, mỗi token nhìn trung bình khoảng 128 key, thêm 3 · 6 · 4 · 128 · 192 = 1 769 472 FLOP mỗi token,
+      khoảng 12 % so với 6N ở mô hình nhỏ này.

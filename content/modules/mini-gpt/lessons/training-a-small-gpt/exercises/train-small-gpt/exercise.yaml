@@ -1,0 +1,55 @@
+id: train-small-gpt
+title: Huấn luyện một GPT nhỏ
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  `model.py` (chỉ đọc) có GPT của bài 1 không có padding và KV cache: `ModelConfig`, `GPT` (`model(ids)` trả về logit
+  `(batch, n, V)`, `lm_head` dùng chung ma trận với `embed`), `init_weights` và `build_model(config, seed)`. Hoàn
+  thành `train.py` bằng PyTorch (CPU). Có sẵn `BETAS = (0.9, 0.95)`, `ADAM_EPS = 1e-8`, các dataclass `StepStats(loss,
+  grad_norm)`, `TrainConfig(steps, batch_size, context, peak_lr, warmup_steps, min_lr, weight_decay=0.1,
+  max_grad_norm=1.0, seed=0)`, `TrainLog(losses, lrs, grad_norms)`, `EvalResult(bits_per_token, n_scored)` và
+  `as_token_stream(tokens)` (bản sao 1-D int64, `ValueError` khi sai). Không sửa dữ liệu vào.
+
+  - `sample_windows(tokens, batch_size, context, generator)`: **một** lời gọi `starts = torch.randint(0, len(tokens) -
+    context, (batch_size,), generator=generator)`; `x[i] = tokens[s : s + context]`, `y[i] = tokens[s + 1 : s +
+    context + 1]`; hai tensor int64 mới `(batch_size, context)`. `ValueError` khi `batch_size < 1`, `context < 1` hay
+    `len(tokens) < context + 1`.
+  - `decay_param_groups(model, weight_decay)`: theo thứ tự `model.named_parameters()` (tham số dùng chung xuất hiện một
+    lần), chỉ tham số có `requires_grad`: `[{"params": [ndim >= 2], "weight_decay": weight_decay}, {"params": [ndim <
+    2], "weight_decay": 0.0}]`. `ValueError` khi `weight_decay < 0`.
+  - `lr_at(step, peak_lr, warmup_steps, total_steps, min_lr)`: bước đếm từ 0; `peak_lr * (step + 1) / warmup_steps`
+    khi `step < warmup_steps`; rồi `min_lr + 0.5 * (peak_lr - min_lr) * (1 + cos(pi * progress))` với `progress =
+    (step - warmup_steps) / (total_steps - warmup_steps)`; `min_lr` từ `total_steps` trở đi. `ValueError` khi không có
+    `0 <= warmup_steps < total_steps`, `step >= 0` và `0 <= min_lr <= peak_lr`.
+  - `train_step(model, optimizer, x, y, lr, max_grad_norm)`: đặt `"lr"` của mọi param group, `model.train()`,
+    `optimizer.zero_grad(set_to_none=True)`, `loss = F.cross_entropy(logit đã flatten và ép về
+    promote_types(dtype, float32), y.flatten())`, `backward`, `grad_norm = clip_grad_norm_(model.parameters(),
+    max_grad_norm)`, `optimizer.step()`. Trả về `StepStats(loss.item(), float(grad_norm))`. `ValueError` khi
+    `max_grad_norm <= 0` hay `lr < 0`.
+  - `make_optimizer(model, peak_lr, weight_decay)`: `torch.optim.AdamW(decay_param_groups(model, weight_decay),
+    lr=peak_lr, betas=BETAS, eps=ADAM_EPS)`.
+  - `overfit_batch(model, x, y, steps, lr)`: `make_optimizer(model, lr, 0.0)` rồi `steps` lần `train_step` trên cùng
+    `(x, y)` với `lr` cố định và `max_grad_norm = 1.0`; trả về danh sách loss. `ValueError` khi `steps < 1`.
+  - `train(model, tokens, config)`: `g = torch.Generator().manual_seed(config.seed)`, `make_optimizer(model,
+    peak_lr, weight_decay)`; với mỗi `step`: `lr = lr_at(step, peak_lr, warmup_steps, steps, min_lr)`, `x, y =
+    sample_windows(tokens, batch_size, context, g)`, `train_step(...)`. Trả về `TrainLog` (một giá trị mỗi bước).
+    `ValueError` khi `steps < 1`.
+  - `evaluate_bits(model, tokens, context, stride)`: `tokens[0]` (ví dụ BOS) chỉ làm ngữ cảnh; mọi mục tiêu
+    `tokens[1..T-1]` được tính **đúng một lần**. Cửa sổ bắt đầu ở `b = 0, stride, 2 * stride, ...`: đầu vào `tokens[b :
+    e]` với `e = min(b + context, T - 1)`, mục tiêu `tokens[b + 1 : e + 1]`, chỉ tính các mục tiêu nằm sau điểm kết
+    thúc của cửa sổ trước (cửa sổ đầu tính hết); dừng sau cửa sổ có `e = T - 1`. Kết quả: tổng cross-entropy (nat, cộng
+    ở float64) chia số mục tiêu và chia `ln 2`, cùng số mục tiêu. Chế độ eval trong `torch.inference_mode()`, trả lại
+    chế độ cũ kể cả khi có lỗi. `ValueError` khi không có `1 <= stride <= context` hay `T < 2`.
+
+  Test so từng hàm với một bản tham chiếu viết trong test, và huấn luyện 1 000 bước trên một chuỗi Markov bậc hai có
+  entropy rate tính được chính xác.
+
+  Chạy `python train.py`: kiểm tra quá khớp một batch trên một mô hình nhỏ, in loss đầu và cuối so với ln V.
+files: [train.py]
+hints:
+  - "sample_windows: offsets = starts[:, None] + torch.arange(context + 1); windows = tokens[offsets]; x = windows[:, :-1], y = windows[:, 1:] (nhớ .clone())."
+  - "Tham số dùng chung: model.named_parameters() đã bỏ trùng, nên embedding dùng chung với lm_head chỉ vào nhóm decay một lần. Duyệt model.modules() thì sẽ gặp nó hai lần."
+  - "Clip đứng sau backward và trước step; clip_grad_norm_ trả về chuẩn TRƯỚC khi clip, đó là giá trị cần ghi lại."
+  - "evaluate_bits: giữ prev_end; với mỗi cửa sổ, n_new = e - prev_end, logits = model(tokens[None, b:e])[0, -n_new:], mục tiêu tokens[e - n_new + 1 : e + 1]."
+  - "Mode: was_training = model.training; model.eval(); try: ... finally: model.train(was_training)."
