@@ -72,7 +72,7 @@ Mask: $n$ query, $c + n$ key, và query là các vị trí **cuối**, đúng tr
 
 ### Vị trí: lỗi im lặng thứ nhất
 
-Với positional embedding học được, token ở vị trí $p$ nhận `pos_emb[p]`. Với RoPE, $q$ và $k$ được xoay theo góc tỉ lệ với $p$. Trong cả hai trường hợp, token mới phải dùng **vị trí tuyệt đối** $c$, bằng số token đã có trong cache. Gọi `embed(tokens)` mặc định từ vị trí 0 thì mọi token decode đều "ở vị trí 0": code chạy, kích thước đúng, logits sai, và văn bản sinh ra lặp lại hoặc vô nghĩa.
+Với positional embedding học được, token ở vị trí $p$ nhận `pos_emb[p]`. Với RoPE (mục 8.1, bài 2), $q$ và $k$ được xoay theo góc tỉ lệ với $p$. Trong cả hai trường hợp, token mới phải dùng **vị trí tuyệt đối** $c$, bằng số token đã có trong cache. Gọi `embed(tokens)` mặc định từ vị trí 0 thì mọi token decode đều "ở vị trí 0": code chạy, kích thước đúng, logits sai, và văn bản sinh ra lặp lại hoặc vô nghĩa.
 
 Với RoPE còn một điểm tinh tế: key được lưu **sau khi đã xoay** theo vị trí của chính nó. Không bao giờ phải xoay lại key cũ, vì góc xoay của nó không phụ thuộc vào token mới.
 
@@ -94,9 +94,11 @@ $$t_{\text{step}} \ge \frac{\text{byte trọng số} + \text{byte KV cache}}{\te
 
 Prefill thì ngược lại: trọng số được đọc một lần và dùng cho cả $P$ token, nên có đủ phép tính để GPU bận rộn.
 
+:::question prefill-or-decode
+
 :::question decode-lower-bound
 
-Đây cũng là lý do **batching** quan trọng với decode: gom $B$ chuỗi vào cùng một bước thì trọng số chỉ đọc một lần cho $B$ token. Nhưng KV cache thì **không** chia sẻ được giữa các chuỗi: mỗi chuỗi có cache riêng, phải đọc riêng. Khi batch lớn và ngữ cảnh dài, đọc KV cache trở thành phần lớn thời gian, và bộ nhớ dành cho cache trở thành giới hạn số chuỗi chạy đồng thời. Bài sau sẽ tính chính xác con số đó; mục 18 (KV Cache Management) và 19 (Scheduling & Batching) của roadmap xây trên nó.
+Đây cũng là lý do **batching** quan trọng với decode: gom $B$ chuỗi vào cùng một bước thì trọng số chỉ đọc một lần cho $B$ token. Nhưng KV cache thì **không** chia sẻ được giữa các chuỗi: mỗi chuỗi có cache riêng, phải đọc riêng. Khi batch lớn và ngữ cảnh dài, đọc KV cache trở thành phần lớn thời gian, và bộ nhớ dành cho cache trở thành giới hạn số chuỗi chạy đồng thời. Bài sau sẽ tính chính xác con số đó; mục 18.1 và 19.1 xây trên nó.
 
 ## Bố trí bộ nhớ
 
@@ -123,7 +125,7 @@ Hugging Face Transformers có cả hai: `DynamicCache` nối tensor mỗi bướ
 
 ## Có trùng khớp thật không?
 
-Về mặt toán học, decode có cache và decode tính lại từ đầu cho **đúng cùng** một kết quả: phần chứng minh ở trên là chặt chẽ. Về mặt số học thì không hẳn. Bản có cache tính $q \cdot k$ bằng một phép nhân $1 \times d$ với $d \times n$; bản không cache tính cùng tích đó bên trong một phép nhân $n \times d$ với $d \times n$. Thư viện BLAS hay kernel GPU chia khối và cộng dồn theo thứ tự khác nhau tùy hình dạng ma trận, và như module Numerical Computing đã chỉ ra, phép cộng float không có tính kết hợp. Hai kết quả lệch nhau ở vài bit cuối.
+Về mặt toán học, decode có cache và decode tính lại từ đầu cho **đúng cùng** một kết quả: phần chứng minh ở trên là chặt chẽ. Về mặt số học thì không hẳn. Bản có cache tính $q \cdot k$ bằng một phép nhân $1 \times d$ với $d \times n$; bản không cache tính cùng tích đó bên trong một phép nhân $n \times d$ với $d \times n$. Thư viện BLAS hay kernel GPU chia khối và cộng dồn theo thứ tự khác nhau tùy hình dạng ma trận, và như mục 2.6, bài 2 đã chỉ ra, phép cộng float không có tính kết hợp. Hai kết quả lệch nhau ở vài bit cuối.
 
 Ở FP64 trong bài tập này, độ lệch cỡ $10^{-15}$, vô hại. Ở BF16 trên GPU, độ lệch lớn hơn nhiều, và thỉnh thoảng đủ để đổi argmax khi hai token có logit gần bằng nhau. Một khi một token khác đi, phần còn lại của câu trả lời rẽ sang hướng khác. Đó chính là việc **thiếu** batch invariance mà module trước đã bàn: cùng prompt, cùng seed, nhưng chạy riêng hay chạy chung batch, có cache hay không, có thể cho văn bản khác nhau. Test kiểm tra cache vì thế so logits với **dung sai**, và so chuỗi token trên một model mà khoảng cách giữa các logit hàng đầu lớn hơn hẳn sai số.
 

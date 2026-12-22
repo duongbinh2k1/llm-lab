@@ -58,7 +58,9 @@ Lặp như vậy tạo một bản sao $H/G$ lần lớn hơn của K và V, ch�
 
 ### Vì sao GQA nhanh: số phép tính trên mỗi byte
 
-Trong decode, với mỗi phần tử K hay V đọc từ bộ nhớ, MHA làm khoảng 2 FLOP (một nhân, một cộng) cho **một** query head. GQA với nhóm $H/G$ head làm việc đó cho $H/G$ query, nên được $2 \cdot H/G$ FLOP trên mỗi phần tử đọc vào. Ở BF16 mỗi phần tử là 2 byte, nên MHA chỉ được khoảng 1 FLOP trên mỗi byte, GQA được $H/G$. Tỉ lệ FLOP trên byte này gọi là **arithmetic intensity**. Module `perf-modeling` sẽ dùng nó để dự đoán khi nào một phép toán bị giới hạn bởi bộ nhớ và khi nào bởi tính toán. Ở đây chỉ cần nhớ: decode attention có intensity rất thấp, và GQA nâng nó lên đúng bằng kích thước nhóm.
+Trong decode, với mỗi phần tử K hay V đọc từ bộ nhớ, MHA làm khoảng 2 FLOP (một nhân, một cộng) cho **một** query head. GQA với nhóm $H/G$ head làm việc đó cho $H/G$ query, nên được $2 \cdot H/G$ FLOP trên mỗi phần tử đọc vào. Ở BF16 mỗi phần tử là 2 byte, nên MHA chỉ được khoảng 1 FLOP trên mỗi byte, GQA được $H/G$.
+
+Tỉ lệ FLOP trên byte này gọi là **arithmetic intensity**. Mục 14, bài 2 dùng nó để dự đoán khi nào một phép toán bị giới hạn bởi bộ nhớ và khi nào bởi tính toán. Ở đây chỉ cần nhớ: decode attention có intensity rất thấp, và GQA nâng nó lên đúng bằng kích thước nhóm.
 
 :::question why-gqa-faster
 
@@ -77,7 +79,7 @@ Ta biến đổi **query** một lần (đưa nó vào không gian latent) rồi
 
 ### Vấn đề với RoPE và cách tách riêng
 
-RoPE (mục 8 của roadmap) xoay $q$ và $k$ theo vị trí: query ở vị trí $m$ thành $R_m q$, key ở vị trí $n$ thành $R_n k_n = R_n W_{UK} c_n$. Điểm trở thành $q^\top R_m^\top R_n W_{UK} c_n = q^\top R_{n-m} W_{UK} c_n$: ma trận xoay nằm **giữa** query và $W_{UK}$. Ta không còn gộp được $W_{UK}$ vào phía query bằng **một** ma trận cố định, vì $R_{n-m}$ khác nhau với từng cặp query và key.
+RoPE (mục 8.1, bài 2) xoay $q$ và $k$ theo vị trí: query ở vị trí $m$ thành $R_m q$, key ở vị trí $n$ thành $R_n k_n = R_n W_{UK} c_n$. Điểm trở thành $q^\top R_m^\top R_n W_{UK} c_n = q^\top R_{n-m} W_{UK} c_n$: ma trận xoay nằm **giữa** query và $W_{UK}$. Ta không còn gộp được $W_{UK}$ vào phía query bằng **một** ma trận cố định, vì $R_{n-m}$ khác nhau với từng cặp query và key.
 
 DeepSeek giải quyết bằng **decoupled RoPE**: mỗi query và key có thêm một phần nhỏ riêng $d_R = 64$ chiều mang thông tin vị trí. Phần key này **dùng chung cho mọi head** và được lưu thẳng vào cache bên cạnh $c_t$. Phần còn lại (không xoay) đi qua đường latent và được hấp thụ như trên.
 

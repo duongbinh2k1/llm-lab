@@ -97,7 +97,7 @@ Con số $\sqrt{d_k}$ không phải định luật. Nó là một lựa chọn �
 
 ## Softmax ổn định và giá trị bị chặn
 
-Mọi điều của module Numerical Computing áp dụng nguyên vẹn ở đây. Điểm attention có thể lớn (nhất là khi training với FP16/BF16), nên softmax **phải** trừ max theo từng hàng:
+Mọi điều của mục 2.6 áp dụng nguyên vẹn ở đây. Điểm attention có thể lớn (nhất là khi training với FP16/BF16), nên softmax **phải** trừ max theo từng hàng:
 
 ```python
 s = s - s.max(axis=-1, keepdims=True)
@@ -123,9 +123,9 @@ scores = q @ k.swapaxes(-1, -2) / np.sqrt(d_k)   # (B, H, N, N)
 
 ## Attention không biết thứ tự
 
-Nếu hoán vị các token đầu vào, $Q$, $K$, $V$ hoán vị theo, $S$ hoán vị cả hàng lẫn cột, và đầu ra hoán vị đúng như đầu vào: attention là **equivariant với phép hoán vị**. Nó coi đầu vào như một **tập hợp**, không phải một chuỗi. "Chó cắn người" và "người cắn chó" cho cùng một tập vector đầu ra.
+Nếu hoán vị các token đầu vào, $Q$, $K$, $V$ hoán vị theo, $S$ hoán vị cả hàng lẫn cột, và đầu ra hoán vị đúng như đầu vào: attention **đẳng biến với hoán vị** (permutation equivariant). Nó coi đầu vào như một **tập hợp**, không phải một chuỗi. "Chó cắn người" và "người cắn chó" cho cùng một tập vector đầu ra.
 
-Vì vậy Transformer phải đưa thông tin vị trí vào riêng: cộng positional embedding vào $x$ (GPT-2), hay xoay $q$ và $k$ theo vị trí (RoPE, dùng trong Llama, Mistral, Qwen, DeepSeek). Mục 8 (Transformer Architecture) của roadmap sẽ đi sâu vào RoPE; ở đây chỉ cần nhớ rằng bản thân phép attention không phân biệt thứ tự.
+Vì vậy Transformer phải đưa thông tin vị trí vào riêng: cộng positional embedding vào $x$ (GPT-2), hay xoay $q$ và $k$ theo vị trí (RoPE, dùng trong Llama, Mistral, Qwen, DeepSeek). Mục 8.1 đi sâu vào việc này (bài 1: các cách mã hóa vị trí tuyệt đối và tương đối; bài 2: RoPE); ở đây chỉ cần nhớ rằng bản thân phép attention không phân biệt thứ tự.
 
 :::question attention-properties
 
@@ -139,7 +139,7 @@ Vì vậy Transformer phải đưa thông tin vị trí vào riêng: cộng posi
 | softmax | cỡ $5N^2$ (max, trừ, exp, tổng, chia) | $N^2$ |
 | $O = PV$ | $2N^2 d$ | $N \times d$ |
 
-Cả hai phép nhân đều **bậc hai theo $N$**. Đó là lý do ngữ cảnh dài đắt: gấp đôi độ dài thì gấp bốn chi phí phần attention. Với $N = 4096$ và $d = 128$, riêng $QK^\top$ của một head là $2 \cdot 4096^2 \cdot 128 \approx 4{,}3$ GFLOP, và ma trận $S$ ở FP32 chiếm $4096^2 \cdot 4$ byte $= 64$ MiB. Một layer 32 head là 2 GiB chỉ cho ma trận điểm, cho một chuỗi. Bài Online softmax đã chỉ ra cách FlashAttention tránh không bao giờ lưu ma trận đó.
+Cả hai phép nhân đều **bậc hai theo $N$**. Đó là lý do ngữ cảnh dài đắt: gấp đôi độ dài thì gấp bốn chi phí phần attention. Với $N = 4096$ và $d = 128$, riêng $QK^\top$ của một head là $2 \cdot 4096^2 \cdot 128 \approx 4{,}3$ GFLOP, và ma trận $S$ ở FP32 chiếm $4096^2 \cdot 4$ byte $= 64$ MiB. Một layer 32 head là 2 GiB chỉ cho ma trận điểm, cho một chuỗi. Mục 2.6, bài 4 đã chỉ ra cách FlashAttention tránh không bao giờ lưu ma trận đó.
 
 So sánh với các phép chiếu: tính $Q, K, V$ và phép chiếu đầu ra $W_O$ (bài sau) là bốn phép nhân $N \times d_{\text{model}}$ với $d_{\text{model}} \times d_{\text{model}}$, tổng $8 N d_{\text{model}}^2$ FLOP. Phần lõi attention trên mọi head là $4 N^2 d_{\text{model}}$ FLOP (vì $H \cdot d = d_{\text{model}}$). Hai phần bằng nhau khi
 

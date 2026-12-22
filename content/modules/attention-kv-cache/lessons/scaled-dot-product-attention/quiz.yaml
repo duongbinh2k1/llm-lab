@@ -85,7 +85,7 @@ questions:
     answer: [0, 2, 3]
     explanation: >-
       Softmax chạy theo hàng (trục key), nên mỗi hàng là một phân phối, tổng 1; cột thì không có ràng buộc gì.
-      Attention equivariant với hoán vị: nó không biết thứ tự, đó là lý do cần positional encoding. Mỗi hàng
+      Attention đẳng biến với hoán vị: nó không biết thứ tự, đó là lý do cần positional encoding. Mỗi hàng
       của O là trung bình có trọng số dương, tổng 1, của các hàng V, nên từng thành phần nằm trong [min, max]
       của cột tương ứng. Softmax bất biến khi **cộng** một hằng số, không phải khi **nhân**: nhân 2 làm phân
       phối nhọn hơn, chính là hiệu ứng của √d_k.

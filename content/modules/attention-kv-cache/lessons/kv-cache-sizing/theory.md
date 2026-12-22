@@ -98,7 +98,7 @@ Số chuỗi tỉ lệ nghịch với độ dài ngữ cảnh. Nhân đôi ngữ
 
 Công thức trên giả định mỗi chuỗi chỉ chiếm đúng số token nó có. Các hệ thống đời đầu cấp phát trước cho mỗi request một vùng liên tục đủ cho **độ dài tối đa** có thể đạt, vì không biết trước câu trả lời dài bao nhiêu. Một request cho phép 32K token nhưng chỉ dùng 2K vẫn giữ chỗ cho 32K. Bài báo vLLM (Kwon và cộng sự, 2023) đo được rằng trong các hệ thống như vậy, chỉ khoảng 20-38% bộ nhớ KV cache thực sự chứa trạng thái của token; phần còn lại bị giữ chỗ trước hoặc phân mảnh.
 
-PagedAttention giải quyết việc này như bộ nhớ ảo: chia cache thành các block nhỏ cố định (ví dụ 16 token), cấp phát block khi chuỗi dài thêm, và một bảng ánh xạ từ vị trí logic sang block vật lý. Lãng phí chỉ còn ở block cuối cùng chưa đầy của mỗi chuỗi. Mục 18 (KV Cache Management) của roadmap sẽ cài nó.
+PagedAttention giải quyết việc này như bộ nhớ ảo: chia cache thành các block nhỏ cố định (ví dụ 16 token), cấp phát block khi chuỗi dài thêm, và một bảng ánh xạ từ vị trí logic sang block vật lý. Lãng phí chỉ còn ở block cuối cùng chưa đầy của mỗi chuỗi. Mục 18.1, bài 1 sẽ cài nó.
 
 ## Cache và thời gian decode
 
@@ -132,7 +132,7 @@ Mỗi số hạng của công thức là một cách thu nhỏ cache, và mỗi 
 | Lượng tử hóa KV | $b$ | Sai số trong attention, nhất là với key có các kênh giá trị lớn |
 | Chia sẻ prefix | số chuỗi giữ bản sao riêng | Chỉ có lợi khi nhiều request chung prompt (system prompt, few-shot) |
 
-Lượng tử hóa KV cache là cách duy nhất trong bảng giảm **byte mỗi token** mà không cần huấn luyện lại (chia sẻ prefix cũng không cần, nhưng nó giảm số bản sao chứ không giảm byte mỗi token). FP8 (E4M3 hoặc E5M2, như ở module Numerical Computing) chia đôi cache và được vLLM, TensorRT-LLM hỗ trợ sẵn, thường với một scale cho mỗi tensor. Các phương pháp 4 bit hay 2 bit cần cẩn thận hơn: KIVI (Liu và cộng sự, 2024) chỉ ra rằng key có vài **kênh** (chiều) mang giá trị lớn ổn định, nên lượng tử hóa key theo kênh còn value theo token.
+Lượng tử hóa KV cache là cách duy nhất trong bảng giảm **byte mỗi token** mà không cần huấn luyện lại (chia sẻ prefix cũng không cần, nhưng nó giảm số bản sao chứ không giảm byte mỗi token). FP8 (E4M3 hoặc E5M2, như ở mục 2.6, bài 1) chia đôi cache và được vLLM, TensorRT-LLM hỗ trợ sẵn, thường với một scale cho mỗi tensor. Các phương pháp 4 bit hay 2 bit cần cẩn thận hơn: KIVI (Liu và cộng sự, 2024) chỉ ra rằng key có vài **kênh** (chiều) mang giá trị lớn ổn định, nên lượng tử hóa key theo kênh còn value theo token.
 
 Các cách kết hợp với nhau: GQA-8 với cache FP8 cho Llama 3 8B tốn 64 KiB mỗi token, nhỏ hơn MHA BF16 tám lần.
 
@@ -157,7 +157,7 @@ Cả hai bản đều gọi model $T$ lần. Bản có cache gần như chỉ c�
 
 Trên GPU với model thật, hiện tượng tương tự xảy ra theo cách khác: decode một token bị giới hạn bởi băng thông (đọc trọng số), còn chạy lại $n$ token thì dùng cùng lượng đọc trọng số đó cho $n$ token. Cho tới khi phép tính trở thành nút cổ chai, chạy lại cả chuỗi tốn **gần như cùng thời gian** với chạy một token. Đó là lý do speculative decoding hoạt động: kiểm tra vài token đoán trước tốn gần bằng sinh một token.
 
-Bài học: đếm FLOP hay đếm token cho cận trên của lợi ích, không cho con số thật. Muốn dự đoán đúng phải biết nút cổ chai nằm ở đâu. Module `perf-modeling` tiếp theo xây chính công cụ đó: roofline.
+Bài học: đếm FLOP hay đếm token cho cận trên của lợi ích, không cho con số thật. Muốn dự đoán đúng phải biết nút cổ chai nằm ở đâu. Mục 14, bài 2 xây chính công cụ đó: roofline.
 
 :::exercise benchmark-kv-cache
 
