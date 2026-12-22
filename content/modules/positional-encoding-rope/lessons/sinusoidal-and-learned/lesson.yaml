@@ -1,0 +1,11 @@
+id: sinusoidal-and-learned
+title: Vị trí tuyệt đối và tương đối
+summary: "Vì sao attention cần thông tin vị trí (đẳng biến với hoán vị, kiểm tra bằng số, và mask nhân quả phá nó), positional encoding sinusoidal với tần số, bước sóng và phép xoay theo khoảng dịch, embedding vị trí học được của GPT-2 và chuyện gì xảy ra sau độ dài đã huấn luyện, vị trí tương đối của Shaw và cộng sự, bucket của T5 và ALiBi, NoPE, và một thí nghiệm ngoại suy độ dài trên hai bài toán chép token (độ trễ 1 và 4)."
+estimated_minutes: 90
+objectives:
+  - Chứng minh attention không mask đẳng biến với hoán vị và giải thích vì sao mask nhân quả phá tính chất đó.
+  - Tính bảng positional encoding sinusoidal, bước sóng của từng cặp chiều, và ma trận xoay đưa PE(p) thành PE(p + k).
+  - Đếm tham số của embedding vị trí học được và giải thích giới hạn độ dài của nó.
+  - Tính bucket vị trí tương đối của T5 và bias của ALiBi với mask nhân quả cho các query cuối.
+  - Đọc kết quả ngoại suy độ dài của các cách mã hóa vị trí và giải thích vì sao chúng khác nhau.
+exercises: [position-encodings]

@@ -1,0 +1,49 @@
+id: position-encodings
+title: Bảng sinusoidal, ALiBi và bucket của T5
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `positions.py` bằng NumPy (được dùng `math`). Có sẵn các hằng số `DEFAULT_BASE = 10000.0`,
+  `T5_NUM_BUCKETS = 32`, `T5_MAX_DISTANCE = 128`, `ALIBI_MAX_EXPONENT = 8.0`, hàm `as_finite_2d(name, values)` (bản
+  sao float64 2-D hữu hạn, không rỗng, `ValueError` khi sai) và hàm kiểm tra `_check_dims(d_model, base)`
+  (`ValueError` khi `d_model` lẻ hay `< 2`, hay `base <= 1`). Mọi hàm trả về mảng mới và không sửa dữ liệu vào.
+
+  - `sinusoidal_frequencies(d_model, base=10000.0)`: `w_i = base ** (-2 i / d_model)` với `i = 0 .. d_model/2 - 1`,
+    float64 dạng `(d_model // 2,)`. `ValueError` khi `d_model` lẻ hay `< 2`, hay `base <= 1`.
+  - `sinusoidal_table(n_positions, d_model, base=10000.0)`: float64 `(n_positions, d_model)` với
+    `PE[p, 2i] = sin(p w_i)` và `PE[p, 2i + 1] = cos(p w_i)`. `ValueError` khi `n_positions < 1` hay như trên.
+  - `offset_matrix(k, d_model, base=10000.0)`: ma trận `(d_model, d_model)` đường chéo khối, khối `i` (hàng và cột
+    `2i, 2i + 1`) là `[[cos(k w_i), sin(k w_i)], [-sin(k w_i), cos(k w_i)]]`, để `PE[p + k] = M_k @ PE[p]`; `k` có thể
+    âm. `ValueError` khi `d_model` hay `base` sai như trên.
+  - `attention(x, w_q, w_k, w_v, causal=False, bias=None)`: attention một head `softmax(Q K^T / sqrt(d_k) + bias) V`
+    với `Q = x @ w_q`, `K = x @ w_k`, `V = x @ w_v`; `x` `(n, d)`, `w_q` và `w_k` `(d, d_k)`, `w_v` `(d, d_v)`. `bias`
+    (nếu có) đúng dạng `(n, n)` (không broadcast), được chứa `-inf` nhưng không NaN. Với `causal`, query `i` chỉ nhìn
+    key `j <= i`. Softmax trừ max của hàng trước khi `exp`. Trả về `(n, d_v)`. `ValueError` khi các dạng không khớp,
+    `x` không 2-D, `x` hay trọng số không hữu hạn, hoặc khi sau bias và mask có một hàng điểm toàn `-inf` (query
+    không nhìn được key nào; thông báo lỗi chứa chữ `visible`).
+  - `permutation_gap(x, perm, w_q, w_k, w_v, causal=False)`: `float` bằng `max |attention(x[perm]) -
+    attention(x)[perm]|` với cùng trọng số và cờ `causal`. `ValueError` khi `perm` không phải mảng số nguyên, hay
+    không phải một hoán vị của `range(n)` (sai độ dài, có phần tử lặp hay thiếu).
+  - `_slopes_power_of_two(n_heads)`: list `n_heads` slope khi `n_heads` là lũy thừa của 2, tức dãy cấp số nhân
+    `start ** 1, ..., start ** n_heads` với `start = 2 ** (-ALIBI_MAX_EXPONENT / n_heads)`.
+  - `alibi_slopes(n_heads)`: float64 `(n_heads,)`. Với `n` là lũy thừa của 2: `_slopes_power_of_two(n)`. Ngược lại,
+    với `c` là lũy thừa của 2 lớn nhất không vượt `n`: `c` slope của `c` head, nối với `n - c` phần tử đầu của
+    `alibi_slopes(2 * c)[0::2]`. `ValueError` khi `n_heads < 1`.
+  - `alibi_bias(n_heads, n_q, n_k)`: float64 `(n_heads, n_q, n_k)`. Các query là `n_q` vị trí **cuối** trong `n_k`
+    vị trí: hàng `r` ở vị trí tuyệt đối `i = r + n_k - n_q`. Phần tử `[h, r, j]` là `slopes[h] * (j - i)` khi
+    `j <= i` và `-inf` khi `j > i`. `ValueError` khi `n_q < 1`, `n_q > n_k` hay `n_heads < 1`.
+  - `t5_relative_bucket(relative_position, bidirectional=True, num_buckets=32, max_distance=128)`: mảng `int64` cùng
+    dạng với `relative_position` (mảng số nguyên, vị trí key trừ vị trí query). Nếu `bidirectional`: chia đôi
+    `num_buckets`, cộng `num_buckets` (đã chia đôi) cho các khoảng dịch dương, khoảng cách là `|rel|`. Ngược lại khoảng
+    cách là `max(-rel, 0)`. Với `max_exact = num_buckets // 2` (sau khi chia đôi): khoảng cách nhỏ hơn `max_exact` là
+    bucket của chính nó; từ `max_exact` trở lên thì `max_exact + int(log(distance / max_exact) / log(max_distance /
+    max_exact) * (num_buckets - max_exact))`, tính ở float64 rồi cắt phần thập phân, chặn trên ở `num_buckets - 1`.
+    `ValueError` khi đầu vào rỗng hay không phải số nguyên, `num_buckets < 4` (kiểm tra trước khi chia đôi) hay
+    `max_distance <= max_exact`.
+files: [positions.py]
+hints:
+  - "Bảng: angles = np.arange(n)[:, None] * w; gán table[:, 0::2] = np.sin(angles) và table[:, 1::2] = np.cos(angles)."
+  - "offset_matrix: với even = np.arange(0, d, 2), gán m[even, even] = cos, m[even, even + 1] = sin, m[even + 1, even] = -sin, m[even + 1, even + 1] = cos. Kiểm tra bằng sinusoidal_table(10, d)[3] @ M_2.T so với hàng 5."
+  - "Mask nhân quả: np.where(np.tril(np.ones((n, n), dtype=bool)), scores, -np.inf). Sau bias và mask, kiểm tra np.isneginf(scores).all(axis=1).any() trước khi trừ max của hàng."
+  - "ALiBi với 12 head: 2^-1 ... 2^-8 rồi 2^-0.5, 2^-1.5, 2^-2.5, 2^-3.5. Vị trí query: np.arange(n_q)[:, None] + (n_k - n_q)."
+  - "T5: tính log trên một mảng đã thay các khoảng cách nhỏ bằng max_exact (tránh log(0)), rồi chọn bằng np.where(distance < max_exact, distance, large)."

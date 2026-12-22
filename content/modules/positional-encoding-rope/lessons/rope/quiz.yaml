@@ -1,0 +1,103 @@
+questions:
+  - id: rope-relative
+    type: single
+    prompt: >-
+      Với RoPE, R_p là ma trận xoay của vị trí p (đường chéo khối, khối i xoay góc p·θ_i). Query ở vị trí m = 10, key
+      ở vị trí n = 7. Điểm (R_10 q) · (R_7 k) bằng biểu thức nào?
+    options:
+      - "q · R_(−3) k, tức q^T R_(n−m) k: chỉ phụ thuộc khoảng cách"
+      - "q · R_17 k: các góc cộng lại"
+      - "q · k: phép xoay giữ chuẩn nên không đổi tích vô hướng"
+      - "q · R_70 k: các góc nhân lại"
+    answer: 0
+    explanation: >-
+      (R_m q)^T (R_n k) = q^T R_m^T R_n k, và R_m^T R_n = R_(n−m) vì các phép xoay cùng tâm giao hoán. Với m = 10, n = 7
+      là R_(−3): mọi cặp vị trí cách nhau 3 cho cùng điểm với cùng nội dung. Phép xoay giữ chuẩn của từng vector,
+      nhưng không giữ tích vô hướng giữa hai vector bị xoay những góc khác nhau.
+
+  - id: rope-wavelength
+    type: numeric
+    prompt: >-
+      RoPE với head_dim 128 và base 500 000 (Llama 3): θ_i = 500 000^(−2i/128), i = 0..63. Bao nhiêu cặp có bước sóng
+      2π/θ_i lớn hơn 8 192 token, tức chưa xoay hết một vòng trong ngữ cảnh 8 192 lúc huấn luyện?
+    answer: 29
+    tolerance_pct: 0
+    explanation: >-
+      2π · 500 000^(2i/128) > 8 192 khi 2i/128 > ln(8 192/2π)/ln(500 000) = 7,173/13,122 = 0,5467, tức i > 34,98,
+      nên i = 35..63: 29 cặp. Với base 10 000 chỉ có 14 cặp như vậy. Base lớn hơn cho nhiều cặp xoay chậm hơn, phân
+      biệt được khoảng cách xa hơn.
+
+  - id: rope-layouts
+    type: matching
+    prompt: Ghép mỗi chi tiết cài đặt RoPE với mô tả đúng.
+    pairs:
+      - left: "Cặp chiều (2i, 2i + 1), view_as_complex trong code của Meta"
+        right: "Cách xếp cặp xen kẽ (interleaved) của bài báo RoPE và của GPT-J"
+      - left: "rotate_half(x) = cat(-x2, x1) trong transformers"
+        right: "Cách xếp hai nửa: cặp chiều (i, i + d_head/2) của Llama và GPT-NeoX trên Hugging Face"
+      - left: "permute(w_q), permute(w_k) trong convert_llama_weights_to_hf.py"
+        right: "Đổi thứ tự hàng trong mỗi head để cách hai nửa cho cùng điểm với cách cặp xen kẽ"
+      - left: "partial_rotary_factor: 0.4 của Phi-2"
+        right: "Chỉ 32 trong 80 chiều của mỗi head được xoay"
+    explanation: >-
+      Hai cách xếp cặp là cùng phép toán sau một hoán vị các chiều của head, và hoán vị chiều của q là hoán vị hàng
+      của W_Q; W_V và W_O không đổi. Quên hoán vị vẫn cho điểm đúng ở vị trí 0 (góc bằng 0) nhưng sai 33 % ở các vị
+      trí khác trong thí nghiệm của bài. RoPE một phần xoay rotary_dim chiều đầu và giữ nguyên phần còn lại.
+
+  - id: bf16-positions
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import torch
+
+      pos = torch.tensor([255.0, 256.0, 257.0, 5000.0])
+      print(pos.to(torch.bfloat16).tolist())
+    answers: ["[255.0, 256.0, 256.0, 4992.0]"]
+    explanation: >-
+      BF16 có 7 bit định trị cộng một bit ẩn, nên chỉ biểu diễn đúng mọi số nguyên tới 256. Từ 256 tới 512 các số cách
+      nhau 2, và 257 nằm giữa 256 và 258, làm tròn về số chẵn là 256. Từ 4 096 tới 8 192 các số cách nhau 32, và 5 000
+      làm tròn về 156 · 32 = 4 992. Với θ_0 = 1 rad mỗi token, sai 8 vị trí là sai 8 radian: vì vậy góc của RoPE luôn
+      tính ở FP32.
+
+  - id: decode-with-rope
+    type: ordering
+    prompt: >-
+      Sắp xếp các bước của một bước decode trong một lớp attention dùng RoPE và KV cache, khi cache đang có c token.
+    items:
+      - "Chiếu token mới ra q, k, v"
+      - "Xoay q và k theo vị trí tuyệt đối c"
+      - "Ghi k đã xoay và v vào cache ở ô c"
+      - "Tính điểm của q với mọi key trong cache (c + 1 key) và softmax"
+      - "Lấy trung bình có trọng số của các value và chiếu ra W_O"
+    explanation: >-
+      Key được lưu sau khi xoay theo vị trí của chính nó, nên các key cũ không bao giờ phải xoay lại; token mới ở vị
+      trí bằng độ dài cache (mục 8.3–8.6, bài 4). Value không bị xoay. Nếu hệ số co giãn RoPE đổi theo độ dài (dynamic
+      NTK), các key đã xoay trong cache sẽ sai; khi đó phải lưu key trước khi xoay.
+
+  - id: llama3-band
+    type: numeric
+    prompt: >-
+      Quy tắc llama3 với factor 8, low_freq_factor 1, high_freq_factor 4, original_max_position_embeddings 8192. Một cặp
+      có bước sóng đúng 4 096 token. Tần số mới bằng tần số cũ chia cho bao nhiêu?
+    answer: 2.4
+    tolerance_pct: 0.5
+    explanation: >-
+      4 096 nằm giữa 2 048 (= 8 192/4) và 8 192 (= 8 192/1), nên thuộc dải giữa. σ = (8 192/4 096 − 1)/(4 − 1) = 1/3,
+      tần số mới = (1 − 1/3) θ/8 + (1/3) θ = θ (1/12 + 4/12) = 5θ/12, tức chia cho 12/5 = 2,4. Cặp có bước sóng dưới
+      2 048 giữ nguyên, trên 8 192 bị chia 8.
+
+  - id: context-extension
+    type: multi
+    prompt: Những phát biểu nào về các cách kéo dài ngữ cảnh của RoPE là đúng?
+    options:
+      - "Position interpolation chia mọi tần số cho s = L'/L, nên cặp nhanh nhất cũng xoay chậm đi s lần"
+      - "NTK-aware đổi base thành b · s^(d_head/(d_head − 2)): cặp nhanh nhất giữ nguyên, cặp chậm nhất bị chia đúng s"
+      - "YaRN nhân cả cos và sin với 0,1 ln s + 1, nên logit attention nhân với bình phương hệ số đó"
+      - "Quy tắc llama3 chia tần số của mọi cặp cho 8"
+      - "Các phương pháp này đòi viết lại kernel attention vì công thức softmax thay đổi"
+    answer: [0, 1, 2]
+    explanation: >-
+      PI co đều mọi vị trí, nên hai token liền nhau khó phân biệt hơn; NTK-aware và các cách theo bước sóng
+      (NTK-by-parts, YaRN, llama3) giữ nguyên các cặp nhanh và chỉ co các cặp chậm. Llama 3.1 giữ nguyên 29 cặp đầu,
+      chia 8 cho 29 cặp cuối và nội suy 6 cặp ở giữa. Tất cả chỉ đổi inv_freq hay hệ số của cos, sin, nên kernel không
+      đổi; với s = 8, hệ số YaRN là 1,208 và logit nhân 1,459.

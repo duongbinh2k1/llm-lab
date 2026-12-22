@@ -1,0 +1,12 @@
+id: positional-encoding-rope
+title: Mã hóa vị trí và RoPE
+summary: "Attention không biết thứ tự token, nên vị trí phải được đưa vào riêng: positional encoding sinusoidal suy ra từ đầu (tần số, bước sóng, dịch vị trí là một phép xoay), embedding vị trí học được của GPT-2 và giới hạn độ dài của nó, các cách mã hóa tương đối (Shaw, bucket của T5, ALiBi) và NoPE, đo trên hai bài toán ngoại suy độ dài; rồi RoPE của Llama, Mistral và Qwen: phép xoay từng cặp chiều và vì sao điểm chỉ phụ thuộc khoảng cách, base 10 000 và 500 000, suy giảm theo khoảng cách, hai cách xếp cặp và phép hoán vị trọng số khi chuyển checkpoint, RoPE một phần, độ chính xác của góc, KV cache, và các cách kéo dài ngữ cảnh (position interpolation, NTK-aware, YaRN, rope_scaling của Llama 3.1)."
+section: positional-encoding-rope
+tag: CORE
+estimated_hours: 4
+prerequisites: [linear-algebra, numerical-computing, embeddings-language-models, attention-kv-cache]
+lessons: [sinusoidal-and-learned, rope]
+milestones:
+  - Chứng minh và kiểm tra bằng số rằng attention không có mask đẳng biến với hoán vị, và rằng dịch vị trí của positional encoding sinusoidal là một phép xoay trên từng cặp chiều.
+  - Cài đặt bias của ALiBi với mask nhân quả và bucket vị trí tương đối của T5 khớp với code tham chiếu, và giải thích vì sao mỗi cách ngoại suy được hay không.
+  - Cài đặt RoPE ở cả hai cách xếp cặp, chuyển trọng số giữa chúng sao cho điểm attention không đổi, và tính tần số đã co giãn của Llama 3.1 khớp với transformers.

@@ -1,0 +1,49 @@
+id: rope-tools
+title: RoPE hai cách xếp cặp và các quy tắc kéo dài ngữ cảnh
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `rope.py` bằng NumPy (được dùng `math`). Có sẵn các hằng số `DEFAULT_BASE = 10000.0`,
+  `YARN_MSCALE = 0.1`, `LLAMA3_FACTOR = 8.0`, `LLAMA3_LOW_FREQ_FACTOR = 1.0`, `LLAMA3_HIGH_FREQ_FACTOR = 4.0`,
+  `LLAMA3_ORIGINAL_MAX_POSITIONS = 8192`, `as_positions(positions)` (bản sao float64 1-D hữu hạn, không rỗng),
+  `as_inv_freq(inv_freq)` (bản sao float64 1-D, dương, hữu hạn), hai hàm kiểm tra `_check_head_dim`, `_check_weight`,
+  hàm `_cos_sin(x, positions, inv_freq)` (kiểm tra dạng của `x`, trả về `x`
+  float64, `cos` và `sin` của các góc, `ValueError` khi sai) và `apply_rope(x, positions, inv_freq, layout="half")`
+  (gọi một trong hai hàm `apply_rope_*`). Mọi hàm trả về mảng mới, không sửa dữ liệu vào, và báo `ValueError` khi
+  đầu vào sai như mô tả.
+
+  - `rope_inv_freq(head_dim, base=10000.0)`: `base ** (-(2 i) / head_dim)` với `i = 0 .. head_dim/2 - 1`, float64.
+    `ValueError` khi `head_dim` lẻ hay `< 2`, hay `base <= 1`.
+  - `rope_angles(positions, inv_freq)`: `positions[:, None] * inv_freq[None, :]`, dạng `(n, len(inv_freq))`.
+  - `apply_rope_interleaved(x, positions, inv_freq)`: `x` dạng `(..., n, head_dim)`, hàng `t` có góc
+    `positions[t] * inv_freq[i]`; cặp `(x[..., 2i], x[..., 2i + 1]) = (a, b)` thành `(a cos - b sin, a sin + b cos)`.
+  - `apply_rope_half(x, positions, inv_freq)`: cùng phép xoay trên cặp `(x[..., i], x[..., i + head_dim/2])`, tức
+    `x * cat(cos, cos) + rotate_half(x) * cat(sin, sin)` với `rotate_half(x) = cat(-x2, x1)`. Cả hai hàm `ValueError`
+    khi `x` không hữu hạn, có ít hơn 2 chiều, hay hai chiều cuối khác `(len(positions), 2 * len(inv_freq))`.
+  - `interleaved_to_half(w, n_heads)`: với `w` dạng `(out, in)` (trọng số `W_q` hay `W_k`, mỗi head `head_dim =
+    out / n_heads` hàng liên tiếp), sắp lại hàng trong từng head: các hàng chẵn `0, 2, 4, ...` của head theo thứ tự,
+    rồi các hàng lẻ `1, 3, 5, ...`; các head giữ nguyên thứ tự. Đây là `permute` của script chuyển đổi Llama trong
+    transformers. `half_to_interleaved(w, n_heads)` là phép ngược của nó. Cả hai `ValueError` khi `w` không 2-D,
+    `n_heads < 1` hay `out` không chia hết cho `2 * n_heads`.
+  - `rope_score(q, k, m, n, inv_freq, layout="half")`: tích vô hướng (`float`) của `q` xoay ở vị trí `m` và `k` xoay
+    ở vị trí `n` (`q`, `k` là vector 1-D). `rope_score_by_offset(q, k, offset, inv_freq, layout="half")`: `q` không
+    xoay nhân với `k` xoay ở vị trí `offset`; bằng `rope_score(q, k, m, m + offset, ...)` với mọi `m`.
+  - `linear_scaled_inv_freq(inv_freq, factor)`: `inv_freq / factor`. `ValueError` khi `factor < 1` hay `inv_freq`
+    sai (kiểm tra như `as_inv_freq`).
+  - `ntk_aware_base(base, factor, head_dim)`: `base * factor ** (head_dim / (head_dim - 2))`. `ValueError` khi
+    `base <= 1`, `factor < 1`, hay `head_dim` lẻ hoặc `< 4`.
+  - `yarn_attention_factor(factor)`: `YARN_MSCALE * ln(factor) + 1` khi `factor > 1`, ngược lại `1.0`. `ValueError` khi
+    `factor <= 0`.
+  - `llama3_inv_freq(inv_freq, factor=8.0, low_freq_factor=1.0, high_freq_factor=4.0,
+    original_max_position_embeddings=8192)`: với `wavelen = 2π / inv_freq`, `L = original_max_position_embeddings`,
+    `low = L / low_freq_factor`, `high = L / high_freq_factor`: `wavelen < high` giữ nguyên; `wavelen > low` chia cho
+    `factor`; còn lại (`high <= wavelen <= low`) với `smooth = (L / wavelen - low_freq_factor) / (high_freq_factor -
+    low_freq_factor)` cho `(1 - smooth) * inv_freq / factor + smooth * inv_freq`. Tính ở float64. `ValueError` khi
+    `factor < 1`, `low_freq_factor <= 0`, `high_freq_factor <= low_freq_factor` hay `L < 1`.
+files: [rope.py]
+hints:
+  - "Cách xen kẽ: a, b = x[..., 0::2], x[..., 1::2]; ghi kết quả vào out[..., 0::2] và out[..., 1::2] của một mảng mới. Cách hai nửa: x1, x2 = x[..., :h], x[..., h:] với h = head_dim // 2, rồi np.concatenate([x1 * cos - x2 * sin, x2 * cos + x1 * sin], axis=-1)."
+  - "Kiểm tra nhanh: ở vị trí 0 cả hai cách trả về đúng x, và chuẩn của mỗi hàng không đổi ở mọi vị trí."
+  - "interleaved_to_half: w.reshape(n_heads, head_dim // 2, 2, in).transpose(0, 2, 1, 3).reshape(out, in). Phép ngược đổi chỗ hai trục giữa: reshape(n_heads, 2, head_dim // 2, in), transpose(0, 2, 1, 3), reshape(out, in). Thử trên np.arange(8.0)[:, None] với một head: interleaved_to_half cho thứ tự 0, 2, 4, 6, 1, 3, 5, 7."
+  - "rope_score: gọi apply_rope trên q[None, :] với positions [m] và k[None, :] với [n], rồi lấy tích vô hướng của hai hàng."
+  - "llama3: tính out = np.where(wavelen > low, f / factor, f), rồi np.where((wavelen >= high) & (wavelen <= low), medium, out). Hai biên 2048 và 8192 thuộc dải giữa."

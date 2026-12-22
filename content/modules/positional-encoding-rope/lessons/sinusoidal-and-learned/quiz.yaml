@@ -1,0 +1,113 @@
+questions:
+  - id: permutation-equivariance
+    type: multi
+    prompt: >-
+      X gồm n vector token, P là một ma trận hoán vị, Attn là self-attention một head với cùng trọng số. Những phát biểu
+      nào đúng?
+    options:
+      - "Không có mask, Attn(PX) = P · Attn(X) với mọi P, sai khác chỉ cỡ sai số làm tròn"
+      - "Không có mask và không có thông tin vị trí, \"chó cắn người\" và \"người cắn chó\" cho cùng một tập vector đầu ra"
+      - "Với mask nhân quả, Attn(PX) vẫn bằng P · Attn(X), vì mask chỉ đặt một số điểm thành −∞"
+      - "Với mask nhân quả, đầu ra ở vị trí 0 luôn bằng value của chính token đó"
+      - "Chia điểm cho √d_k làm attention mất tính đẳng biến với hoán vị"
+    answer: [0, 1, 3]
+    explanation: >-
+      QK^T thành P QK^T P^T, softmax theo hàng hoán vị theo, và P^T P = I nên đầu ra hoán vị đúng như đầu vào; đo được
+      chênh 3,6·10⁻¹⁵ do thứ tự cộng khác nhau. Mask nhân quả là một ma trận tam giác dưới cố định, không hoán vị theo
+      token, nên phá tính chất này (chênh 15,6 trong thí nghiệm của bài): token đầu chỉ nhìn được chính nó. Chia cho
+      một hằng số không ảnh hưởng gì tới phép hoán vị.
+
+  - id: sinusoid-wavelength
+    type: numeric
+    prompt: >-
+      Positional encoding sinusoidal với d = 512 và base 10 000. Cặp chiều i = 128 (chiều 256 và 257) xoay đủ một vòng
+      sau bao nhiêu token? Làm tròn tới 1 chữ số thập phân.
+    answer: 628.3
+    tolerance_pct: 0.1
+    unit: token
+    explanation: >-
+      ω_i = 10 000^(−2i/d) = 10 000^(−256/512) = 10 000^(−1/2) = 0,01 rad mỗi token, nên bước sóng 2π/ω = 200π ≈ 628,3
+      token. Cặp đầu có bước sóng 2π ≈ 6,28, cặp cuối (i = 255) khoảng 60 611; các bước sóng tạo thành một cấp số
+      nhân.
+
+  - id: offset-rotation
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+
+      def pe(p, d=4, base=100.0):
+          w = base ** (-np.arange(0, d, 2) / d)
+          return np.stack([np.sin(p * w), np.cos(p * w)], axis=1).ravel()
+
+      print(round(float(pe(0) @ pe(3)), 4), round(float(pe(50) @ pe(53)), 4))
+      print(round(float(pe(3) @ pe(0)), 4), round(float(pe(0) @ pe(0)), 4))
+    answers: ["-0.0347 -0.0347\n-0.0347 2.0"]
+    explanation: >-
+      Với d = 4 và base 100, hai tần số là 1 và 0,1. PE(p) · PE(p + k) = Σ cos(k ω_i) không phụ thuộc p, nên cặp (0, 3)
+      và (50, 53) cho cùng cos 3 + cos 0,3 = −0,9900 + 0,9553 = −0,0347. Tích vô hướng đối xứng nên đảo thứ tự vẫn
+      vậy, và PE(p) · PE(p) = d/2 = 2 vì mỗi cặp nằm trên đường tròn đơn vị.
+
+  - id: learned-positions
+    type: single
+    prompt: >-
+      GPT-2 bản nhỏ có bảng vị trí học được wpe với n_positions = 1024 và n_embd = 768. Phát biểu nào đúng?
+    options:
+      - "Bảng có 786 432 tham số, và không có vector vị trí nào cho token thứ 1 025 (chỉ số 1 024)"
+      - "Bảng có 786 432 tham số, và với token thứ 1 025 mô hình tự dùng lại hàng 0 nên chạy tiếp được"
+      - "Bảng có 1 024 tham số, mỗi vị trí một số vô hướng cộng vào điểm attention"
+      - "Bảng không có tham số vì được tính bằng sin và cos như Transformer gốc"
+    answer: 0
+    explanation: >-
+      1 024 · 768 = 786 432, khoảng 0,6 % trong 124 439 808 tham số của GPT-2 bản nhỏ. Bảng chỉ có 1 024 hàng, nên tra
+      chỉ số 1 024 là lỗi ra ngoài bảng; muốn dài hơn phải thêm hàng và huấn luyện tiếp. Một số vô hướng mỗi khoảng
+      cách cộng vào điểm là cách của T5, và là vị trí tương đối, không phải tuyệt đối.
+
+  - id: t5-buckets
+    type: matching
+    prompt: >-
+      Bucket T5 cho decoder (một chiều, 32 bucket, max_distance 128, như code Hugging Face). Ghép mỗi khoảng cách từ
+      query về key với bucket của nó.
+    pairs:
+      - left: "Khoảng cách 5"
+        right: "Bucket 5"
+      - left: "Khoảng cách 20"
+        right: "Bucket 17"
+      - left: "Khoảng cách 100"
+        right: "Bucket 30"
+      - left: "Khoảng cách 1 000"
+        right: "Bucket 31"
+    explanation: >-
+      Khoảng cách dưới 16 (max_exact = 32/2) là bucket của chính nó. Từ 16 trở lên, bucket = 16 + int(log(khoảng
+      cách/16) / log(128/16) · 16): với 20 là 16 + int(1,72) = 17, với 100 là 16 + int(14,1) = 30. Mọi khoảng cách từ
+      113 trở lên cho giá trị ≥ 31 và bị chặn ở bucket cuối 31, nên 1 000 và 113 không phân biệt được.
+
+  - id: alibi-bias
+    type: numeric
+    prompt: >-
+      Một mô hình ALiBi có 8 head. Head cuối có slope 1/256. Bias mà head này cộng vào điểm của query ở vị trí 600 với
+      key ở vị trí 88 là bao nhiêu?
+    answer: -2
+    tolerance_pct: 0
+    tolerance_abs: 0.001
+    explanation: >-
+      Bias là m · (j − i) = (88 − 600)/256 = −512/256 = −2. Slope của 8 head là 1/2, 1/4, …, 1/256 (cấp số nhân bắt
+      đầu từ 2^(−8/8) = 1/2). Bias không chia cho √d_k, và với key sau query (j > i) mask nhân quả đặt −∞.
+
+  - id: extrapolation-order
+    type: ordering
+    prompt: >-
+      Bài báo ALiBi huấn luyện cùng một mô hình ngôn ngữ trên chuỗi L = 512 với bốn cách mã hóa vị trí và đo perplexity
+      trên chuỗi dài hơn. Sắp xếp theo số token sau L mà perplexity còn cải thiện, từ ít nhất tới nhiều nhất.
+    items:
+      - "Sinusoidal"
+      - "Rotary (RoPE)"
+      - "Bias của T5"
+      - "ALiBi"
+    explanation: >-
+      Trên WikiText-103 với L = 512: sinusoidal cải thiện tới khoảng 20 token sau L, rotary tới khoảng 200, T5 tới
+      khoảng 600, còn ALiBi tới ít nhất khoảng 3L và vẫn cải thiện khi chuỗi dài hơn 12 000 token. Sinusoidal đưa vào
+      đầu vào những vector vị trí chưa từng thấy, lạ với mọi lớp phía sau. RoPE và các bias tương đối không có vấn đề
+      đó ở mức đầu vào, nhưng RoPE vẫn gặp góc mới ở các cặp chậm, T5 gom mọi khoảng cách xa vào một bucket học được
+      và huấn luyện chậm ít nhất gấp đôi, còn ALiBi có bias giảm tuyến tính không cần học: ở khoảng cách mới, bias chỉ
+      âm hơn, nên mô hình vẫn tập trung vào các token gần như lúc huấn luyện.

@@ -1,0 +1,11 @@
+id: rope
+title: Rotary position embedding (RoPE)
+summary: "RoPE như Llama, Mistral và Qwen dùng: xoay từng cặp chiều của q và k theo vị trí và chứng minh điểm chỉ phụ thuộc khoảng cách, tần số và base (10 000, 500 000), suy giảm theo khoảng cách đo được, hai cách xếp cặp (cặp xen kẽ của bài báo và Meta, hai nửa của Hugging Face) và phép hoán vị trọng số khi chuyển checkpoint, RoPE một phần, bảng cos/sin và độ chính xác của góc ở BF16 và FP32, RoPE với KV cache, padding và packing, và kéo dài ngữ cảnh: position interpolation, NTK-aware, YaRN và rope_scaling của Llama 3.1."
+estimated_minutes: 110
+objectives:
+  - Viết RoPE như phép xoay từng cặp chiều và chứng minh q_m · k_n chỉ phụ thuộc m − n.
+  - Tính tần số và bước sóng của RoPE theo base và d_head (head_dim), và giải thích vì sao Llama 3 tăng base lên 500 000.
+  - Cài đặt RoPE ở cả hai cách xếp cặp và phép hoán vị hàng của W_q, W_k giữa chúng.
+  - Giải thích vì sao góc phải tính ở FP32 và so sai số của điểm attention khi tính góc ở BF16, ở FP32 và khi ép cos, sin về BF16.
+  - So sánh position interpolation, NTK-aware, YaRN và cách co giãn của Llama 3.1, và tính tần số đã co giãn từ config.
+exercises: [rope-tools]

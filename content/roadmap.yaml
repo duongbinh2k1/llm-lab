@@ -235,6 +235,13 @@ phases:
         tag: CORE
         summary: Positional encoding, khối decoder-only hoàn chỉnh, sampling. Attention và KV cache ở mục 8.3-8.6.
         topics: [positional encoding, RoPE, decoder-only block, sampling]
+      - id: positional-encoding-rope
+        title: "8.1 Mã hóa vị trí và RoPE"
+        tag: CORE
+        summary: Vì sao attention cần thông tin vị trí, positional encoding sinusoidal và học được, vị trí tương đối của Shaw, T5 và ALiBi, RoPE với hai cách xếp cặp và độ chính xác của góc, và các cách kéo dài ngữ cảnh.
+        topics: [permutation equivariance, causal mask as position signal, sinusoidal positional encoding, frequencies and wavelengths, shift as rotation, learned absolute position embeddings, GPT-2 wpe, length extrapolation, Shaw relative positions, T5 relative position buckets, ALiBi, ALiBi slopes, recency bias, NoPE, copy-task extrapolation, RoPE, rotation matrices, relative-offset property, rope_theta, long-term decay, interleaved vs rotate_half layouts, Q/K weight permutation, convert_llama_weights_to_hf, partial rotary, cos/sin cache, inv_freq buffer, BF16 angle error, RoPE and KV cache, chunked prefill, sliding window, position_ids with padding, packing, position interpolation, NTK-aware scaling, dynamic NTK, NTK-by-parts, YaRN, attention temperature, Llama 3.1 rope_scaling, passkey retrieval]
+        project: Bảng sinusoidal và ma trận dịch vị trí M_k, attention với mask nhân quả và bias cùng phép đo đẳng biến với hoán vị, slope và bias của ALiBi cho các query cuối (kể cả số head không là lũy thừa của 2), bucket vị trí tương đối của T5 khớp Hugging Face; RoPE ở hai cách xếp cặp, phép hoán vị hàng W_q, W_k giữa chúng và phép ngược, điểm chỉ phụ thuộc khoảng cách, và tần số co giãn của position interpolation, NTK-aware, YaRN và Llama 3.1 khớp transformers.
+        module: positional-encoding-rope
       - id: attention-kv-cache
         title: "8.3-8.6 Attention & KV Cache"
         tag: CORE
