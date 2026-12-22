@@ -119,9 +119,9 @@ Tiêu đề, chủ đề, project và milestone vẫn phải đối chiếu vớ
 | 3.2 | `pandas-data` | (đã xong) dataframes-and-groupby, cleaning-and-joins, memory-and-performance | python |
 | 3.3 | `statistics-experiments` | (đã xong) confidence-and-bootstrap, hypothesis-tests, benchmarking-statistics | python |
 | 4.1 | `linear-models` | (đã xong) linear-regression, logistic-regression, regularization | python |
-| 4.2 | `model-evaluation` | splits-and-cross-validation, metrics, bias-variance | python |
-| 4.3 | `trees-ensembles` | decision-trees, random-forests-and-boosting | python |
-| 4.4 | `unsupervised-learning` | k-means, pca | python |
+| 4.2 | `model-evaluation` | (đã xong) splits-and-cross-validation, metrics, bias-variance | python |
+| 4.3 | `trees-ensembles` | (đã xong) decision-trees, random-forests-and-boosting | python |
+| 4.4 | `unsupervised-learning` | (đã xong) k-means, pca | python |
 | 5.1 | `micrograd-autograd` | computational-graphs, reverse-mode-autodiff, tensor-autograd | python |
 | 5.2 | `neural-networks` | mlp-and-activations, initialization-and-normalization, optimizers-sgd-adam | python |
 | 5.3 | `pytorch-training` | tensors-and-modules, training-loop-and-data, mixed-precision-and-checkpointing | python |
