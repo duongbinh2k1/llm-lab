@@ -136,13 +136,13 @@ Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục
 | 8.3-8.6 | `attention-kv-cache` | (đã xong) | python |
 | 8.7 | `mini-gpt` | (đã xong) assembling-gpt, training-a-small-gpt | python |
 | 8.8 | `sampling-decoding` | (đã xong) greedy-temperature-top-k-top-p, beam-and-constraints | python |
-| 8.9 | `encoder-models` | bidirectional-encoders (BERT, MLM, pooling, bi-encoder và cross-encoder: nền của mục 10.1), encoder-decoder-cross-attention (T5, Whisper, cache của cross-attention tính một lần) | python |
-| 8.10 | `mixture-of-experts` | routing-and-load-balancing (router top-k, gating, loss cân bằng tải, capacity và token bị bỏ, shared expert), moe-cost (tham số tổng và tham số hoạt động, FLOP so với byte trọng số khi decode theo batch; nền của expert parallelism ở mục 23.1) | python |
+| 8.9 | `encoder-models` | (đã xong) bidirectional-encoders (BERT, MLM, pooling, bi-encoder và cross-encoder: nền của mục 10.1), encoder-decoder-cross-attention (T5, Whisper, cache của cross-attention tính một lần) | python |
+| 8.10 | `mixture-of-experts` | (đã xong) routing-and-load-balancing (router top-k, gating, loss cân bằng tải, capacity và token bị bỏ, shared expert), moe-cost (tham số tổng và tham số hoạt động, FLOP so với byte trọng số khi decode theo batch; nền của expert parallelism ở mục 23.1) | python |
 | 8.11 | `state-space-models` (OPTIONAL) | linear-attention-and-recurrence (ôn RNN/LSTM của mục 7.2, linear attention như một RNN), selective-ssm-and-hybrids (Mamba, scan song song, mô hình lai; trạng thái cố định so với KV cache lớn dần). Toán dạy tại chỗ: tích chập và FFT, vì SSM tuyến tính bất biến theo thời gian tính được như một phép tích chập dài | python |
 | 9.1 | `pretraining-scaling` | data-and-tokens, compute-6nd, scaling-laws | python |
 | 9.2 | `fine-tuning-lora` | full-fine-tuning, lora-and-qlora | python |
 | 9.3 | `post-training` | sft, reward-models-rlhf, dpo-and-grpo. Toán dạy tại chỗ: tối ưu có ràng buộc và nhân tử Lagrange, để suy ra nghiệm đóng của RL có ràng buộc KL mà DPO dựa vào | python |
-| 10.1 | `retrieval` | embeddings-for-search, ann-indexes. Toán dạy tại chỗ: bất đẳng thức tập trung và chiếu ngẫu nhiên (Johnson–Lindenstrauss), vì sao LSH, ANN và nén embedding giữ được khoảng cách | python |
+| 10.1 | `retrieval` | embeddings-for-search (huấn luyện contrastive của mô hình embedding: InfoNCE, negative trong batch và hard negative; đánh giá truy hồi; kiến trúc encoder, pooling, bi-encoder và cross-encoder đã có ở mục 8.9, bài 1: chỉ nhắc lại), ann-indexes. Toán dạy tại chỗ: bất đẳng thức tập trung và chiếu ngẫu nhiên (Johnson–Lindenstrauss), vì sao LSH, ANN và nén embedding giữ được khoảng cách | python |
 | 10.2 | `rag-pipelines` | chunking-and-retrieval, evaluation-of-rag | python |
 | 10.3 | `agents-tools` | tool-calling, agent-loops | python |
 | 11.1 | `data-engineering` | formats-parquet-arrow, data-pipelines | python |
@@ -159,7 +159,7 @@ Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục
 | 20.1 | `inference-optimizations` | speculative-decoding, cuda-graphs-and-fusion | python |
 | 21.1 | `quantization` | int8-int4-basics, gptq-awq, kv-cache-quantization | python |
 | 22.1 | `advanced-serving` | interconnects-and-kv-transfer (NVLink, NVSwitch, InfiniBand và RDMA, topology, thời gian chuyển KV; nền của collectives ở mục 23.1), disaggregated-prefill-decode, multi-lora-serving, structured-output (phía serving: grammar engine, chi phí mask trong batch; thuật toán mask ở mục 8.8, bài 2) | python |
-| 23.1 | `parallelism` | collectives, data-tensor-pipeline, expert-parallelism | python |
+| 23.1 | `parallelism` | collectives, data-tensor-pipeline, expert-parallelism (all-to-all dispatch và combine, chồng giao tiếp lên tính toán, giới hạn số node mỗi token, cân bằng tải giữa các GPU; lớp MoE, routing, capacity và chi phí tham số/byte đã có ở mục 8.10: chỉ nhắc lại) | python |
 | 24.1 | `alternative-hardware` (OPTIONAL) | tpu-and-accelerators | python |
 | 25.1 | `mini-engine` | engine-architecture, building-the-engine | python |
 | 26.1 | `distributed-systems` | consistency-and-consensus, load-balancing-and-routing | python |
