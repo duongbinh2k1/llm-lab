@@ -3,12 +3,14 @@ BACKEND := backend
 BIN := $(BACKEND)/.venv/bin
 FRONTEND := frontend
 NPM := npm --prefix $(FRONTEND)
+# Same torch as the image (container/Containerfile TORCH_VERSION); outside uv.lock (ADR-016), CPU wheel from PyPI.
+TORCH_VERSION := 2.16.0
 
 .PHONY: setup check lint typecheck layers test content dev \
 	fe-setup fe-check fe-lint fe-typecheck fe-test fe-build api-types api-types-check
 
 setup: fe-setup
-	cd $(BACKEND) && uv sync
+	cd $(BACKEND) && uv sync && uv pip install --python .venv/bin/python "torch==$(TORCH_VERSION)"
 
 check: lint typecheck layers test content fe-check
 

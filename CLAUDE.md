@@ -19,7 +19,7 @@ Stack: Python 3.12+ / FastAPI / SQLite backend that also serves the built React 
 Backend uses uv with Python 3.12 (`backend/.venv`). From the repo root:
 
 ```
-make setup        # uv sync
+make setup        # uv sync, then torch (CPU, outside the lock) for the PyTorch exercises
 make check        # everything below; must pass before a change is done
 make lint         # ruff format --check + ruff check (line length 120)
 make typecheck    # mypy --strict
