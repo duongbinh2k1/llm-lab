@@ -118,11 +118,10 @@
   cursor: pointer;
 }
 
-/* The keyboard position: a tint alone is ~1.1:1, so it also gets the focus colour's inset edge. */
+/* The keyboard or pointer position: a full-width fill and darker text, like the rest of the monochrome UI. */
 .active {
-  background: var(--bg-hover);
+  background: var(--bg-active);
   color: var(--text);
-  box-shadow: inset 2px 0 0 var(--focus);
 }
 
 .tick {

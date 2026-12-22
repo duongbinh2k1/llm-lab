@@ -7,6 +7,7 @@
   --bg-subtle: #fafafa;
   --bg-hover: #f5f5f5;
   --bg-track: #eaeaea;
+  --bg-active: #ebebeb; /* the item a keyboard or pointer is on, in a list or menu: a plain fill, no edge marker */
   --line: #eaeaea;
   --line-soft: #f0f0f0;
   --line-strong: #d4d4d4; /* decorative separators only */
