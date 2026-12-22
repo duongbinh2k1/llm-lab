@@ -1,0 +1,12 @@
+id: neural-networks
+title: Mạng nơ-ron
+summary: "Từ mô hình tuyến tính tới mạng nơ-ron huấn luyện được: MLP và hàm kích hoạt (ReLU, GELU, SiLU, SwiGLU, unit chết, vì sao FFN rộng 8/3 hay 4 lần), khởi tạo và chuẩn hóa (lan truyền phương sai, Xavier và He, residual và khởi tạo nhỏ cho đầu ra, BatchNorm, LayerNorm, RMSNorm, pre-LN và post-LN), và optimizer trong huấn luyện thật (SGD và Adam đo trên cùng một MLP, LR range test, batch size và gradient noise scale, Adam ε và độ chính xác thấp, bộ nhớ trạng thái và Adafactor, 8-bit Adam, Lion, loss spike)."
+section: neural-networks
+tag: CORE
+estimated_hours: 5
+prerequisites: [calculus-optimization, linear-models, model-evaluation, numerical-computing]
+lessons: [mlp-and-activations, initialization-and-normalization, optimizers-sgd-adam]
+milestones:
+  - Cài đặt GELU, SiLU và khối SwiGLU với backward viết tay khớp PyTorch, và tính độ rộng FFN cùng phần tham số của nó trong một LLM.
+  - Suy ra và đo khởi tạo Xavier và He, giải thích vì sao residual cần khởi tạo nhỏ cho đầu ra, và cài đặt BatchNorm, LayerNorm và RMSNorm với backward, phân biệt train và eval.
+  - Chọn optimizer và learning rate cho một mạng thật bằng LR range test, ước lượng batch size tới hạn từ gradient noise scale, tính bộ nhớ trạng thái của optimizer, và chẩn đoán loss spike.

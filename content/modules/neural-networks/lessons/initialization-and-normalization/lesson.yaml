@@ -1,0 +1,12 @@
+id: initialization-and-normalization
+title: Khởi tạo và chuẩn hóa
+summary: "Giữ tín hiệu ở đúng thang đo qua nhiều lớp: lan truyền phương sai qua lớp tuyến tính và ReLU, khởi tạo He, LeCun và Xavier suy ra rồi đo trên mạng 50 lớp, bẫy khởi tạo mặc định của nn.Linear, residual làm phương sai cộng dồn và khởi tạo nhỏ cho đầu ra, BatchNorm với hai chế độ và thống kê chạy, LayerNorm và RMSNorm với bất biến theo thang đo và backward, và pre-LN so với post-LN."
+estimated_minutes: 110
+objectives:
+  - Suy ra phương sai của activation qua một lớp tuyến tính và một ReLU, và từ đó các khởi tạo He, LeCun và Xavier.
+  - Dự đoán và đo RMS của activation qua một mạng sâu với các khởi tạo khác nhau.
+  - Giải thích vì sao phương sai của luồng residual tăng theo độ sâu và cách chia trọng số đầu ra cho √(2L) giữ nó ổn định.
+  - Cài đặt BatchNorm với chế độ huấn luyện và đánh giá như PyTorch, và nhận ra các lỗi do quên eval().
+  - Cài đặt LayerNorm và RMSNorm cùng backward, và giải thích bất biến theo thang đo và hệ quả của nó với learning rate hiệu dụng.
+  - So sánh pre-LN và post-LN theo gradient lúc khởi tạo và nhu cầu warmup.
+exercises: [init-and-norm]

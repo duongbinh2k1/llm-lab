@@ -1,0 +1,12 @@
+id: optimizers-sgd-adam
+title: SGD và Adam khi huấn luyện mạng thật
+summary: "Dùng optimizer trên một mạng thật, nối tiếp mục 2.2, bài 3: SGD và Adam đo trên cùng một MLP, LR range test, batch size và gradient noise scale đo từ hai batch size, Adam ε và trạng thái FP16, trọng số BF16 đứng yên và bản chính FP32, bộ nhớ trạng thái của optimizer cùng Adafactor, 8-bit Adam và Lion, và loss spike: nguyên nhân, tính tay và thí nghiệm."
+estimated_minutes: 110
+objectives:
+  - So sánh SGD và Adam trên cùng một mạng và giải thích vì sao Adam ít nhạy với learning rate hơn.
+  - Chọn learning rate ban đầu bằng LR range test và biết giới hạn của nó.
+  - Ước lượng gradient noise scale từ hai batch size và dùng nó để chọn batch size.
+  - Giải thích vì sao trạng thái của optimizer giữ ở FP32 và trọng số cần bản chính FP32 khi huấn luyện BF16.
+  - Tính bộ nhớ mỗi tham số của các optimizer, và giải thích cách Adafactor, 8-bit Adam và Lion giảm nó.
+  - Chẩn đoán loss spike và chọn biện pháp (β₂, clipping, warmup, quay lại checkpoint).
+exercises: [optimizer-tools]

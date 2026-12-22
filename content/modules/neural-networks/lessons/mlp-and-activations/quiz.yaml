@@ -1,0 +1,97 @@
+questions:
+  - id: depth-pieces
+    type: numeric
+    prompt: >-
+      Ghép 6 bản của hàm lều t(x) = 2·ReLU(x) − 4·ReLU(x − 0,5) trên [0, 1] (t∘t∘…∘t, 6 lần t; mạng 6 lớp, mỗi lớp 2
+      unit). Hàm kết quả có bao nhiêu đoạn tuyến tính?
+    answer: 64
+    tolerance_pct: 0
+    explanation: >-
+      Mỗi lần ghép, mỗi đoạn của hàm trước đi qua cả khoảng [0, 1] nên bị t gập đôi: số đoạn nhân 2 mỗi lớp, 2^6 = 64
+      đoạn với 12 unit. Một MLP một lớp ẩn trên đầu vào một chiều với d_ff unit có nhiều nhất d_ff + 1 đoạn, nên cần
+      ít nhất 63 unit cho cùng số đoạn đó.
+
+  - id: activation-properties
+    type: matching
+    prompt: Ghép mỗi hàm kích hoạt với tính chất đúng của nó.
+    pairs:
+      - left: "ReLU"
+        right: "Đạo hàm đúng bằng 0 trên toàn bộ nửa trục âm, nên unit có thể chết"
+      - left: "GELU, z·Φ(z)"
+        right: "Cực tiểu khoảng −0,170 tại z ≈ −0,75; bản xấp xỉ tanh dùng trong GPT-2"
+      - left: "SiLU, z·σ(z)"
+        right: "Cực tiểu khoảng −0,278 tại z ≈ −1,28; làm cổng trong SwiGLU của Llama"
+      - left: "Sigmoid"
+        right: "Đạo hàm lớn nhất 0,25, bão hòa ở cả hai phía"
+    explanation: >-
+      GELU và SiLU gần như trùng ReLU khi |z| lớn, khác nó ở vùng |z| ≲ 3: trơn, không đơn điệu, có đạo hàm khác 0
+      trên một phần trục âm và có thể lớn hơn 1 (GELU′(1) ≈ 1,083). Sigmoid là cổng của GLU gốc; mục 2.2, bài 1 dùng
+      đạo hàm 0,25 của nó để giải thích vanishing gradient.
+
+  - id: gelu-silu-code
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import math
+
+      def gelu(x): return 0.5 * x * (1 + math.erf(x / math.sqrt(2)))
+      def silu(x): return x / (1 + math.exp(-x))
+
+      print(round(gelu(1.0) + gelu(-1.0), 4), round(silu(1.0) + silu(-1.0), 4))
+      print(round(gelu(3.0) - gelu(-3.0), 4), round(silu(3.0) - silu(-3.0), 4))
+    answers: ["0.6827 0.4621\n3.0 3.0"]
+    explanation: >-
+      gelu(x) + gelu(−x) = x(Φ(x) − Φ(−x)) = x(2Φ(x) − 1); với x = 1 là 0,8413 − 0,1587 = 0,6827. Tương tự
+      silu(1) + silu(−1) = 0,7311 − 0,2689 = 0,4621. Hiệu thì luôn bằng x: gelu(x) − gelu(−x) = x(Φ(x) + Φ(−x)) = x,
+      và silu(x) − silu(−x) = x(σ(x) + σ(−x)) = x. Cả hai là "x nhân một cổng mềm" với cổng(z) + cổng(−z) = 1.
+
+  - id: dead-units
+    type: multi
+    prompt: >-
+      Trong thí nghiệm của bài (MLP 20 → 256 → 256 → 10 với ReLU), những phát biểu nào đúng?
+    options:
+      - "Adam với learning rate 0,03 làm khoảng 87 % unit của lớp 2 chết và độ chính xác huấn luyện giảm còn khoảng 77 %"
+      - "Một unit chết nhận gradient 0 cho mọi trọng số và bias của nó, nên tự nó không hồi phục"
+      - "Thay ReLU bằng GELU giữ được mô hình ở learning rate 0,03"
+      - "SGD với learning rate 1,0 không làm chết unit nào trong thí nghiệm này"
+      - "Unit chết làm mô hình dự đoán sai ngay lập tức, nên loss luôn tăng vọt"
+    answer: [0, 1, 3]
+    explanation: >-
+      Adam đi một bước cỡ learning rate cho mỗi tham số bất kể gradient, nên learning rate lớn đẩy nhiều unit sang
+      vùng âm trong vài bước. Với GELU ở 0,03, 81,2 % unit lớp 2 vẫn âm trên mọi đầu vào và loss 0,921, không tốt
+      hơn. Unit chết là sức chứa bị lãng phí: ở learning rate 0,01, ReLU có 30,9 % unit chết mà loss vẫn 0,128.
+
+  - id: swiglu-hidden
+    type: numeric
+    prompt: >-
+      Theo quy tắc của Llama (8/3 của d_model, cắt phần thập phân, nhân ffn_dim_multiplier nếu có rồi cắt, làm tròn
+      lên bội của multiple_of), d_ff của một mô hình có d_model = 5120, multiple_of = 256, không có hệ số nhân là bao
+      nhiêu?
+    answer: 13824
+    tolerance_pct: 0
+    explanation: >-
+      int(2 · 20 480 / 3) = int(13 653,3) = 13 653; bội của 256 nhỏ nhất không nhỏ hơn nó là 54 · 256 = 13 824. Đây
+      là d_ff của Llama 2 13B. Với d_model = 4096 cùng quy tắc cho 11 008 (Llama 2 7B).
+
+  - id: silu-grad
+    type: numeric
+    prompt: >-
+      Tính SiLU′(2) = σ(2)(1 + 2(1 − σ(2))), với σ(2) ≈ 0,8808. Làm tròn tới 3 chữ số thập phân.
+    answer: 1.091
+    tolerance_pct: 0.1
+    explanation: >-
+      1 − σ(2) = 0,1192, nên 1 + 2 · 0,1192 = 1,2384 và SiLU′(2) = 0,8808 · 1,2384 ≈ 1,091. Đạo hàm của SiLU vượt 1
+      với mọi z > 1,28, đạt cực đại khoảng 1,10 tại z ≈ 2,4 rồi giảm dần về 1, trong khi đạo hàm của ReLU ở đó đúng
+      bằng 1.
+
+  - id: ffn-share
+    type: single
+    prompt: >-
+      Một lớp transformer có attention với bốn ma trận d × d và FFN thường với d_ff = 4d (không tính bias, chuẩn hóa).
+      FFN chiếm bao nhiêu phần tham số của lớp?
+    options: ["1/2", "2/3", "3/4", "4/5"]
+    answer: 1
+    explanation: >-
+      Attention có 4d², FFN có 2 · d · 4d = 8d², nên FFN chiếm 8/12 = 2/3. SwiGLU với d_ff = 8d/3 giữ đúng 8d². Với
+      Llama 2 7B là 135 266 304 so với 67 108 864 tham số mỗi lớp, 66,8 %; tính cả embedding, FFN là 64,2 % của 6,74
+      tỉ tham số.

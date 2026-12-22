@@ -1,0 +1,12 @@
+id: mlp-and-activations
+title: MLP và hàm kích hoạt
+summary: "Từ mô hình tuyến tính tới MLP: vì sao cần hàm kích hoạt phi tuyến, MLP như một hàm xấp xỉ và vì sao độ sâu nhân số đoạn tuyến tính lên, biểu diễn được khác với học được, ReLU, GELU và SiLU cùng đạo hàm của chúng, unit chết đo theo optimizer và learning rate, GLU và SwiGLU với độ rộng 8/3 và quy tắc làm tròn của Llama, backward qua cổng, và vì sao FFN chiếm 2/3 tham số của một lớp transformer."
+estimated_minutes: 100
+objectives:
+  - Giải thích vì sao chồng các lớp tuyến tính không tăng sức biểu diễn, và đếm tham số của một MLP.
+  - Giải thích định lý xấp xỉ phổ quát nói gì và không nói gì, và vì sao độ sâu cho số đoạn tuyến tính tăng theo hàm mũ.
+  - Tính giá trị và đạo hàm của ReLU, GELU (bản chính xác và bản tanh) và SiLU, và cài đặt chúng ổn định số học.
+  - Phát hiện và đo unit chết, và liên hệ chúng với optimizer và learning rate.
+  - Viết forward và backward của khối SwiGLU, và tính d_ff của Llama từ d_model.
+  - Tính phần tham số và tính toán của FFN trong một lớp transformer.
+exercises: [activations]

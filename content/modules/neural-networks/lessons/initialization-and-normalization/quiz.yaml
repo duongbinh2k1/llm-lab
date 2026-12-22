@@ -1,0 +1,104 @@
+questions:
+  - id: he-std
+    type: numeric
+    prompt: >-
+      Khởi tạo He (kaiming_normal với gain √2) cho một ma trận có fan-in 4 096 có độ lệch chuẩn bao nhiêu? Làm tròn tới
+      4 chữ số thập phân.
+    answer: 0.0221
+    tolerance_pct: 1
+    explanation: >-
+      Var(W) = 2/n_in = 2/4096, nên std = √(2/4096) = √2/64 ≈ 0,0221. Điều kiện này giữ mô-men bậc hai của activation
+      qua mỗi lớp ReLU: n_in · Var(W) · ½ = 1. Bản phân phối đều cùng độ lệch chuẩn có biên √3 · 0,0221 ≈ 0,0383.
+
+  - id: init-diagnosis
+    type: single
+    prompt: >-
+      Một chồng 40 lớp nn.Linear(1024, 1024) + ReLU, không chuẩn hóa, không residual, giữ khởi tạo mặc định của
+      PyTorch. Activation ở lớp cuối gần như không phụ thuộc vào đầu vào và loss không giảm. Nguyên nhân chính là gì?
+    options:
+      - "Mặc định là U(−1/√n_in, 1/√n_in), Var(W) = 1/(3 n_in), nên phần phụ thuộc đầu vào của mô-men bậc hai nhân 1/6 mỗi lớp"
+      - "ReLU có đạo hàm 0 ở nửa trục âm, nên mọi mạng ReLU sâu đều tắt"
+      - "Bias khởi tạo bằng 0 làm mọi unit chết"
+      - "Learning rate quá lớn"
+    answer: 0
+    explanation: >-
+      kaiming_uniform_(a=math.sqrt(5)) cho biên 1/√n_in, phương sai b²/3 = 1/(3 n_in). Qua lớp tuyến tính và ReLU,
+      mô-men bậc hai nhân n_in · Var(W) · ½ = 1/6, nên phần phụ thuộc vào đầu vào nhân 1/6 mỗi lớp. Sau vài lớp,
+      activation chỉ còn là một vector gần như hằng do bias tạo ra (RMS khoảng 0,014, không phụ thuộc đầu vào),
+      nên gradient không mang thông tin để học. Khởi tạo He (Var = 2/n_in) giữ hệ số bằng 1; thêm chuẩn hóa hay
+      residual cũng chữa được. Mạng ReLU sâu với khởi tạo He không tắt (bảng của bài: RMS 1,31 sau 50 lớp). Bias
+      của nn.Linear không khởi tạo bằng 0 mà theo cùng phân phối đều U(−1/√n_in, 1/√n_in).
+
+  - id: residual-var
+    type: numeric
+    prompt: >-
+      Luồng residual bắt đầu với phương sai 1. Mỗi khối trong 32 khối cộng vào một lượng không tương quan có phương sai
+      0,5. Phương sai của luồng residual sau khối cuối là bao nhiêu?
+    answer: 17
+    tolerance_pct: 1
+    explanation: >-
+      Phương sai của tổng các lượng không tương quan là tổng phương sai: 1 + 32 · 0,5 = 17. Đó là vì sao GPT-2 chia
+      trọng số đổ vào residual cho √N với N = 2L lớp residual: mỗi lượng cộng vào khi đó có phương sai cỡ 1/(2L) và
+      tổng của chúng giữ ở khoảng ½ bất kể độ sâu.
+
+  - id: bn-modes
+    type: multi
+    prompt: Về BatchNorm1d của PyTorch, những phát biểu nào đúng?
+    options:
+      - "Ở chế độ huấn luyện, đầu ra của một mẫu phụ thuộc vào các mẫu khác trong batch"
+      - "Chạy forward ở chế độ huấn luyện bên trong torch.no_grad() không làm thay đổi gì"
+      - "running_var được cập nhật bằng phương sai không chệch, còn phép chuẩn hóa lúc huấn luyện dùng phương sai chia cho n"
+      - "Ở chế độ đánh giá, BatchNorm là một phép biến đổi affine cố định theo từng cột"
+      - "LayerNorm cũng cần thống kê chạy cho chế độ đánh giá"
+    answer: [0, 2, 3]
+    explanation: >-
+      no_grad chỉ tắt việc ghi đồ thị; thống kê chạy vẫn bị cập nhật ở chế độ huấn luyện, như dòng cuối của bảng (61,8 %
+      xuống 58,8 % sau một lượt trên các batch xếp theo nhãn). LayerNorm chuẩn hóa từng token theo chiều đặc trưng
+      của chính nó, nên không có thống kê chạy và không có hai chế độ.
+
+  - id: norm-code
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+
+      def ln(v): return (v - v.mean()) / v.std()
+      def rms(v): return v / np.sqrt(np.mean(v**2))
+
+      x = np.array([1.0, 2.0, 3.0, 6.0])
+      print(np.allclose(ln(x), ln(10 * x + 5)), np.allclose(rms(x), rms(10 * x)), np.allclose(rms(x), rms(x + 5)))
+      print(round(float(np.mean(rms(x) ** 2)), 6), round(float(ln(x)[3]), 3))
+    answers: ["True True False\n1.0 1.604"]
+    explanation: >-
+      LayerNorm bất biến với cả phép nhân dương và phép cộng hằng số; RMSNorm chỉ bất biến với phép nhân, vì nó không
+      trừ trung bình. Đầu ra của RMSNorm (γ = 1, không ε) có trung bình bình phương đúng bằng 1. Với x = (1, 2, 3, 6):
+      trung bình 3, độ lệch chuẩn √3,5 ≈ 1,871, nên phần tử cuối thành 3/1,871 ≈ 1,604.
+
+  - id: norm-grad
+    type: single
+    prompt: >-
+      Ma trận W đứng ngay trước một LayerNorm bị nhân lên 3 lần (đầu ra của mô hình không đổi). Với SGD và cùng
+      learning rate, thay đổi tương đối ‖ΔW‖/‖W‖ sau một bước thay đổi thế nào?
+    options: ["Không đổi", "Nhỏ đi 3 lần", "Nhỏ đi 9 lần", "Lớn lên 3 lần"]
+    answer: 2
+    explanation: >-
+      Đầu ra bất biến theo thang đo của W, nên gradient theo W chia cho 3; bước SGD ‖ΔW‖ nhỏ đi 3 lần, trong khi ‖W‖
+      lớn lên 3 lần, nên thay đổi tương đối nhỏ đi 9 lần. Chuẩn của trọng số điều khiển learning rate hiệu dụng, và
+      weight decay, bằng cách kéo chuẩn đó xuống, làm tăng learning rate hiệu dụng của các lớp này.
+
+  - id: pre-post-ln
+    type: matching
+    prompt: Ghép mỗi cách đặt chuẩn hóa hay khởi tạo với hệ quả của nó.
+    pairs:
+      - left: "post-LN: x ← LN(x + f(x))"
+        right: "Gradient gần đầu ra không giảm theo độ sâu; cần warmup để huấn luyện ổn định"
+      - left: "pre-LN: x ← x + f(LN(x))"
+        right: "Đường gradient đồng nhất qua luồng residual; gradient mỗi lớp nhỏ đi theo 1/√L"
+      - left: "pre-LN không chia trọng số đầu ra"
+        right: "Phương sai của luồng residual tăng tuyến tính theo số khối"
+      - left: "Chia trọng số đầu ra cho √(2L)"
+        right: "Phương sai của luồng residual giữ ở khoảng 1,5 bất kể độ sâu"
+    explanation: >-
+      Số đo của bài: chuẩn gradient của khối cuối là 0,066 và 0,034 với pre-LN khi L = 6 và 24, 0,122 và 0,116 với
+      post-LN; phương sai luồng residual là 6,6; 25 và 105 với 6; 24 và 96 khối, và 1,47 tới 1,52 khi chia trọng số
+      đầu ra cho √(2L). Xiong và cộng sự (2020) huấn luyện pre-LN không cần warmup.

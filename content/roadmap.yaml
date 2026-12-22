@@ -181,6 +181,13 @@ phases:
         topics: [computational graph, define-by-run, tape, grad_fn, saved tensors, activation memory, activation offloading, retain_graph, leaf tensors, requires_grad, no_grad, inference_mode, detach, version counter, in-place operations, JVP, VJP, forward mode, reverse mode, dual numbers, jacfwd, jacrev, double backward, Hessian-vector product, Gauss-Newton, gradient checkpointing, selective recomputation, unbroadcast, batched matmul, scatter-add, embedding backward, fused log-softmax, custom autograd Function, gradcheck]
         project: Tape NumPy có saved values, giải phóng đồ thị sau backward và bộ đếm phiên bản; JVP, VJP, Jacobian theo mode, Hessian-vector product forward-over-reverse và gradient checkpointing đo bằng tracemalloc; engine autograd trên tensor với unbroadcast, nhân ma trận có trục batch, scatter-add, log-softmax gộp và Function tự viết, huấn luyện khớp PyTorch tới 10 chữ số.
         module: micrograd-autograd
+      - id: neural-networks
+        title: "5.2 Mạng nơ-ron"
+        tag: CORE
+        summary: MLP và hàm kích hoạt, khởi tạo và chuẩn hóa, SGD và Adam khi huấn luyện mạng thật.
+        topics: [MLP, universal approximation, depth vs width, ReLU, GELU, SiLU, dead units, GLU, SwiGLU, FFN width, variance propagation, Xavier/Glorot init, He/Kaiming init, residual connections, residual scaling, BatchNorm, LayerNorm, RMSNorm, scale invariance, pre-LN vs post-LN, SGD vs Adam, LR range test, gradient noise scale, critical batch size, batch size warmup, Adam epsilon, BF16 master weights, optimizer state memory, Adafactor, 8-bit Adam, Lion, loss spikes]
+        project: GELU, SiLU và khối SwiGLU với backward viết tay khớp PyTorch cùng quy tắc d_ff của Llama; khởi tạo Xavier và Kaiming theo torch.nn.init, LayerNorm, RMSNorm và BatchNorm hai chế độ với một backward chung; LR range test, gradient noise scale từ hai batch size, bước Lion, mô-men bậc hai dạng tích của Adafactor và làm tròn BF16 bằng thao tác bit.
+        module: neural-networks
       - id: computer-vision
         title: "6. Computer Vision"
         tag: OPTIONAL

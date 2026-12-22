@@ -1,0 +1,44 @@
+id: optimizer-tools
+title: Công cụ cho optimizer trên mạng thật
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `optim_tools.py` bằng NumPy. Có sẵn các dataclass `LRRangeResult(lrs, smoothed_losses, suggested_lr)`,
+  `NoiseScale(grad_sq, trace_cov, b_simple)`, `AdafactorState(row, col, step)`, hằng số
+  `WEIGHT_GRAD_MASTER_BYTES = 8`, `STATE_BYTES`, `SUGGESTION_DIVISOR = 10.0` và `as_float_array(name, values)` (bản
+  sao float64 hữu hạn, không rỗng, `ValueError` khi sai). Không sửa dữ liệu vào; trả về mảng mới.
+
+  - `lr_range_test(loss_and_grad, w0, lr_min, lr_max, n_steps, beta=0.98, diverge_factor=4.0)`: SGD thuần từ `w0`
+    với `lr_i = lr_min * (lr_max / lr_min) ** (i / (n_steps - 1))`. Bước `i`: `loss, grad = loss_and_grad(w)`; nếu
+    `loss` không hữu hạn thì dừng **trước** khi ghi; nếu không, `avg = beta * avg + (1 - beta) * loss` (`avg` bắt đầu
+    từ 0), `smoothed = avg / (1 - beta ** (i + 1))`, ghi `(lr_i, smoothed)`; dừng (sau khi ghi) nếu `i > 0` và
+    `smoothed > diverge_factor * (smoothed nhỏ nhất của các bước trước)`; nếu không thì `w = w - lr_i * grad`.
+    `suggested_lr` = lr tại cực tiểu **đầu tiên** của `smoothed_losses` chia 10. `ValueError` trừ khi
+    `0 < lr_min < lr_max`, `n_steps >= 2`, `0 <= beta < 1`, `diverge_factor > 1`; và khi loss đầu tiên không hữu hạn.
+  - `noise_scale(sq_norm_small, sq_norm_big, b_small, b_big)`: `grad_sq = (b_big * sq_big - b_small * sq_small) /
+    (b_big - b_small)`, `trace_cov = (sq_small - sq_big) / (1 / b_small - 1 / b_big)`,
+    `b_simple = trace_cov / grad_sq`. `ValueError` trừ khi `1 <= b_small < b_big`, hai chuẩn hữu hạn và không âm, và
+    `grad_sq > 0`.
+  - `lion_step(param, grad, exp_avg, lr, betas=(0.9, 0.99), weight_decay=0.0)`: theo thứ tự
+    `param = param * (1 - lr * weight_decay)`, `param = param - lr * sign(beta1 * exp_avg + (1 - beta1) * grad)`
+    (`sign(0) = 0`), `exp_avg = beta2 * exp_avg + (1 - beta2) * grad`; trả về `(param, exp_avg)` mới. `ValueError`
+    khi dạng không khớp, `lr <= 0`, `weight_decay < 0` hay beta ngoài `[0, 1)`.
+  - `adafactor_init(shape)`: trạng thái 0 cho ma trận `(p, q)` (`row` dài `p`, `col` dài `q`, `step = 0`);
+    `ValueError` trừ khi `shape` là hai số nguyên dương. `adafactor_accumulate(state, grad, beta2)`: trạng thái
+    **mới** với `row = beta2 * row + (1 - beta2) * sum(grad**2, axis=1)`, `col` tương tự với `axis=0`,
+    `step + 1`; `ValueError` khi `grad` khác dạng `(p, q)` hay `beta2` ngoài `[0, 1)`.
+    `adafactor_v_hat(state, beta2)`: `outer(row, col) / sum(row) / (1 - beta2**step)`, toàn 0 nếu `sum(row) == 0`;
+    `ValueError` khi `step < 1` hay `beta2` ngoài `[0, 1)`.
+  - `round_to_bf16(x)`: chuyển `x` sang float32 **trước**, rồi làm tròn về số bfloat16 gần nhất (hòa thì về số có
+    bit cuối của phần định trị bằng 0), trả về mảng float32 cùng dạng. Mọi NaN (kể cả NaN có payload chỉ ở 16 bit
+    thấp) giữ là NaN; ±inf giữ nguyên; một số hữu hạn chỉ thành ±inf khi phép làm tròn trên vượt quá số BF16 lớn
+    nhất (≈ 3,39·10³⁸), tức từ điểm giữa của số đó và inf trở lên (ví dụ 3,395·10³⁸ vẫn thành số lớn nhất).
+  - `training_bytes_per_param(optimizer)`: `WEIGHT_GRAD_MASTER_BYTES + STATE_BYTES[optimizer]` với `optimizer` trong
+    `sgd`, `sgd_momentum`, `adamw`, `adamw_8bit`, `lion`; `ValueError` với tên khác.
+files: [optim_tools.py]
+hints:
+  - "LR range test: giữ best = np.inf, chỉ cập nhật best sau khi đã kiểm tra điều kiện dừng; np.argmin trả về cực tiểu đầu tiên."
+  - "Noise scale: E‖G_B‖² = ‖G‖² + tr(Σ)/B. Viết phương trình này cho hai batch size rồi giải hệ hai ẩn."
+  - "BF16 bằng bit: bits = x.astype(np.float32).view(np.uint32).astype(np.uint64); cộng 0x7FFF + ((bits >> 16) & 1) rồi & 0xFFFF0000, đổi lại sang uint32 và view float32. NaN xử lý riêng bằng np.where."
+  - "Adafactor: sum(g**2, axis=1) có p phần tử, một cho mỗi hàng; kiểm tra rằng với g² hạng 1 (g = sqrt(outer(a, b))), v_hat dựng lại đúng outer(a, b)."
+  - "Lion: weight decay trước, rồi bước theo dấu, rồi mới cập nhật momentum bằng beta2."

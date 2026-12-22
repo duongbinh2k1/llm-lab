@@ -1,0 +1,43 @@
+id: init-and-norm
+title: Khởi tạo, LayerNorm, RMSNorm và BatchNorm
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `init_norm.py` bằng NumPy (được dùng `math`). Có sẵn các dataclass `NormCache(x_hat, inv_scale, gamma,
+  axis, centered)`, `NormGrads(dx, dgamma, dbeta)`, `BatchNormState(running_mean, running_var)`, hằng số `SCHEMES`,
+  `ACTIVATIONS` và các hàm `as_float_array(name, values)` (bản sao float64 hữu hạn, không rỗng, `ValueError` khi
+  sai), `_activate`, `_check_affine(name, values, size)` (vector `(size,)`), `_check_eps(eps)` (`ValueError` khi
+  `eps <= 0`), `_at_least_1d(arr)` (`ValueError` khi mảng 0-D). Không sửa dữ liệu vào.
+
+  - `init_std(scheme, fan_in, fan_out, gain=1.0)`: `xavier_uniform`, `xavier_normal`:
+    `gain * sqrt(2 / (fan_in + fan_out))`; `kaiming_uniform`, `kaiming_normal`: `gain / sqrt(fan_in)`.
+    `ValueError` khi `scheme` lạ, `fan_in < 1`, `fan_out < 1` hay `gain <= 0`.
+  - `init_weight(scheme, fan_in, fan_out, rng, gain=1.0)`: ma trận `(fan_out, fan_in)`. Với `std = init_std(...)`,
+    bản `*_uniform` trả về `rng.uniform(-b, b, size=(fan_out, fan_in))` với `b = sqrt(3) * std`, bản `*_normal`
+    trả về `std * rng.standard_normal((fan_out, fan_in))`. Lỗi như `init_std`.
+  - `activation_rms(x, weights, activation)`: với `h = x` dạng `(n, d_0)`, lần lượt `h = act(h @ W.T)` cho mỗi `W`
+    dạng `(d_l, d_{l-1})`, trả về mảng `sqrt(mean(h**2))` sau từng lớp. `activation` là `"linear"`, `"relu"` hay
+    `"tanh"`. `ValueError` khi `activation` lạ, `x` không 2-D, `weights` rỗng hay dạng không khớp.
+  - `layernorm_forward(x, gamma, beta, eps=1e-5)`: theo trục cuối, `(x - mean) / sqrt(var + eps) * gamma + beta`,
+    `var` với `ddof=0`; `x` dạng `(..., d)`. `rmsnorm_forward(x, gamma, eps=1e-6)`:
+    `x / sqrt(mean(x**2) + eps) * gamma` theo trục cuối. Cả hai trả về `(y, NormCache)` với `x_hat` là giá trị đã
+    chuẩn hóa trước `gamma`, `inv_scale` là `1 / sqrt(...)` (giữ chiều để broadcast), `axis=-1`, `centered` là
+    `True` cho LayerNorm và `False` cho RMSNorm. `ValueError` khi `x` là 0-D, `gamma`, `beta` khác dạng `(d,)` hay
+    `eps <= 0`.
+  - `batchnorm_forward(x, gamma, beta, state, training, momentum=0.1, eps=1e-5)` như `torch.nn.BatchNorm1d` trên
+    `x` dạng `(n, c)`. `training=True`: chuẩn hóa từng cột bằng trung bình và phương sai `ddof=0` của batch; trả về
+    `(y, state mới, NormCache)` với `axis=0`, `centered=True`, trong đó
+    `running_mean = (1 - momentum) * running_mean + momentum * mean` và `running_var` cập nhật như vậy bằng phương
+    sai **`ddof=1`**; `ValueError` khi `n < 2`. `training=False`: chuẩn hóa bằng thống kê chạy, trả về
+    `(y, chính state đầu vào, None)`. Không bao giờ sửa `state`. `ValueError` khi `x` không 2-D, dạng không khớp,
+    `eps <= 0` hay `momentum` ngoài `[0, 1]`.
+  - `norm_backward(grad_y, cache)`: gradient của `sum(grad_y * y)` cho cả ba phép chuẩn hóa (BatchNorm ở chế độ
+    huấn luyện). `dgamma` (và `dbeta`) cộng theo mọi trục trừ trục cuối; `dbeta` là `None` khi
+    `cache.centered` là `False`. `ValueError` khi `grad_y` không hữu hạn hay khác dạng của `y`.
+files: [init_norm.py]
+hints:
+  - "Dạng chung của backward: d_hat = grad_y * gamma; dx = inv_scale * (d_hat - mean(d_hat) - x_hat * mean(d_hat * x_hat)), trung bình theo cache.axis với keepdims=True."
+  - "RMSNorm không trừ trung bình, nên bỏ số hạng mean(d_hat): dx = inv_scale * (d_hat - x_hat * mean(d_hat * x_hat))."
+  - "Thống kê chạy: phương sai không chệch là x.var(axis=0, ddof=1), tức phương sai ddof=0 nhân n / (n - 1)."
+  - "Ở chế độ đánh giá, BatchNorm chỉ là (x - running_mean) / sqrt(running_var + eps) * gamma + beta; trả về đúng đối tượng state đã nhận."
+  - "Kiểm tra backward bằng sai phân trung tâm trên một ma trận 3 x 5 trước khi so với các con số lớn hơn."

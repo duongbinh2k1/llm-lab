@@ -1,0 +1,40 @@
+id: activations
+title: Hàm kích hoạt và khối SwiGLU
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `activations.py` bằng NumPy (được dùng `math`). Có sẵn các dataclass `SwiGLUCache(x, gate_pre, up,
+  w_gate, w_up, w_down)` và `SwiGLUGrads(dx, dw_gate, dw_up, dw_down)`, hằng số `SQRT_2_OVER_PI`, `INV_SQRT_2`,
+  `INV_SQRT_2PI`, `GELU_TANH_COEF = 0.044715`, hàm `_erf` (erf từng phần tử) và `as_float_array(name, values)`
+  (bản sao float64 hữu hạn, không rỗng, `ValueError` khi sai). Mọi hàm nhận mảng có dạng bất kỳ trả về mảng cùng
+  dạng, `ValueError` khi đầu vào rỗng hay có NaN/inf, và không sửa dữ liệu vào.
+
+  - `sigmoid(x)`: `1 / (1 + exp(-x))`, không tràn số với mọi `x` hữu hạn (ví dụ ±1000): không được sinh cảnh báo
+    overflow nào, kể cả trong nhánh không được chọn của `np.where` (NumPy tính cả hai nhánh).
+  - `gelu(x, approximate="none")`: `"none"` là `x * Φ(x)` với `Φ(x) = (1 + erf(x / √2)) / 2`; `"tanh"` là
+    `0.5 * x * (1 + tanh(√(2/π) * (x + 0.044715 * x**3)))`. `gelu_grad(x, approximate="none")`: đạo hàm tương
+    ứng (`Φ(x) + x φ(x)` với `φ` là mật độ chuẩn tắc, hoặc đạo hàm của công thức tanh). Cả hai `ValueError` khi
+    `approximate` khác `"none"` và `"tanh"`.
+  - `silu(x) = x * sigmoid(x)` và `silu_grad(x) = s * (1 + x * (1 - s))` với `s = sigmoid(x)`, cũng không sinh
+    cảnh báo overflow.
+  - `swiglu_forward(x, w_gate, w_up, w_down)`: với `x` `(n, d)`, `w_gate` và `w_up` `(d, h)`, `w_down` `(h, k)`,
+    trả về `out = (silu(x @ w_gate) * (x @ w_up)) @ w_down` dạng `(n, k)` và một `SwiGLUCache` chứa **bản sao**
+    của các đầu vào cùng `gate_pre = x @ w_gate` và `up = x @ w_up`. `ValueError` khi một mảng không 2-D, không
+    hữu hạn hay các dạng không khớp.
+  - `swiglu_backward(grad_out, cache)`: gradient của `sum(grad_out * out)` theo `x`, `w_gate`, `w_up`, `w_down`,
+    trả về `SwiGLUGrads`. `ValueError` khi `grad_out` không hữu hạn hay khác dạng `(n, k)`.
+  - `swiglu_hidden_dim(d_model, multiple_of, ffn_dim_multiplier=None)`: `h = int(2 * (4 * d_model) / 3)`; nếu có
+    hệ số thì `h = int(ffn_dim_multiplier * h)`; rồi làm tròn `h` **lên** bội của `multiple_of`. `ValueError` khi
+    `d_model < 1`, `multiple_of < 1` hay hệ số không dương.
+  - `ffn_param_count(d_model, d_ff, gated, bias=False)`: số tham số của FFN `d_model → d_ff → d_model`: hai ma
+    trận, ba nếu `gated`; với `bias`, thêm một vector `d_ff` cho mỗi ma trận vào và một vector `d_model` cho đầu
+    ra. `ValueError` khi `d_model < 1` hay `d_ff < 1`.
+  - `dead_unit_mask(pre_activations)`: với mảng `(n, h)`, mảng bool `(h,)`, `True` ở unit có tiền kích hoạt
+    `<= 0` trên mọi hàng. `ValueError` khi đầu vào không 2-D hay rỗng.
+files: [activations.py]
+hints:
+  - "sigmoid ổn định: z = np.exp(-np.abs(x)); np.where(x >= 0, 1 / (1 + z), z / (1 + z)). Không có số mũ dương nào nên không tràn."
+  - "Đạo hàm của bản tanh: với u = √(2/π)(x + 0.044715 x³) và t = tanh(u), đạo hàm là 0.5 (1 + t) + 0.5 x (1 - t²) u′, u′ = √(2/π)(1 + 3 · 0.044715 x²)."
+  - "Backward của SwiGLU: a = cache.gate_pre, u = cache.up, hidden = silu(a) * u; dw_down = hidden.T @ grad_out; d_hidden = grad_out @ w_down.T; du = d_hidden * silu(a); da = d_hidden * u * silu_grad(a)."
+  - "x đi vào hai nhánh, nên dx = da @ w_gate.T + du @ w_up.T. Kiểm tra từng gradient bằng sai phân trung tâm trên một ma trận nhỏ."
+  - "Llama 2 7B: d_model = 4096, multiple_of = 256 cho 11008; Llama 3 8B: thêm hệ số 1.3, multiple_of = 1024 cho 14336."
