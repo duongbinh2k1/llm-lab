@@ -1,0 +1,46 @@
+id: cross-validation
+title: Chia dữ liệu, cross-validation và nested CV
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `cv.py` bằng NumPy. Có sẵn các dataclass `Split(train, test)`, `CVScore`, `NestedCVResult`,
+  `RidgeModel`, hàm `as_xy` (kiểm tra và sao chép `X`, `y`), `fit_ridge(X, y, lam)` (ridge có hệ số chặn
+  không phạt, giải bằng một SVD như `ridge_path` của mục 4.1, bài 3, chỉ học từ các hàng được truyền vào),
+  `_split_from_test(n, test)` (dựng `Split` có `train` và `test` đã sắp xếp tăng dần từ chỉ số kiểm tra) và
+  `_check_splits(splits, n)`. Mọi `Split` trả về có `train` và `test` là mảng số nguyên sắp xếp tăng dần.
+  Không sửa dữ liệu vào.
+
+  - `kfold_splits(n, k, seed=None)`: thứ tự hàng là `np.arange(n)` khi `seed` là `None`, ngược lại là
+    `np.random.default_rng(seed).permutation(n)`. `n % k` fold đầu có `n // k + 1` hàng liên tiếp của thứ
+    tự đó, các fold sau có `n // k`. Lần chia `i` kiểm tra trên fold `i`, huấn luyện trên mọi hàng còn lại.
+    `ValueError` trừ khi `2 <= k <= n`.
+  - `stratified_kfold_splits(y, k, seed=None)`: lấy các lớp theo thứ tự `np.unique(y)`; danh sách chỉ số
+    của mỗi lớp xếp tăng dần, hoặc khi có `seed` thì thay bằng `rng.permutation(danh sách)` với **một**
+    `rng = np.random.default_rng(seed)` dùng lần lượt qua các lớp. Nối các danh sách theo thứ tự lớp;
+    phần tử ở vị trí `i` của danh sách nối vào fold `i % k`. `ValueError` khi `y` không phải 1-D, `k < 2`
+    hay có lớp ít hơn `k` hàng. Nhãn có thể là chuỗi.
+  - `group_kfold_splits(groups, k)`: không nhóm nào bị tách. Duyệt các nhóm theo cỡ giảm dần (cùng cỡ thì
+    nhãn nhóm nhỏ hơn trước, theo thứ tự `np.unique`), đặt mỗi nhóm vào fold đang có ít hàng nhất (hòa thì
+    fold có chỉ số nhỏ nhất). `ValueError` khi `groups` không phải 1-D, `k < 2` hay có ít hơn `k` nhóm.
+  - `time_series_splits(n, n_splits, gap=0)`: `test_size = n // (n_splits + 1)`; lần chia `i` (từ 0) kiểm
+    tra các hàng `[start, start + test_size)` với `start = n - (n_splits - i) * test_size` và huấn luyện
+    trên các hàng `[0, start - gap)`. `ValueError` khi `n_splits < 1`, `gap < 0`, `test_size < 1` hay tập
+    huấn luyện của lần chia đầu rỗng.
+  - `cross_val_mse(X, y, splits, lam)`: với mỗi lần chia, `fit_ridge` trên các hàng `train` rồi MSE trên
+    các hàng `test`. Trả về `CVScore(fold_mse, mean, se)` với `mean` là trung bình thường của `fold_mse` và
+    `se = std(fold_mse, ddof=1) / sqrt(số lần chia)`. `ValueError` khi `lam < 0` hoặc `splits` không hợp lệ
+    (ít hơn 2 lần chia, `train`/`test` rỗng, chỉ số ngoài `[0, n)`, `train` và `test` chồng nhau).
+  - `select_lambda(X, y, splits, lambdas)`: `(λ có mean CV MSE nhỏ nhất, mảng mean CV MSE của mọi λ)`;
+    hòa thì lấy λ đứng trước. `ValueError` khi `lambdas` rỗng, không phải 1-D, không hữu hạn hay có giá trị âm.
+  - `nested_cv_mse(X, y, lambdas, outer_k, inner_k, seed=None)`: các lần chia ngoài là
+    `kfold_splits(n, outer_k, seed)`. Với mỗi lần chia ngoài, các lần chia trong là
+    `kfold_splits(len(train), inner_k, seed)` trên các hàng của phần huấn luyện ngoài (chỉ số tính trong
+    `X[train]`); chọn λ bằng `select_lambda` trên đó, fit lại `fit_ridge` trên toàn bộ phần huấn luyện
+    ngoài, đo MSE trên phần kiểm tra ngoài. Trả về `NestedCVResult(outer_mse, chosen_lambdas, mean)`.
+files: [cv.py]
+hints:
+  - "Cỡ fold: sizes = np.full(k, n // k); sizes[: n % k] += 1; ranh giới là np.cumsum với 0 ở đầu."
+  - "_split_from_test(n, order[a:b]) dựng sẵn cả train lẫn test đã sắp xếp từ một mảng chỉ số kiểm tra."
+  - "Phân tầng: dealt = np.concatenate(danh sách theo lớp); fold_of[dealt] = np.arange(n) % k, rồi fold i là np.flatnonzero(fold_of == i)."
+  - "Theo nhóm: names, inverse, sizes = np.unique(groups, return_inverse=True, return_counts=True); duyệt np.argsort(-sizes, kind='stable') và dùng np.argmin trên số hàng của các fold."
+  - "Nested CV: chỉ số của lần chia trong tính trên X[train], không phải trên X; đừng tự gọi lại kfold_splits với n đầy đủ."

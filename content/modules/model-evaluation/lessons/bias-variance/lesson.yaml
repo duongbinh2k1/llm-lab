@@ -1,0 +1,11 @@
+id: bias-variance
+title: Đánh đổi độ chệch và phương sai
+summary: "Phân rã sai số kỳ vọng thành độ chệch bình phương, phương sai và nhiễu, chứng minh rồi đo bằng mô phỏng với đa thức và k-NN; sức chứa của mô hình, learning curve và validation curve để quyết định thêm dữ liệu hay đổi mô hình; double descent đo bằng bình phương tối thiểu chuẩn nhỏ nhất trên đặc trưng ngẫu nhiên; và ý nghĩa của các điều đó với scaling của LLM."
+estimated_minutes: 100
+objectives:
+  - Chứng minh phân rã sai số kỳ vọng thành độ chệch bình phương, phương sai và nhiễu, và nêu rõ kỳ vọng lấy theo cái gì.
+  - Đo ba thành phần đó bằng mô phỏng và kiểm tra với các trường hợp có lời giải giải tích (σ²p/n, σ²/k).
+  - Đọc learning curve và validation curve để chẩn đoán thiếu khớp hay quá khớp và chọn hành động.
+  - Giải thích double descent quanh ngưỡng nội suy và vai trò của chuẩn nhỏ nhất và regularization.
+  - Liên hệ với scaling law, số token trên mỗi tham số và việc lặp lại dữ liệu khi huấn luyện LLM.
+exercises: [bias-variance-simulation]

@@ -1,0 +1,39 @@
+id: bias-variance-simulation
+title: Đo độ chệch, phương sai và nhiễu bằng mô phỏng
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `biasvar.py` bằng NumPy. Một `FitPredict` là hàm `fit_predict(x_train, y_train, x_test)` trả về
+  dự đoán tại `x_test` (mọi mảng là 1-D). Có sẵn các dataclass `BiasVariance(bias_sq, variance, noise,
+  expected_mse)` và `Curve(values, train_mse, val_mse)`, hằng số `MIN_REPEATS = 2`, hàm `as_1d(name, values)`
+  (bản sao float64 1-D hữu hạn, không rỗng, `ValueError` khi sai) và `mse(pred, target)`. Không sửa dữ liệu vào.
+
+  - `polynomial_fit_predict(degree)`: trả về một `FitPredict` fit `Σ_{j=0..degree} c_j x^j` bằng
+    `np.linalg.lstsq` trên ma trận Vandermonde lũy thừa tăng dần (`np.vander(x, degree + 1, increasing=True)`),
+    nên khi ít điểm hơn hệ số thì cho nghiệm chuẩn nhỏ nhất. `ValueError` khi `degree < 0`.
+  - `knn_fit_predict(k)`: trả về một `FitPredict` dự đoán trung bình `y` của `k` điểm huấn luyện gần nhất
+    theo `|x − x_i|`; khoảng cách bằng nhau thì điểm có chỉ số huấn luyện nhỏ hơn đứng trước. `ValueError`
+    khi `k < 1` (ngay khi gọi `knn_fit_predict`), và từ hàm trả về khi `k` lớn hơn số điểm huấn luyện.
+  - `simulate_predictions(fit_predict, x_train, f_train, x_test, noise_sd, n_repeats, seed)`: mảng
+    `(n_repeats, len(x_test))`. Dùng **một** `rng = np.random.default_rng(seed)`; lần lặp `r` sinh
+    `y = f_train + noise_sd * rng.standard_normal(len(x_train))` rồi lưu `fit_predict(x_train, y, x_test)`
+    vào hàng `r`. `ValueError` khi `n_repeats < 2`, `noise_sd < 0` hay `x_train`, `f_train` khác độ dài.
+  - `decompose(predictions, f_test, noise_sd)`: với `predictions` dạng `(n_repeats, m)`, `bias_sq` là trung
+    bình trên các điểm kiểm tra của `(trung bình theo các lần lặp − f_test)²`, `variance` là trung bình trên
+    các điểm kiểm tra của phương sai theo các lần lặp (`ddof=0`), `noise = noise_sd²`,
+    `expected_mse = bias_sq + variance + noise`. `ValueError` khi `predictions` không hữu hạn, không có dạng
+    `(>= 2, len(f_test))`, hay `noise_sd < 0`.
+  - `learning_curve(fit_predict, x_train, y_train, x_val, y_val, sizes)`: với mỗi cỡ `m`, fit trên `m` hàng
+    **đầu tiên** của tập huấn luyện, trả về MSE trên chính `m` hàng đó và trên tập validation. `values` là các
+    cỡ. `ValueError` khi `sizes` rỗng, không phải số nguyên, không tăng ngặt hay ngoài `[1, len(x_train)]`, hoặc
+    khi đầu vào và nhãn khác độ dài.
+  - `validation_curve(make_fit_predict, params, x_train, y_train, x_val, y_val)`: với mỗi giá trị `v`, fit
+    `make_fit_predict(v)` trên toàn bộ tập huấn luyện, trả về MSE huấn luyện và validation; `values` là
+    `params`. `ValueError` khi `params` rỗng hay đầu vào và nhãn khác độ dài.
+files: [biasvar.py]
+hints:
+  - "Hàm trả về hàm: định nghĩa def fit_predict(x_train, y_train, x_test): ... bên trong polynomial_fit_predict rồi return fit_predict; giá trị degree hay k được giữ trong closure."
+  - "k-NN: distance = np.abs(x_test[:, None] − x_train[None, :]); np.argsort(distance, axis=1, kind='stable')[:, :k] giữ thứ tự chỉ số khi hòa."
+  - "Gọi rng.standard_normal đúng một lần cho mỗi lần lặp, theo thứ tự, với cùng một rng; tạo rng mới trong vòng lặp sẽ cho dãy nhiễu khác."
+  - "decompose: P.mean(axis=0) là dự đoán trung bình tại mỗi điểm, P.var(axis=0) là phương sai theo các lần lặp."
+  - "Kiểm tra: np.mean((P − f_test) ** 2) phải bằng bias_sq + variance tới sai số làm tròn."

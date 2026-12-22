@@ -1,0 +1,11 @@
+id: metrics
+title: Metric cho phân loại, hồi quy và đánh giá LLM
+summary: "Ma trận nhầm lẫn, vì sao accuracy hỏng khi lớp mất cân bằng, precision/recall/F1 với trung bình micro/macro/weighted, chọn ngưỡng theo chi phí, ROC AUC như một xác suất xếp hạng (kể cả hòa), đường PR và average precision, hiệu chuẩn (reliability diagram, ECE, Brier, log loss), metric hồi quy, và các metric riêng của đánh giá LLM: exact match, pass@k không chệch, độ đồng thuận của LLM-as-judge."
+estimated_minutes: 110
+objectives:
+  - Đọc ma trận nhầm lẫn và tính precision, recall, F1 với trung bình micro, macro và weighted, biết mỗi loại trả lời câu hỏi nào.
+  - Chọn ngưỡng quyết định từ chi phí của hai loại sai thay vì dùng 0,5.
+  - Tính ROC AUC bằng hạng có xử lý hòa và average precision, và biết khi nào AUC che giấu một mô hình tệ trên lớp hiếm.
+  - Đo hiệu chuẩn bằng ECE, Brier và log loss, và hiểu vì sao ECE phụ thuộc cách chia bin và cỡ mẫu.
+  - Tính pass@k bằng ước lượng không chệch và đánh giá độ tin cậy của exact match và LLM-as-judge.
+exercises: [classification-metrics]

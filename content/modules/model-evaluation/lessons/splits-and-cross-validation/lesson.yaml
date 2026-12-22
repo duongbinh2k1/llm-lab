@@ -1,0 +1,11 @@
+id: splits-and-cross-validation
+title: Chia dữ liệu và cross-validation
+summary: "Vì sao cần dữ liệu giữ lại, vai trò của train, validation và test, rò rỉ dữ liệu ở mọi dạng (tiền xử lý trên toàn bộ dữ liệu, bản trùng, thời gian, nhóm, nhiễm bẩn benchmark), k-fold, phân tầng, theo nhóm và theo thời gian, nested CV để chọn siêu tham số trung thực, và phương sai của ước lượng CV."
+estimated_minutes: 100
+objectives:
+  - Giải thích vì sao sai số huấn luyện và sai số của cấu hình tốt nhất trên validation đều lạc quan, và đo được mức lạc quan đó.
+  - Nhận ra rò rỉ dữ liệu do tiền xử lý, bản trùng, thời gian, nhóm và nhiễm bẩn benchmark, và chọn cách chia ngăn được từng loại.
+  - Cài đặt k-fold, k-fold phân tầng, k-fold theo nhóm và chia theo thời gian với hợp đồng chính xác.
+  - Chọn siêu tham số bằng cross-validation và báo cáo sai số trung thực bằng nested CV.
+  - Đánh giá độ bất định của ước lượng CV và chọn số fold hợp lý.
+exercises: [cross-validation]

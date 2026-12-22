@@ -1,0 +1,45 @@
+id: classification-metrics
+title: Cài đặt chính xác các metric phân loại, hiệu chuẩn và pass@k
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `metrics.py` chỉ bằng NumPy (không import `scipy`, `sklearn` hay thư viện khác). Có sẵn các
+  dataclass `PRF` và `CalibrationReport`, hằng số `LOG_EPS`, các hàm `as_binary(y_true, scores)` (nhãn 0/1
+  và điểm hữu hạn cùng độ dài khác 0, trả về bản sao, `ValueError` khi sai), `as_probabilities` (thêm kiểm
+  tra xác suất trong [0, 1]) và `_safe_ratio(num, den)` (chia, cho 0 khi mẫu số bằng 0). Ở mọi hàm theo
+  ngưỡng, "dự đoán dương" nghĩa là `score >= threshold`. Không sửa dữ liệu vào.
+
+  - `confusion_matrix(y_true, y_pred, n_classes)`: ma trận `(K, K)` kiểu int64, hàng là lớp thật, cột là lớp
+    dự đoán. `ValueError` khi `n_classes < 2`, nhãn không phải số nguyên, nhãn ngoài `[0, K)`, hai mảng khác
+    độ dài hay rỗng.
+  - `precision_recall_f1(cm, average="macro")`: theo lớp `P = TP/(TP+FP)`, `R = TP/(TP+FN)`,
+    `F1 = 2PR/(P+R)`, mỗi giá trị bằng 0 khi mẫu số bằng 0. `average=None` trả về mảng theo lớp; `"macro"`
+    là trung bình thường của các giá trị theo lớp (F1 cũng vậy); `"weighted"` lấy trọng số theo số mẫu thật
+    (tổng hàng); `"micro"` tính P, R, F1 từ TP, FP, FN đã cộng qua mọi lớp. Trả về `PRF` (số `float` khi có
+    gộp). `ValueError` khi `average` lạ hoặc ma trận không vuông, có số âm hay tổng bằng 0.
+  - `average_ranks(values)`: hạng tính từ 1 theo thứ tự tăng dần; các giá trị bằng nhau nhận trung bình các
+    hạng chúng chiếm.
+  - `roc_auc(y_true, scores)`: `(tổng hạng trung bình của mẫu dương − n1(n1+1)/2) / (n1 · n0)`, tức
+    `P(s⁺ > s⁻) + 0,5 · P(s⁺ = s⁻)`. `ValueError` khi thiếu một trong hai lớp.
+  - `roc_curve(y_true, scores)`: `(fpr, tpr, thresholds)` với `thresholds = [inf]` nối với các điểm số khác
+    nhau theo thứ tự giảm dần; điểm đầu là (0, 0), điểm cuối là (1, 1). `ValueError` khi thiếu một lớp.
+  - `average_precision(y_true, scores)`: tổng `(R_t − R_{t−1}) · P_t` qua các ngưỡng là các điểm số khác nhau
+    giảm dần, `R_0 = 0`, không nội suy. `ValueError` khi không có mẫu dương.
+  - `calibration_report(y_true, prob, n_bins=15)`: khoảng `b = min(floor(p · n_bins), n_bins − 1)`;
+    `counts` (int64), `accuracy` (nhãn trung bình) và `confidence` (xác suất trung bình) theo khoảng, `NaN`
+    cho khoảng rỗng; `ece = Σ (n_b / n) · |accuracy_b − confidence_b|` trên các khoảng không rỗng.
+    `ValueError` khi `n_bins < 1` hay xác suất ngoài [0, 1].
+  - `brier_score(y_true, prob)`: `mean((p − y)²)`. `log_loss(y_true, prob)`:
+    `−mean(y log p + (1 − y) log(1 − p))` với `p` được kẹp vào `[LOG_EPS, 1 − LOG_EPS]`.
+  - `cost_optimal_threshold(y_true, scores, cost_fp, cost_fn)`: `(ngưỡng, tổng chi phí)` nhỏ nhất của
+    `cost_fp · FP + cost_fn · FN`; ứng viên là mọi điểm số khác nhau và `inf` (không gắn cờ gì); hòa thì lấy
+    ngưỡng lớn nhất. `ValueError` khi chi phí âm hay không hữu hạn.
+  - `pass_at_k(n, c, k)`: `1 − C(n − c, k) / C(n, k)`, bằng 1.0 khi `n − c < k`; phải tính được với `n` lớn
+    (ví dụ 2 000) mà không tràn số. `ValueError` trừ khi `0 <= c <= n` và `1 <= k <= n`.
+files: [metrics.py]
+hints:
+  - "Ma trận nhầm lẫn trong một dòng: np.bincount(t * K + p, minlength=K * K).reshape(K, K)."
+  - "Hạng trung bình: sắp xếp ổn định, tìm vị trí bắt đầu của mỗi đoạn giá trị bằng nhau (np.flatnonzero của s[1:] != s[:-1]); đoạn chiếm vị trí start+1 tới end có hạng trung bình (start + end + 1) / 2."
+  - "Cho ROC, AP và ngưỡng theo chi phí: sắp điểm giảm dần, np.cumsum nhãn để có TP và FP, rồi chỉ giữ phần tử cuối của mỗi đoạn điểm bằng nhau, để các mẫu hòa đổi phía cùng lúc."
+  - "ECE: np.bincount(bins, weights=y) và np.bincount(bins, weights=p) cho tổng theo khoảng; Σ (n_b/n)|ȳ_b − p̄_b| = Σ |tổng y_b − tổng p_b| / n."
+  - "pass@k ổn định: 1 − np.prod(1 − k / np.arange(n − c + 1, n + 1))."

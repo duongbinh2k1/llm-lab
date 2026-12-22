@@ -144,6 +144,13 @@ phases:
         topics: [least squares, normal equations, QR, condition number, feature scaling, standard errors, R², power-law fit, logistic regression, log-odds, binary cross-entropy, softmax regression, Newton method, separable data, Bradley-Terry, ridge, SVD shrinkage, effective degrees of freedom, lasso, soft thresholding, coordinate descent, regularization path, elastic net, weight decay, early stopping]
         project: Bình phương tối thiểu bằng QR kèm sai số chuẩn và fit luật lũy thừa, logistic và softmax regression với Newton và gradient kiểm bằng sai phân, đường ridge từ một SVD và lasso bằng coordinate descent kiểm bằng điều kiện tối ưu.
         module: linear-models
+      - id: model-evaluation
+        title: "4.2 Đánh giá mô hình"
+        tag: CORE
+        summary: Chia dữ liệu và cross-validation không rò rỉ, chọn và tính đúng metric, đo đánh đổi độ chệch và phương sai.
+        topics: [train/validation/test, data leakage, benchmark contamination, k-fold, stratified k-fold, group k-fold, time series split, nested cross-validation, winner's curse, confusion matrix, precision, recall, F1, macro vs micro, cost-sensitive threshold, ROC AUC, average precision, calibration, ECE, Brier score, log loss, pass@k, LLM-as-judge, Cohen's kappa, bias-variance decomposition, learning curve, validation curve, double descent]
+        project: Bộ chia k-fold phân tầng, theo nhóm và theo thời gian cùng nested CV, thư viện metric phân loại kiểm với cách tính vét cạn (AUC có hòa, average precision, ECE, pass@k không chệch), và mô phỏng phân rã độ chệch, phương sai và nhiễu.
+        module: model-evaluation
 
   - id: deep-learning
     title: "III. Deep Learning"

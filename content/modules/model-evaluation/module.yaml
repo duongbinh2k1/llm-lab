@@ -1,0 +1,12 @@
+id: model-evaluation
+title: Đánh giá mô hình
+summary: "Đo một mô hình sao cho con số đáng tin: chia train/validation/test và cross-validation (rò rỉ dữ liệu ở mọi dạng, k-fold phân tầng, theo nhóm, theo thời gian, nested CV, nhiễm bẩn benchmark), chọn đúng metric (ma trận nhầm lẫn, precision/recall/F1, ngưỡng theo chi phí, ROC AUC, average precision, hiệu chuẩn, metric hồi quy, pass@k), và đánh đổi độ chệch và phương sai đo bằng mô phỏng (learning curve, validation curve, double descent)."
+section: model-evaluation
+tag: CORE
+estimated_hours: 5
+prerequisites: [linear-models, statistics-experiments]
+lessons: [splits-and-cross-validation, metrics, bias-variance]
+milestones:
+  - Thiết kế cách chia dữ liệu và cross-validation không rò rỉ cho dữ liệu theo nhóm, theo thời gian hay mất cân bằng, và chọn siêu tham số bằng nested CV khi cần một con số trung thực.
+  - Chọn và tính đúng metric cho một bài toán phân loại hay đánh giá LLM, kể cả AUC có hòa, average precision, ECE và pass@k không chệch, và chọn ngưỡng theo chi phí.
+  - Đo độ chệch, phương sai và nhiễu của một mô hình bằng mô phỏng, đọc learning curve để quyết định thêm dữ liệu hay thêm sức chứa, và giải thích double descent.

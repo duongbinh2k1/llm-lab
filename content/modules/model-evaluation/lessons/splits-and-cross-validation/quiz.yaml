@@ -1,0 +1,101 @@
+questions:
+  - id: winners-curse
+    type: single
+    prompt: >-
+      Bạn thử 20 checkpoint trên cùng 500 câu validation và giữ checkpoint có accuracy cao nhất, 74 %. Thật ra cả 20
+      checkpoint có cùng accuracy thật 70 %. Điều gì đúng?
+    options:
+      - "74 % là ước lượng không chệch cho checkpoint đã chọn, vì nó đo trên dữ liệu không dùng để huấn luyện"
+      - "74 % lạc quan một cách có hệ thống: lấy cái lớn nhất trong 20 con số có nhiễu là chọn cả may mắn"
+      - "74 % bi quan, vì validation nhỏ hơn tập huấn luyện"
+      - "Không thể xảy ra: 20 checkpoint cùng accuracy thật thì đo ra cùng một con số"
+    answer: 1
+    explanation: >-
+      Mỗi con số validation là accuracy thật cộng nhiễu (độ lệch chuẩn cỡ 2 điểm với 500 câu). Mô phỏng 20 cấu hình
+      cùng 70 %: cái thắng trung bình đạt 73,8 %, và 80,7 % số lần đạt từ 73 % trở lên. Validation dùng để chọn thì
+      không còn đo được cái đã chọn; con số cuối phải lấy trên tập kiểm tra chưa động tới.
+
+  - id: screening-leak
+    type: single
+    prompt: >-
+      60 mẫu, 2 000 đặc trưng toàn nhiễu, nhãn ngẫu nhiên. Ta chọn 20 đặc trưng tương quan mạnh nhất với nhãn trên cả
+      60 mẫu, rồi chạy 5-fold CV trên 20 đặc trưng đó và được accuracy 87 %. Sửa thế nào cho đúng?
+    options:
+      - "Tăng số fold lên 10 để ước lượng ổn định hơn"
+      - "Chuẩn hóa đặc trưng trước khi chọn"
+      - "Đưa bước chọn đặc trưng vào trong từng fold, chỉ dùng phần huấn luyện của fold đó"
+      - "Chọn 5 đặc trưng thay vì 20 để giảm quá khớp"
+    answer: 2
+    explanation: >-
+      Bước chọn đặc trưng đã nhìn nhãn của cả các mẫu sẽ dùng để kiểm tra, nên nó chọn đúng những đặc trưng tình cờ
+      khớp với các mẫu đó. Đưa nó vào trong fold, CV cho 49,4 %, đúng với sự thật 50 %. Đổi số fold hay số đặc trưng
+      không chữa được vì rò rỉ vẫn còn nguyên.
+
+  - id: leakage-match
+    type: matching
+    prompt: Ghép mỗi dạng rò rỉ với cách chia hay cách xử lý ngăn được nó.
+    pairs:
+      - left: "Nhiều câu hỏi về cùng một tài liệu nằm ở cả train và test"
+        right: "Chia theo nhóm, khóa là id tài liệu"
+      - left: "Cùng một câu hỏi xuất hiện hai lần với khác biệt khoảng trắng"
+        right: "Chuẩn hóa văn bản và khử trùng lặp trước khi chia"
+      - left: "Mô hình dự báo tải dùng dữ liệu của tuần sau để đoán tuần trước"
+        right: "Chia theo thời gian, tập kiểm tra luôn đi sau tập huấn luyện"
+      - left: "Câu hỏi benchmark công khai nằm trong dữ liệu tiền huấn luyện"
+        right: "Kiểm tra trùng n-gram, hoặc chấm trên câu hỏi ra sau ngày cắt dữ liệu"
+    explanation: >-
+      Mỗi dạng rò rỉ là một đường thông tin không tồn tại lúc triển khai: các mẫu cùng nhóm, bản sao, tương lai, hay
+      chính câu hỏi kiểm tra. Cách chia phải cắt đúng đường đó. Đo được: theo nhóm 73,5 % so với 53,8 %, bản sao 82,5 %
+      so với 67,5 %, theo thời gian MSE 0,93 so với 51,4.
+
+  - id: kfold-sizes
+    type: code_output
+    prompt: Đoạn sau in ra gì?
+    code: |
+      n, k = 23, 5
+      sizes = [n // k + (1 if i < n % k else 0) for i in range(k)]
+      print(sizes, n - sizes[-1])
+    answers: ["[5, 5, 5, 4, 4] 19"]
+    explanation: >-
+      23 = 5 · 4 + 3, nên 3 fold đầu có 5 mẫu và 2 fold sau có 4. Khi fold cuối (4 mẫu) làm tập kiểm tra, mô hình
+      huấn luyện trên 23 − 4 = 19 mẫu.
+
+  - id: split-choice
+    type: multi
+    prompt: Trường hợp nào cần chia theo nhóm (group k-fold) thay vì chia ngẫu nhiên từng mẫu?
+    options:
+      - "Đánh giá reward model trên các cặp phản hồi, nhiều cặp sinh từ cùng một prompt"
+      - "Bộ đánh giá SFT gồm 300 prompt sinh từ 12 template, mỗi template điền nhiều giá trị khác nhau"
+      - "Bộ phân loại spam trên các email độc lập của rất nhiều người gửi, đã khử trùng lặp"
+      - "Probe trên hidden state của các đoạn cắt từ cùng một tài liệu dài"
+    answer: [0, 1, 3]
+    explanation: >-
+      Khi mẫu chia chung một nguồn (prompt, template, tài liệu), mô hình học được đặc điểm của nguồn và được thưởng
+      khi các mẫu cùng nhóm với mẫu kiểm tra nằm trong tập huấn luyện. Câu hỏi đúng là "làm tốt thế nào trên prompt,
+      template, tài liệu mới", nên nhóm phải nằm trọn một phía. Các email độc lập đã khử trùng lặp thì chia ngẫu
+      nhiên được.
+
+  - id: timeseries-train
+    type: numeric
+    prompt: >-
+      Chia theo thời gian n = 1 000 mẫu thành s = 4 lần chia (s là số lần chia), khối kiểm tra cỡ ⌊n/(s + 1)⌋ xếp sát
+      cuối dữ liệu, khoảng đệm 10 mẫu. Tập huấn luyện của lần chia đầu tiên có bao nhiêu mẫu?
+    answer: 190
+    tolerance_pct: 0
+    explanation: >-
+      Khối kiểm tra có ⌊1 000/5⌋ = 200 mẫu; bốn khối chiếm 800 mẫu cuối, nên khối đầu tiên bắt đầu ở chỉ số 200.
+      Bỏ 10 mẫu đệm ngay trước nó, tập huấn luyện là các chỉ số 0 tới 189: 190 mẫu.
+
+  - id: nested-order
+    type: ordering
+    prompt: Sắp xếp các bước của nested CV để báo cáo sai số của quy trình "chọn λ bằng CV rồi fit".
+    items:
+      - "Chia toàn bộ dữ liệu thành các fold ngoài"
+      - "Với một fold ngoài, lấy các fold còn lại làm phần huấn luyện ngoài"
+      - "Chạy CV vòng trong trên phần huấn luyện ngoài cho mọi λ và chọn λ tốt nhất"
+      - "Fit lại với λ đó trên toàn bộ phần huấn luyện ngoài"
+      - "Đo sai số trên fold ngoài, lặp lại cho mọi fold ngoài rồi lấy trung bình"
+    explanation: >-
+      Fold ngoài phải vô hình với mọi bước lựa chọn, kể cả CV vòng trong; nhờ vậy nó đo đúng quy trình như khi gặp
+      dữ liệu mới. Trong thí nghiệm chọn 1 trong 200 đặc trưng nhiễu, điểm CV tốt nhất là 0,922, nested CV 1,149,
+      sai số thật 1,121.

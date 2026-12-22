@@ -1,0 +1,95 @@
+questions:
+  - id: decomp-code
+    type: code_output
+    prompt: >-
+      Mỗi hàng của P là dự đoán tại hai điểm kiểm tra của một lần huấn luyện, f là giá trị thật. Đoạn sau in ra gì?
+    code: |
+      import numpy as np
+
+      P = np.array([[1.0, 3.0], [3.0, 3.0]])
+      f = np.array([1.0, 2.0])
+      bias2 = np.mean((P.mean(axis=0) - f) ** 2)
+      var = np.mean(P.var(axis=0))
+      print(bias2, var)
+    answers: ["1.0 0.5"]
+    explanation: >-
+      Dự đoán trung bình theo cột là (2, 3), lệch khỏi f = (1, 2) một đơn vị ở cả hai điểm, nên độ chệch bình phương
+      là 1. Phương sai theo cột (ddof = 0) là 1 và 0, trung bình 0,5. Kỳ vọng lấy theo các lần huấn luyện (các hàng),
+      rồi mới lấy trung bình trên các điểm kiểm tra.
+
+  - id: knn-variance
+    type: numeric
+    prompt: >-
+      k-NN với k = 5 trên các điểm x phân biệt, nhiễu có độ lệch chuẩn σ = 0,3. Phương sai của dự đoán tại một điểm
+      huấn luyện (theo các tập huấn luyện sinh lại nhiễu) là bao nhiêu?
+    answer: 0.018
+    tolerance_pct: 1
+    explanation: >-
+      Tại một điểm huấn luyện, 5 láng giềng gần nhất cố định (chúng phụ thuộc vào x, không vào nhãn), nên dự đoán là
+      trung bình của 5 nhãn có nhiễu độc lập: phương sai σ²/k = 0,09/5 = 0,018. Tăng k giảm phương sai nhưng kéo độ
+      chệch lên vì láng giềng xa hơn.
+
+  - id: ols-variance
+    type: numeric
+    prompt: >-
+      Bình phương tối thiểu với p = 10 tham số (tính cả hệ số chặn) trên n = 50 điểm cố định, nhiễu có phương sai
+      σ² = 1. Phương sai trung bình của dự đoán tại các điểm huấn luyện là bao nhiêu?
+    answer: 0.2
+    tolerance_pct: 1
+    explanation: >-
+      ŷ = Hy với H là ma trận chiếu hạng p, nên Cov(ŷ) = σ²H và phương sai trung bình là σ² tr(H)/n = σ²p/n =
+      10/50 = 0,2. Ở đây p đếm cả hệ số chặn, tức p + 1 theo ký hiệu mục 4.1. Mỗi tham số thêm vào cộng σ²/n vào
+      phương sai khi lượng dữ liệu không đổi.
+
+  - id: curve-diagnosis
+    type: single
+    prompt: >-
+      Learning curve của một mô hình: với 50 000 mẫu, sai số huấn luyện 0,31 và validation 0,32; với 5 000 mẫu là 0,29
+      và 0,35. Sàn nhiễu ước tính khoảng 0,05. Nên làm gì?
+    options:
+      - "Thu thêm dữ liệu, vì sai số validation vẫn đang giảm"
+      - "Tăng sức chứa của mô hình hay thêm đặc trưng, vì hai đường đã gặp nhau ở mức cao xa sàn nhiễu"
+      - "Tăng regularization để thu hẹp khoảng cách giữa hai đường"
+      - "Không làm gì, mô hình đã hội tụ"
+    answer: 1
+    explanation: >-
+      Khoảng cách giữa hai đường (phần phương sai) đã gần như bằng 0, nhưng cả hai dừng ở 0,31–0,32, xa sàn 0,05: đó
+      là độ chệch. Thêm dữ liệu chỉ giảm phương sai vốn đã nhỏ; thêm regularization còn làm độ chệch tăng. Giống
+      bậc 1 trong bảng của bài: 0,235 / 0,238 ở 1 000 mẫu, không bao giờ xuống tới 0,04.
+
+  - id: double-descent
+    type: multi
+    prompt: >-
+      Trong thí nghiệm double descent (100 điểm huấn luyện, nghiệm chuẩn nhỏ nhất trên p đặc trưng ReLU ngẫu nhiên),
+      những phát biểu nào đúng?
+    options:
+      - "Đỉnh sai số kiểm tra nằm tại p = n, nơi nghiệm nội suy duy nhất có chuẩn rất lớn"
+      - "Với p ≫ n, sai số huấn luyện bằng 0 nhưng sai số kiểm tra có thể thấp hơn đáy của chữ U đầu tiên"
+      - "Thêm một chút phạt ridge làm đỉnh biến mất"
+      - "Nghiệm chuẩn nhỏ nhất ở p = 10 000 có chuẩn lớn hơn nghiệm ở p = 100"
+      - "Double descent chứng tỏ phân rã độ chệch và phương sai sai với mô hình lớn"
+    answer: [0, 1, 2]
+    explanation: >-
+      Tại p = n ma trận đặc trưng vuông, giá trị kỳ dị nhỏ nhất gần 0, chuẩn nghiệm 270 và MSE kiểm tra gần 10. Khi
+      p ≫ n, nghiệm chuẩn nhỏ nhất trơn hơn (chuẩn 17,4) và MSE 0,111, tốt hơn 0,201 ở p = 40. Ridge λ = 0,1 cho đường
+      giảm đơn điệu. Phân rã vẫn đúng ở mọi p; điều sai là giả định số tham số đo được sức chứa.
+
+  - id: llm-scaling
+    type: matching
+    prompt: >-
+      Ghép mỗi số hạng hay hiện tượng trong huấn luyện LLM với cách đọc của nó theo phân rã độ chệch và phương sai.
+    pairs:
+      - left: "E trong L(N, D) = E + A N^(−α) + B D^(−β)"
+        right: "Nhiễu: entropy của chính văn bản, không mô hình nào giảm được"
+      - left: "A N^(−α)"
+        right: "Phần do sức chứa hữu hạn, giảm khi mô hình lớn hơn, giống độ chệch"
+      - left: "B D^(−β)"
+        right: "Phần do số token và số bước tối ưu hữu hạn, giảm khi thêm token"
+      - left: "Loss validation tăng khi SFT nhiều epoch trên vài nghìn ví dụ"
+        right: "Quá khớp: khoảng cách giữa hai đường của learning curve mở ra"
+    explanation: >-
+      E giống nhiễu, A N^(−α) giống độ chệch; B D^(−β) đến từ việc mô hình chưa được huấn luyện tới hội tụ, không phải
+      phương sai theo nghĩa của bài. Đây là cách đọc gần đúng, không phải phân rã chính xác, nhưng nó trả lời câu hỏi
+      chia compute cho tham số hay cho token; Chinchilla tăng cả hai cùng nhau, quy tắc kinh nghiệm khoảng 20 token
+      mỗi tham số. Tiền huấn luyện một epoch gần như không có khoảng cách giữa loss huấn luyện và validation;
+      fine-tune trên tập nhỏ thì quay lại chế độ cổ điển.
