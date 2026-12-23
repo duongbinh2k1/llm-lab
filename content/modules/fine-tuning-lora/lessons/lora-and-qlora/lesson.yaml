@@ -1,0 +1,12 @@
+id: lora-and-qlora
+title: LoRA và QLoRA
+summary: "Từ công thức của mục 2.1 tới bản cài đặt khớp peft và bitsandbytes: khởi tạo A và B và vì sao bước đầu chỉ B di chuyển, α/r so với α/√r của rsLoRA, learning rate của LoRA, chọn lớp đích và gắn theo tên, lưu riêng adapter, hạng so với fine-tune toàn bộ và hạng thật của ΔW, quên bao nhiêu khi so với fine-tune toàn bộ ở cùng mức học, DoRA, gộp vào BF16 và NF4 với sai số làm tròn đo được; rồi NF4 (codebook ở phân vị chuẩn, khối 64, hai mã mỗi byte), double quantization 4,127 bit mỗi trọng số, gradient đi qua trọng số giải lượng tử, và từng byte của Llama 3 8B với fine-tune toàn bộ, LoRA và QLoRA."
+estimated_minutes: 130
+objectives:
+  - Viết một lớp LoRA quanh nn.Linear và suy ra gradient của A và B ở bước đầu tiên.
+  - Chọn hạng, hệ số scale, learning rate và lớp đích, biết các mặc định của peft, và so mức quên ở cùng mức học.
+  - Gắn adapter vào mô hình theo tên, lưu và nạp riêng nó, và gộp nó với sai số làm tròn biết trước.
+  - Dựng codebook NF4, lượng tử hóa theo khối và double quantization, với mã khớp bitsandbytes.
+  - Giải thích gradient đi qua trọng số 4 bit thế nào mà không cần gradient cho chính nó.
+  - Tính từng byte của fine-tune toàn bộ, LoRA và QLoRA cho một mô hình 8 tỉ tham số.
+exercises: [lora-qlora]

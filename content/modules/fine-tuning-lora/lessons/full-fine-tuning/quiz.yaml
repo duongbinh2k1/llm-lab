@@ -1,0 +1,112 @@
+questions:
+  - id: load-strict
+    type: single
+    prompt: >-
+      Mọi khóa trong checkpoint có tiền tố "model." còn mô hình thì không. Code gọi load_state_dict(state, strict=False)
+      và bỏ qua giá trị trả về, rồi fine-tune. Điều gì xảy ra?
+    options:
+      - "Không tensor nào được nạp, không có lỗi nào, và mô hình được huấn luyện từ trọng số ngẫu nhiên"
+      - "PyTorch tự bỏ tiền tố chung và nạp đúng"
+      - "RuntimeError, vì strict=False vẫn báo lỗi khi không khóa nào khớp"
+      - "Các tensor được nạp theo thứ tự xuất hiện thay vì theo tên"
+    answer: 0
+    explanation: >-
+      strict=False trả về danh sách missing_keys và unexpected_keys thay vì báo lỗi, kể cả khi cả hai chứa mọi khóa.
+      Loss vẫn giảm vì mô hình học từ đầu. Đo loss miền nguồn ở bước 0 lộ ra ngay: trong bài, mô hình nạp đúng cho 1,77
+      bit, mô hình ngẫu nhiên cho khoảng log2(257) ≈ 8 bit.
+
+  - id: lr-choice
+    type: single
+    prompt: >-
+      Theo bảng learning rate của bài, so 1e-4 với 1e-3. Phát biểu nào đúng?
+    options:
+      - "1e-3 học miền đích thêm khoảng 0,22 bit, và quên miền nguồn thêm khoảng 1,9 bit"
+      - "1e-3 tốt hơn ở cả hai miền vì học nhanh hơn"
+      - "1e-4 không học được gì ở miền đích vì quá nhỏ"
+      - "Hai giá trị quên như nhau, vì mức quên chỉ phụ thuộc số bước"
+    answer: 0
+    explanation: >-
+      Miền đích: 2,431 so với 2,213, chênh 0,22. Miền nguồn: 2,061 so với 3,987, chênh 1,93. Cùng 400 bước, nên số bước
+      không giải thích được khác biệt; quãng đường của trọng số mới là thứ thay đổi. Chỉ nhìn cột miền đích thì 1e-3
+      thắng rõ ràng, và phần mất đi không ai thấy.
+
+  - id: freeze-tied
+    type: multi
+    prompt: >-
+      Fine-tune một mô hình bằng cách đóng băng một phần tham số. Những phát biểu nào đúng?
+    options:
+      - "Chỉ huấn luyện vài lớp cuối thì backward dừng ở lớp thấp nhất còn huấn luyện, nên các lớp dưới không cần giữ activation"
+      - "Chỉ huấn luyện embedding và đóng băng mọi khối thì backward vẫn phải đi qua mọi khối"
+      - "Với weight tying, mở lm_head để huấn luyện cũng là mở embedding đầu vào"
+      - "Tham số đóng băng vẫn cần hai moment của Adam"
+      - "Đóng băng càng nhiều thì miền đích càng tốt, vì mô hình bớt quên"
+    answer: [0, 1, 2]
+    explanation: >-
+      Backward chỉ đi xuống tới tham số sâu nhất cần gradient: đóng băng các lớp đầu thì cắt được phần dưới, đóng băng
+      các lớp giữa thì không. Weight tying là một Parameter duy nhất. Tham số đóng băng không vào optimizer nên không có
+      trạng thái Adam. Khi chỉ mở dần từ lớp đầu ra, đóng băng nhiều
+      hơn thì quên ít hơn nhưng miền đích cũng kém hơn; đóng băng phần nào quan trọng hơn đóng băng bao nhiêu.
+
+  - id: llrd-rate
+    type: numeric
+    prompt: >-
+      LLRD theo công thức của bài với L = 24 khối, γ = 0,8, learning rate đỉnh 1e-4. Learning rate của khối 19 (khối đầu
+      là khối 0) bằng bao nhiêu, theo đơn vị 1e-5? Làm tròn hai chữ số thập phân.
+    answer: 3.28
+    tolerance_pct: 0.5
+    unit: × 1e-5
+    explanation: >-
+      Khối 19 có độ sâu ℓ = 20, số mũ L + 1 − ℓ = 5, nên η = 1e-4 · 0,8⁵ = 1e-4 · 0,32768 = 3,28e-5. Embedding ở độ sâu 0
+      có số mũ 25: 1e-4 · 0,8²⁵ = 3,8e-7, gần như đóng băng.
+
+  - id: regularisers
+    type: matching
+    prompt: Nối mỗi kỹ thuật với cách nó hạn chế việc quên.
+    pairs:
+      - left: "L2-SP"
+        right: "Thêm vào loss một số hạng tỉ lệ với bình phương khoảng cách tới trọng số ban đầu"
+      - left: "Rehearsal"
+        right: "Đưa một phần dữ liệu nguồn vào mỗi batch để gradient mang cả thông tin của miền cũ"
+      - left: "WiSE-FT"
+        right: "Lấy trung bình có trọng số của hai bộ trọng số sau khi huấn luyện xong"
+      - left: "LLRD"
+        right: "Cho các lớp gần đầu vào bước ngắn hơn các lớp gần đầu ra"
+      - left: "Early stopping có ràng buộc"
+        right: "Chọn mốc có loss đích thấp nhất trong các mốc chưa vượt mức quên cho phép"
+    explanation: >-
+      L2-SP, LLRD và early stopping hạn chế quãng đường trọng số đi được; WiSE-FT đi hết quãng đường rồi lùi lại dọc theo
+      đoạn thẳng; chỉ rehearsal thay đổi hướng đi, vì nó là cách duy nhất cho gradient biết miền nguồn cần gì. Weight
+      decay thường không có trong danh sách: nó kéo về 0, không kéo về mô hình gốc.
+
+  - id: forgetting-budget
+    type: code_output
+    prompt: >-
+      Lịch sử một lần fine-tune ghi (bước, loss đích, loss nguồn). Chọn checkpoint với mức quên cho phép 0,2 rồi 0,5.
+      Đoạn code in ra gì?
+    code: |
+      history = [(0, 3.50, 1.77), (100, 2.64, 1.89), (200, 2.51, 2.02), (300, 2.47, 2.08), (400, 2.49, 2.10)]
+
+      def select(history, budget):
+          limit = history[0][2] + budget
+          return min((h for h in history if h[2] <= limit), key=lambda h: (h[1], h[0]))
+
+      for budget in (0.2, 0.5):
+          print(select(history, budget))
+    answers:
+      - "(100, 2.64, 1.89)\n(300, 2.47, 2.08)"
+    explanation: >-
+      Với 0,2, giới hạn là 1,97: chỉ bước 0 và 100 còn lại, bước 100 có loss đích thấp hơn. Với 0,5, giới hạn 2,27 cho
+      qua mọi mốc, và bước 300 thắng bước 400 vì miền đích đã bắt đầu xấu đi: lúc này việc chọn trở lại là early stopping
+      thông thường.
+
+  - id: ft-memory
+    type: numeric
+    prompt: >-
+      Fine-tune toàn bộ một mô hình 8 030 261 248 tham số: trọng số và gradient BF16, bản chính FP32 của trọng số, hai moment
+      FP32 của Adam. Cần bao nhiêu GiB, chưa tính activation? Làm tròn một chữ số thập phân.
+    answer: 119.7
+    tolerance_pct: 0.5
+    unit: GiB
+    explanation: >-
+      2 + 2 + 4 + 8 = 16 byte mỗi tham số; 16 · 8 030 261 248 = 128 484 179 968 byte, chia 2³⁰ được 119,66 GiB (128,5 GB).
+      Chỉ trọng số BF16 là 14,96 GiB, nên phần để huấn luyện gấp bảy lần phần để suy luận.

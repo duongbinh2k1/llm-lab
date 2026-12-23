@@ -1,0 +1,12 @@
+id: fine-tuning-lora
+title: Fine-tuning và LoRA
+summary: "Từ một checkpoint đã tiền huấn luyện tới một mô hình cho miền mới, và cái giá của nó. Bài 1 fine-tune toàn bộ một GPT nhỏ từ văn bản tiếng Việt sang mã Python: tiền huấn luyện tiết kiệm được bao nhiêu dữ liệu, learning rate đổi học lấy quên ra sao, đóng băng phần nào, layer-wise LR decay, L2-SP, trộn lại dữ liệu nguồn, nội suy trọng số (WiSE-FT), nạp checkpoint an toàn, bộ nhớ 16 byte mỗi tham số. Bài 2 dựng LoRA (khởi tạo, bước đầu tiên, α/r và rsLoRA, lớp đích, gắn vào mô hình, gộp và sai số làm tròn, hạng và mức quên so với fine-tune toàn bộ ở cùng mức học) và QLoRA (codebook NF4 của bitsandbytes, khối 64, double quantization 4,127 bit mỗi trọng số, gradient qua trọng số giải lượng tử), với từng byte của Llama 3 8B."
+section: fine-tuning-lora
+tag: CORE
+estimated_hours: 4
+prerequisites: [linear-algebra, numerical-computing, calculus-optimization, model-evaluation, unsupervised-learning, micrograd-autograd, neural-networks, pytorch-training, tokenization-bpe, embeddings-language-models, transformer-block, mini-gpt]
+lessons: [full-fine-tuning, lora-and-qlora]
+milestones:
+  - Fine-tune một GPT nhỏ sang miền mới và ghi loss trên cả miền đích lẫn miền nguồn từ trước bước đầu tiên, so mức quên khi dùng learning rate nhỏ, L2-SP, rehearsal và nội suy trọng số, rồi chọn checkpoint theo một mức quên cho phép.
+  - Viết LoRALinear, gắn nó vào mô hình theo tên lớp, lưu riêng adapter, và gộp vào trọng số BF16 với sai số làm tròn đo được.
+  - Viết lưu trữ NF4 có double quantization với mã khớp bitsandbytes, chạy LoRA trên trọng số NF4, và đếm từng byte của mô hình gốc 4 bit cùng phần huấn luyện adapter.

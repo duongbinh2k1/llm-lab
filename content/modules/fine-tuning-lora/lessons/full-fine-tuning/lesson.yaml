@@ -1,0 +1,12 @@
+id: full-fine-tuning
+title: Fine-tune toàn bộ mô hình
+summary: "Fine-tune toàn bộ một GPT nhỏ từ văn bản tiếng Việt sang mã Python, luôn đo loss trên cả miền đích lẫn miền nguồn: bắt đầu từ checkpoint so với từ ngẫu nhiên theo lượng dữ liệu, continued pre-training và fine-tune theo tác vụ, nạp checkpoint chặt và từ vựng lớn lên, learning rate đổi học lấy quên (catastrophic forgetting), đóng băng phần nào thì bớt quên và bẫy weight tying, layer-wise LR decay với công thức của BEiT, weight decay về 0 so với L2-SP về trọng số ban đầu, rehearsal, nội suy trọng số WiSE-FT, chọn checkpoint theo mức quên cho phép, và 16 byte mỗi tham số."
+estimated_minutes: 110
+objectives:
+  - Đo một lần fine-tune bằng hai con số, loss miền đích và loss miền nguồn, từ trước bước đầu tiên.
+  - Nạp một checkpoint sao cho mọi khóa thiếu, thừa hay sai shape đều bị phát hiện, và mở rộng từ vựng đúng cách.
+  - Giải thích vì sao learning rate của fine-tune nhỏ hơn của tiền huấn luyện, và chọn nó từ bảng hai miền.
+  - Dựng nhóm tham số đóng băng và layer-wise learning-rate decay, và biết hai quy ước số mũ đang được dùng.
+  - Cài và so sánh các cách chống quên gồm L2-SP, rehearsal, nội suy trọng số và early stopping có ràng buộc.
+  - Tính bộ nhớ của fine-tune toàn bộ từ số tham số.
+exercises: [finetune-forgetting]

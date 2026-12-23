@@ -1,0 +1,107 @@
+questions:
+  - id: first-step
+    type: multi
+    prompt: >-
+      Một LoRALinear vừa khởi tạo (A ngẫu nhiên, B = 0) bọc quanh một nn.Linear đã đóng băng. Sau forward và backward
+      của bước huấn luyện đầu tiên, những phát biểu nào đúng?
+    options:
+      - "Gradient của A bằng 0 ở mọi phần tử"
+      - "Gradient của B bằng α/r nhân G Aᵀ, với G là gradient mà W sẽ nhận nếu không bị đóng băng"
+      - "Đầu ra của mô hình ở bước này giống hệt mô hình gốc"
+      - "Gradient của A và B cùng độ lớn, vì hai ma trận đối xứng trong tích BA"
+      - "Nếu khởi tạo cả A lẫn B bằng 0 thì adapter vẫn học được, chỉ chậm hơn"
+    answer: [0, 1, 2]
+    explanation: >-
+      ∂L/∂A = (α/r) Bᵀ G và ∂L/∂B = (α/r) G Aᵀ. Với B = 0, vế thứ nhất bằng 0 và BA = 0 nên mô hình chưa đổi; chỉ B
+      nhận gradient, và từ bước 2 A mới bắt đầu học. Nếu cả hai bằng 0 thì cả hai gradient đều bằng 0 mãi mãi: đó là một
+      điểm dừng, adapter không bao giờ rời khỏi nó.
+
+  - id: rslora-scale
+    type: numeric
+    prompt: >-
+      Với α = 16 và r = 64, hệ số scale của rsLoRA (α/√r) lớn gấp bao nhiêu lần hệ số scale của LoRA thường (α/r)?
+    answer: 8
+    tolerance_pct: 0.5
+    unit: lần
+    explanation: >-
+      α/r = 16/64 = 0,25; α/√r = 16/8 = 2; tỉ số là √r = 8, không phụ thuộc α. Tỉ số tăng theo hạng: ở r = 4 chỉ là 2. Vì
+      vậy bật use_rslora ở hạng cao mà giữ nguyên α và learning rate là tăng độ lớn của mọi cập nhật lên √r lần.
+
+  - id: adapter-size
+    type: numeric
+    prompt: >-
+      Llama 3 8B: d = 4 096, k_proj và v_proj là 4 096 → 1 024, q_proj và o_proj là 4 096 → 4 096, ba ma trận MLP giữa
+      4 096 và 14 336, 32 lớp. Adapter LoRA hạng 16 trên cả bảy lớp tuyến tính của mỗi khối, lưu ở FP32, chiếm bao nhiêu
+      MiB?
+    answer: 160
+    tolerance_pct: 1
+    unit: MiB
+    explanation: >-
+      Tổng d_in + d_out của một khối: q và o mỗi ma trận 8 192, k và v mỗi ma trận 5 120, ba ma trận MLP mỗi ma trận
+      18 432, tổng 81 920. Nhân r = 16 được 1 310 720 tham số mỗi khối, 41 943 040 cho 32 khối, nhân 4 byte là
+      167 772 160 byte = 160 MiB. Đó là 0,52 % số tham số của mô hình. Khi huấn luyện, gradient và hai moment của Adam
+      đưa con số lên 640 MiB.
+
+  - id: merge-lossy
+    type: single
+    prompt: >-
+      Một adapter được huấn luyện tốt, được gộp vào trọng số gốc BF16 rồi tách ra (unmerge) để nạp adapter khác. Điều gì
+      đúng?
+    options:
+      - "Trọng số sau khi tách không chắc giống từng bit với bản gốc, vì phép cộng và phép trừ đều làm tròn về BF16"
+      - "Trọng số trở lại đúng từng bit, vì trừ là phép nghịch đảo của cộng"
+      - "Gộp vào BF16 không làm tròn gì, chỉ gộp vào trọng số 4 bit mới mất thông tin"
+      - "Không thể tách, vì gộp đã xóa A và B"
+    answer: 0
+    explanation: >-
+      Tổng W + ΔW phải làm tròn về lưới BF16 (8 bit có nghĩa), và phép trừ sau đó làm tròn lần nữa. Đo trên mô hình của
+      bài, 27 % trọng số BF16 khác bản gốc sau một vòng gộp rồi tách. Cách an toàn khi đổi adapter là giữ một bản gốc chưa
+      gộp và gộp từ nó, hoặc không gộp. A và B vẫn còn nguyên trong lớp.
+
+  - id: nf4-encode
+    type: code_output
+    prompt: >-
+      Đoạn sau mã hóa một khối bốn trọng số bằng codebook NF4 (làm tròn ba chữ số), rồi gói hai mã vào một byte, mã đầu ở
+      nửa cao. Nó in ra gì?
+    code: |
+      levels = [-1.0, -0.696, -0.525, -0.395, -0.284, -0.185, -0.091, 0.0,
+                0.080, 0.161, 0.246, 0.338, 0.441, 0.563, 0.723, 1.0]
+      block = [0.012, -0.040, 0.026, 0.003]
+      scale = max(abs(w) for w in block)
+      codes = [min(range(16), key=lambda i: abs(levels[i] - w / scale)) for w in block]
+      print(codes)
+      print([codes[i] * 16 + codes[i + 1] for i in (0, 2)])
+    answers:
+      - "[11, 0, 14, 8]\n[176, 232]"
+    explanation: >-
+      Thang là 0,04, nên các giá trị chuẩn hóa là 0,3; −1; 0,65; 0,075. Mức gần nhất: 0,338 (mã 11; chênh 0,038, so với
+      0,054 tới 0,246), −1 (mã 0), 0,723 (mã 14; chênh 0,073, so với 0,087 tới 0,563) và 0,080 (mã 8). Hai byte là
+      11 · 16 + 0 = 176 và 14 · 16 + 8 = 232. Giải mã cho 0,0135; −0,04; 0,0289; 0,0032: trọng số lớn nhất của khối luôn
+      được giữ đúng.
+
+  - id: nf4-bits
+    type: numeric
+    prompt: >-
+      NF4 với khối 64 trọng số và double quantization: mỗi thang lưu bằng 8 bit, mỗi 256 thang dùng chung một thang FP32.
+      Mỗi trọng số tốn bao nhiêu bit? Làm tròn ba chữ số thập phân.
+    answer: 4.127
+    tolerance_pct: 0.1
+    unit: bit
+    explanation: >-
+      4 bit cho mã, 8/64 = 0,125 bit cho thang bậc một, 32/(64 · 256) = 0,00195 bit cho thang bậc hai: 4,12695. Không có
+      double quantization, thang FP32 tốn 32/64 = 0,5 bit, tổng 4,5. Tiết kiệm 0,373 bit mỗi trọng số, khoảng 310 MiB với
+      Llama 3 8B.
+
+  - id: qlora-steps
+    type: ordering
+    prompt: Sắp xếp các bước của một lần fine-tune bằng QLoRA, từ checkpoint BF16 tới mô hình phục vụ ở BF16.
+    items:
+      - "Lượng tử hóa trọng số của các lớp tuyến tính trong khối sang NF4 và bỏ bản BF16 khỏi GPU"
+      - "Gắn A (ngẫu nhiên) và B (bằng 0) ở FP32 vào các lớp đó, đóng băng mọi tham số khác"
+      - "Mỗi bước: giải lượng tử trọng số khi forward, truyền gradient qua nó tới A và B, cập nhật A và B"
+      - "Lưu riêng A, B cùng cấu hình (hạng, α, các lớp đích, mô hình gốc)"
+      - "Nạp lại mô hình gốc ở BF16 và gộp adapter vào đó"
+    explanation: >-
+      Lượng tử hóa đứng trước khi gắn adapter, vì adapter phải học trên đúng trọng số mà forward sẽ dùng. Adapter lưu
+      riêng, vì bản gốc không đổi. Gộp vào bản BF16 thay vì vào bản NF4 tránh một lần lượng tử hóa lại; đổi lại, adapter
+      chạy trên trọng số hơi khác với lúc huấn luyện, nên phải đánh giá lại sau khi gộp.

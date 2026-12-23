@@ -1,0 +1,49 @@
+id: finetune-forgetting
+title: Fine-tune và đo phần bị quên
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  `model.py` (chỉ đọc) là GPT nhỏ của mục 8.7: `ModelConfig` (thêm `tie_embeddings`, mặc định `False`), `GPT`,
+  `build_model(config, seed)`. Tên tham số: `embed.weight`, `blocks.<i>.<...>`, `norm.weight`, `lm_head.weight` (không
+  xuất hiện trong `named_parameters()` khi dùng chung với embedding). Hoàn thành `finetune.py` bằng PyTorch (CPU). Có
+  sẵn các dataclass `LoadReport`, `FinetuneConfig`, `EvalPoint`, các hằng số, và `evaluate_bits`, `lr_factor`,
+  `sample_windows`. Docstring của mỗi hàm là đặc tả đầy đủ. Không sửa dữ liệu vào.
+
+  - `load_pretrained(model, state, allow_missing=())`: chép checkpoint vào mô hình, **được hết hoặc không gì cả**. Khóa
+    thừa, khóa thiếu ngoài `allow_missing`, hay shape khác đều là `RuntimeError` và mô hình giữ nguyên. Ngoại lệ duy
+    nhất: ma trận trong `RESIZABLE` có **nhiều hàng hơn** trong mô hình; các hàng đầu chép từ checkpoint, mỗi hàng mới
+    là trung bình các hàng của checkpoint. Trả về `LoadReport(missing, resized)` theo thứ tự `model.state_dict()`.
+  - `freeze_except(model, prefixes)`: `requires_grad = True` đúng cho tham số có tên bằng một prefix hoặc bắt đầu bằng
+    `prefix + "."` (`blocks.1` không khớp `blocks.10`), `False` cho phần còn lại. Trả về số giá trị được huấn luyện.
+    `ValueError`, chưa đổi gì, khi một prefix không khớp tham số nào.
+  - `layer_index(name, n_layers)`: 0 cho `embed.*`, `i + 1` cho `blocks.i.*`, `n_layers + 1` cho phần còn lại.
+  - `llrd_param_groups(model, n_layers, peak_lr, layer_decay, weight_decay)`: tham số ở độ sâu `l` có learning rate
+    `peak_lr * layer_decay ** (n_layers + 1 - l)`. Một nhóm cho mỗi cặp (độ sâu, có decay hay không) không rỗng, theo
+    độ sâu tăng dần, nhóm có decay (`ndim >= 2`) trước; khóa `"params"`, `"peak_lr"`, `"lr"`, `"weight_decay"`. Chỉ
+    tham số có `requires_grad`, mỗi tham số một lần. `ValueError` khi không có `0 < layer_decay <= 1`.
+  - `snapshot(model)`: bản sao tách khỏi đồ thị của các tham số được huấn luyện, theo tên.
+  - `l2_sp_penalty(model, reference, alpha, beta)`: `alpha / 2 * sum ||p - p0||^2` trên các tham số được huấn luyện có
+    trong `reference`, cộng `beta / 2 * sum ||p||^2` trên các tham số được huấn luyện không có. Tensor vô hướng, gradient
+    chảy vào tham số, không vào `reference`.
+  - `mixed_batch(target, source, batch_size, n_source, context, generator)`: `batch_size - n_source` cửa sổ đích rồi
+    `n_source` cửa sổ nguồn, mỗi miền một lời gọi `sample_windows` theo đúng thứ tự đó, miền có 0 hàng thì không gọi.
+    `ValueError` khi không có `0 <= n_source <= batch_size`, hoặc `n_source > 0` mà `source is None`.
+  - `finetune(model, n_layers, target, target_eval, source_eval, config, source=None)`: vòng lặp theo docstring
+    (AdamW trên các nhóm của `llrd_param_groups`, `"lr" = "peak_lr" * lr_factor(...)`, `mixed_batch`, cross-entropy
+    cộng `l2_sp_penalty(model, reference, l2_sp, 0.0)` khi `l2_sp > 0`, clip, step). Ghi một `EvalPoint` trước bước
+    đầu, sau mỗi `eval_every` bước, và sau bước cuối (không lặp).
+  - `select_checkpoint(history, max_forgetting)`: điểm có `target_bits` thấp nhất trong các điểm có `source_bits <=
+    history[0].source_bits + max_forgetting`; bằng nhau thì lấy điểm sớm nhất. `ValueError` khi `history` rỗng hay
+    `max_forgetting < 0`.
+  - `interpolate_weights(base, tuned, alpha)`: `(1 - alpha) * base + alpha * tuned`, tensor mới, giữ dtype của `base`;
+    tensor không phải dấu phẩy động chép từ `tuned`. `ValueError` khi `alpha` ngoài `[0, 1]` hay khóa, shape khác nhau.
+
+  Chạy `python finetune.py`: huấn luyện trước trên một chuỗi, fine-tune sang chuỗi khác, và in bits của cả hai miền.
+files: [finetune.py]
+hints:
+  - "load_pretrained: kiểm tra mọi khóa và dựng hết các tensor mới trong một dict trước, rồi mới gọi model.load_state_dict(new, strict=False) một lần ở cuối. Lỗi giữa chừng thì mô hình chưa bị đụng tới."
+  - "llrd_param_groups: gom vào dict có khóa (layer_index(name), param.ndim < 2) rồi duyệt sorted(dict): False đứng trước True nên nhóm có decay ra trước."
+  - "finetune: gọi snapshot(model) trước bước đầu tiên và chỉ một lần. Chụp lại ở mỗi bước thì hình phạt luôn bằng 0."
+  - "Mỗi bước tính lại lr từ peak_lr của nhóm. Nhân dồn vào lr hiện tại thì hệ số của các bước trước bị nhân chồng lên."
+  - "mixed_batch: lấy cửa sổ đích trước, cửa sổ nguồn sau, cùng một generator; torch.cat các x với nhau và các y với nhau."

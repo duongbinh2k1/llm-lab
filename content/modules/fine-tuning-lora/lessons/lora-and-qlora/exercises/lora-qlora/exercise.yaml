@@ -1,0 +1,51 @@
+id: lora-qlora
+title: LoRA và lưu trữ NF4 của QLoRA
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `lora.py` bằng PyTorch (CPU). Có sẵn các dataclass `NF4Tensor`, `MemoryReport`, các hằng số,
+  `dynamic_codebook()` (256 mức FP8 cho thang đo) và `replace_module`. Docstring của mỗi hàm là đặc tả đầy đủ. Không sửa
+  dữ liệu vào.
+
+  **LoRA**
+  - `LoRALinear(base, rank, alpha, generator, use_rslora)`: đóng băng `base`; `lora_A` `(rank, d_in)` bằng **một** lời
+    gọi `torch.rand((rank, d_in), generator=generator)`, giá trị `(2u - 1) / sqrt(d_in)`; `lora_B` `(d_out, rank)` bằng
+    0; cả hai FP32. `scaling = alpha / rank`, hoặc `alpha / sqrt(rank)`. `forward`: `base(x)` cộng `scaling * (x A^T)
+    B^T` tính ở dtype của `lora_A` rồi ép về dtype đầu ra của `base`; khi đã gộp chỉ còn `base(x)`. `ValueError` khi
+    không có `1 <= rank <= min(d_in, d_out)` hay `alpha <= 0`. Các thuộc tính phải có đúng tên `base`, `lora_A`,
+    `lora_B`, `scaling`, `merged` (ban đầu `False`).
+  - `delta_weight()`: `scaling * B A`, không gradient. `merge()` cộng nó vào trọng số của `base` (tính ở dtype rộng hơn,
+    làm tròn một lần về dtype của `base`; với `NF4Linear` thì lượng tử hóa lại), `unmerge()` trừ đi theo cùng cách.
+    `RuntimeError` khi gộp hai lần hay tách lúc chưa gộp.
+  - `inject_lora(model, targets, rank, alpha, seed, use_rslora=False)`: đóng băng mọi tham số, bọc mỗi `nn.Linear` hay
+    `NF4Linear` có thành phần cuối của tên nằm trong `targets`, theo thứ tự `named_modules()`, dùng chung **một**
+    `torch.Generator().manual_seed(seed)`. Trả về các tên đã bọc. `ValueError`, mô hình (kể cả `requires_grad`) giữ
+    nguyên, khi `targets` rỗng, một target không khớp lớp nào, `rank` hay `alpha` không hợp lệ, hoặc đã có `LoRALinear`.
+  - `adapter_state_dict(model)`: bản sao chỉ của `<tên lớp>.lora_A` và `<tên lớp>.lora_B`. `load_adapter(model, state)`:
+    khóa và shape phải khớp hoàn toàn (`ValueError`, không đổi gì); `RuntimeError` khi còn adapter đang gộp.
+
+  **NF4**
+  - `nf4_codebook()`: 16 mức tăng dần, FP32, theo công thức trong docstring (`torch.special.ndtri`, tính ở float64).
+  - `blockwise_quantize(x, codebook, block_size)`: `(codes, absmax)`; mỗi khối chia cho trị tuyệt đối lớn nhất của nó
+    (tối thiểu `TINY`), rồi lấy mức gần nhất, đúng giữa hai mức thì lấy mức thấp. Khối cuối có thể ngắn hơn.
+    `ValueError` khi `block_size < 1`, `x` rỗng hay có giá trị không hữu hạn. `blockwise_dequantize` là chiều ngược.
+  - `pack_nibbles(codes)`, `unpack_nibbles(packed, n)`: hai mã 4 bit mỗi byte, mã đầu của mỗi cặp ở nửa cao; độ dài lẻ
+    thì thêm mã 0. Các trường hợp `ValueError` ghi trong docstring.
+  - `quantize_nf4(weight, double_quant=True)`: khối `WEIGHT_BLOCK`; với double quantization, các thang trừ trung bình rồi
+    `blockwise_quantize` bằng `dynamic_codebook()` và khối `SCALE_BLOCK`. `dequantize_nf4(q)` trả về đúng shape, dtype.
+    `nf4_bytes(q)`: tổng số byte của mọi tensor trong `q`.
+  - `NF4Linear.forward`: `F.linear` với trọng số giải lượng tử và bias, cả hai ép về dtype của `x`.
+    `quantize_linears(model, skip, double_quant)`: thay mọi `nn.Linear` trừ các lớp có thành phần cuối của tên nằm trong
+    `skip`, trả về tên theo thứ tự.
+  - `memory_report(model)`: byte của tham số đóng băng, buffer và trọng số NF4 (mỗi tensor một lần), số tham số được
+    huấn luyện, và byte khi huấn luyện với 16 byte mỗi tham số đó.
+
+  Chạy `python lora.py`: in số bit mỗi trọng số và sai số tương đối của NF4 có và không có double quantization.
+files: [lora.py]
+hints:
+  - "forward: (x @ A.T) @ B.T, nhân từ trái sang phải. Dựng B @ A trước thì đúng kết quả nhưng tốn d_in * d_out phép nhân mỗi hạng và giữ cả ma trận đó cho backward."
+  - "blockwise_quantize: absmax.repeat_interleave(block_size)[:n] cho thang của từng giá trị; torch.bucketize(scaled, midpoints) với midpoints là trung điểm của hai mức liền nhau cho đúng mức gần nhất, và đúng giữa thì về mức thấp."
+  - "Double quantization dùng lại chính blockwise_quantize, với scales - scales.mean(), dynamic_codebook() và khối 256."
+  - "merge vào BF16: weight + delta tự lên FP32, rồi weight.data.copy_(tổng) làm tròn một lần. Ép delta về BF16 trước khi cộng là làm tròn hai lần."
+  - "inject_lora: gom tên và kiểm tra hết điều kiện trước, chỉ đóng băng và thay module khi chắc chắn không còn lỗi nào."
