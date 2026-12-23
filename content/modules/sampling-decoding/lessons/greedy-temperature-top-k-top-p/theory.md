@@ -164,7 +164,7 @@ Số ngẫu nhiên giống nhau vẫn chưa đủ: logit có thể khác ở bit
 
 API thường trả về logprob của token đã chọn. Có hai con số khác nhau: $\log \mathrm{softmax}(z)_i$ của logit **thô**, và logprob dưới phân phối **đã xử lý** mà token thật sự được lấy từ đó. Với $p = (0{,}5; 0{,}3; 0{,}2)$ và top-k 1, token 0 có logprob thô $\ln 0{,}5 = -0{,}693$ và logprob sau xử lý 0.
 
-vLLM mặc định `logprobs_mode = "raw_logprobs"` (`vllm/config/model.py`), có thêm `processed_logprobs`; Hugging Face trả logit thô qua `output_logits` và điểm đã xử lý qua `output_scores`. Logprob thô là thứ cần cho perplexity, cho xếp hạng câu trả lời hay cho chấm điểm một lựa chọn: nó không phụ thuộc vào tham số lấy mẫu. Logprob sau xử lý là xác suất thật của hành động đã thực hiện, đúng thứ mà các phương pháp học tăng cường dựa trên tỉ số xác suất (mục 9.3) cần; dùng nhầm loại này cho loại kia là một lỗi khó thấy, vì cả hai đều là số âm hợp lý.
+vLLM mặc định `logprobs_mode = "raw_logprobs"` (`vllm/config/model.py`), có thêm `processed_logprobs`; Hugging Face trả logit thô qua `output_logits` và điểm đã xử lý qua `output_scores`. Logprob thô là thứ cần cho perplexity, cho xếp hạng câu trả lời hay cho chấm điểm một lựa chọn: nó không phụ thuộc vào tham số lấy mẫu. Logprob sau xử lý là xác suất thật của hành động đã thực hiện, đúng thứ mà các phương pháp học tăng cường dựa trên tỉ số xác suất (mục 9.3, bài 2) cần; dùng nhầm loại này cho loại kia là một lỗi khó thấy, vì cả hai đều là số âm hợp lý.
 
 :::question logprob-mode
 

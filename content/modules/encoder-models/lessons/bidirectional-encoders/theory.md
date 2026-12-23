@@ -115,7 +115,7 @@ Sentence-BERT nêu con số: tìm cặp câu giống nhau nhất trong 10 000 c�
 
 Thực tế dùng cả hai, theo hai tầng: bi-encoder lấy $k$ ứng viên (vài chục tới vài trăm) từ cả kho, cross-encoder (**reranker**) chấm lại $k$ cặp đó. Với $M$ tài liệu, $Q$ query và $k$ ứng viên mỗi query: $M$ lượt nhúng làm một lần, $Q$ lượt nhúng query, $Qk$ lượt cross-encoder; so với $QM$ lượt nếu chấm cả kho bằng cross-encoder. Một chi tiết của cross-encoder: điểm không đối xứng, `[CLS] q [SEP] c [SEP]` và `[CLS] c [SEP] q [SEP]` cho hai số khác nhau, nên thứ tự cặp phải giống lúc huấn luyện.
 
-Cả hai cần được huấn luyện cho nhiệm vụ này: một encoder MLM dùng thẳng, không fine-tune, cho vector kém cho tìm kiếm. Bi-encoder thường được huấn luyện **contrastive**: kéo cặp query–tài liệu đúng lại gần, đẩy các tài liệu khác trong batch ra xa. Mục 10.1, bài 1 dạy mục tiêu đó (InfoNCE, negative trong batch và hard negative) và cách đánh giá truy hồi; bài này chỉ cần kiến trúc và chi phí.
+Cả hai cần được huấn luyện cho nhiệm vụ này: một encoder MLM dùng thẳng, không fine-tune, cho vector kém cho tìm kiếm. Bi-encoder thường được huấn luyện **contrastive**: kéo cặp query–tài liệu đúng lại gần, đẩy các tài liệu khác trong batch ra xa. Mục 10.1, bài 1 dạy mục tiêu đó (InfoNCE, mẫu âm trong batch và mẫu âm khó) và cách đánh giá truy hồi; bài này chỉ cần kiến trúc và chi phí.
 
 :::question rerank-cost
 

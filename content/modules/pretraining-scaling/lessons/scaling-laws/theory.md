@@ -24,7 +24,7 @@ Mục 4.2, bài 3 đọc ba số hạng này là phần nhiễu, phần do sức
 
 ## Phân bổ tối ưu bằng phép thế
 
-Cực tiểu hóa $\mathcal{L}(N, D)$ dưới ràng buộc $6ND = C$. Ràng buộc có một biến tự do, nên thế $D = C/(6N)$ là đủ (nhân tử Lagrange cho cùng kết quả và là chủ đề của mục 9.3):
+Cực tiểu hóa $\mathcal{L}(N, D)$ dưới ràng buộc $6ND = C$. Ràng buộc có một biến tự do, nên thế $D = C/(6N)$ là đủ (nhân tử Lagrange cho cùng kết quả và là chủ đề của mục 9.3, bài 3):
 
 $$
 \mathcal{L}(N) = E + A N^{-\alpha} + B \left(\frac{6N}{C}\right)^{\beta}, \qquad

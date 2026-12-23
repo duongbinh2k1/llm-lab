@@ -101,7 +101,7 @@ Khi huấn luyện trên nhiều GPU, $N$ là tổng trên mọi GPU, phải c�
 **Khi nào tương đương bị phá.** Accumulation chỉ đúng khi loss là tổng của các số hạng độc lập theo từng ví dụ. Không còn đúng khi:
 
 - mô hình có **BatchNorm**: thống kê tính trên micro-batch, không phải trên cả batch (mục 5.2, bài 2), và thống kê chạy được cập nhật $K$ lần;
-- loss so sánh các ví dụ trong batch với nhau, như contrastive loss (loss kéo cặp dương lại gần và đẩy cặp âm ra xa) dùng các ví dụ khác trong batch làm mẫu âm (in-batch negatives): micro-batch nhỏ hơn thì ít mẫu âm hơn;
+- loss so sánh các ví dụ trong batch với nhau, như contrastive loss (loss kéo cặp dương lại gần và đẩy cặp âm ra xa) dùng các ví dụ khác trong batch làm mẫu âm (in-batch negatives): micro-batch nhỏ hơn thì ít mẫu âm hơn (cách chữa là GradCache, mục 10.1, bài 1);
 - loss được định nghĩa là trung bình theo **chuỗi** chứ không theo token: khi đó chia cho số chuỗi toàn cục, không phải số token;
 - có dropout: phân phối như nhau nhưng mặt nạ khác, nên chỉ tương đương về kỳ vọng, không từng bit.
 

@@ -84,7 +84,7 @@ $$\mathbb{E}_{x \sim p}[f(x)] = \mathbb{E}_{x \sim q}\!\left[\frac{p(x)}{q(x)} f
 
 **Dùng để giảm phương sai.** Ước lượng $P(X > 4)$ với $X$ chuẩn chuẩn tắc, giá trị thật $3{,}17 \times 10^{-5}$. Lấy 10 000 mẫu từ chính $p$: trung bình chỉ khoảng 0,3 mẫu rơi vào vùng đó, nên 71% số lần ước lượng bằng 0, và độ lệch chuẩn qua 200 lần lặp là $5{,}4 \times 10^{-5}$, lớn hơn cả giá trị cần ước lượng. Lấy mẫu từ $q = \mathcal{N}(4, 1)$ rồi nhân trọng số: độ lệch chuẩn $6{,}8 \times 10^{-7}$, nhỏ hơn **80 lần**, tức tương đương khoảng 6000 lần số mẫu.
 
-**Dùng để sửa sai lệch phân phối.** Trong học tăng cường cho LLM, dữ liệu được sinh bởi chính sách cũ $\pi_\text{old}$ nhưng ta tối ưu chính sách mới $\pi_\theta$. PPO và các biến thể nhân lợi thế với tỉ số $\pi_\theta(y) / \pi_\text{old}(y)$, đúng là một trọng số quan trọng, rồi **cắt** tỉ số đó vào khoảng $[1 - \epsilon, 1 + \epsilon]$ (mục 9.3). Lý do phải cắt là điểm yếu chính của importance sampling: khi $p$ và $q$ khác nhau nhiều, một vài trọng số rất lớn chi phối toàn bộ ước lượng, và phương sai bùng nổ.
+**Dùng để sửa sai lệch phân phối.** Trong học tăng cường cho LLM, dữ liệu được sinh bởi chính sách cũ $\pi_\text{old}$ nhưng ta tối ưu chính sách mới $\pi_\theta$. PPO và các biến thể nhân advantage với tỉ số $\pi_\theta(y) / \pi_\text{old}(y)$, đúng là một trọng số quan trọng, rồi **cắt** tỉ số đó vào khoảng $[1 - \epsilon, 1 + \epsilon]$ (mục 9.3, bài 2). Lý do phải cắt là điểm yếu chính của importance sampling: khi $p$ và $q$ khác nhau nhiều, một vài trọng số rất lớn chi phối toàn bộ ước lượng, và phương sai bùng nổ.
 
 :::question importance-sampling
 

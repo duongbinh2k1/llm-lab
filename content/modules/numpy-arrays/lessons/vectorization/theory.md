@@ -79,7 +79,7 @@ Cái bẫy lớn nhất là **broadcasting tạo ra mảng tạm có số chiề
 | $500 \times 1000 \times 128$ | khai triển $\lVert a \rVert^2 + \lVert b \rVert^2 - 2\,a \cdot b$ | 2,9 ms | 12,5 MB |
 | $2000 \times 3000 \times 128$ | broadcast rồi rút gọn | tiến trình bị kill: cần 6 GB | |
 
-Cách khai triển dồn phần nặng vào một phép nhân ma trận (BLAS, mục 2.1, bài 2): nhanh hơn 20 lần, ít bộ nhớ hơn 40 lần. Cái giá là **triệt tiêu**: với các vector nằm quanh 1000, $\lVert a \rVert^2 \approx 1{,}3 \times 10^8$, nên khoảng cách từ một điểm tới chính nó ra $1{,}2 \times 10^{-7}$ thay vì 0, và có ô ra số âm $-8{,}9 \times 10^{-8}$; phải kẹp về 0 trước khi lấy căn. Đây cũng là cách các thư viện tìm kiếm vector (mục 10.1) tính khoảng cách.
+Cách khai triển dồn phần nặng vào một phép nhân ma trận (BLAS, mục 2.1, bài 2): nhanh hơn 20 lần, ít bộ nhớ hơn 40 lần. Cái giá là **triệt tiêu**: với các vector nằm quanh 1000, $\lVert a \rVert^2 \approx 1{,}3 \times 10^8$, nên khoảng cách từ một điểm tới chính nó ra $1{,}2 \times 10^{-7}$ thay vì 0, và có ô ra số âm $-8{,}9 \times 10^{-8}$; phải kẹp về 0 trước khi lấy căn. Đây cũng là cách các thư viện tìm kiếm vector (mục 10.1, bài 2) tính khoảng cách.
 
 :::question broadcast-memory
 

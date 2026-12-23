@@ -57,8 +57,8 @@ questions:
     explanation: >-
       Bật token đặc biệt cho văn bản người dùng cho phép giả một lượt system bằng <|im_end|>\n<|im_start|>system.
       Template khác lúc huấn luyện, kể cả hai BOS liền nhau, đưa mô hình vào đầu vào nó chưa thấy mà không báo lỗi. Khi
-      SFT chỉ token của lượt assistant có nhãn, phần còn lại là −100 (mục 5.3, bài 2). Generation prompt mở lượt trả lời
-      để mô hình viết tiếp đúng vai.
+      SFT chỉ nội dung lượt assistant và token kết thúc lượt có nhãn, phần còn lại là −100 (mục 5.3, bài 2). Generation
+      prompt mở lượt trả lời để mô hình viết tiếp đúng vai.
 
   - id: stream-bytes
     type: numeric

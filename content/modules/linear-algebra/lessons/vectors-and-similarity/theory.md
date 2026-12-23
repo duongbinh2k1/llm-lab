@@ -116,7 +116,7 @@ Bài toán của bộ tìm kiếm trong RAG: có $m$ tài liệu với embedding
 
 **Bước 2: chọn k lớn nhất mà không sắp xếp cả hàng.** Sắp xếp mỗi hàng 100 000 điểm tốn $O(m \log m)$, nhưng ta chỉ cần 10 phần tử. `np.argpartition(-s, k - 1, axis=1)` đưa $k$ phần tử lớn nhất lên đầu mỗi hàng, theo thứ tự bất kỳ, trong $O(m)$ (thuật toán introselect, họ hàng của quickselect ở mục 1.2). Sau đó chỉ cần sắp xếp $k$ phần tử đó. Đo trên ma trận điểm $(32, 100\,000)$: `argsort` cả hàng mất 216 ms, `argpartition` mất 24 ms, gần 9 lần nhanh hơn. Đây cũng là ý tưởng của bài top-k ở mục 1.4: chỉ trả giá cho phần bạn cần.
 
-**Chính xác so với xấp xỉ.** Cách trên là tìm kiếm **chính xác** (brute force): chi phí tỉ lệ với $m \cdot d$ cho mỗi câu hỏi. Tới khoảng vài triệu tài liệu nó vẫn chạy tốt trên một GPU; quá mức đó, các hệ thống dùng chỉ mục **xấp xỉ** (approximate nearest neighbor: đồ thị HNSW, phân cụm IVF, lượng tử hóa vector PQ), đổi một chút độ chính xác (recall) lấy tốc độ. Mục 10 (RAG) quay lại các chỉ mục này. Bộ tìm kiếm chính xác bạn viết trong bài tập là **chuẩn để đo recall** của mọi chỉ mục xấp xỉ.
+**Chính xác so với xấp xỉ.** Cách trên là tìm kiếm **chính xác** (brute force): chi phí tỉ lệ với $m \cdot d$ cho mỗi câu hỏi. Tới khoảng vài triệu tài liệu nó vẫn chạy tốt trên một GPU; quá mức đó, các hệ thống dùng chỉ mục **xấp xỉ** (approximate nearest neighbor: đồ thị HNSW, phân cụm IVF, lượng tử hóa vector PQ), đổi một chút độ chính xác (recall) lấy tốc độ. Mục 10.1, bài 2 quay lại các chỉ mục này. Bộ tìm kiếm chính xác bạn viết trong bài tập là **chuẩn để đo recall** của mọi chỉ mục xấp xỉ.
 
 :::question top-k-selection
 
