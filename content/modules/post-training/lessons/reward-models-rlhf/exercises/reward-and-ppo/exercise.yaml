@@ -1,0 +1,51 @@
+id: reward-and-ppo
+title: Mô hình phần thưởng và PPO
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  `model.py` (chỉ đọc) là GPT nhỏ của bài 1: `model(ids)` trả về logits `(B, n, V)`, `model.hidden(ids)` trả về trạng
+  thái sau norm cuối `(B, n, d)`. Hoàn thành `ppo.py` bằng PyTorch (CPU). Có sẵn các dataclass, `ScalarHead.__init__` và
+  `masked_mean`. Docstring của mỗi hàm là đặc tả đầy đủ. Không sửa dữ liệu vào.
+
+  Quy ước shape: `ids` là `(B, P + T)`, prompt cùng độ dài `P` rồi phản hồi tối đa `T` token; mọi đại lượng theo token
+  phản hồi là `(B, T)`. Phản hồi kết thúc bằng `END`, và `END` nằm trong mask; phần còn lại là `PAD`.
+
+  - `ScalarHead.forward(ids)`: `(B, n)`, đầu tuyến tính áp lên `body.hidden(ids)` ở mọi vị trí.
+  - `last_token_index(mask)`: chỉ số `True` ngoài cùng bên phải của mỗi hàng, đệm bên nào cũng đúng. `ValueError` khi có
+    hàng không có `True`. `reward_scores(model, ids, mask)`: đầu ra của `model(ids)` tại vị trí đó, `(B,)`.
+  - `preference_loss(chosen, rejected)`: trung bình $-\log\sigma(r_w - r_l)$, hữu hạn với mọi hiệu; `ValueError` khi hai
+    shape khác nhau. `preference_accuracy`: tỉ lệ cặp `chosen > rejected`, hòa tính một nửa, trả về `float`.
+  - `train_reward_model(model, chosen, rejected, config)`: AdamW (`BETAS`, không weight decay), mỗi bước một
+    `torch.randint(0, n_pairs, (batch_size,), generator=generator)`; trả về loss từng bước.
+  - `response_logprobs(policy, ids, mask)`: $\log\pi$ của từng token phản hồi, 0 ngoài mask. Token ở cột `P + t` do logits
+    ở cột `P + t - 1` dự đoán.
+  - `sample_responses(policy, prompts, max_new_tokens, generator)`: temperature 1, đủ `max_new_tokens` vòng, mỗi vòng **một**
+    `torch.multinomial(probs, 1, generator=generator)` cho cả batch; hàng đã sinh `END` thì ghi `PAD`. Lưu log-xác suất
+    của đúng phân phối đã lấy mẫu, không có gradient.
+  - `penalised_rewards(scores, logprobs, ref_logprobs, mask, beta)`: `-beta * (logprobs - ref_logprobs)` ở mỗi token,
+    cộng `scores` ở token cuối của phản hồi; 0 ngoài mask.
+  - `gae(rewards, values, mask, gamma, lam)`: trả về `(advantages, returns)`. Sau token cuối, giá trị và advantage bằng 0
+    **bất kể** `values` chứa gì trong phần đệm. `returns = advantages + values`, cả hai bằng 0 ngoài mask. `ValueError`
+    khi `gamma` hay `lam` ngoài `[0, 1]`.
+  - `standardise(x, mask)`: trừ trung bình, chia `std + STD_EPS` (độ lệch chuẩn mẫu, $n - 1$) tính trên các phần tử trong
+    mask; 0 ngoài mask.
+  - `clipped_policy_loss(logprobs, old_logprobs, advantages, mask, clip)`: âm trung bình, trên các token phản hồi, của
+    $\min(\rho A,\ \text{clamp}(\rho, 1 - \epsilon, 1 + \epsilon) A)$. Gradient chỉ chảy vào `logprobs`. `ValueError` khi
+    `clip <= 0`.
+  - `response_values(value_model, ids, mask)`: $V$ của trạng thái **trước** mỗi token phản hồi, tức cột `P + t - 1`.
+  - `ppo_update(...)`: tính `values`, `gae`, `standardise` **một lần** trước bước đầu; rồi `epochs` bước trên cả rollout
+    với loss `clipped_policy_loss + VALUE_COEF * trung bình (V - returns)^2`, clip gradient riêng cho chính sách và mô hình giá
+    trị. Trả về tỉ lệ token có $\rho$ ngoài $[1 - \epsilon, 1 + \epsilon]$, đo trước mỗi bước, trung bình trên các epoch.
+  - `train_ppo(policy, value_model, score_fn, prompts, config)`: tham chiếu là bản sao đóng băng của `policy` lúc bắt
+    đầu; một AdamW với hai nhóm (`lr`, `value_lr`); một generator. Mỗi vòng: lấy mẫu, gọi `score_fn(ids, mask)` với mask
+    `(B, P + T)` là `True` trên cả prompt lẫn phản hồi, `penalised_rewards`, `ppo_update`. Trả về một `PPOStats` mỗi vòng.
+
+  Chạy `python ppo.py`: PPO dạy một chính sách viết token 7, in điểm, KL và tỉ lệ bị clip.
+files: [ppo.py]
+hints:
+  - "last_token_index: torch.arange(n) * mask có giá trị lớn nhất ở True ngoài cùng bên phải. mask.sum(1) - 1 chỉ đúng khi đệm bên phải."
+  - "response_logprobs và response_values dùng cùng một lát cắt [:, -T - 1 : -1]: cột ngay trước token đầu của phản hồi tới cột ngay trước token cuối."
+  - "gae: nhân values với mask trước, rồi duyệt t từ T - 1 về 0 và nhân advantage với mask[:, t]. Khi đó ở token cuối của phản hồi, V_{t+1} và A_{t+1} đều đã bằng 0."
+  - "clipped_policy_loss: lấy min sau khi nhân với A, không phải min của hai ratio. Với A âm, min chọn vế có ratio lớn hơn."
+  - "sample_responses: vẫn gọi multinomial cho mọi hàng kể cả hàng đã xong, rồi masked_fill bằng PAD. Mask của vòng này là alive trước khi cập nhật, nên END nằm trong mask."

@@ -1,0 +1,107 @@
+questions:
+  - id: bt-probability
+    type: numeric
+    prompt: >-
+      Theo Bradley–Terry, hai phản hồi của cùng một prompt có phần thưởng 11,5 và 10,3. Xác suất người chấm chọn phản hồi
+      đầu là bao nhiêu?
+    answer: 0.7685
+    tolerance_pct: 1
+    explanation: >-
+      Chỉ hiệu có nghĩa: σ(11,5 − 10,3) = σ(1,2) = 1 / (1 + e^−1,2) = 0,769. Trừ 10 khỏi cả hai không đổi gì, nên điểm tuyệt
+      đối của mô hình phần thưởng không so được giữa hai prompt. Với cặp này, ngay cả mô hình hoàn hảo cũng đoán sai nhãn
+      23 % số lần.
+
+  - id: rm-last-token
+    type: single
+    prompt: >-
+      Tokenizer đặt pad_token_id bằng id của token kết thúc. Mô hình phần thưởng tìm token ngoài cùng bên phải khác
+      pad_token_id rồi đọc điểm ở đó. Phản hồi luôn kết thúc bằng token kết thúc. Điều gì xảy ra?
+    options:
+      - "Điểm được đọc ở token đứng trước token kết thúc, và không có lỗi nào được báo"
+      - "Điểm được đọc ở token kết thúc, đúng như mong muốn"
+      - "Điểm được đọc ở ô đệm cuối cùng của hàng"
+      - "Mô hình báo lỗi vì không phân biệt được pad và token kết thúc"
+    answer: 0
+    explanation: >-
+      Token kết thúc trùng id với pad nên bị coi là phần đệm. Mô hình vẫn học được vì huấn luyện cũng đọc ở vị trí đó, nhưng
+      nó không bao giờ thấy phản hồi đã kết thúc hay bị cắt, và mọi chỗ tính vị trí theo cách khác (ví dụ theo mask) sẽ cho
+      điểm khác. Truyền mask tường minh tránh được cả hai.
+
+  - id: baseline-properties
+    type: multi
+    prompt: Những phát biểu nào về baseline trong policy gradient là đúng?
+    options:
+      - "Trừ một hằng số khỏi mọi phần thưởng không đổi kỳ vọng của gradient"
+      - "Baseline ở vị trí t được phép phụ thuộc các token trước t"
+      - "Baseline ở vị trí t được phép phụ thuộc chính token t, vì nó vẫn chỉ là một con số"
+      - "Hai ước lượng cùng kỳ vọng có thể có phương sai chênh nhau hàng chục lần"
+      - "Reward-to-go luôn ít nhiễu hơn tổng phần thưởng, dù có baseline hay không"
+    answer: [0, 1, 3]
+    explanation: >-
+      E[∇log π(y_t | y_<t)] = 0 với mọi tiền tố cố định, nên nhân nó với bất cứ thứ gì chỉ phụ thuộc tiền tố vẫn cho 0. Nếu
+      baseline phụ thuộc y_t thì nó không ra khỏi kỳ vọng được và gradient bị chệch. Trong bảng của bài, cộng 5 vào
+      phần thưởng làm nhiễu tăng hơn 40 lần, và reward-to-go không có baseline nhiễu hơn tổng ở cả ba seed.
+
+  - id: over-optimisation
+    type: single
+    prompt: >-
+      Trong lúc chạy RL, điểm của mô hình phần thưởng vẫn tăng đều sau mỗi vòng. Kết luận nào được phép rút ra?
+    options:
+      - "Chỉ là chính sách đang làm mô hình phần thưởng hài lòng hơn; chất lượng thật phải đo bằng nguồn khác, cùng với KL và độ dài phản hồi"
+      - "Chất lượng thật đang tăng, vì mô hình phần thưởng đúng 67 % trên các cặp giữ riêng"
+      - "Chất lượng thật đang giảm, vì mọi quá trình tối ưu đều đi quá đỉnh"
+      - "Nên giảm hạng KL, vì chính sách còn cải thiện được"
+    answer: 0
+    explanation: >-
+      Với mô hình phần thưởng 1 000 cặp, điểm tự chấm của best-of-n tăng từ n = 1 tới n = 4 096 ở mọi seed, còn gold thì có
+      seed tăng, có seed giảm từ 2,05 về 1,00. Độ chính xác 67 % đo trên phản hồi của mô hình SFT, không phải trên những
+      phản hồi mà chính sách sau khi tối ưu tìm ra.
+
+  - id: clip-gradient
+    type: matching
+    prompt: "PPO với ε = 0,2. Ghép mỗi trường hợp của một token với giá trị của loss L_t và gradient của nó."
+    pairs:
+      - left: "A = +2, ρ = 1,4"
+        right: "L = −2,4, gradient bằng 0"
+      - left: "A = +2, ρ = 0,6"
+        right: "L = −1,2, gradient khác 0"
+      - left: "A = −2, ρ = 1,4"
+        right: "L = 2,8, gradient khác 0"
+      - left: "A = −2, ρ = 0,6"
+        right: "L = 1,6, gradient bằng 0"
+    explanation: >-
+      A = +2: min(2,8; 2,4) = 2,4 là vế bị clip, còn min(1,2; 1,6) = 1,2 là vế thường. A = −2: min(−2,8; −2,4) = −2,8 là vế
+      thường, min(−1,2; −1,6) = −1,6 là vế bị clip. Gradient chỉ mất khi token đã đi quá ε theo hướng có lợi; đi quá theo
+      hướng có hại thì vẫn bị kéo về.
+
+  - id: gae-code
+    type: code_output
+    prompt: Đoạn code sau in ra gì?
+    code: |
+      rewards, values = [0.0, 0.0, 2.0], [1.0, 1.5, 1.0]
+      gamma, lam = 1.0, 0.5
+      advantages, next_value, next_advantage = [0.0] * 3, 0.0, 0.0
+      for t in reversed(range(3)):
+          delta = rewards[t] + gamma * next_value - values[t]
+          next_advantage = delta + gamma * lam * next_advantage
+          next_value = values[t]
+          advantages[t] = next_advantage
+      print(advantages)
+    answers:
+      - "[0.5, 0.0, 1.0]"
+    explanation: >-
+      δ₃ = 2 + 0 − 1 = 1, δ₂ = 0 + 1 − 1,5 = −0,5, δ₁ = 0 + 1,5 − 1 = 0,5. Từ cuối về đầu: A₃ = 1, A₂ = −0,5 + 0,5 · 1 = 0,
+      A₁ = 0,5 + 0,5 · 0 = 0,5. Sau token cuối, cả V lẫn A đều bằng 0.
+
+  - id: processed-ratio
+    type: numeric
+    prompt: >-
+      Chính sách cho p = (0,7; 0,2; 0,1). Server lấy mẫu ở temperature 0,5 nhưng trả về logprob thô; vòng huấn luyện tính
+      logprob của chính sách ở temperature 0,5. Chính sách chưa hề được cập nhật, và token được lấy ra là token có xác suất
+      thô 0,7. Tỉ số ρ của nó bằng bao nhiêu?
+    answer: 1.2963
+    tolerance_pct: 1
+    explanation: >-
+      Ở temperature 0,5 phân phối tỉ lệ với p²: 0,49 / (0,49 + 0,04 + 0,01) = 0,907. Chia cho 0,7 được 1,296, trong khi giá trị
+      đúng là 1. Với ε = 0,2, token này đã nằm ngoài khoảng clip trước bước đầu tiên; token có advantage dương vì vậy không
+      nhận gradient nào.

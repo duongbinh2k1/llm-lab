@@ -1,0 +1,99 @@
+questions:
+  - id: lagrange-price
+    type: numeric
+    prompt: >-
+      Cực tiểu hóa a² + 2b² với a + b = 6. Nhân tử Lagrange μ tại nghiệm bằng bao nhiêu?
+    answer: 8
+    tolerance_pct: 1
+    explanation: >-
+      2a = μ và 4b = μ cho a = μ/2, b = μ/4; tổng 3μ/4 = 6 nên μ = 8, a = 4, b = 2, giá trị 24. Kiểm tra bằng ý nghĩa của
+      μ: cực tiểu theo c là 2c²/3, đạo hàm 4c/3, tại c = 6 bằng 8.
+
+  - id: tilted-ratio
+    type: numeric
+    prompt: >-
+      π_ref(a) = 0,4 và π_ref(b) = 0,1; r(a) = 0 và r(b) = 1; β = 0,5. Tỉ số π*(b) / π*(a) bằng bao nhiêu?
+    answer: 1.8473
+    tolerance_pct: 1
+    explanation: >-
+      Z triệt tiêu trong tỉ số: (0,1 / 0,4) · e^(1/0,5) = 0,25 · 7,389 = 1,847. Không cần biết các phản hồi khác, và đó
+      chính là lý do DPO học được từ từng cặp. Với β = 1 tỉ số chỉ là 0,68: b vẫn hiếm hơn a dù được thưởng cao hơn.
+
+  - id: dpo-loss-value
+    type: numeric
+    prompt: >-
+      Với β = 0,1, log-xác suất của phản hồi được chọn là −20 (tham chiếu −18), của phản hồi bị loại là −30 (tham chiếu
+      −22). Loss DPO của cặp này bằng bao nhiêu?
+    answer: 0.4375
+    tolerance_pct: 1
+    explanation: >-
+      Log-tỉ số: −2 và −8, hiệu 6, nhân β được 0,6; −log σ(0,6) = 0,437, thấp hơn ln 2 = 0,693 lúc bắt đầu. Loss giảm dù
+      xác suất của phản hồi được chọn đã giảm e² lần: DPO chỉ nhìn hiệu.
+
+  - id: dpo-both-fall
+    type: multi
+    prompt: >-
+      Khi chạy DPO, log-tỉ số của phản hồi được chọn đi từ 0 xuống −5, của phản hồi bị loại xuống −12, và loss giảm đều.
+      Những phát biểu nào đúng?
+    options:
+      - "Loss DPO không phân biệt được trường hợp này với trường hợp phản hồi được chọn tăng lên và cùng hiệu"
+      - "Tổng xác suất luôn bằng 1, nên phần xác suất rời khỏi các phản hồi trong dữ liệu đã chuyển sang các phản hồi khác"
+      - "Đây là dấu hiệu chắc chắn của lỗi dấu trong code"
+      - "Nên theo dõi riêng hai log-tỉ số và chấm văn bản sinh ra, không chỉ nhìn loss"
+      - "Tăng số bước huấn luyện sẽ đưa log-tỉ số của phản hồi được chọn về lại 0"
+    answer: [0, 1, 3]
+    explanation: >-
+      Loss chỉ chứa hiệu của hai log-tỉ số. Trong bài, code đúng vẫn cho cả hai cùng giảm ở mọi seed, và huấn luyện lâu hơn
+      làm chúng giảm tiếp. Xác suất mất đi ở dữ liệu nằm ở những phản hồi không ai chấm, nên chỉ văn bản sinh ra mới cho
+      biết điều đó tốt hay xấu.
+
+  - id: group-advantage
+    type: code_output
+    prompt: Đoạn code sau in ra gì?
+    code: |
+      from statistics import mean, stdev
+
+      def advantages(rewards):
+          m, s = mean(rewards), stdev(rewards)
+          return [round((r - m) / (s + 1e-4), 2) for r in rewards]
+
+      print(advantages([1.0, 0.0, 0.0, 1.0]))
+      print(advantages([0.0, 0.0, 0.0, 0.0]) == [0.0] * 4)
+    answers:
+      - "[0.87, -0.87, -0.87, 0.87]\nTrue"
+    explanation: >-
+      Trung bình 0,5; độ lệch chuẩn mẫu (chia cho n − 1 = 3) là sqrt(1/3) = 0,577; 0,5 / 0,577 = 0,866. Nhóm thứ hai là một
+      nhóm chết: tử số bằng 0 ở mọi phản hồi, và hằng số nhỏ ở mẫu số tránh 0/0.
+
+  - id: grpo-properties
+    type: single
+    prompt: >-
+      Một prompt được giải đúng 5 % số lần. So G = 8 với G = 64 cho prompt đó. Phát biểu nào đúng?
+    options:
+      - "Với G = 8 khoảng hai phần ba số nhóm không cho gradient nào; với G = 64 chỉ khoảng 4 %"
+      - "Hai giá trị như nhau, vì advantage đã được chuẩn hóa theo nhóm"
+      - "Với G = 64 mỗi phản hồi đúng nhận advantage nhỏ hơn, nên học chậm hơn trên mỗi nhóm"
+      - "Nhóm không có phản hồi đúng nào vẫn dạy mô hình tránh các câu sai"
+    answer: 0
+    explanation: >-
+      0,95^8 = 0,663, còn 0,95^64 = 0,038 (khả năng cả nhóm cùng đúng là không đáng kể). Khi mọi phần thưởng bằng nhau, mọi
+      advantage bằng 0, nên nhóm toàn sai không dạy gì. Cái giá của G lớn là số token phải sinh; làm bài dễ hơn hoặc SFT
+      trước cho tới khi mô hình đúng vài lần cũng giải quyết được cùng vấn đề.
+
+  - id: choose-method
+    type: matching
+    prompt: Ghép mỗi tình huống với phương pháp dùng được đúng loại tín hiệu đang có.
+    pairs:
+      - left: "Mô hình gốc chưa biết trả lời theo template, có 2 000 câu trả lời mẫu đã kiểm tra"
+        right: "SFT"
+      - left: "Mô hình đã qua SFT, có 20 000 cặp phản hồi của chính nó do người chấm về giọng văn, không có hàm chấm điểm"
+        right: "DPO"
+      - left: "Mô hình đã qua SFT giải đúng 30 % bài lập trình, mỗi bài có bộ test tự động"
+        right: "GRPO"
+      - left: "Phải chấm điểm phản hồi mới trong lúc huấn luyện, nhưng tín hiệu duy nhất là các phép so sánh của người"
+        right: "Mô hình phần thưởng rồi PPO hoặc GRPO trên điểm của nó"
+    explanation: >-
+      Câu hỏi đầu tiên luôn là có tín hiệu gì cho mỗi prompt: câu trả lời mẫu, cặp so sánh, hay hàm chấm. Tình huống cuối
+      quay lại bài 2, kèm rủi ro tối ưu quá mức một phần thưởng học được. Với 30 % số lần đúng và G = 8, chỉ khoảng 6 % số
+      nhóm của một bài như vậy là nhóm chết, nên GRPO có tín hiệu ngay từ đầu; hãy so nó với rejection sampling rồi SFT,
+      cách đơn giản hơn dùng cùng tín hiệu đó.

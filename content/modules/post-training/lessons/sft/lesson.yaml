@@ -1,0 +1,11 @@
+id: sft
+title: "SFT: từ mô hình gốc tới mô hình biết làm theo yêu cầu"
+summary: "Biến một mô hình gốc thành mô hình biết trả lời rồi dừng: render hội thoại theo ChatML với mask đúng từng token (nội dung và token dừng, không gồm header), đối chiếu với TRL và transformers; hậu quả đo được của mask thiếu token dừng hay trượt một vị trí; loss trên câu trả lời so với trên mọi token; trung bình theo token so với theo ví dụ; đệm, packing và cắt; số lượng so với độ sạch của dữ liệu, phủ đủ loại yêu cầu; learning rate, quên và rehearsal; khuôn dạng lúc phục vụ khác lúc huấn luyện; và bộ số đo exact, prefix, stop."
+estimated_minutes: 105
+objectives:
+  - Render một hội thoại nhiều lượt thành id và mask, và chứng minh mask đúng bằng cách so với prompt lúc phục vụ.
+  - Nhận ra từ exact, prefix và tỉ lệ dừng rằng mask thiếu token dừng, trượt vị trí, hay template lúc phục vụ bị khác.
+  - Chọn giữa trung bình theo token và theo ví dụ, giữa đệm và packing, và kiểm tra packing không đổi loss.
+  - Viết vòng SFT có tích lũy gradient đúng theo số nhãn, và cách sinh có dừng.
+  - Thiết kế phép đánh giá SFT gồm độ đúng theo loại yêu cầu, tỉ lệ dừng và mức quên.
+exercises: [chat-sft]

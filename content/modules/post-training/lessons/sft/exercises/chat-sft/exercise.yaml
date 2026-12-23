@@ -1,0 +1,49 @@
+id: chat-sft
+title: SFT với mask kiểm chứng được
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  `model.py` (chỉ đọc) là GPT nhỏ kiểu Llama: `build_model(config, seed)`; `model(ids)` với `ids` shape `(B, n)` trả về
+  logits `(B, n, V)`; `model(ids, segments)` chỉ cho token nhìn các token cùng số segment và đếm vị trí lại từ đầu mỗi
+  segment. `tokenizer.py` (chỉ đọc) có `encode(text)` (mỗi ký tự một id), `decode(ids)` và các token đặc biệt `PAD`,
+  `BOS`, `IM_START`, `IM_END`; `encode` không bao giờ sinh ra token đặc biệt. Hoàn thành `sft.py` bằng PyTorch (CPU). Có
+  sẵn các dataclass, `lr_factor`, `check_roles`, `stack_rows`. Docstring của mỗi hàm là đặc tả đầy đủ. Không sửa dữ liệu
+  vào.
+
+  - `render_chat(messages, add_generation_prompt=False)`: mỗi lượt là `IM_START`, `encode(role + "\n")`,
+    `encode(content)`, `IM_END`, `encode("\n")`. `assistant_mask` là `True` đúng trên nội dung và `IM_END` của các lượt
+    assistant (mọi lượt, không chỉ lượt cuối); header và dấu xuống dòng sau `IM_END` là `False`. Với
+    `add_generation_prompt`, thêm `IM_START`, `encode("assistant\n")`, mask `False`. `ValueError` khi thứ tự vai sai
+    (`check_roles`), hoặc khi `add_generation_prompt` mà lượt cuối không phải của user.
+  - `build_example(messages, max_length)`: giữ `max_length` token đầu, rồi `labels[t] = ids[t + 1]` nếu token `t + 1` có
+    mask `True`, còn lại `IGNORE_INDEX`; nhãn cuối luôn là `IGNORE_INDEX`. Trả về `None` khi không còn nhãn nào.
+    `ValueError` khi `max_length < 1`.
+  - `collate(examples)`: mỗi ví dụ một hàng, đệm bên phải tới ví dụ dài nhất. `ValueError` khi rỗng.
+  - `pack(examples, max_length)`: first fit. Mỗi ví dụ, theo thứ tự đã cho, vào hàng **đầu tiên** còn đủ chỗ (tổng
+    `<= max_length`), không có thì mở hàng mới. `ValueError` khi rỗng hoặc có ví dụ dài hơn `max_length`.
+  - `summed_nll(logits, labels)`: tổng $-\log p$ trên các nhãn khác `IGNORE_INDEX`, và số nhãn đó (`int`). Nhãn **đã**
+    dịch sẵn. Khi không có nhãn nào: tổng bằng 0, vẫn gọi được `backward()`.
+  - `sft_loss(logits, batch, weighting)`: `"token"` là trung bình trên mọi nhãn; `"example"` là trung bình, trên các ví
+    dụ có nhãn, của loss trung bình mỗi nhãn trong ví dụ đó. Các ví dụ được phân biệt bằng `batch.segments`, nên kết quả
+    không đổi khi chúng nằm chung một hàng. `ValueError` khi không có nhãn nào hoặc `weighting` khác hai giá trị trên.
+  - `train_sft(model, examples, config)`: AdamW, mỗi epoch một `torch.randperm(len(examples), generator=generator)`, chia
+    khối `batch_size` (khối cuối có thể nhỏ hơn), learning rate của bước `s` là `peak_lr * lr_factor(s, warmup_steps,
+    tổng số bước)`. Mỗi khối chia tiếp thành micro-batch; tổng NLL của micro-batch chia cho số nhãn của **cả khối** rồi
+    mới `backward()`. Clip, step, ghi loss trung bình mỗi nhãn của khối. Mỗi ví dụ có ít nhất một nhãn
+    (`build_example` đảm bảo điều đó). `ValueError` khi `examples` rỗng.
+  - `generate_reply(model, prompt_ids, max_new_tokens)`: giải mã tham lam, dừng khi sinh ra `IM_END`. `Reply.ids` không
+    chứa `IM_END`, nhưng `IM_END` tính vào `max_new_tokens`.
+  - `evaluate_chat(model, conversations, max_new_tokens)`: prompt là mọi lượt trước lượt assistant cuối, có generation
+    prompt. `exact_match`: đã dừng **và** đúng toàn bộ; `prefix_match`: phản hồi bắt đầu bằng đáp án, dừng hay không;
+    `stop_rate`. Chạy ở chế độ eval rồi trả lại chế độ cũ của mô hình. `ValueError` khi rỗng hoặc có hội thoại không kết
+    thúc bằng lượt assistant.
+
+  Chạy `python sft.py`: in một hội thoại đã render, fine-tune tám hội thoại nhỏ và in báo cáo.
+files: [sft.py]
+hints:
+  - "render_chat: viết một hàm con add(tokens, produced) nối cùng lúc vào ids và mask. Hai danh sách khi đó không thể khác độ dài, và mỗi lượt là ba lời gọi: header False, nội dung cộng IM_END, dấu xuống dòng False."
+  - "build_example: nhãn tại t hỏi token t + 1 có phải của assistant không. zip(ids[1:], mask[1:]) cho đúng n - 1 nhãn đầu; nhãn cuối thêm bằng tay."
+  - "sft_loss với \"example\": cross_entropy(reduction=\"none\") cho NLL từng token; khóa chỉ_số_hàng * (segment lớn nhất + 1) + segment gom tổng và số nhãn của mỗi ví dụ. Chỉ chia ở những khóa có số nhãn lớn hơn 0."
+  - "train_sft: đếm số nhãn của khối trước vòng micro-batch. Chia cho số nhãn của từng micro-batch thì micro-batch ít nhãn được trọng số lớn hơn, và kết quả phụ thuộc micro_batch_size."
+  - "generate_reply: khi gặp IM_END thì trả về ngay, trước khi nối token vào ids."

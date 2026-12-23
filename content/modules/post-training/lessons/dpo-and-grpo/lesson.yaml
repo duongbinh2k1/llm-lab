@@ -1,0 +1,11 @@
+id: dpo-and-grpo
+title: DPO và GRPO
+summary: "Hai cách bỏ bớt mô hình của PPO. Nhân tử Lagrange từ một ví dụ nhỏ, rồi nghiệm đóng π* ∝ π_ref·exp(r/β) của học tăng cường có hạng KL và chứng minh nó là tối ưu; DPO suy ra từ nghiệm đó và Bradley–Terry, gradient, vai trò của β, và phép kiểm tra trên bài toán đếm hết được rằng DPO đủ dữ liệu và RL chính xác tới cùng một phân phối; với dữ liệu hữu hạn: số cặp, log-xác suất của cả hai phía cùng giảm, cặp lấy từ bốn nguồn khác nhau; GRPO với advantage chuẩn hóa theo nhóm, KL từng token với giá trị và gradient thuộc hai chiều KL, nhóm chết và phần thưởng kiểm tra được, so với rejection sampling rồi SFT; và cách chọn giữa SFT, DPO, GRPO."
+estimated_minutes: 120
+objectives:
+  - Giải một bài tối ưu có ràng buộc bằng nhân tử Lagrange và đọc nhân tử như giá của ràng buộc.
+  - Suy ra nghiệm đóng của RL có hạng KL, chứng minh nó tối ưu, và từ đó suy ra loss DPO.
+  - Kiểm tra bằng số, trên bài toán đếm hết được, rằng DPO và RL có hạng KL có cùng nghiệm, và nói điều gì hỏng khi dữ liệu hữu hạn.
+  - Viết advantage theo nhóm, KL từng token và vòng lặp GRPO, và tính xác suất một nhóm không dạy được gì.
+  - Chọn giữa SFT, DPO và GRPO theo loại tín hiệu có được cho mỗi prompt.
+exercises: [dpo-grpo]

@@ -1,0 +1,102 @@
+questions:
+  - id: mask-count
+    type: numeric
+    prompt: >-
+      Tokenizer từng ký tự, định dạng ChatML của bài. Hội thoại gồm user "a", assistant "bc", user "d", assistant "e".
+      Bao nhiêu token có mask bằng 1?
+    answer: 5
+    tolerance_pct: 0
+    unit: token
+    explanation: >-
+      Lượt assistant đầu góp "b", "c" và token dừng: 3. Lượt sau góp "e" và token dừng: 2. Tổng 5 trên 47 token. Header,
+      dấu xuống dòng sau token dừng và mọi lượt user đều không tính, vì lúc phục vụ bên gọi viết chúng. Với TRL 1.20.0 và
+      template Qwen2.5, con số là 7, vì template đó tính thêm dấu xuống dòng cuối mỗi lượt assistant.
+
+  - id: token-vs-example
+    type: numeric
+    prompt: >-
+      Một batch có hai câu trả lời. Câu A có 2 nhãn, loss mỗi nhãn đều là 1,2. Câu B có 10 nhãn, loss mỗi nhãn đều là 0,3.
+      Loss theo ví dụ lớn gấp bao nhiêu lần loss theo token?
+    answer: 1.6667
+    tolerance_pct: 1
+    explanation: >-
+      Theo token: (2 · 1,2 + 10 · 0,3) / 12 = 5,4 / 12 = 0,45. Theo ví dụ: (1,2 + 0,3) / 2 = 0,75. Tỉ số 1,67. Theo token,
+      câu B chiếm 10/12 trọng lượng; theo ví dụ, mỗi câu một nửa.
+
+  - id: pack-check
+    type: multi
+    prompt: >-
+      Bạn vừa viết một collator có packing. Những phát biểu nào đúng?
+    options:
+      - "Với mask theo hội thoại, tổng loss của batch đã pack phải bằng tổng loss của cùng các ví dụ khi đệm, tới sai số làm tròn"
+      - "Thiếu mask theo hội thoại thì huấn luyện báo lỗi shape"
+      - "Ví dụ có prompt dài hơn max_length nên bị bỏ, vì sau khi cắt nó không còn nhãn nào"
+      - "Câu trả lời bị cắt giữa chừng vẫn dạy mô hình dừng, vì template thêm token dừng sau khi cắt"
+      - "Packing đáng giá hơn khi độ dài các ví dụ chênh nhau nhiều"
+    answer: [0, 2, 4]
+    explanation: >-
+      Hai cách xếp tính cùng một tổng nên so loss là phép thử trực tiếp nhất. Thiếu mask không gây lỗi: loss vẫn giảm, và
+      trong bài exact kém đi trung bình 0,04. Cắt xảy ra sau khi render, nên token dừng nằm ở cuối là thứ mất đầu tiên. Độ
+      dài càng phân tán thì đệm càng phí.
+
+  - id: clean-vs-more
+    type: single
+    prompt: >-
+      Có 1 024 hội thoại, trong đó 30 % đáp án sai. Bạn chỉ có công kiểm tra và giữ lại 256 hội thoại chắc chắn đúng. Theo
+      số đo của bài, cùng số bước huấn luyện, lựa chọn nào tốt hơn?
+    options:
+      - "256 hội thoại sạch: exact 0,675 so với 0,517"
+      - "1 024 hội thoại: chúng chứa khoảng 717 đáp án đúng, nhiều hơn 256"
+      - "Như nhau, vì đáp án sai triệt tiêu lẫn nhau khi lấy trung bình gradient"
+      - "1 024 hội thoại, vì nhiễu nhãn hoạt động như regularization"
+    answer: 0
+    explanation: >-
+      Mô hình học cả những đáp án sai: khoảng 30 % yêu cầu tương tự trong tập huấn luyện dạy nó làm phép khác. Số lượng đáp
+      án đúng nhiều gấp gần ba không bù được. Kết luận này là của thế giới nhỏ trong bài, nơi 256 ví dụ đã phủ đủ bốn loại
+      yêu cầu; nếu việc lọc làm mất hẳn một loại yêu cầu thì phép so sánh đổi khác.
+
+  - id: sft-lr-forgetting
+    type: single
+    prompt: >-
+      Đổi learning rate đỉnh từ 3e-4 lên 1e-3 làm exact tăng từ 0,848 lên 0,882. Vì sao bài vẫn dùng 3e-4?
+    options:
+      - "Vì ở 1e-3 loss trên tài liệu tăng thêm khoảng 1,8 bit, mô hình không còn viết tiếp đúng tài liệu nào, và với 64 hội thoại nó kém hơn"
+      - "Vì ở 1e-3 mô hình không học được cách dừng"
+      - "Vì 1e-3 cần nhiều bước hơn mới đạt cùng loss"
+      - "Vì exact 0,882 là do rò rỉ giữa tập huấn luyện và tập đánh giá"
+    answer: 0
+    explanation: >-
+      Bit trên tài liệu: 3,58 so với 5,37; tỉ lệ viết tiếp đúng: 0,108 so với 0,000; exact ở 64 hội thoại: 0,317 so với
+      0,192. Một phép đánh giá chỉ có exact sẽ chọn 1e-3 mà không biết đã trả gì. Nếu cần giữ khả năng cũ, một tài liệu
+      trong mỗi batch 16 hội thoại đưa bit về 1,84 mà không mất exact.
+
+  - id: mask-symptoms
+    type: matching
+    prompt: Ghép mỗi lỗi với triệu chứng nó gây ra khi sinh.
+    pairs:
+      - left: "Token dừng không có nhãn"
+        right: "Câu trả lời đúng, rồi viết tiếp tới hết max_tokens"
+      - left: "Token đầu của câu trả lời không có nhãn"
+        right: "Phản hồi mở đầu theo thói quen của mô hình gốc và sai gần hết, nhưng vẫn dừng"
+      - left: "Server thiếu generation prompt"
+        right: "Đầu ra không phải lượt trả lời, exact bằng 0 dù trọng số tốt"
+      - left: "Prompt có thêm lượt system chưa từng huấn luyện"
+        right: "Vẫn trả lời và vẫn dừng, nhưng exact giảm khoảng một phần ba"
+    explanation: >-
+      Hai lỗi đầu nằm trong trọng số, phải huấn luyện lại; hai lỗi sau nằm ở cách dựng prompt, sửa được ngay trên server.
+      Cặp số prefix và stop tách được chúng: prefix cao mà stop bằng 0 là chuyện của token dừng; prefix thấp mà stop cao là
+      chuyện của phần đầu câu trả lời.
+
+  - id: template-checks
+    type: ordering
+    prompt: >-
+      Mô hình SFT chạy tốt trong notebook nhưng kém hẳn trên server. Xếp các bước kiểm tra theo thứ tự nên làm.
+    items:
+      - "So id của prompt và id của token dừng trên server với những gì hàm render lúc huấn luyện tạo ra"
+      - "Khi các id đã khớp, chạy cùng các id đó, giải mã tham lam, trên cả hai hệ thống và tìm token đầu tiên khác nhau"
+      - "Khi hai hệ thống đã sinh ra cùng token, chấm lại cùng một bộ yêu cầu ở cả hai nơi để xem kết quả có thật sự khác không"
+      - "Khi mô hình kém ở cả hai nơi, huấn luyện lại với dữ liệu hoặc siêu tham số khác"
+    explanation: >-
+      Mỗi bước chỉ có nghĩa khi bước trước đã qua. Prompt thiếu một ký tự đã đủ làm exact giảm từ 0,848 xuống 0,038 trong
+      bài, và so hai danh sách số nguyên chỉ mất một dòng code. Khi id đã khớp mới đáng so từng token sinh ra, để tìm sai
+      khác về số học hay lấy mẫu. Huấn luyện lại không sửa được một prompt sai.

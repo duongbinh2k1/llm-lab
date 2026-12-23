@@ -1,0 +1,51 @@
+id: dpo-grpo
+title: Nghiệm đóng, DPO và GRPO
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  `model.py` (chỉ đọc) là GPT nhỏ của bài 1. `rollout.py` (chỉ đọc) là phần lấy mẫu của bài 2: `PAD`, `END`, `Rollout`,
+  `response_logprobs(policy, ids, mask)` trả về log-xác suất từng token `(B, T)`, `sample_responses(policy, prompts,
+  max_new_tokens, generator)`, và `fit_responses`. Hoàn thành `preference.py` bằng PyTorch (CPU). Có sẵn các dataclass và
+  `grpo_steps`. Docstring của mỗi hàm là đặc tả đầy đủ. Không sửa dữ liệu vào.
+
+  Phần đếm hết được (phân phối trên chiều cuối):
+
+  - `tilted_log_probs(log_ref, rewards, beta)`: trả về $\log\pi^*$ và $\log Z$ với $\pi^* = \pi_\text{ref}\,e^{r/\beta}/Z$,
+    tính hoàn toàn trong không gian log. `-inf` trong `log_ref` vẫn là `-inf`. `ValueError` khi `beta <= 0`.
+  - `regularised_reward(log_pi, log_ref, rewards, beta)`: $E_\pi[r] - \beta\,\text{KL}(\pi\,\|\,\pi_\text{ref})$ đúng từng
+    số hạng; phản hồi có $\pi(y) = 0$ góp 0, không phải `nan`.
+  - `expected_dpo_loss(logits, log_ref, preferred, beta)`: loss DPO khi có vô hạn nhãn. Với
+    $u_i = \beta(\log\pi_i - \log\pi_{\text{ref},i})$, trung bình trên $n(n-1)$ cặp có thứ tự $i \ne j$ của
+    `-preferred[i, j] * log sigmoid(u_i - u_j)`.
+
+  DPO:
+
+  - `dpo_loss(policy_chosen, policy_rejected, ref_chosen, ref_rejected, beta)`: các đối số `(B,)` là log-xác suất của cả
+    phản hồi. Hữu hạn với mọi hiệu, gradient không chảy vào tham chiếu. `ValueError` khi `beta <= 0` hoặc shape khác nhau.
+  - `sequence_logprobs(policy, ids, mask)`: **tổng** log-xác suất trên phản hồi, `(B,)`.
+  - `train_dpo(policy, pairs, config)`: log-xác suất tham chiếu của mọi cặp tính một lần trước bước đầu. AdamW (`BETAS`,
+    không weight decay), mỗi bước một `torch.randint(0, n_pairs, (batch_size,), generator=generator)`, loss, backward,
+    clip, step. `DPOStats` là của batch đó, trước khi cập nhật.
+
+  GRPO:
+
+  - `group_advantages(rewards, group_size)`: trong mỗi nhóm `group_size` phản hồi liên tiếp, `(r - mean) / (std +
+    STD_EPS)` với độ lệch chuẩn mẫu ($n - 1$). `ValueError` khi `group_size < 2` hoặc không chia hết `B`.
+  - `per_token_kl(logprobs, ref_logprobs)`: $e^{\ell} - \ell - 1$ với $\ell = \log\pi_\text{ref} - \log\pi$, từng phần tử. Trung bình trên
+    mẫu của $\pi$ bằng $\text{KL}(\pi\,\|\,\pi_\text{ref})$; gradient trên mẫu cố định là của KL chiều kia.
+  - `grpo_loss(logprobs, old_logprobs, ref_logprobs, advantages, mask, clip, beta)`: mỗi token là âm của phần clip như PPO
+    cộng `beta * per_token_kl`; trung bình trên token của **mỗi phản hồi** trước, rồi trung bình trên các phản hồi.
+    Gradient chỉ chảy vào `logprobs`. `ValueError` khi `clip <= 0` hoặc `beta < 0`.
+  - `train_grpo(policy, prompts, reward_fn, config)`: tham chiếu là bản sao đóng băng lúc bắt đầu. Mỗi vòng: lặp mỗi
+    prompt `group_size` lần liền nhau (`repeat_interleave`), một `sample_responses`, `reward_fn(rollout.ids,
+    rollout.mask)`, `group_advantages`, rồi `grpo_steps`. `dead_groups` là tỉ lệ nhóm có mọi phần thưởng bằng nhau.
+
+  Chạy `python preference.py`: in nghiệm đóng của ví dụ trong bài, rồi GRPO dạy một chính sách đang đúng một phần ba số lần.
+files: [preference.py]
+hints:
+  - "tilted_log_probs: cộng rewards / beta vào log_ref rồi trừ torch.logsumexp. Tính exp(r / beta) trước thì tràn số khi beta nhỏ."
+  - "regularised_reward: 0 * inf là nan, nên chọn bằng torch.where(pi > 0, ..., 0.0) thay vì trông vào phép nhân với 0."
+  - "expected_dpo_loss: scores[:, None] - scores[None, :] cho mọi hiệu một lúc; che đường chéo rồi chia n(n - 1), không phải n^2."
+  - "train_dpo: tính log-xác suất tham chiếu bằng chính policy trong torch.no_grad() trước vòng lặp; không cần bản sao mô hình."
+  - "grpo_loss: (per_token * mask).sum(1) / mask.sum(1) rồi mới .mean(). Lấy trung bình trên mọi token của batch thì phản hồi dài nặng hơn, là một thuật toán khác."

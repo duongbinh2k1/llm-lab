@@ -1,0 +1,11 @@
+id: reward-models-rlhf
+title: Mô hình phần thưởng và RLHF
+summary: "Từ các phép so sánh của con người tới một chính sách tốt hơn, trên một thế giới 55 987 phản hồi nơi mọi kỳ vọng tính được chính xác: nhiễu của người chấm và trần độ chính xác, mô hình phần thưởng với đầu vô hướng ở token cuối và loss Bradley–Terry, hiệu chỉnh, chia dữ liệu theo prompt, thiên vị độ dài; policy gradient cho một chuỗi, baseline và reward-to-go với nhiễu đo so với gradient đúng; mục tiêu có hạng KL; tối ưu quá mức một phần thưởng học được; PPO với clip, mô hình giá trị và GAE so với nghiệm tối ưu; và logprob nào phải đi vào tỉ số."
+estimated_minutes: 120
+objectives:
+  - Huấn luyện một mô hình phần thưởng từ các cặp sở thích và đọc độ chính xác của nó theo mức đồng thuận của người chấm.
+  - Suy ra policy gradient cho một chuỗi token và giải thích baseline, reward-to-go và advantage đổi nhiễu ra sao.
+  - Viết phần thưởng có hạng KL, GAE, loss có clip và vòng lặp PPO, và nói mỗi mảnh sửa lỗi gì.
+  - Nhận ra tối ưu quá mức một phần thưởng học được, và biết đo gì ngoài chính phần thưởng đó.
+  - Lưu đúng loại log-xác suất cho tỉ số giữa chính sách mới và chính sách đã sinh ra token.
+exercises: [reward-and-ppo]

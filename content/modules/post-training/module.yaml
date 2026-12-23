@@ -1,0 +1,12 @@
+id: post-training
+title: "Post-training: SFT, RLHF, DPO và GRPO"
+summary: "Từ mô hình gốc tới mô hình biết trả lời, biết dừng, và tốt hơn dữ liệu nó được dạy. Bài 1 dựng tập SFT với mask đúng từng token, đo hậu quả của mask thiếu token dừng hay trượt vị trí, của template lúc phục vụ khác lúc huấn luyện, của dữ liệu bẩn và của learning rate. Bài 2 huấn luyện mô hình phần thưởng từ sở thích có nhiễu, suy ra policy gradient, baseline, GAE và PPO, so PPO với nghiệm tối ưu chính xác, và cho thấy phần thưởng thật dừng lại hoặc giảm khi tối ưu phần thưởng học được. Bài 3 dùng nhân tử Lagrange để có nghiệm đóng của RL có hạng KL, suy ra DPO từ đó, kiểm tra hai bên cùng nghiệm, rồi GRPO với phần thưởng kiểm tra được."
+section: post-training
+tag: CORE
+estimated_hours: 6
+prerequisites: [calculus-optimization, probability-information, linear-models, model-evaluation, pytorch-training, tokenization-bpe, positional-encoding-rope, mini-gpt, sampling-decoding, fine-tuning-lora]
+lessons: [sft, reward-models-rlhf, dpo-and-grpo]
+milestones:
+  - Dựng tập SFT nhiều lượt có mask khớp từng token với prompt lúc phục vụ, đóng gói nó mà không đổi loss, và fine-tune một GPT nhỏ tới khi nó trả lời đúng và tự dừng ở phần lớn yêu cầu đã học.
+  - Huấn luyện mô hình phần thưởng từ các cặp sở thích, viết GAE và PPO có hạng KL, và đưa một chính sách nhỏ đi ít nhất ba phần tư quãng đường tới giá trị tối ưu tính được chính xác.
+  - Viết nghiệm đóng của RL có hạng KL, kiểm tra DPO với đủ nhãn tới cùng nghiệm đó, và dùng GRPO để cải thiện một chính sách với phần thưởng kiểm tra được.
