@@ -1,0 +1,11 @@
+id: compute-6nd
+title: Ngân sách compute
+summary: "C = 6ND suy ra từ số phép nhân của forward và backward, số hạng attention nhân quả 6·L·H·d_head·(n + 1) (13,4 % với Llama 3 8B ở n = 8 192, 4,2 % với 405B), khi nào số 6 sai (ngữ cảnh dài, MoE, activation checkpointing, lớp bị đóng băng); đỉnh FLOP/s đọc từ datasheet với đúng kiểu dữ liệu, MFU và HFU theo định nghĩa của PaLM, GPU-giờ; GPT-3 (3,14·10²³ FLOP, 3,55 triệu GPU-giờ V100) và Llama 3 (8 030 261 248 và 405 853 388 800 tham số, 3,8·10²⁵ FLOP) tính lại; 16 byte mỗi tham số, checkpoint 12 byte mỗi tham số; chu kỳ checkpoint của Young suy ra và kiểm chứng bằng mô phỏng 200 seed với MTBF lấy từ báo cáo Llama 3; goodput."
+estimated_minutes: 100
+objectives:
+  - Suy ra 6N FLOP mỗi token và số hạng attention nhân quả, và chỉ ra khi nào ước lượng 6ND sai và sai theo chiều nào.
+  - Đổi FLOP thành GPU-giờ và ngày từ đỉnh FLOP/s đúng kiểu dữ liệu và MFU, và tính MFU từ thông lượng đo được.
+  - Tính lại ngân sách của GPT-3 và Llama 3 từ config và số liệu công bố.
+  - Tính bộ nhớ trạng thái huấn luyện và cỡ checkpoint, và chọn chu kỳ checkpoint theo Young.
+  - Mô phỏng chính xác một lần chạy có sự cố và đọc goodput.
+exercises: [compute-budget]

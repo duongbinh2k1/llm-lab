@@ -1,0 +1,55 @@
+id: dedup-pipeline
+title: Khử trùng lặp gần đúng, packing và thứ tự mẫu
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `dedup.py` chỉ với NumPy và thư viện chuẩn. Có sẵn và đúng: `PRIME = 2**31 - 1`, `stable_hash64(text)`
+  (8 byte đầu của BLAKE2b trên UTF-8, little-endian), `_check_positive`, và hai dataclass `DedupResult(keep, labels,
+  n_candidates, verified)` và `Packed(inputs, targets, segment_ids, position_ids, n_dropped)`. Không hàm nào được sửa
+  dữ liệu vào.
+
+  - `normalize_words(text)`: `unicodedata.normalize("NFC", text)`, rồi `.lower()`, mọi ký tự không phải `str.isalnum`
+    thành dấu cách, rồi `split()`.
+  - `word_shingles(text, n)`: tập các n-gram từ liên tiếp của `normalize_words(text)`, mỗi n-gram nối bằng một dấu cách.
+    Văn bản có 1 tới `n - 1` từ cho một shingle gồm mọi từ của nó; văn bản rỗng cho tập rỗng. `ValueError` khi `n < 1`.
+  - `jaccard(a, b)`: `|a ∩ b| / |a ∪ b|`, bằng `1.0` khi cả hai rỗng.
+  - `make_hash_params(k, seed)`: `rng = np.random.default_rng(seed)`, `a = rng.integers(1, PRIME, size=k)` rồi
+    `b = rng.integers(0, PRIME, size=k)`, cả hai kiểu `uint64`. `ValueError` khi `k < 1`.
+  - `minhash_signature(shingles, a, b)`: `sig[i] = min_s (a[i] * x_s + b[i]) mod PRIME` với `x_s = stable_hash64(s) mod
+    PRIME`, mảng `uint64` dài `k` (tích nhỏ hơn 2^62 nên không tràn). `ValueError` khi tập rỗng hay `a`, `b` khác dạng.
+  - `estimate_jaccard(sig_a, sig_b)`: tỉ lệ vị trí hai chữ ký bằng nhau. `ValueError` khi khác dạng.
+  - `lsh_candidates(signatures, bands, rows)`: `signatures` dạng `(n_docs, bands * rows)`; dải `t` là các cột
+    `t*rows .. (t+1)*rows - 1`, mỗi dải một bảng băm riêng. Trả về các cặp `(i, j)`, `i < j`, trùng toàn bộ ít nhất
+    một dải, sắp tăng, không lặp. `ValueError` khi `bands` hay `rows` nhỏ hơn 1, không phải 2
+    chiều hay số cột khác `bands * rows`.
+  - `cluster_labels(n, pairs)`: thành phần liên thông của đồ thị trên `0..n-1`; nhãn của mỗi đỉnh là chỉ số nhỏ nhất
+    trong thành phần của nó. `ValueError` khi có chỉ số ngoài `[0, n)`.
+  - `deduplicate(docs, n, bands, rows, threshold, seed)`: shingle mỗi tài liệu bằng `word_shingles(doc, n)`, ký bằng
+    `make_hash_params(bands * rows, seed)`, lấy `lsh_candidates`, giữ các ứng viên có `jaccard` chính xác `>=
+    threshold` (đó là `verified`, sắp tăng), `labels = cluster_labels(len(docs), verified)`, `keep` là các tài liệu có
+    nhãn bằng chính chỉ số của nó, `n_candidates` là số ứng viên. Danh sách rỗng cho kết quả rỗng. `ValueError` khi một
+    tài liệu không có shingle hay `threshold` ngoài `[0, 1]`.
+  - `pack_documents(token_docs, eos_id, context)`: dòng = mỗi tài liệu rồi `eos_id`, nối theo thứ tự. Số hàng
+    `rows = (len(stream) - 1) // context` (0 khi dòng quá ngắn); hàng `r` là cửa sổ `stream[r*context : r*context +
+    context + 1]`, `inputs` là `context` token đầu, `targets` là `context` token sau. `segment_ids` bắt đầu từ 0 ở mỗi
+    hàng và tăng 1 **sau** mỗi token đầu vào bằng `eos_id`; `position_ids` đếm từ 0 trong mỗi segment. Mọi mảng `int64`
+    dạng `(rows, context)`. `n_dropped = len(stream) - (rows * context + 1)` khi `rows > 0`, ngược lại `len(stream)`.
+    `ValueError` khi `context < 1`, có tài liệu rỗng hay tài liệu chứa `eos_id`.
+  - `document_mask(segment_ids)`: với một hàng 1 chiều, mảng bool `(c, c)`, `True` ở `(i, j)` khi `j <= i` và hai vị
+    trí cùng segment. `ValueError` khi không phải 1 chiều.
+  - `global_batch_indices(n_windows, global_batch, step, seed)`: `steps = n_windows // global_batch`, `epoch = step //
+    steps`, `perm = np.random.default_rng([seed, epoch]).permutation(n_windows)`, `i = step % steps`, trả về
+    `perm[i*global_batch : (i+1)*global_batch]`. `ValueError` khi `global_batch < 1`, `step < 0` hay `n_windows <
+    global_batch`.
+  - `rank_batch_indices(n_windows, global_batch, step, seed, rank, world_size)`: `global_batch_indices(...)[rank::
+    world_size]`. `ValueError` khi `world_size < 1`, `rank` ngoài `[0, world_size)` hay `global_batch % world_size != 0`.
+
+  Chạy `python dedup.py`: nhãn cụm và tài liệu được giữ của bốn câu, và một ví dụ packing.
+files: [dedup.py]
+hints:
+  - "Tính trước x = np.array([stable_hash64(s) % PRIME for s in shingles], dtype=np.uint64), rồi (a[:, None] * x[None, :] + b[:, None]) % PRIME và .min(axis=1)."
+  - "lsh_candidates: với mỗi dải, một dict từ signatures[i, cols].tobytes() tới danh sách tài liệu; mọi cặp trong một danh sách là ứng viên. Gom vào một set rồi sorted."
+  - "cluster_labels: union-find với parent[max(ri, rj)] = min(ri, rj) giữ gốc là chỉ số nhỏ nhất; nhãn cuối là find(i)."
+  - "pack_documents: segment_ids = np.cumsum(is_eos, axis=1) - is_eos với is_eos = (inputs == eos_id); position là chỉ số cột trừ chỉ số cột đầu của segment."
+  - "rank_batch_indices không cần biết shard nào: chỉ cần cắt batch toàn cục, nên mọi số rank chia hết batch cho cùng dữ liệu."

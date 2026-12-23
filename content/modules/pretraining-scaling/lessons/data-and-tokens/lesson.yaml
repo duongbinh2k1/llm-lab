@@ -1,0 +1,11 @@
+id: data-and-tokens
+title: Dữ liệu tiền huấn luyện
+summary: "Từ Common Crawl tới các shard token: trích văn bản từ WARC, nhận dạng ngôn ngữ, luật lọc của C4 và Gopher đo trên 74 bài của khóa học này (luật dấu ngoặc nhọn của C4 bỏ 73 trang, luật stop word của Gopher chỉ giữ 27), bộ lọc dựa trên mô hình (CCNet, FineWeb-Edu, DCLM), khử trùng lặp chính xác, MinHash với P[min bằng nhau] = J và phương sai J(1 − J)/k đo khớp công thức, LSH theo dải và đường cong chữ S, kiểm chứng Jaccard và union-find (2 036 tài liệu, recall 0,988–1,000 với 14 dải × 8 hàng), khử nhiễm tập đánh giá, trộn nguồn và epoch, token hóa thành shard, packing với segment id, position id và mặt nạ tài liệu, thứ tự mẫu tất định tiếp tục được và chia đều cho mọi số rank."
+estimated_minutes: 110
+objectives:
+  - Mô tả các bước từ WARC tới shard token và giải thích mỗi bước bỏ gì, theo đúng luật của C4, Gopher, CCNet, FineWeb và DCLM.
+  - Chứng minh P[minhash bằng nhau] = J, tính phương sai của ước lượng Jaccard và xác suất thành ứng viên 1 − (1 − s^r)^b, rồi chọn số dải và số hàng cho một ngưỡng.
+  - Cài đặt khử trùng lặp gần đúng có kiểm chứng và union-find, và đo recall và số ứng viên sai của nó so với vét cạn.
+  - Đóng gói tài liệu thành cửa sổ huấn luyện với segment id, position id và mặt nạ tài liệu.
+  - Sinh thứ tự mẫu tất định, tiếp tục được từ một bước bất kỳ và chia đều cho các rank (tiến trình huấn luyện song song).
+exercises: [dedup-pipeline]

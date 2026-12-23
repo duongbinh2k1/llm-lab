@@ -1,0 +1,47 @@
+id: compute-budget
+title: Ngân sách của một lần tiền huấn luyện
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `budget.py` chỉ với thư viện chuẩn (NumPy được phép nhưng không cần). Có sẵn và đúng: `SECONDS_PER_HOUR`,
+  `ModelConfig(vocab_size, d_model, n_layers, n_heads, n_kv_heads, head_dim, d_ff, tie_embeddings=False)` (frozen,
+  `ValueError` khi một kích thước nhỏ hơn 1 hay `n_heads` không chia hết cho `n_kv_heads`) và các dataclass frozen
+  `MemoryBreakdown(weights, grads, master, optimizer, total)` và `RunResult(wall_time, n_failures, n_checkpoints,
+  lost_work, goodput)`.
+
+  - `param_count(cfg)`: số nguyên `V*d` (nhân 2 khi không `tie_embeddings`) cộng `n_layers * (2*d*H*hd + 2*d*Hkv*hd +
+    3*d*d_ff + 2*d)` cộng `d` (RMSNorm cuối), với `H = n_heads`, `Hkv = n_kv_heads`, `hd = head_dim`, không bias.
+  - `attention_flops_per_token(cfg, seq_len)`: `6 * n_layers * n_heads * head_dim * (seq_len + 1)`. `ValueError` khi
+    `seq_len < 1`.
+  - `training_flops(cfg, tokens, seq_len, recompute=False)`: `tokens * (6 * param_count(cfg) +
+    attention_flops_per_token(cfg, seq_len))`, nhân `4/3` khi `recompute`. `ValueError` khi `tokens <= 0`.
+  - `gpu_hours(flops, peak_flops_per_gpu, mfu)`: `flops / (peak * mfu) / 3600`. `ValueError` khi `flops < 0`,
+    `peak <= 0` hay `mfu` ngoài `(0, 1]`.
+  - `model_flops_utilization(tokens_per_second, flops_per_token, n_gpus, peak_flops_per_gpu)`: `tokens_per_second *
+    flops_per_token / (n_gpus * peak)`. `ValueError` khi một đối số không dương.
+  - `training_memory(n_params, weight_bytes=2, grad_bytes=2, master_bytes=4, optimizer_bytes=8)`: mỗi thành phần là
+    `n_params` nhân số byte của nó, `total` là tổng. `ValueError` khi `n_params < 0` hay một số byte âm.
+  - `checkpoint_bytes(n_params, master_bytes=4, optimizer_bytes=8)`: `n_params * (master_bytes + optimizer_bytes)`.
+    `ValueError` khi có đối số âm.
+  - `young_interval(checkpoint_cost, mtbf)`: `sqrt(2 * checkpoint_cost * mtbf)`. `ValueError` trừ khi cả hai `> 0`.
+  - `simulate_run(work, interval, checkpoint_cost, restart_cost, failure_times)`: mô phỏng chính xác, bắt đầu ở thời
+    điểm 0, chưa lưu gì. Lặp tới khi lưu đủ `work`: đoạn kế tiếp tính `seg = min(interval, work - saved)` giây rồi, trừ
+    khi đó là đoạn cuối (`saved + seg >= work`), ghi checkpoint `checkpoint_cost` giây; đoạn bắt đầu ở `start` và kết
+    thúc ở `end`. Sự cố đầu tiên chưa dùng có `start <= f < end` dừng đoạn ở `f`: `lost_work += min(f - start, seg)`,
+    `n_failures += 1`, rồi khởi động lại trong khoảng `[f, f + restart_cost)`. Sự cố kế tiếp `f'` nằm trong khoảng
+    đó cũng được đếm (`n_failures += 1`, không mất thêm công việc) và việc khởi động lại bắt đầu lại từ đầu tại `f'`.
+    Sau đó chạy tiếp từ checkpoint cuối. Không có sự cố thì `saved += seg` và, nếu không phải đoạn cuối, `n_checkpoints += 1`. Các
+    thời điểm được dùng theo thứ tự tăng, mỗi cái nhiều nhất một lần; thời điểm trước đồng hồ hiện tại bị bỏ qua.
+    `wall_time` là đồng hồ khi kết thúc, `goodput = work / wall_time`. `ValueError` trừ khi `work > 0`, `interval > 0`,
+    hai chi phí `>= 0` và mọi thời điểm hữu hạn. Không sửa `failure_times`.
+
+  Chạy `python budget.py`: tham số và FLOP của Llama 3 8B, GPU-giờ ở 40 % MFU, bộ nhớ trạng thái, cỡ checkpoint và một
+  chu kỳ Young.
+files: [budget.py]
+hints:
+  - "Mỗi lớp: q_proj d×(H·hd), k_proj và v_proj d×(Hkv·hd), o_proj (H·hd)×d, ba ma trận MLP d×d_ff, hai vector RMSNorm dài d."
+  - "Llama 3 8B phải ra đúng 8 030 261 248; nếu thiếu 4 096, bạn quên RMSNorm cuối, nếu thiếu 525 336 576, bạn quên lm_head."
+  - "simulate_run: sắp failure_times vào một list mới và giữ một con trỏ tới sự cố chưa dùng; một hàm nhỏ 'sự cố đầu tiên trong [clock, end)' dùng được cho cả đoạn tính và lúc khởi động lại."
+  - "Sự cố đúng ở thời điểm kết thúc một đoạn không làm hỏng đoạn đó (f < end), nhưng rơi vào đầu đoạn sau (start <= f) và mất 0 giây công việc."
+  - "Kiểm tra mô phỏng bằng tay: work 200, interval 100, checkpoint 10, restart 20, sự cố ở 150 cho lost_work 40 và wall_time 270."

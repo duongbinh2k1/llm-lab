@@ -1,0 +1,48 @@
+id: fit-scaling-law
+title: Khớp scaling law và chọn kích thước mô hình
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `scaling.py` chỉ với NumPy và thư viện chuẩn. Có sẵn và đúng: `FLOPS_PER_PARAM_TOKEN_TRAIN = 6`,
+  `FLOPS_PER_PARAM_TOKEN_INFER = 2`, các dataclass frozen `ScalingParams(E, A, B, alpha, beta)` (`ValueError` khi E, A,
+  B âm hay alpha, beta không dương), `ScalingFit(params, sse)` và `Allocation(n_params, n_tokens, flops)`, và hai hàm
+  `_as_positive(name, values)` (mảng float64, `ValueError` khi có giá trị không hữu hạn hay `<= 0`) và
+  `_check_data(N, D, L)` (ba mảng 1 chiều cùng độ dài, ít nhất 3, mọi giá trị dương). Không hàm nào được sửa dữ liệu vào.
+
+  - `predict_loss(params, N, D)`: `E + A * N**-alpha + B * D**-beta`, float64, broadcast theo NumPy. `ValueError` khi
+    `N` hay `D` không dương (dùng `_as_positive`).
+  - `optimal_allocation(params, flops)`: với `c = flops / 6`, `G = (alpha*A / (beta*B)) ** (1 / (alpha + beta))`,
+    `N = G * c ** (beta / (alpha + beta))`, `D = c / N`; trả về `Allocation(N, D, flops)`. `ValueError` khi `flops <= 0`
+    hay `A` hoặc `B` bằng 0.
+  - `nnls(X, y)`: bình phương tối thiểu không âm chính xác. Xuất phát từ vector 0 với `SSE = sum(y**2)`. Với mỗi kích
+    thước tập con `1..p` và mỗi tập con theo thứ tự của `itertools.combinations(range(p), size)`, giải
+    `np.linalg.lstsq(X[:, S], y, rcond=None)`; nếu mọi hệ số `>= 0`, tính SSE của nó và nhận nó khi SSE **nhỏ hơn hẳn**
+    SSE tốt nhất hiện có. Trả về `(hệ số dài p, 0 ngoài S; SSE)`. `ValueError` khi `X` không 2 chiều, số hàng khác
+    `len(y)` hay `p > 8`.
+  - `fit_given_exponents(N, D, L, alpha, beta)`: kiểm tra bằng `_check_data`, rồi `nnls` trên các cột
+    `[1, N**-alpha, D**-beta]` cho `(E, A, B)`; trả về `ScalingFit(ScalingParams(E, A, B, alpha, beta), sse)`.
+  - `fit_scaling_law(N, D, L, alphas, betas)`: gọi `fit_given_exponents` với mỗi `alpha` trong `alphas` (vòng ngoài) và
+    mỗi `beta` trong `betas` (vòng trong), đúng thứ tự cho trước, và giữ bản khớp có `sse` **nhỏ hơn hẳn** (hòa thì giữ
+    bản đầu). Giá trị lưới truyền vào dưới dạng `float`. `ValueError` khi một lưới rỗng hay có giá trị `<= 0`, hay dữ
+    liệu sai.
+  - `bootstrap_fits(N, D, L, alphas, betas, n_boot, rng)`: với mỗi bản sao `i` theo thứ tự, đúng một lần gọi
+    `idx = rng.integers(0, n, size=n)` (`n` số lần chạy), rồi `fit_scaling_law(N[idx], D[idx], L[idx], alphas, betas)`;
+    trả về list. `ValueError` khi `n_boot < 1`.
+  - `percentile_interval(values, level)`: `(np.percentile(values, 50 * (1 - level)), np.percentile(values, 50 * (1 +
+    level)))` dưới dạng `float`. `ValueError` trừ khi `0 < level < 1` và `values` không rỗng.
+  - `tokens_for_loss(params, n_params, target_loss)`: `gap = target - E - A * N**-alpha`; `math.inf` khi `gap <= 0`,
+    ngược lại `(B / gap) ** (1 / beta)`. `ValueError` khi `n_params <= 0`.
+  - `cheapest_model(params, target_loss, inference_tokens, n_grid)`: với mỗi `N` trong `n_grid` theo thứ tự,
+    `D = tokens_for_loss(params, N, target_loss)`; bỏ `N` khi `D` vô hạn; chi phí `6*N*D + 2*N*inference_tokens`; giữ
+    chi phí **nhỏ hơn hẳn** (hòa thì giữ `N` đầu). Trả về `Allocation(N, D, chi phí)`. `ValueError` khi
+    `inference_tokens < 0`, `n_grid` có giá trị `<= 0`, hay không `N` nào đạt được mục tiêu.
+
+  Chạy `python scaling.py`: phân bổ tối ưu ở ngân sách của Gopher và một bản khớp trên 18 lần chạy giả lập.
+files: [scaling.py]
+hints:
+  - "Kiểm nghiệm đóng: với hằng số của Hoffmann đầy đủ (E 1,6934, A 406,4, B 410,7, α 0,3392, β 0,2849), 1,71e24 FLOP cho khoảng 66 tỉ tham số."
+  - "nnls: for size in range(1, p + 1): for cols in itertools.combinations(range(p), size): ... ; cols là tuple, dùng list(cols) để chỉ mục cột."
+  - "Bỏ qua tập con có hệ số âm: theo điều kiện KKT, nghiệm NNLS là nghiệm bình phương tối thiểu không ràng buộc trên một tập con nào đó, nên liệt kê đủ mọi tập con là đủ."
+  - "fit_scaling_law: so sánh bằng < chứ không phải <=, để quy tắc hòa giữ bản đầu tiên."
+  - "tokens_for_loss: mô hình N không thể đạt loss thấp hơn E + A N^−α dù học bao nhiêu token; khi đó trả về math.inf."

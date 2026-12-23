@@ -1,0 +1,100 @@
+questions:
+  - id: six-nd
+    type: numeric
+    prompt: >-
+      Chinchilla có 70 tỉ tham số và được huấn luyện trên 1,4 nghìn tỉ token. Theo ước lượng C = 6ND, lần huấn luyện tốn
+      bao nhiêu FLOP? Trả lời theo đơn vị 10^23 FLOP, hai chữ số thập phân.
+    answer: 5.88
+    tolerance_pct: 1
+    unit: "× 10^23 FLOP"
+    explanation: >-
+      6 · 7 · 10^10 · 1,4 · 10^12 = 58,8 · 10^22 = 5,88 · 10^23. Số 6 là 2 FLOP mỗi tham số ở forward (một phép nhân,
+      một phép cộng) và 4 ở backward (gradient theo đầu vào và theo trọng số). Gopher (280 tỉ tham số, 300 tỉ token)
+      tốn 5,04 · 10^23, cùng cỡ: Chinchilla dùng cùng ngân sách cho mô hình nhỏ hơn bốn lần và nhiều token hơn bốn lần.
+
+  - id: attention-share
+    type: numeric
+    prompt: >-
+      Llama 3 8B có L = 32 lớp, H = 32 head, d_head = 128 và N = 8 030 261 248 tham số. Huấn luyện với n = 8 192 và mask
+      nhân quả, số hạng attention 6·L·H·d_head·(n + 1) bằng bao nhiêu phần trăm của 6N?
+    answer: 13.4
+    tolerance_pct: 1.5
+    unit: "%"
+    explanation: >-
+      6 · 32 · 32 · 128 · 8 193 = 6,443 · 10^9 FLOP mỗi token, còn 6N = 4,818 · 10^10, tỉ lệ 13,4 %. Với 405B
+      (L = 126, H = 128, d = 16 384) tỉ lệ chỉ 4,2 %: 6N tăng như L·d², attention như L·d·n. Ở n = 131 072, số hạng
+      attention của 8B gấp 2,1 lần 6N, và ước lượng 6ND không còn dùng được.
+
+  - id: six-nd-errors
+    type: multi
+    prompt: Những nhận định nào về ước lượng C = 6ND là đúng?
+    options:
+      - "Với MoE, N là số tham số hoạt động mỗi token, không phải tổng số tham số"
+      - "Activation checkpointing làm FLOP mà phần cứng thực hiện tăng khoảng 4/3 lần, nhưng FLOP dùng để tính MFU không đổi"
+      - "Ngữ cảnh càng dài so với chiều rộng mô hình thì 6ND càng đánh giá thấp chi phí thật"
+      - "Fine-tune chỉ adapter nhỏ ở mọi lớp tốn khoảng 2N mỗi token vì trọng số gốc bị đóng băng"
+      - "6N đã gồm phép nhân q với k^T, vì q và k được tính từ các ma trận trọng số"
+    answer: [0, 1, 2]
+    explanation: >-
+      MoE: FLOP theo tham số hoạt động (12,9 tỉ của Mixtral 8x7B, không phải 46,7 tỉ). Checkpointing chạy lại forward:
+      8N thay vì 6N, phần thêm tính vào HFU, không vào MFU. Attention tăng như n/d. Adapter ở mọi lớp buộc backward đi
+      qua mọi lớp để tính gradient theo activation (2N), chỉ bỏ được gradient theo trọng số gốc (2N): khoảng 4N, không
+      phải 2N. Phép nhân q k^T nhân hai activation, không phải activation với trọng số, nên không có trong 6N.
+
+  - id: palm-mfu
+    type: numeric
+    prompt: >-
+      PaLM 540B chạy trên 6 144 chip TPU v4, đỉnh 275 TFLOP/s mỗi chip, và đạt 238 300 token/s. Bỏ qua attention, MFU
+      là bao nhiêu phần trăm?
+    answer: 45.7
+    tolerance_pct: 1
+    unit: "%"
+    explanation: >-
+      238 300 · 6 · 540 · 10^9 = 7,72 · 10^17 FLOP/s của mô hình; toàn cụm có đỉnh 6 144 · 275 · 10^12 = 1,69 · 10^18.
+      Tỉ số 0,457. PaLM báo 45,7 % không tính attention, 46,2 % có attention, và HFU 57,8 % vì có tính lại activation.
+      MFU chỉ đếm FLOP mà mô hình cần, nên so được giữa các hệ thống dùng chiến lược khác nhau.
+
+  - id: checkpoint-contents
+    type: single
+    prompt: >-
+      Một lần huấn luyện AdamW với trọng số BF16, bản chính FP32 và hai moment FP32 cần lưu checkpoint để chạy tiếp
+      đúng như chưa từng dừng. Lựa chọn nào đủ và không thừa?
+    options:
+      - "Bản chính FP32, hai moment của Adam, số bước, trạng thái lịch learning rate và bộ sinh số ngẫu nhiên, vị trí dữ liệu: khoảng 12 byte mỗi tham số cộng vài số"
+      - "Chỉ trọng số BF16: 2 byte mỗi tham số, vì gradient và moment tính lại được"
+      - "Trọng số BF16, gradient BF16, bản chính và moment: 16 byte mỗi tham số"
+      - "Bản chính FP32 và vị trí dữ liệu: 4 byte mỗi tham số, vì moment của Adam hội tụ lại sau vài bước"
+    answer: 0
+    explanation: >-
+      Trọng số BF16 là bản làm tròn của bản chính, nên không cần lưu; gradient được tính lại ở bước sau. Moment của Adam
+      không tính lại được: bỏ chúng thì bước kế tiếp khác hẳn (Adam bắt đầu lại từ moment bằng 0). Với Llama 3
+      8B checkpoint là 89,7 GiB; 405B là 4,43 TiB mỗi lần lưu. Với thứ tự mẫu của bài 1, vị trí dữ liệu chỉ là số bước.
+
+  - id: young-interval
+    type: numeric
+    prompt: >-
+      Ghi một checkpoint mất δ = 120 s, và cụm có MTBF M = 4 giờ. Theo xấp xỉ bậc một của Young, nên tính bao nhiêu giây
+      giữa hai checkpoint? Làm tròn tới giây.
+    answer: 1859
+    tolerance_pct: 1
+    unit: "s"
+    explanation: >-
+      τ* = √(2 δ M) = √(2 · 120 · 14 400) = √3 456 000 ≈ 1 859 s, khoảng 31 phút. Ở tối ưu, thời gian lưu δ/τ và công
+      việc mất trung bình τ/(2M) bằng nhau, mỗi cái khoảng 6,5 %. Gấp đôi số GPU thì M giảm một nửa và τ* giảm √2 lần.
+
+  - id: reliability-terms
+    type: matching
+    prompt: Nối mỗi đại lượng với định nghĩa của nó.
+    pairs:
+      - left: "MFU"
+        right: "Token/s nhân FLOP mà mô hình cần mỗi token, chia cho đỉnh FLOP/s của cụm"
+      - left: "HFU"
+        right: "Như MFU nhưng tính cả FLOP chạy lại của activation checkpointing"
+      - left: "Goodput"
+        right: "Thời gian tính có ích chia cho thời gian thật, sau mọi lần lưu, sự cố và khởi động lại"
+      - left: "MTBF của cụm"
+        right: "Thời gian trung bình giữa hai sự cố của toàn bộ các máy cùng chạy một lần huấn luyện"
+    explanation: >-
+      MFU và HFU đo hiệu quả trong lúc chạy; goodput đo phần thời gian chạy có ích. GPU-giờ thật bằng C chia cho
+      (đỉnh · MFU), rồi chia cho goodput. MTBF tính cho cả cụm, không cho từng GPU: Llama 3 ghi 419 sự cố ngoài kế hoạch
+      trong 54 ngày, khoảng 3,1 giờ một lần.

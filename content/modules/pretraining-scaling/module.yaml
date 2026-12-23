@@ -1,0 +1,12 @@
+id: pretraining-scaling
+title: Tiền huấn luyện và scaling laws
+summary: "Ba quyết định trước một lần tiền huấn luyện: dữ liệu nào (trích văn bản từ WARC, nhận dạng ngôn ngữ, các luật lọc của C4 và Gopher đo trên chính khóa học này, bộ lọc dựa trên mô hình của CCNet, FineWeb-Edu và DCLM, khử trùng lặp chính xác và MinHash với LSH, union-find, khử nhiễm tập đánh giá, trộn nguồn và số epoch, token hóa thành shard, packing với mặt nạ tài liệu, thứ tự mẫu tất định và tiếp tục được), tốn bao nhiêu (C = 6ND và khi nào số 6 sai, GPU-giờ từ đỉnh FLOP/s và MFU, GPT-3 và Llama 3 tính lại từ đầu, 16 byte mỗi tham số, checkpoint, chu kỳ Young suy ra và mô phỏng, goodput), và mô hình lớn cỡ nào (Kaplan và Chinchilla, nghiệm đóng của phân bổ tối ưu, khớp bằng variable projection với NNLS, bootstrap, tranh luận Hoffmann–Besiroglu, ngoại suy, huấn luyện dư cho suy luận, dữ liệu có hạn, emergence)."
+section: pretraining-scaling
+tag: CORE
+estimated_hours: 5
+prerequisites: [complexity-data-structures, algorithms, calculus-optimization, probability-information, numpy-arrays, statistics-experiments, linear-models, model-evaluation, neural-networks, pytorch-training, tokenization-bpe, embeddings-language-models, positional-encoding-rope, transformer-block, mini-gpt, mixture-of-experts]
+lessons: [data-and-tokens, compute-6nd, scaling-laws]
+milestones:
+  - Dựng một pipeline dữ liệu tiền huấn luyện nhỏ có MinHash, LSH, kiểm chứng Jaccard và union-find cho kết quả khớp khử trùng lặp vét cạn, rồi đóng gói tài liệu thành cửa sổ có segment id, position id và mặt nạ tài liệu, với thứ tự mẫu tiếp tục được ở mọi bước và mọi số rank.
+  - Tính ngân sách của một lần huấn luyện từ config (tham số, FLOP có attention và recompute, GPU-giờ theo MFU, bộ nhớ trạng thái, cỡ checkpoint) và chọn chu kỳ checkpoint, kiểm chứng bằng mô phỏng chính xác các sự cố.
+  - Khớp luật L(N, D) = E + A N^−α + B D^−β từ các lần chạy nhỏ, đưa ra khoảng bootstrap cho số mũ phân bổ, ngoại suy kích thước tối ưu sang ngân sách lớn hơn, và chọn mô hình rẻ nhất khi chi phí suy luận cũng được tính.

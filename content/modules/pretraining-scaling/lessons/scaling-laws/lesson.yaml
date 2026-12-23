@@ -1,0 +1,11 @@
+id: scaling-laws
+title: Scaling laws
+summary: "Loss như hàm của tham số và token: Kaplan (N ∝ C^0,73) và Chinchilla (khoảng C^0,5), luật L(N, D) = E + A N^−α + B D^−β, phân bổ tối ưu dưới C = 6ND giải bằng phép thế (số mũ β/(α + β)), hằng số làm tròn đổi kích thước tối ưu ở 1,71·10²⁴ FLOP từ 66,2 tỉ thành 52,6 tỉ, bản khớp lại của Besiroglu và cộng sự (khoảng 18 token mỗi tham số); khớp bằng variable projection với NNLS chính xác trên 35 lần chạy giả lập, tính nhận diện (tương quan α với log A 0,999), khoảng bootstrap và rủi ro ngoại suy; huấn luyện dư cho suy luận (mô hình 7 tỉ cùng chất lượng thay bằng 2,3 tỉ, tiết kiệm 49 % tổng FLOP khi phục vụ 10¹³ token), dữ liệu có hạn (Muennighoff), muP và emergence."
+estimated_minutes: 110
+objectives:
+  - Phân biệt luật của Kaplan và của Chinchilla và giải thích vì sao chúng cho phân bổ khác nhau.
+  - Suy ra kích thước và số token tối ưu cho một ngân sách bằng phép thế, và đọc số mũ của chúng từ α và β.
+  - Khớp luật năm tham số bằng variable projection với NNLS, kiểm tra tính nhận diện và đưa ra khoảng bootstrap.
+  - Chọn kích thước mô hình khi chi phí suy luận cũng được tính, và giải thích vì sao Llama 3 8B được huấn luyện trên khoảng 15 nghìn tỉ token.
+  - Đánh giá một dự đoán ngoại suy qua dữ liệu có hạn, muP, và vì sao "emergence" phụ thuộc thước đo.
+exercises: [fit-scaling-law]

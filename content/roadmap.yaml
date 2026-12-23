@@ -289,6 +289,13 @@ phases:
         tag: CORE
         summary: Pre-training, fine-tuning, alignment.
         topics: [pre-training, SFT, RLHF, DPO]
+      - id: pretraining-scaling
+        title: "9.1 Tiền huấn luyện và scaling laws"
+        tag: CORE
+        summary: Ba quyết định trước một lần tiền huấn luyện — dữ liệu nào (từ WARC tới shard token, luật lọc, bộ lọc mô hình, khử trùng lặp bằng MinHash và LSH, khử nhiễm, packing, thứ tự mẫu tiếp tục được), tốn bao nhiêu (C = 6ND và số hạng attention, MFU, GPU-giờ, bộ nhớ trạng thái, chu kỳ checkpoint, goodput), và mô hình lớn cỡ nào (Kaplan, Chinchilla và bản khớp lại của Besiroglu, độ bất định khi ngoại suy, huấn luyện dư cho suy luận, dữ liệu có hạn).
+        topics: [Common Crawl, WARC, text extraction, language identification, C4 filters, Gopher rules, stop word rule, CCNet, FineWeb, FineWeb-Edu, DCLM, exact deduplication, Bloom filter, shingles, Jaccard similarity, MinHash, estimator variance, locality-sensitive hashing, banding S-curve, candidate verification, union-find clusters, benchmark decontamination, data mixture, epochs per source, token shards, packing, segment ids, position ids, document mask, deterministic sample order, elastic determinism, rank sharding, C = 6ND, causal attention FLOPs, active parameters for MoE, activation recomputation, frozen layers, peak FLOP/s, dense vs sparse datasheet peak, MFU, HFU, GPU-hours, GPT-3 budget, PaLM MFU, Llama 3 budget, 16 bytes per parameter, checkpoint size, MTBF, Young interval, failure simulation, goodput, Kaplan scaling laws, Chinchilla, isoFLOP curves, compute-optimal allocation, tokens per parameter, rounded constants, Besiroglu refit, non-negative least squares, KKT conditions, variable projection, identifiability, bootstrap intervals, extrapolation risk, over-training for inference, data-constrained scaling, muP, emergence and metrics]
+        project: Pipeline dữ liệu nhỏ có shingle, MinHash, LSH, kiểm chứng Jaccard và union-find khớp khử trùng lặp vét cạn, packing với segment id, position id và mặt nạ tài liệu, thứ tự mẫu tiếp tục được và chia đều cho các rank; bộ tính ngân sách từ config cho tham số, FLOP, GPU-giờ, MFU, bộ nhớ, checkpoint và chu kỳ Young, với mô phỏng chính xác các sự cố; và bộ khớp scaling law bằng variable projection với NNLS chính xác, bootstrap, phân bổ tối ưu nghiệm đóng và mô hình rẻ nhất khi tính cả chi phí suy luận.
+        module: pretraining-scaling
       - id: rag-agents
         title: "10. RAG & Agents"
         tag: PRACTICE

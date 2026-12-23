@@ -1,0 +1,108 @@
+questions:
+  - id: chinchilla-exponent
+    type: numeric
+    prompt: >-
+      Với luật L(N, D) = E + A/N^α + B/D^β và ràng buộc C = 6ND, kích thước tối ưu tăng như N* ∝ C^a. Với α = 0,34 và
+      β = 0,28 (hằng số làm tròn của Chinchilla), a bằng bao nhiêu? Làm tròn ba chữ số thập phân.
+    answer: 0.452
+    tolerance_pct: 1
+    explanation: >-
+      Thế D = C/(6N) và cho đạo hàm theo N bằng 0: α A N^(−α) = β B D^(−β), suy ra N^(α+β) tỉ lệ với C^β, tức
+      a = β/(α + β) = 0,28/0,62 = 0,452 và số mũ của D* là 1 − a = 0,548. Với hằng số khớp lại của Besiroglu và cộng
+      sự (α = 0,3478, β = 0,3658), a = 0,513: N và D tăng gần như cùng tốc độ,
+      và tỉ lệ chỉ giảm từ 18,4 xuống 16,5 token mỗi tham số trong bảng của bài.
+
+  - id: kaplan-vs-chinchilla
+    type: multi
+    prompt: >-
+      Kaplan và cộng sự (2020) cho N* ∝ C^0,73; Chinchilla cho số mũ khoảng 0,5. Những nhận định nào đúng?
+    options:
+      - "Theo Hoffmann và cộng sự, Kaplan dùng cùng số token và cùng lịch learning rate cho mọi lần chạy, nên các lần chạy ngắn bị đánh giá thấp"
+      - "Ở 10^21 FLOP, Chinchilla huấn luyện cả hai lựa chọn và mô hình 2,80 tỉ tham số tốt hơn mô hình 4,74 tỉ"
+      - "Với số mũ 0,73, ngân sách gấp 10 thì số token huấn luyện chỉ gấp khoảng 1,9"
+      - "Hai luật khác nhau vì Kaplan dùng transformer còn Chinchilla dùng mô hình hồi quy"
+      - "Chinchilla 70 tỉ tốn nhiều compute hơn Gopher 280 tỉ nên tốt hơn là điều hiển nhiên"
+    answer: [0, 1, 2]
+    explanation: >-
+      Hoffmann cho rằng lịch cosine cố định làm các lần chạy dừng sớm trông tệ hơn thật, đẩy tối ưu về phía mô hình
+      lớn; Porian và cộng sự (2024) sau đó không tìm thấy vai trò quyết định của lịch này. Kaplan cũng chủ yếu dùng mô
+      hình nhỏ và đếm tham số không tính embedding. Thí nghiệm đối đầu ở 10^21 FLOP xác nhận lựa chọn nhỏ hơn. 10^0,27 =
+      1,86. Cả hai đều dùng transformer, và Chinchilla dùng ngân sách cùng cỡ với Gopher (6ND cho 5,88 · 10^23 so với
+      5,04 · 10^23 FLOP): nó tốt hơn chủ yếu nhờ cách phân bổ.
+
+  - id: budget-scaling
+    type: numeric
+    prompt: >-
+      Theo luật khớp lại của Besiroglu và cộng sự, a = β/(α + β) = 0,5126. Ngân sách compute tăng 100 lần thì kích thước
+      tối ưu N* tăng bao nhiêu lần? Làm tròn một chữ số thập phân.
+    answer: 10.6
+    tolerance_pct: 1
+    explanation: >-
+      N* ∝ C^a, nên tỉ số là 100^0,5126 = 10^1,025 ≈ 10,6. Số token tăng 100^0,4874 ≈ 9,4 lần, và 10,6 · 9,4 ≈ 100 như
+      ràng buộc 6ND = C đòi hỏi. Với hằng số làm tròn của Chinchilla (a = 0,452), N* chỉ tăng 8,0 lần và số token 12,5
+      lần: tỉ lệ token mỗi tham số trôi dần theo ngân sách.
+
+  - id: fit-steps
+    type: ordering
+    prompt: Sắp các bước khớp luật L(N, D) = E + A/N^α + B/D^β bằng variable projection theo đúng thứ tự.
+    items:
+      - "Chạy nhiều mô hình nhỏ trên nhiều ngân sách, ghi N, D và loss cuối"
+      - "Với mỗi cặp (α, β) trên lưới, dựng các cột [1, N^(−α), D^(−β)]"
+      - "Giải bình phương tối thiểu không âm cho (E, A, B) và ghi tổng bình phương sai số"
+      - "Chọn cặp (α, β) có tổng bình phương sai số nhỏ nhất"
+      - "Rút lại các lần chạy có hoàn lại và khớp lại để có khoảng bootstrap"
+      - "Tính N* và D* ở ngân sách đích bằng nghiệm đóng, kèm khoảng"
+    explanation: >-
+      Với α, β cố định luật tuyến tính theo (E, A, B), nên phần tuyến tính được giải chính xác và chỉ hai tham số phi
+      tuyến cần tìm trên lưới. NNLS giữ E, A, B không âm. Bootstrap lặp lại toàn bộ việc khớp trên dữ liệu rút lại, và
+      khoảng của N* là thứ cần báo, không chỉ một con số.
+
+  - id: identifiability
+    type: single
+    prompt: >-
+      Khớp luật trên 35 lần chạy giả lập với nhiễu 0,5 %, ba seed cho A từ 498 tới 689 (giá trị thật 482) nhưng a = β/(α + β)
+      chỉ từ 0,507 tới 0,514 (giá trị thật 0,513), và trên bootstrap tương quan giữa α và log A là 0,999. Cách đọc nào đúng?
+    options:
+      - "Dữ liệu xác định một thung lũng dài trong không gian tham số: α và A bù trừ nhau, nên A riêng lẻ không đáng tin còn a và N* thì đáng tin"
+      - "Bản khớp hỏng, vì A sai tới hơn 40 %"
+      - "Nhiễu 0,5 % quá lớn để khớp được bất cứ thứ gì"
+      - "Phải bỏ E khỏi luật để A được nhận diện"
+    answer: 0
+    explanation: >-
+      Trên khoảng N có dữ liệu (2 · 10^7 tới 3,4 · 10^9), tăng α và tăng A cùng lúc cho gần như cùng một đường cong, nên
+      dữ liệu không phân biệt được chúng. Những đại lượng mà thung lũng xác định (a, N*) thì ổn định: N* ở
+      10^24 FLOP nằm trong 88,9–98,9 tỉ so với giá trị thật 95,9 tỉ. Bỏ E làm sai mô hình, vì loss không giảm về 0.
+
+  - id: overtraining
+    type: numeric
+    prompt: >-
+      Llama 3 8B có 8 030 261 248 tham số và được huấn luyện trên khoảng 15 nghìn tỉ token. Đó là khoảng bao nhiêu token
+      mỗi tham số? Làm tròn tới hàng chục.
+    answer: 1870
+    tolerance_pct: 2
+    unit: "token/tham số"
+    explanation: >-
+      15 · 10^12 / 8,03 · 10^9 ≈ 1 868, gần 100 lần mức khoảng 20 token mỗi tham số của tối ưu compute (Meta ghi tối ưu
+      Chinchilla cho 8 tỉ là khoảng 200 tỉ token). Lý do là chi phí suy luận: tổng chi phí 6 N D_tr + 2 N D_inf, và một
+      mô hình mở được phục vụ rất nhiều token. Với hằng số Chinchilla, thay mô hình 7 tỉ tối ưu compute bằng mô hình 2,32
+      tỉ cùng loss tiết kiệm 49 % tổng FLOP khi phục vụ 10^13 token.
+
+  - id: scaling-findings
+    type: matching
+    prompt: Nối mỗi công trình với phát hiện của nó.
+    pairs:
+      - left: "Besiroglu và cộng sự (2024)"
+        right: "Khớp lại dữ liệu của Chinchilla, được a ≈ 0,51 và khoảng 20 token mỗi tham số"
+      - left: "Muennighoff và cộng sự (2023)"
+        right: "Lặp dữ liệu tới khoảng 4 epoch gần như tương đương dữ liệu mới"
+      - left: "Schaeffer và cộng sự (2023)"
+        right: "Năng lực đột ngột phần lớn đến từ thước đo phi tuyến như Exact String Match"
+      - left: "Sardana và cộng sự (2024)"
+        right: "Tính cả chi phí suy luận thì mô hình tối ưu nhỏ hơn và học trên nhiều token hơn"
+      - left: "Yang và cộng sự (2022), muP"
+        right: "Siêu tham số dò trên mô hình nhỏ chuyển được sang mô hình lớn"
+    explanation: >-
+      Besiroglu chỉ ra bản khớp gốc dừng sớm và hằng số làm tròn dời tối ưu. Muennighoff: giá trị của mỗi epoch lặp giảm
+      dần, 4 epoch đáng 3,73 lần dữ liệu duy nhất, không bao giờ quá khoảng 16,4. Schaeffer: với đáp án nhiều token, độ
+      chính xác bằng khoảng p mũ số token, nên nhảy vọt dù p tăng trơn. Sardana: tối ưu tổng 6 N D_tr + 2 N D_inf. muP: dò trên 40 triệu tham
+      số, vượt GPT-3 6,7 tỉ, với chi phí dò bằng 7 % chi phí tiền huấn luyện.
