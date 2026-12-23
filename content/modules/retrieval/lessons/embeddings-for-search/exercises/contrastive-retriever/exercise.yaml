@@ -1,0 +1,58 @@
+id: contrastive-retriever
+title: BM25, huấn luyện contrastive và đánh giá truy hồi
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `retriever.py` bằng PyTorch (CPU). Có sẵn và đúng: các dataclass `BM25Index`, `Batch`, `TrainConfig`,
+  `TextEncoder` (trung bình embedding token, một lớp tuyến tính, chuẩn hóa về độ dài 1), `dense_scores`,
+  `synonym_corpus` và hai hằng số. Docstring của mỗi hàm là đặc tả đầy đủ. Tài liệu được gọi bằng số thứ tự hàng của nó,
+  một ranking là danh sách id từ tốt nhất tới kém nhất. Không sửa dữ liệu vào. Hòa điểm thì id nhỏ hơn đứng trước, ở mọi
+  hàm.
+
+  **BM25**
+  - `build_bm25(documents)`: mỗi tài liệu là một danh sách id token. `postings[t]` là các cặp `(id tài liệu, tf)` theo id
+    tăng dần; `lengths` là số token của từng tài liệu (tài liệu rỗng được phép). `ValueError` khi cả kho không có token
+    nào.
+  - `bm25_scores(index, query, k1=1.2, b=0.75)`: công thức của Lucene với độ dài chính xác, float64 `(M,)`. Token lặp
+    trong query được cộng mỗi lần; token không có trong kho góp 0. `ValueError` khi `k1 < 0` hay `b` ngoài `[0, 1]`.
+  - `rank_documents(scores)`: mọi id theo điểm giảm dần. `ValueError` khi `scores` không 1 chiều.
+
+  **Chỉ số và gộp**
+  - `recall_at_k(ranking, relevant, k)`: chia cho **toàn bộ** số tài liệu liên quan, kể cả khi nó lớn hơn `k`.
+  - `reciprocal_rank(ranking, relevant, k)`: 0 khi không có tài liệu liên quan trong `k` vị trí đầu.
+  - `ndcg_at_k(ranking, gains, k)`: gain tuyến tính, chia cho `log2(hạng + 1)`; ranking lý tưởng xếp **mọi** gain giảm
+    dần rồi cắt ở `k`.
+  - `reciprocal_rank_fusion(rankings, k=60)`: tổng `1 / (k + hạng)`, hạng từ 1; các ranking có thể khác độ dài.
+  - `ValueError`: ba chỉ số khi `k < 1`; `recall_at_k` và `reciprocal_rank` khi `relevant` rỗng; `ndcg_at_k` khi có gain
+    âm hay không có gain dương nào; RRF khi không có ranking nào, `k < 0`, hay một ranking lặp một tài liệu.
+
+  **Huấn luyện contrastive**
+  - `info_nce(queries, documents, positives, temperature)`: `B` query, `C >= B` tài liệu, đích của hàng `i` là tài liệu
+    `i`. Các tài liệu liên quan khác của hàng `i` bị loại khỏi softmax của hàng đó. Không chuẩn hóa lại vector.
+    `ValueError` khi kích thước không khớp (kể cả hai phía khác số chiều, hay `C < B`), `temperature <= 0`, hoặc đường
+    chéo của `positives` có `False`.
+  - `symmetric_info_nce(...)`: trung bình của chiều query → tài liệu (đủ `C` tài liệu) và chiều tài liệu → query (chỉ
+    `B` tài liệu đích).
+  - `mine_hard_negatives(scores, relevant, n)`: mỗi query lấy `n` tài liệu điểm cao nhất **không** liên quan. `scores` có
+    thể đến từ BM25 hay từ chính mô hình. `ValueError` khi `n < 1`, `scores` không có đúng một hàng mỗi query, hoặc một
+    query có ít hơn `n` tài liệu không liên quan.
+  - `sample_batch(relevant, hard_negatives, batch_size, generator)`: đúng thứ tự rút số ghi trong docstring: một
+    `torch.randperm`, rồi mỗi tài liệu một lời gọi `torch.randint(len(options), (1,), generator=generator)`, mọi tài liệu
+    đích trước, mọi mẫu âm khó sau. `ValueError` khi `batch_size` ngoài `[1, số query]`.
+  - `grad_cache_backward(encoder, queries, documents, positives, temperature, chunk_size)`: ba bước của GradCache. Mỗi
+    lời gọi `encoder` nhận tối đa `chunk_size` hàng; mỗi hàng được mã hóa đúng hai lần, một lần không đồ thị và một lần
+    có đồ thị. Gradient được **cộng** vào `.grad` đang có. Đồ thị của một khối phải được
+    giải phóng (đã backward) trước khi dựng khối sau. Trả về loss đã tách khỏi đồ thị. `ValueError` khi `chunk_size < 1`.
+  - `train_retriever(...)`: AdamW với `weight_decay=0`, mỗi bước một `sample_batch` và một `info_nce`; trả về loss của
+    từng bước, đo trước khi cập nhật. `ValueError` khi `config.steps < 1`.
+
+  Chạy `python retriever.py`: huấn luyện trên một kho đồng nghĩa tổng hợp rồi so recall@10 của BM25, dense và bản gộp trên
+  các query chưa từng huấn luyện.
+files: [retriever.py]
+hints:
+  - "build_bm25: collections.Counter(tokens) cho tf của một tài liệu; duyệt tài liệu theo thứ tự thì postings tự tăng dần theo id. df của một token chính là len(postings[token])."
+  - "rank_documents: torch.sort(scores, descending=True, stable=True) giữ thứ tự id khi hòa; torch.topk và argsort mặc định không bảo đảm điều đó."
+  - "info_nce: sao positives, đặt đường chéo về False để được mask cần loại, masked_fill logits bằng -inf, rồi F.cross_entropy với nhãn 0, 1, ..., B-1."
+  - "symmetric_info_nce gọi lại chính info_nce với hai đối số đổi chỗ: tài liệu documents[:B] làm query, và positives[:, :B].T làm mask."
+  - "grad_cache_backward: ghép vector tính dưới no_grad thành một tensor lá, requires_grad_(), torch.autograd.grad(loss, vectors) cho gradient theo vector; rồi encoder(chunk).backward(phần gradient của đúng các hàng đó)."

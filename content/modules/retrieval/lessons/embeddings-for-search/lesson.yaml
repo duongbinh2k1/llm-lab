@@ -1,0 +1,12 @@
+id: embeddings-for-search
+title: Embedding cho tìm kiếm
+summary: "BM25 của Lucene viết ra từng thừa số và làm mốc so sánh; InfoNCE là cross-entropy trên các ứng viên trong batch, gradient của nó, nhiệt độ, loss đối xứng, tài liệu liên quan bị coi nhầm là mẫu âm; batch size là một phần của loss, nên gradient accumulation không thay được nó còn GradCache thì được; mẫu âm khó và nhãn thiếu; recall@k, MRR, nDCG và khoảng cặp theo query; gộp bằng reciprocal rank fusion hay bằng điểm; truy hồi rồi xếp hạng lại. Tất cả đo trên 2 648 đoạn văn của chính Lab, nơi BM25 thắng các mô hình dense nhỏ, và những gì có thể giải thích khoảng cách đó."
+estimated_minutes: 130
+objectives:
+  - Tính điểm BM25 của một tài liệu bằng tay và nói rõ biến thể, tham số đang dùng.
+  - Suy ra gradient của InfoNCE và giải thích vai trò của nhiệt độ, batch size và mẫu âm khó.
+  - Giải thích vì sao gradient accumulation không cho batch lớn hơn ở loss contrastive, và cài GradCache cho đúng gradient đó.
+  - Tính recall@k, MRR và nDCG đúng định nghĩa, và so hai hệ bằng khoảng cặp theo query.
+  - Huấn luyện một bi-encoder nhỏ và đánh giá nó trung thực so với BM25 trên các tài liệu chưa từng huấn luyện.
+  - Quyết định khi nào nên gộp hai hệ truy hồi hay thêm một tầng xếp hạng lại.
+exercises: [contrastive-retriever]

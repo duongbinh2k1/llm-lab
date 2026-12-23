@@ -1,0 +1,13 @@
+id: retrieval
+title: Truy hồi và tìm kiếm vector
+summary: "Tìm đúng tài liệu cho một câu hỏi, và tìm nhanh. Bài 1: BM25 với công thức của Lucene làm mốc so sánh, huấn luyện bi-encoder bằng InfoNCE (nhiệt độ, mẫu âm trong batch, mẫu âm khó, tài liệu liên quan bị coi nhầm là mẫu âm, GradCache thay cho gradient accumulation), recall@k, MRR, nDCG và khoảng cặp theo query, gộp BM25 với dense bằng reciprocal rank fusion, truy hồi rồi xếp hạng lại, tất cả đo trên các bài học của chính Lab. Bài 2: bất đẳng thức Chernoff và bổ đề Johnson–Lindenstrauss, LSH siêu phẳng cho cosine, HNSW viết từ đầu (mức, ef, M, hàm chọn láng giềng, lọc và xóa, bộ nhớ), và cách chọn giữa quét chính xác, IVF, IVF-PQ và HNSW."
+section: retrieval
+tag: CORE
+estimated_hours: 4
+prerequisites: [complexity-data-structures, algorithms, linear-algebra, probability-information, numpy-arrays, statistics-experiments, model-evaluation, unsupervised-learning, pytorch-training, embeddings-language-models, encoder-models, pretraining-scaling]
+lessons: [embeddings-for-search, ann-indexes]
+milestones:
+  - Viết BM25, InfoNCE, đào mẫu âm khó và GradCache, huấn luyện một bộ truy hồi nhỏ, rồi so nó với BM25 trên các query chưa từng huấn luyện.
+  - Tính recall@k, MRR và nDCG đúng định nghĩa, và gộp nhiều ranking bằng reciprocal rank fusion.
+  - Viết HNSW từ đầu, có tìm kiếm có lọc và đếm số khoảng cách, với đồ thị khớp một bản viết độc lập từ bài báo.
+  - Tính số chiều của bổ đề Johnson–Lindenstrauss và bộ nhớ mỗi vector của một chỉ mục HNSW, và dùng LSH siêu phẳng để lọc ứng viên trước khi xếp lại bằng khoảng cách chính xác.

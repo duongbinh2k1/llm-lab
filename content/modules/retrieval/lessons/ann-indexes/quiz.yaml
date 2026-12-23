@@ -1,0 +1,111 @@
+questions:
+  - id: jl-dimension
+    type: numeric
+    prompt: >-
+      Theo cận hợp của bài, k = 2 ln(n(n − 1)/δ) / (ε²/2 − ε³/3), làm tròn lên. Với n = 1 000 000 vector, ε = 0,2 và
+      δ = 0,01, k bằng bao nhiêu? (Nhập số không có dấu phân cách.)
+    answer: 3720
+    tolerance_pct: 0.1
+    explanation: >-
+      ε²/2 − ε³/3 = 0,02 − 0,002667 = 0,017333. n(n − 1)/δ ≈ 10¹⁴, ln = 32,236. k = 2 · 32,236 / 0,017333 = 3 719,6, làm
+      tròn lên 3 720. Số chiều d của vector gốc không có trong công thức. Kết quả lớn hơn số chiều của hầu hết mô hình
+      embedding: ở ε này bổ đề không cho phép nén một embedding 384 hay 1 024 chiều. Với 10⁹ vector k cũng chỉ lên 5 314,
+      vì n nằm trong log.
+
+  - id: jl-meaning
+    type: multi
+    prompt: Những phát biểu nào về bổ đề Johnson–Lindenstrauss và chiếu ngẫu nhiên là đúng?
+    options:
+      - "Số chiều cần thiết tăng theo log của số vector và theo 1/ε², không phụ thuộc số chiều gốc"
+      - "Ma trận chiếu được rút mà không cần nhìn dữ liệu, nên thêm vector mới không phải tính lại nó"
+      - "Nếu mọi khoảng cách được giữ trong 1 ± 0,2 thì 10 láng giềng gần nhất cũng được giữ nguyên"
+      - "Trên dữ liệu có phổ dốc, PCA cùng số chiều thường giữ láng giềng tốt hơn vì nó nhìn dữ liệu"
+      - "Cận của bổ đề là số chiều tối thiểu: thấp hơn nó thì chắc chắn có cặp vượt ε"
+    answer: [0, 1, 3]
+    explanation: >-
+      Lựa chọn thứ ba sai: láng giềng thứ 10 và thứ 100 trên dữ liệu của bài chỉ chênh trung bình 16 % bình phương khoảng
+      cách, nên sai số 20 % đủ để đổi thứ hạng của chúng; chiếu xuống 256 chiều cho recall@10 chỉ 0,450. Lựa chọn cuối
+      sai: đó là điều kiện đủ. Với 500 vector, ε = 0,2 và δ = 0,01, cận đòi 1 966 chiều, còn ở 1 600 chiều mọi cặp đã
+      nằm trong ε ở 99 % số lần rút. PCA giữ các hướng có phương sai lớn: ngay trên ma trận của bài, vốn có phổ khá
+      phẳng, nó đạt 0,733 ở 256 chiều; phổ dốc hơn thì lợi thế càng rõ.
+
+  - id: expected-hamming
+    type: numeric
+    prompt: >-
+      Hai vector đơn vị có cosine 0,5. Mỗi vector được mã hóa thành chữ ký 256 bit bằng 256 siêu phẳng ngẫu nhiên. Kỳ
+      vọng của khoảng cách Hamming giữa hai chữ ký là bao nhiêu bit?
+    answer: 85.33
+    tolerance_pct: 0.5
+    explanation: >-
+      cos θ = 0,5 cho θ = 60°. Mỗi bit khác nhau với xác suất θ/π = 1/3, nên kỳ vọng là 256/3 = 85,33. Số bit khác nhau có
+      phân phối nhị thức, độ lệch chuẩn √(256 · 1/3 · 2/3) = 7,5 bit. Một độ lệch chuẩn đó đổi ước lượng góc 5,3°: đây là
+      lý do chữ ký ngắn chỉ dùng để lọc ứng viên, rồi phải xếp hạng lại bằng vector gốc.
+
+  - id: hnsw-search-order
+    type: ordering
+    prompt: Sắp xếp các bước của một lượt tìm k láng giềng gần nhất trong HNSW.
+    items:
+      - "Lấy điểm vào của chỉ mục, một nút ở lớp cao nhất"
+      - "Ở mỗi lớp trên lớp 0, đi tham lam (ef = 1) tới một cực tiểu địa phương rồi dùng nó làm điểm vào của lớp dưới"
+      - "Ở lớp 0, mở rộng nút gần query nhất chưa mở và giữ tối đa max(ef, k) kết quả tốt nhất"
+      - "Dừng khi nút gần nhất chưa mở đã xa hơn kết quả tệ nhất đang giữ"
+      - "Trả về k phần tử gần nhất trong các kết quả đang giữ"
+    explanation: >-
+      Các lớp trên thưa, chỉ để tới đúng vùng nhanh; chất lượng quyết định ở lớp 0, nơi có mọi vector. Điều kiện dừng so
+      với kết quả tệ nhất đang giữ, nên ef lớn hơn nghĩa là đi xa hơn trước khi dừng: đó là núm chỉnh recall lúc truy vấn,
+      không cần xây lại chỉ mục.
+
+  - id: heuristic-trace
+    type: code_output
+    prompt: >-
+      Đoạn code áp hàm chọn láng giềng của HNSW cho điểm gốc q = 0 trên một trục số, với các ứng viên ở vị trí cho sẵn và
+      M = 3. Nó in ra gì?
+    code: |
+      q = 0.0
+      candidates = [1.0, 1.5, -2.0, 2.5, -3.0, -5.0]
+      M = 3
+
+      kept = []
+      for c in sorted(candidates, key=lambda c: abs(c - q)):
+          if len(kept) == M:
+              break
+          if all(abs(c - r) >= abs(c - q) for r in kept):
+              kept.append(c)
+      print(kept)
+    answers:
+      - "[1.0, -2.0]"
+    explanation: >-
+      1,0 được giữ đầu tiên. 1,5 cách 1,0 có 0,5, gần hơn cách q (1,5), nên bị bỏ. −2,0 cách 1,0 là 3, xa hơn cách q (2),
+      nên được giữ. 2,5 bị 1,0 che (1,5 < 2,5); −3,0 và −5,0 bị −2,0 che. Còn hai láng giềng dù M = 3: trên một đường thẳng
+      chỉ có hai hướng. Chọn ba điểm gần nhất sẽ cho 1,0, 1,5 và −2,0, với 1,5 gần như thừa vì đi qua 1,0 cũng tới được.
+
+  - id: hnsw-memory
+    type: numeric
+    prompt: >-
+      Một chỉ mục HNSW theo cách lưu của hnswlib: vector FP32 768 chiều, M = 32. Lớp 0 lưu vector, 2M id 4 byte, độ dài
+      danh sách 4 byte và một nhãn 8 byte; mỗi lớp trên M id và độ dài, và trung bình một nút có mặt ở 1/(M − 1) lớp trên.
+      Trung bình bao nhiêu byte mỗi vector? Làm tròn tới số nguyên. (Nhập số không có dấu phân cách.)
+    answer: 3344
+    tolerance_pct: 0.05
+    explanation: >-
+      Lớp 0: 768 · 4 + (64 + 1) · 4 + 8 = 3 072 + 260 + 8 = 3 340. Các lớp trên: (32 + 1) · 4 / 31 = 4,26. Tổng 3 344,3
+      byte, trong đó đồ thị và nhãn chiếm 272 byte, thêm 8,9 % so với vector. Với 100 triệu vector là 311 GiB, gần như toàn
+      bộ là vector FP32: muốn giảm bộ nhớ thì phải nén vector, giảm M không giúp nhiều.
+
+  - id: index-choice
+    type: matching
+    prompt: Nối mỗi tình huống với lựa chọn hợp lý nhất trong bài.
+    pairs:
+      - left: "20 000 đoạn văn, vài query mỗi giây, cần kết quả đúng tuyệt đối"
+        right: "Quét chính xác"
+      - left: "10 triệu vector vừa RAM, cần recall 0,95 với ít khoảng cách nhất mỗi query"
+        right: "HNSW trên vector gốc"
+      - left: "Một tỉ vector, RAM chỉ đủ khoảng 32 byte mỗi vector"
+        right: "IVF-PQ rồi xếp hạng lại bằng vector gốc trên đĩa"
+      - left: "Bộ lọc chỉ giữ 1 % số tài liệu, cần 10 kết quả"
+        right: "Quét chính xác tập đã lọc"
+    explanation: >-
+      20 000 tích vô hướng là một phép nhân ma trận nhỏ, không cần chỉ mục. HNSW cần ít khoảng cách nhất cho cùng recall
+      nhưng giữ cả vector lẫn đồ thị trong RAM. Ở 32 byte mỗi vector, riêng danh sách 2M láng giềng của HNSW đã lớn hơn
+      ngân sách. Với bộ lọc 1 %, đi trong đồ thị phải thăm nhiều nút không được phép; đo trên 20 000 vector, tìm kiếm có
+      lọc ở mức 2 % tính 18 756 khoảng cách trong khi tập được phép chỉ có 378 vector.

@@ -1,0 +1,12 @@
+id: ann-indexes
+title: Chỉ mục tìm kiếm xấp xỉ
+summary: "Khi quét chính xác không còn đủ nhanh: bất đẳng thức Markov và Chernoff cho biến chi bình phương, bổ đề Johnson–Lindenstrauss với cận số chiều và những gì nó không hứa, chiếu ngẫu nhiên so với PCA; LSH siêu phẳng cho cosine với P[cùng bit] = 1 − θ/π; IVF và PQ nhắc lại từ mục 4.4; HNSW đầy đủ (rút mức, đi xuống tham lam, ef_construction, ef_search, M và 2M, hàm chọn láng giềng và vì sao nó giữ các cụm nối với nhau, byte mỗi vector, lọc và xóa); chọn chỉ mục từ recall, số khoảng cách mỗi query, bộ nhớ và tốc độ cập nhật, với số đo trên 100 000 vector thật."
+estimated_minutes: 130
+objectives:
+  - Suy ra cận Chernoff cho bình phương độ dài sau chiếu ngẫu nhiên, và tính số chiều mà bổ đề Johnson–Lindenstrauss yêu cầu.
+  - Giải thích vì sao giữ khoảng cách trong 1 ± ε chưa đủ để giữ đúng láng giềng gần nhất.
+  - Suy ra xác suất hai vector trùng một bit của LSH siêu phẳng và dùng nó làm bước lọc trước khi xếp hạng lại.
+  - Cài HNSW từ đầu, gồm thêm vector, chọn láng giềng, tìm kiếm và lọc, với số khoảng cách đếm được.
+  - Tính bộ nhớ của một chỉ mục HNSW và chọn M, ef_construction, ef_search theo recall cần đạt.
+  - Chọn giữa quét chính xác, IVF, IVF-PQ và HNSW cho một kho cho trước.
+exercises: [hnsw-index]

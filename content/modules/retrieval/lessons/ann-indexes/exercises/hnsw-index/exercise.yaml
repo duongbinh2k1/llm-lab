@@ -1,0 +1,62 @@
+id: hnsw-index
+title: Chiếu ngẫu nhiên, LSH siêu phẳng và chỉ mục HNSW
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `hnsw.py` bằng NumPy và thư viện chuẩn. Có sẵn và đúng: `Neighbors`, `VectorStore` (lưu vector và đếm số
+  khoảng cách đã tính trong `n_distances`), `exact_search`, `select_nearest`, `HNSWIndex.__init__`, `__len__` và
+  `max_degree`, cùng hai hàm kiểm tra nhỏ. Docstring của mỗi hàm là đặc tả đầy đủ. Khoảng cách là bình phương Euclid. Một
+  `Candidate` là cặp `(khoảng cách, id)`; mọi thứ tự "gần nhất" so khoảng cách trước, id nhỏ hơn sau. Không sửa dữ liệu
+  vào.
+
+  **Đo và chiếu ngẫu nhiên**
+  - `recall_at_k(found, truth)`: tỉ lệ id đúng tìm được, gộp mọi query; id lặp chỉ tính một lần. `ValueError` khi một
+    mảng không 2 chiều, số hàng khác nhau hay bằng 0, hoặc `truth` không có cột nào.
+  - `jl_dimension(n_points, epsilon, delta)`: số nguyên `k` nhỏ nhất thỏa cận hợp trong docstring. `ValueError`
+    trừ khi `n_points >= 2` và `epsilon`, `delta` nằm trong khoảng mở (0, 1).
+  - `random_projection(x, k, rng)`: đúng một lời gọi `rng.standard_normal((d, k))`, nhân rồi chia `sqrt(k)`.
+    `ValueError` khi `x` không phải ma trận 2 chiều khác rỗng hay `k < 1`.
+
+  **LSH siêu phẳng**
+  - `hyperplane_signatures(x, planes)`: bit 1 khi tích vô hướng `>= 0`, gói bằng `np.packbits` theo hàng.
+    `ValueError` khi `x` hay `planes` không phải ma trận 2 chiều khác rỗng, hoặc số cột khác nhau.
+  - `hamming_distances(signature, signatures)`: số bit khác nhau, kiểu nguyên. `ValueError` khi `signature` không
+    1 chiều, `signatures` không 2 chiều, hoặc số byte mỗi hàng khác nhau.
+  - `estimate_cosine(hamming, n_bits)`: `cos(pi * h / n_bits)`. `ValueError` khi `n_bits < 1` hay có `h` ngoài
+    `[0, n_bits]`.
+  - `lsh_search(...)`: lấy `n_candidates` chữ ký gần nhất theo Hamming (hòa: id nhỏ), rồi xếp lại bằng khoảng cách chính
+    xác trên vector gốc; id trả về là id trong `vectors`. `ValueError` trừ khi
+    `1 <= k <= n_candidates <= len(vectors)`.
+
+  **HNSW** (Malkov và Yashunin, 2018)
+  - `sample_level(rng, level_scale)`: một lời gọi `rng.random()`, `floor(-ln(1 - u) * level_scale)`.
+  - `select_diverse(store, candidates, m)`: thuật toán 4. Bỏ một ứng viên khi một láng giềng đã giữ gần nó hơn **hẳn** so
+    với điểm gốc; bằng nhau thì giữ. Có thể trả về ít hơn `m`.
+  - `search_layer(store, links, query, entries, ef, allowed=None)`: thuật toán 2. Khoảng cách tới mỗi nút được thăm tính
+    đúng một lần, bằng `store.distances` (test so `n_distances` với số nút đã thăm). Nút không được `allowed` vẫn được đi
+    qua nhưng không vào kết quả; chỉ dừng sớm khi đã đủ `ef` kết quả. So với kết quả tệ nhất chỉ dùng khoảng
+    cách: bằng nhau thì không vào hàng đợi. Trả về danh sách đã xếp.
+  - `HNSWIndex._descend(query, stop_above)`: tìm tham lam `ef = 1` từ lớp cao nhất xuống lớp `stop_above + 1`, mỗi lớp
+    một `search_layer`, điểm tìm được là điểm vào của lớp dưới.
+  - `HNSWIndex._connect(layer, node, neighbors)`: nối hai chiều; láng giềng nào vượt `max_degree(layer)` thì chọn lại
+    danh sách của nó bằng chính hàm chọn của chỉ mục, từ các láng giềng hiện có **kể cả** nút mới.
+  - `HNSWIndex.add(vector)`: thuật toán 1. Rút mức trước (một lần rút mỗi lần thêm), đi xuống tới lớp `level + 1`, rồi từ
+    lớp `min(lớp cao nhất, level)` xuống 0: `search_layer` với `ef_construction`, chọn `m` láng giềng, nối; **mọi** nút
+    tìm được là điểm vào của lớp dưới. Các lớp mới chỉ chứa nút này, và nó thành điểm vào khi mức của nó cao hơn mọi lớp
+    cũ. `ValueError` khi vector sai kích thước hay không hữu hạn; chỉ mục và bộ sinh số giữ
+    nguyên (kiểm tra trước khi rút mức).
+  - `HNSWIndex.search(query, k, ef, allowed=None)`: thuật toán 5 với `max(ef, k)` ứng viên ở lớp 0. Chỉ mục rỗng
+    cho kết quả rỗng. `ValueError` khi `k < 1`, `ef < 1`, query sai kích thước hay không hữu hạn, hoặc `allowed` sai độ
+    dài.
+  - `bytes_per_vector(dim, m)`: số byte trung bình mỗi vector theo cách lưu của hnswlib. `ValueError` khi
+    `dim < 1` hay `m < 2`.
+
+  Chạy `python hnsw.py`: số nút mỗi lớp, rồi recall@10 và số khoảng cách mỗi query khi `ef` tăng.
+files: [hnsw.py]
+hints:
+  - "search_layer dùng hai heap của heapq: frontier là min-heap (khoảng cách, id), results là max-heap viết bằng số âm (-khoảng cách, -id), nên results[0] luôn là kết quả tệ nhất."
+  - "Gom các láng giềng chưa thăm của một nút rồi gọi store.distances một lần cho cả nhóm: vừa nhanh vừa đếm đúng. Đánh dấu đã thăm ngay khi gom."
+  - "select_diverse: xếp ứng viên một lần. Mỗi khi giữ một nút, tính khoảng cách từ nó tới các ứng viên còn lại và bỏ những ứng viên có khoảng cách đó nhỏ hơn khoảng cách tới điểm gốc; ứng viên đầu danh sách còn lại luôn được giữ."
+  - "add: số lớp cũ là len(self.layers) trước khi thêm. Nút đầu tiên không có gì để tìm, chỉ tạo các lớp 0..level của nó. Kiểm tra vector trước khi rút mức hay ghi vào store."
+  - "jl_dimension: lấy log hai vế của n(n-1) exp(-(k/2) r) <= delta với r = eps^2/2 - eps^3/3, rồi math.ceil."

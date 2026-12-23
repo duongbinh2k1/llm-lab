@@ -315,6 +315,13 @@ phases:
         tag: PRACTICE
         summary: Truy xuất tăng cường và agent dùng công cụ.
         topics: [retrieval, vector search, tool use]
+      - id: retrieval
+        title: "10.1 Truy hồi và tìm kiếm vector"
+        tag: CORE
+        summary: Tìm đúng tài liệu và tìm nhanh — BM25 làm mốc, bi-encoder huấn luyện bằng InfoNCE với mẫu âm trong batch, mẫu âm khó và GradCache, recall@k, MRR, nDCG và khoảng cặp theo query, gộp hai hệ và xếp hạng lại, đo trên các bài học của Lab; rồi bất đẳng thức Chernoff, bổ đề Johnson–Lindenstrauss, LSH siêu phẳng, HNSW viết từ đầu, lọc, xóa, bộ nhớ và cách chọn chỉ mục.
+        topics: [BM25, inverted index, idf, term-frequency saturation, length normalisation, Lucene variant, bi-encoder, contrastive learning, InfoNCE, temperature, in-batch negatives, symmetric loss, false negatives, batch size as part of the loss, GradCache, hard negatives, query and passage prefixes, Matryoshka embeddings, "recall@k", MRR, nDCG, missing labels, paired intervals, cluster bootstrap, BEIR, DPR, E5, lexical overlap, hybrid search, reciprocal rank fusion, score fusion, retrieve then rerank, cross-encoder, exact search, memory bandwidth, Markov inequality, Chernoff bound, concentration, union bound, Johnson–Lindenstrauss lemma, random projection vs PCA, hyperplane LSH, Hamming distance, IVF, IVF-PQ, HNSW, skip list, best-first search, ef_search, ef_construction, "M", neighbour selection heuristic, clustered data, distance count, recall vs corpus size, HNSW memory, mark-delete, filtered search, index selection]
+        project: Bộ truy hồi có BM25 của Lucene, các chỉ số recall@k, MRR, nDCG và reciprocal rank fusion, InfoNCE một chiều và đối xứng, đào mẫu âm khó, GradCache cho đúng gradient của batch lớn và vòng huấn luyện thắng BM25 trên bài toán mẫu; chiếu ngẫu nhiên, LSH siêu phẳng có xếp lại, và chỉ mục HNSW viết từ bài báo với chọn láng giềng đa dạng, tìm kiếm có lọc, đếm số khoảng cách và bộ nhớ mỗi vector.
+        module: retrieval
 
   - id: ai-engineering
     title: "V. AI Engineering"

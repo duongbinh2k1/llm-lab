@@ -1,0 +1,120 @@
+questions:
+  - id: bm25-term
+    type: numeric
+    prompt: >-
+      Kho có M = 1 000 tài liệu. Một từ của query có df = 10, và xuất hiện 3 lần trong một tài liệu dài đúng bằng độ dài
+      trung bình. Với BM25 kiểu Lucene, k₁ = 1,2 và b = 0,75, từ này góp bao nhiêu điểm? (log tự nhiên, làm tròn hai chữ số
+      thập phân)
+    answer: 3.255
+    tolerance_pct: 0.5
+    explanation: >-
+      idf = ln(1 + (1 000 − 10 + 0,5)/(10 + 0,5)) = ln(95,33) = 4,557. Tài liệu dài bằng trung bình nên thừa số độ dài là
+      1, và phần tf là 3/(3 + 1,2) = 0,714. Tích là 3,255. Với tf = 1 phần tf là 0,455, với tf = 10 là 0,893: lần xuất hiện
+      thứ mười thêm rất ít so với lần đầu. Một từ có ở một nửa kho (df = 500) có idf chỉ 0,693.
+
+  - id: nce-temperature
+    type: numeric
+    prompt: >-
+      Một query có cosine 0,8 với tài liệu đúng và 0,6; 0,3; 0,1 với ba mẫu âm. Loss InfoNCE ở nhiệt độ τ = 0,1 là bao
+      nhiêu? (log tự nhiên, làm tròn ba chữ số thập phân)
+    answer: 0.1336
+    tolerance_pct: 1
+    explanation: >-
+      Logit là 8, 6, 3, 1. Loss = ln(1 + e⁻² + e⁻⁵ + e⁻⁷) = ln(1,14298) = 0,1336. Trong gradient đẩy các mẫu âm, mẫu khó
+      nhất (0,6) nhận 0,1353/0,1430 = 95 %. Ở τ = 1 cùng bốn cosine cho loss 1,072 và mẫu khó nhất chỉ nhận 43 %: nhiệt
+      độ thấp dồn việc học vào các mẫu âm gần nhất.
+
+  - id: large-batch
+    type: multi
+    prompt: >-
+      Một GPU chỉ chứa được activation của 16 cặp query–tài liệu, nhưng bạn muốn huấn luyện InfoNCE với batch 256. Những
+      phát biểu nào đúng?
+    options:
+      - "Gradient accumulation 16 lần với batch 16 cho mỗi query 15 mẫu âm trong batch, không phải 255"
+      - "GradCache cho đúng gradient của batch 256, chỉ sai khác ở mức làm tròn, nếu encoder tất định giữa hai lượt forward"
+      - "GradCache phải giữ activation của cả 256 cặp trong lúc tính loss"
+      - "GradCache tốn thêm một lượt forward không đồ thị cho mỗi văn bản"
+      - "Với dropout, lượt forward thứ hai của GradCache phải dùng lại đúng mặt nạ của lượt đầu"
+    answer: [0, 1, 3, 4]
+    explanation: >-
+      Loss của một query phụ thuộc mọi tài liệu trong batch, nên chia batch là đổi loss, không chỉ đổi cách tính. GradCache
+      tách backward ở các vector: lượt đầu chỉ giữ 256 + 256 vector, tính gradient của loss theo từng vector, rồi lượt hai
+      chạy từng khối 16 và nhân tiếp gradient đó. Activation của encoder chỉ sống trong một khối. Dropout khác mặt nạ giữa
+      hai lượt thì gradient đã lưu ứng với một vector khác, nên các cài đặt lưu lại trạng thái bộ sinh số ngẫu nhiên.
+
+  - id: hard-negative-risk
+    type: single
+    prompt: >-
+      Bạn đào mẫu âm khó bằng cách lấy các tài liệu BM25 xếp cao nhất mà không có nhãn liên quan. Rủi ro chính là gì?
+    options:
+      - "Nhiều tài liệu trong số đó thật ra liên quan nhưng chưa được gán nhãn, nên mô hình bị dạy đẩy câu trả lời đúng ra xa"
+      - "BM25 chỉ trả về tài liệu dài, nên mô hình học độ dài thay vì nội dung"
+      - "Mẫu âm khó làm loss bằng 0 nên không còn gradient"
+      - "Mẫu âm từ BM25 không dùng chung được cho các query khác trong batch"
+    answer: 0
+    explanation: >-
+      Nhãn thường chỉ ghi một hai tài liệu đúng cho mỗi query. RocketQA (Qu và cộng sự, 2021) xem tay các đoạn
+      không có nhãn đứng đầu trong MS MARCO và thấy khoảng 70 % là đúng hoặc rất liên quan; họ dùng một cross-encoder để
+      loại chúng. Mẫu âm khó làm loss **lớn** hơn, không nhỏ hơn. DPR dùng một mẫu âm BM25 mỗi câu hỏi làm mẫu âm cho mọi câu hỏi khác trong batch.
+
+  - id: metric-trace
+    type: code_output
+    prompt: >-
+      Một query có ba tài liệu liên quan. Đoạn code tính recall@5, reciprocal rank và nDCG@5 với gain 0 hoặc 1. Nó in ra gì?
+    code: |
+      import math
+      ranking = [7, 3, 9, 1, 4]
+      relevant = {3, 4, 8}
+      hits = [doc in relevant for doc in ranking]
+
+      recall = sum(hits) / len(relevant)
+      rr = 1 / (hits.index(True) + 1)
+      dcg = sum(h / math.log2(i + 2) for i, h in enumerate(hits))
+      ideal = sum(1 / math.log2(i + 2) for i in range(len(relevant)))
+      print(f"{recall:.3f}")
+      print(f"{rr:.3f}")
+      print(f"{dcg / ideal:.3f}")
+    answers:
+      - "0.667\n0.500\n0.478"
+    explanation: >-
+      Tài liệu 3 ở hạng 2 và tài liệu 4 ở hạng 5, tài liệu 8 không được tìm thấy. Recall = 2/3. Reciprocal rank chỉ nhìn kết
+      quả đúng đầu tiên: 1/2. DCG = 1/log₂3 + 1/log₂6 = 0,631 + 0,387 = 1,018; ranking lý tưởng có ba tài liệu đúng ở hạng
+      1, 2, 3 nên bằng 1 + 0,631 + 0,5 = 2,131; tỉ số 0,478. Chỉ số i bắt đầu từ 0 nên hạng là i + 1 và mẫu là log₂(i + 2).
+
+  - id: rrf-trace
+    type: code_output
+    prompt: Đoạn code gộp hai ranking bằng reciprocal rank fusion. Nó in ra gì?
+    code: |
+      bm25 = ["a", "b", "c", "d"]
+      dense = ["e", "c", "b", "f"]
+      K = 60
+
+      score = {}
+      for ranking in (bm25, dense):
+          for rank, doc in enumerate(ranking, start=1):
+              score[doc] = score.get(doc, 0) + 1 / (K + rank)
+      order = sorted(score, key=lambda doc: (-score[doc], doc))
+      print(order)
+    answers:
+      - "['b', 'c', 'a', 'e', 'd', 'f']"
+    explanation: >-
+      b và c có mặt ở cả hai ranking với cùng hai hạng 2 và 3: 1/62 + 1/63 = 0,0320, hòa nên theo tên. a và e đứng đầu một
+      ranking nhưng vắng ở ranking kia: 1/61 = 0,0164. d và f: 1/64. Với K = 60, có mặt ở cả hai danh sách đáng giá hơn đứng
+      đầu một danh sách. Vì vậy RRF mặc định hai hệ thống đáng tin như nhau, và gộp một hệ tốt với một hệ kém có thể làm kết
+      quả tệ đi.
+
+  - id: evaluation-pitfalls
+    type: multi
+    prompt: Những phát biểu nào về đánh giá truy hồi là đúng?
+    options:
+      - "Khi một query có 4 tài liệu liên quan, recall@1 không thể vượt quá 0,25"
+      - "Một tài liệu đúng nhưng chưa được gán nhãn bị tính là sai, và điều đó có thể thiệt hơn cho một mô hình khác với mô hình đã dùng để gom ứng viên gán nhãn"
+      - "So hai hệ thống trên cùng tập query thì nên lấy khoảng tin cậy của trung bình các hiệu trên từng query"
+      - "Xếp hạng lại k ứng viên không thể đưa recall của cả hệ thống vượt quá recall@k của tầng truy hồi"
+      - "Chia ngẫu nhiên từng cặp query–tài liệu vào tập huấn luyện và kiểm tra là đủ, dù nhiều query trỏ tới cùng một tài liệu"
+    answer: [0, 1, 2, 3]
+    explanation: >-
+      recall@k chia cho toàn bộ số tài liệu liên quan nên bị chặn bởi k chia số đó. Nhãn thiếu làm mọi hệ thống trông tệ
+      hơn, không đều nhau. Khoảng cặp loại phần khó dễ chung của từng query (mục 3.3, bài 1). Xếp hạng lại không tìm thêm
+      được tài liệu nào ngoài k ứng viên. Lựa chọn cuối sai: khi các query dùng chung tài liệu, tài liệu kiểm tra đã nằm
+      trong tập huấn luyện; phải chia theo nhóm, như bài này chia theo bài học (mục 4.2, bài 1).
