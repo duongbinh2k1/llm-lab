@@ -161,7 +161,7 @@ def union(x: str, y: str) -> None:
     size[a] = size.get(a, 1) + size.get(b, 1)
 ```
 
-Chỉ nén đường thì đã nhanh (khấu hao $O(\log n)$ mỗi thao tác). Thêm **hợp theo kích thước** (hay theo hạng: luôn treo cây nhỏ dưới cây lớn) thì mỗi thao tác tốn thời gian khấu hao $O(\alpha(n))$, với $\alpha$ là hàm Ackermann ngược, không quá 4 với mọi $n$ có thật: hằng số trong thực tế. Ứng dụng điển hình trong ML là **khử trùng lặp gần đúng**: MinHash LSH (chương dữ liệu) cho ra các **cặp** văn bản có lẽ gần trùng; union-find gom các cặp thành **cụm**, rồi giữ một văn bản mỗi cụm. Union-find cũng là cách giải thuật Kruskal tìm cây khung nhỏ nhất.
+Chỉ nén đường thì đã nhanh (khấu hao $O(\log n)$ mỗi thao tác). Thêm **hợp theo kích thước** (hay theo hạng: luôn treo cây nhỏ dưới cây lớn) thì mỗi thao tác tốn thời gian khấu hao $O(\alpha(n))$, với $\alpha$ là hàm Ackermann ngược, không quá 4 với mọi $n$ có thật: hằng số trong thực tế. Ứng dụng điển hình trong ML là **khử trùng lặp gần đúng**: MinHash LSH (mục 9.1, bài 1) cho ra các **cặp** văn bản có lẽ gần trùng; union-find gom các cặp thành **cụm**, rồi giữ một văn bản mỗi cụm. Union-find cũng là cách giải thuật Kruskal tìm cây khung nhỏ nhất.
 
 ## Bài tập
 

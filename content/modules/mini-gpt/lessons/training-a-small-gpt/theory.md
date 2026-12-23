@@ -158,7 +158,7 @@ Phần attention mà $6N$ bỏ qua: ở ngữ cảnh 256 với mask nhân quả,
 
 :::question compute-6n
 
-Thông lượng nên báo bằng **token mỗi giây** và so với FLOP mỗi giây mà phần cứng làm được (MFU, mục 14); thời gian theo đồng hồ của bài này không được ghi vì nó phụ thuộc tải của máy lúc chạy. Bài không đo trên GPU: một GPU tiêu dùng hoàn thành lần chạy này nhanh hơn nhiều, nhưng các con số về token, bước và bit thì không đổi.
+Thông lượng nên báo bằng **token mỗi giây** và so với FLOP mỗi giây mà phần cứng làm được (MFU, mục 9.1, bài 2); thời gian theo đồng hồ của bài này không được ghi vì nó phụ thuộc tải của máy lúc chạy. Bài không đo trên GPU: một GPU tiêu dùng hoàn thành lần chạy này nhanh hơn nhiều, nhưng các con số về token, bước và bit thì không đổi.
 
 ## Bài tập
 

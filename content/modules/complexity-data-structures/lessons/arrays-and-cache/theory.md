@@ -123,7 +123,7 @@ struct Particles { std::vector<float> x, y, z, vx, vy, vz, mass, charge; };   //
 
 Một vòng lặp chỉ cập nhật `x += vx` đọc 8 byte có ích trong mỗi hạt 32 byte nếu dùng AoS: 3/4 băng thông bị phí, và không dùng SIMD dễ dàng. Với SoA, `x` và `vx` là hai mảng liền mạch, dùng trọn từng cache line và SIMD. Ngược lại, khi luôn dùng **mọi** trường của một phần tử cùng lúc, AoS giữ chúng trong cùng cache line.
 
-Thế giới ML hầu như là SoA: một batch là các tensor riêng cho `input_ids`, `attention_mask`, `labels`, không phải một list đối tượng mỗi mẫu một cái; định dạng cột như Parquet và Arrow (chương dữ liệu) lưu mỗi cột liền nhau vì phân tích thường đọc vài cột trên mọi hàng. Một `DataFrame.apply` theo từng hàng, hay một vòng lặp Python qua list các dict, đang chạy theo kiểu AoS tệ nhất: mỗi phần tử là một đối tượng rải rác.
+Thế giới ML hầu như là SoA: một batch là các tensor riêng cho `input_ids`, `attention_mask`, `labels`, không phải một list đối tượng mỗi mẫu một cái; định dạng cột như Parquet và Arrow (mục 3.2, bài 3 và mục 11.1, bài 1) lưu mỗi cột liền nhau vì phân tích thường đọc vài cột trên mọi hàng. Một `DataFrame.apply` theo từng hàng, hay một vòng lặp Python qua list các dict, đang chạy theo kiểu AoS tệ nhất: mỗi phần tử là một đối tượng rải rác.
 
 ### Chia sẻ giả giữa các luồng
 

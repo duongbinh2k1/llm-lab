@@ -125,7 +125,7 @@ if ffn_dim_multiplier is not None:
 hidden = multiple_of * ((hidden + multiple_of - 1) // multiple_of)  # round up
 ```
 
-Llama 2 7B: $d = 4\,096$, $\lfloor 2 \cdot 16\,384 / 3 \rfloor = 10\,922$, làm tròn lên bội của 256 được **11 008**. Llama 3 8B: cùng $d$, hệ số 1,3 và bội 1 024: $\lfloor 1{,}3 \cdot 10\,922 \rfloor = 14\,198$, làm tròn lên được **14 336**. Làm tròn lên bội của 256 hay 1 024 để các phép nhân ma trận chia đều vào các khối tính (tile) của GPU (mục 13.1, bài 3 và mục 15.2, bài 3) và chia đều cho các GPU khi song song hóa theo tensor (tensor parallelism, mục 23.1, bài 2).
+Llama 2 7B: $d = 4\,096$, $\lfloor 2 \cdot 16\,384 / 3 \rfloor = 10\,922$, làm tròn lên bội của 256 được **11 008**. Llama 3 8B: cùng $d$, hệ số 1,3 và bội 1 024: $\lfloor 1{,}3 \cdot 10\,922 \rfloor = 14\,198$, làm tròn lên được **14 336**. Làm tròn lên bội của 256 hay 1 024 để các phép nhân ma trận chia đều vào các khối tính (tile) của GPU (mục 13.2, bài 3 và mục 15.2, bài 3) và chia đều cho các GPU khi song song hóa theo tensor (tensor parallelism, mục 23.1, bài 2).
 
 :::question swiglu-hidden
 

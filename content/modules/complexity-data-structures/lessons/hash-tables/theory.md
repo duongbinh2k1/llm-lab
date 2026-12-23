@@ -73,7 +73,7 @@ Một cái bẫy với số thực: `float("nan") != float("nan")`, nên hai đ�
 
 - **Từ vựng** của tokenizer (token sang id) là một dict; tokenizer viết bằng Rust dùng bảng băm của Rust (một Swiss table: địa chỉ mở, so khớp 8 hay 16 ô một lúc bằng SIMD trên một mảng byte "siêu dữ liệu").
 - **Feature hashing** (hashing trick): thay vì giữ từ vựng của hàng triệu đặc trưng, ánh xạ thẳng mỗi đặc trưng tới `h(f) % D` trong một vector cố định $D$ chiều. Va chạm được chấp nhận như một chút nhiễu; đổi lại không cần từ điển và mô hình có kích thước cố định. Hàm $h$ phải cố định giữa lúc huấn luyện và lúc phục vụ (`FeatureHasher` của scikit-learn dùng MurmurHash3 với hạt giống cố định), không phải `hash()` của Python, vì lý do ở mục kế tiếp.
-- **Khử trùng lặp** dữ liệu huấn luyện: băm nội dung đã chuẩn hóa của mỗi văn bản bằng một hàm băm mật mã (SHA-256) hay một hàm nhanh cố định (xxHash), giữ một `set` các giá trị băm. (Trùng lặp **gần** đúng cần MinHash, chương dữ liệu.)
+- **Khử trùng lặp** dữ liệu huấn luyện: băm nội dung đã chuẩn hóa của mỗi văn bản bằng một hàm băm mật mã (SHA-256) hay một hàm nhanh cố định (xxHash), giữ một `set` các giá trị băm. (Trùng lặp **gần** đúng cần MinHash, mục 9.1, bài 1.)
 - **Đừng dùng `hash()` của Python cho thứ cần ổn định giữa các tiến trình.** Chia tập train/validation bằng `hash(doc_id) % 10 == 0`, hay chia dữ liệu cho các worker bằng `hash(key) % n_workers`, cho kết quả **khác nhau ở mỗi lần chạy** và giữa các worker chạy song song, vì mỗi tiến trình có muối riêng. Kết quả là validation lẫn dữ liệu huấn luyện, hay một mẫu bị xử lý hai lần. Dùng `hashlib` (`int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "little")`) hoặc một thư viện băm có hạt giống cố định.
 
 :::question stable-split

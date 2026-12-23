@@ -104,7 +104,7 @@ questions:
       - left: "Chiếu embedding xuống k chiều đầu trước khi lập chỉ mục"
         right: "Giảm bộ nhớ và chi phí tìm kiếm, đổi lại recall đo được"
       - left: "Đếm số giá trị kỳ dị giữ 90 % năng lượng của một ma trận trọng số"
-        right: "Đo trọng số có thực sự hạng thấp hay không, liên quan tới chọn hạng LoRA"
+        right: "Đo trọng số có thực sự hạng thấp hay không, tức có nén được bằng SVD hay không"
       - left: "SVD ngẫu nhiên trên ma trận 250 nghìn × 384"
         right: "Lấy vài chục thành phần đầu mà không trả giá SVD đầy đủ"
     explanation: >-

@@ -140,7 +140,7 @@ Trong phép đo này trên MiniLM (một mô hình nhỏ chuẩn hóa sau mỗi 
 | FFN vào, lớp 6 | $1\,536 \times 384$ | 81 | 257 | 361 |
 | Gauss cùng cỡ | $1\,536 \times 384$ | 118 | 293 | 371 |
 
-Trọng số đã huấn luyện có phổ dốc hơn nhiễu, nhưng còn xa hạng thấp: giữ 90 % năng lượng của ma trận query vẫn cần 156 trong 384 hướng. Đây là lý do nén trọng số đã huấn luyện bằng SVD thuần ít khi đủ, còn LoRA (mục 2.1, bài 4) đặt giả thuyết hạng thấp lên **bản cập nhật** $\Delta W$ chứ không lên $W$. Cùng phép đo này, áp vào $\Delta W$ của một lần fine-tune toàn bộ, là cách kiểm tra hạng LoRA có đủ không.
+Trọng số đã huấn luyện có phổ dốc hơn nhiễu, nhưng còn xa hạng thấp: giữ 90 % năng lượng của ma trận query vẫn cần 156 trong 384 hướng. Đây là lý do nén trọng số đã huấn luyện bằng SVD thuần ít khi đủ, còn LoRA (mục 2.1, bài 4) đặt giả thuyết hạng thấp lên **bản cập nhật** $\Delta W$ chứ không lên $W$. Cùng phép đo này, áp vào $\Delta W$ của một lần fine-tune toàn bộ, cho biết bản cập nhật đó có hạng thấp không. Nó không cho biết LoRA cần hạng bao nhiêu, vì LoRA tìm một cập nhật khác (mục 9.2, bài 2).
 
 **Giảm chiều embedding cho tìm kiếm.** Mỗi chiều bỏ đi là bộ nhớ và chi phí tích vô hướng bỏ đi. Thí nghiệm trên 4 836 embedding câu ở trên (500 câu làm câu hỏi, 4 336 câu làm cơ sở dữ liệu, PCA fit trên cơ sở dữ liệu) so recall@10 của tìm kiếm trong không gian đã giảm với tìm kiếm chính xác 384 chiều:
 

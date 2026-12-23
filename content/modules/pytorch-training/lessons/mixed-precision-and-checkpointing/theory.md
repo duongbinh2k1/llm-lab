@@ -33,7 +33,7 @@ Chạy thử trên CPU với BF16: đầu ra của `Linear` là `bfloat16`; `sof
 
 **Sai số.** Nhân một ma trận $256 \times 1024$ với một ma trận $1024 \times 256$: trong autocast BF16, sai số tương đối của kết quả so với FP64 là $2{,}9 \times 10^{-3}$; ở FP32 là $5{,}7 \times 10^{-7}$. Chỉ làm tròn hai đầu vào xuống BF16 rồi nhân ở FP64 đã cho $2{,}3 \times 10^{-3}$; phần còn lại đến từ việc làm tròn kết quả về BF16 (đầu ra của autocast là BF16), còn phép cộng dồn ở FP32 gần như không thêm sai số. Mạng nơ-ron chịu được sai số cỡ $10^{-3}$ ở mỗi lớp; các phép nhạy cảm (softmax trên hàng nghìn logit, tổng của loss) thì không, nên chúng được để ở FP32.
 
-**TF32.** Trên GPU NVIDIA từ thế hệ Ampere, phép nhân ma trận FP32 có thể chạy trên tensor core (mục 13.1, bài 3) ở định dạng TF32: đầu vào được làm tròn còn 10 bit định trị như FP16, giữ 8 bit mũ của FP32, và cộng dồn ở FP32.
+**TF32.** Trên GPU NVIDIA từ thế hệ Ampere, phép nhân ma trận FP32 có thể chạy trên tensor core (mục 13.2, bài 3) ở định dạng TF32: đầu vào được làm tròn còn 10 bit định trị như FP16, giữ 8 bit mũ của FP32, và cộng dồn ở FP32.
 
 Trong PyTorch 2.16, phép nhân ma trận FP32 mặc định **không** dùng TF32 (`torch.get_float32_matmul_precision()` trả về `"highest"`, `torch.backends.cuda.matmul.allow_tf32` là `False` từ PyTorch 1.12), còn tích chập qua cuDNN thì có (`torch.backends.cudnn.allow_tf32` là `True`). `torch.set_float32_matmul_precision("high")` cho phép TF32 cho phép nhân ma trận. Vì vậy cùng một code "FP32" có thể cho sai số khác nhau giữa hai cấu hình; khi so với một bản tham chiếu FP32 trên GPU, kiểm tra các cờ này trước.
 

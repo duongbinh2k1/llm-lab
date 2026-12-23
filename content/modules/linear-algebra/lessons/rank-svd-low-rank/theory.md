@@ -1,6 +1,6 @@
 # Hạng, SVD và xấp xỉ hạng thấp
 
-Một ma trận trọng số $4096 \times 4096$ có 16,8 triệu số, nhưng không phải lúc nào nó cũng "chứa" nhiều thông tin đến thế. Phần thay đổi khi fine-tune một mô hình thường gói được vào một ma trận có rất ít "hướng" độc lập: đó là ý tưởng của **LoRA**, cách fine-tune phổ biến nhất hiện nay. Cùng ý tưởng đó nằm sau việc nén trọng số, sau MLA của DeepSeek (nén KV cache qua một không gian ẩn nhỏ), và sau PCA. Bài này dạy **hạng** (rank) của ma trận, **phân tích giá trị kỳ dị** (SVD) như một cách đọc cấu trúc của mọi ma trận, định lý **Eckart–Young** cho biết xấp xỉ hạng thấp tốt nhất là gì và sai bao nhiêu, hình dạng phổ giá trị kỳ dị của các loại ma trận khác nhau, LoRA, và số điều kiện. Bài tập là bộ công cụ nén hạng thấp bằng SVD.
+Một ma trận trọng số $4096 \times 4096$ có 16,8 triệu số, nhưng không phải lúc nào nó cũng "chứa" nhiều thông tin đến thế. Để fine-tune một mô hình, một phần thay đổi chỉ có rất ít "hướng" độc lập thường đã đủ: đó là ý tưởng của **LoRA**, cách fine-tune phổ biến nhất hiện nay. Cùng ý tưởng đó nằm sau việc nén trọng số, sau MLA của DeepSeek (nén KV cache qua một không gian ẩn nhỏ), và sau PCA. Bài này dạy **hạng** (rank) của ma trận, **phân tích giá trị kỳ dị** (SVD) như một cách đọc cấu trúc của mọi ma trận, định lý **Eckart–Young** cho biết xấp xỉ hạng thấp tốt nhất là gì và sai bao nhiêu, hình dạng phổ giá trị kỳ dị của các loại ma trận khác nhau, LoRA, và số điều kiện. Bài tập là bộ công cụ nén hạng thấp bằng SVD.
 
 ## Độc lập tuyến tính, span và hạng
 
@@ -106,9 +106,9 @@ $$W' = W + \frac{\alpha}{r}\, B A, \qquad B \in \mathbb{R}^{d_\text{out} \times 
 - Số tham số học được là $r(d_\text{in} + d_\text{out})$. Với một ma trận $4096 \times 4096$ và $r = 16$: 131 072 so với 16 777 216, tức 0,78%. Với $r = 8$: 0,39%.
 - $B$ khởi tạo bằng 0 và $A$ ngẫu nhiên, nên lúc đầu $BA = 0$ và mô hình y hệt mô hình gốc; $\alpha/r$ là hệ số scale để tốc độ học ít phụ thuộc vào $r$.
 - Lúc forward, tính $xW^\top + \frac{\alpha}{r}(xA^\top)B^\top$: nhánh LoRA đi qua một "cổ chai" $r$ chiều, tốn $2r(d_\text{in} + d_\text{out})$ FLOP thêm mỗi token, không bao giờ dựng $BA$ đầy đủ.
-- Lúc suy luận, có thể **gộp** $\frac{\alpha}{r}BA$ vào $W$ một lần, và chi phí thêm bằng 0. Hoặc giữ riêng để phục vụ nhiều adapter trên cùng một mô hình gốc: hàng trăm adapter, mỗi cái vài chục MB, dùng chung một bản trọng số (multi-LoRA serving, mục 22).
+- Lúc suy luận, có thể **gộp** $\frac{\alpha}{r}BA$ vào $W$ một lần, và chi phí thêm bằng 0. Hoặc giữ riêng để phục vụ nhiều adapter trên cùng một mô hình gốc: hàng trăm adapter, mỗi cái vài chục MB, dùng chung một bản trọng số (multi-LoRA serving, mục 22.1, bài 3).
 
-Hạng $r$ là một giới hạn cứng: mọi cập nhật LoRA học được đều có hạng tối đa $r$, theo đúng quy tắc hạng của tích ở trên. Với các tác vụ xa dữ liệu gốc (dạy một ngôn ngữ mới, một miền rất khác), giới hạn đó có thể là nút thắt, và người ta tăng $r$ hoặc fine-tune toàn bộ. QLoRA kết hợp LoRA với trọng số gốc lượng tử hóa 4 bit (mục 21).
+Hạng $r$ là một giới hạn cứng: mọi cập nhật LoRA học được đều có hạng tối đa $r$, theo đúng quy tắc hạng của tích ở trên. Với các tác vụ xa dữ liệu gốc (dạy một ngôn ngữ mới, một miền rất khác), giới hạn đó có thể là nút thắt, và người ta tăng $r$ hoặc fine-tune toàn bộ. QLoRA kết hợp LoRA với trọng số gốc lượng tử hóa 4 bit (mục 9.2, bài 2).
 
 :::question lora
 

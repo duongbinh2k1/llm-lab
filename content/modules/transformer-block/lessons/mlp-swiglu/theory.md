@@ -92,7 +92,7 @@ gate, up = self.gate_up_proj(x).chunk(2, dim=-1)
 return self.down_proj(F.silu(gate) * up)
 ```
 
-Đây là cách MLP của Phi-3 được viết trong `transformers` (checkpoint của Phi-3 lưu sẵn `gate_up_proj`), và cách vLLM chạy Llama: nó tạo một lớp `gate_up_proj` và khi nạp checkpoint thì chép `gate_proj` vào nửa 0, `up_proj` vào nửa 1. Số FLOP không đổi; thứ thay đổi là số kernel (một thay vì hai), số lần đọc $x$ (một thay vì hai), và hình dạng của phép nhân: chiều đầu ra $2 d_\text{ff} = 28\,672$ thay vì hai lần 14 336, cho kernel nhân ma trận nhiều khối việc hơn trong một lần chạy (mục 13.1, bài 3).
+Đây là cách MLP của Phi-3 được viết trong `transformers` (checkpoint của Phi-3 lưu sẵn `gate_up_proj`), và cách vLLM chạy Llama: nó tạo một lớp `gate_up_proj` và khi nạp checkpoint thì chép `gate_proj` vào nửa 0, `up_proj` vào nửa 1. Số FLOP không đổi; thứ thay đổi là số kernel (một thay vì hai), số lần đọc $x$ (một thay vì hai), và hình dạng của phép nhân: chiều đầu ra $2 d_\text{ff} = 28\,672$ thay vì hai lần 14 336, cho kernel nhân ma trận nhiều khối việc hơn trong một lần chạy (mục 13.2, bài 3).
 
 Quy ước thứ tự là một phần của định dạng. Phi-3 đặt gate ở nửa đầu; một bản cài đặt đặt up ở nửa đầu sẽ đọc cùng checkpoint thành một hàm khác, mà không có lỗi shape nào. Phép chuyển giữa hai bản là chính xác: `cat` theo hàng rồi cắt lại cho đúng từng bit trọng số ban đầu, và đầu ra chỉ có thể chênh ở bit cuối do thứ tự cộng bên trong kernel khác nhau (mục 2.6, bài 2).
 

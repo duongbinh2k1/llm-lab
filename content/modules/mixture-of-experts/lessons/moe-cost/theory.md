@@ -32,7 +32,7 @@ Cột "chuyên gia định tuyến / tổng" cho thấy gần hết tham số c�
 
 Forward của một token tốn 2 FLOP cho mỗi trọng số mà nó nhân (mục 8.2, bài 3), và nó chỉ nhân trọng số của $k$ chuyên gia: FLOP mỗi token là $2 N_\text{act}$ trừ embedding đầu vào (một phép tra bảng) và chuẩn hóa. Với Mixtral là $25\,497\,174\,016$, khoảng 25,5 GFLOP, so với khoảng 93 GFLOP của một mô hình dense 46,7 tỉ tham số. Huấn luyện theo quy tắc $6N$ của mục 8.7, bài 2 cũng dùng $N_\text{act}$. Router thêm $2Ed$ FLOP mỗi lớp, không đáng kể.
 
-Bộ nhớ thì theo $N_\text{tot}$: router chọn chuyên gia cho từng token ở từng lớp, nên mọi chuyên gia phải sẵn sàng. Mixtral ở BF16 cần 87,0 GiB chỉ cho trọng số, hơn bộ nhớ của một GPU 80 GB (74,5 GiB), dù FLOP mỗi token của nó chỉ bằng một mô hình 13 tỉ tham số. DeepSeek-V3 cần 1 249,9 GiB ở BF16 (checkpoint gốc ở FP8, khoảng 625 GiB, vẫn không vừa 8 GPU 80 GB), phải chia cho nhiều GPU dù FLOP mỗi token chỉ như một mô hình dense khoảng 37 tỉ.
+Bộ nhớ thì theo $N_\text{tot}$: router chọn chuyên gia cho từng token ở từng lớp, nên mọi chuyên gia phải sẵn sàng. Mixtral ở BF16 cần 87,0 GiB chỉ cho trọng số, hơn bộ nhớ của một GPU 80 GB (H100 báo 79,6 GiB), dù FLOP mỗi token của nó chỉ bằng một mô hình 13 tỉ tham số. DeepSeek-V3 cần 1 249,9 GiB ở BF16 (checkpoint gốc ở FP8, khoảng 625 GiB, gần hết 637 GiB của 8 GPU 80 GB nên không còn đủ chỗ để chạy), phải chia cho nhiều GPU dù FLOP mỗi token chỉ như một mô hình dense khoảng 37 tỉ.
 
 Đây là đánh đổi gốc của MoE: mua chất lượng của nhiều tham số bằng bộ nhớ thay vì bằng tính toán. Lượng tử hóa trọng số (mục 21.1) giảm phần bộ nhớ này trước tiên.
 
@@ -104,7 +104,7 @@ Với DeepSeek-V3, ngưỡng MoE chạm $R$ là $B \approx 18{,}3 R$, hàng ngh�
 
 ## Chuyên gia trên nhiều GPU
 
-Với 1 249,9 GiB trọng số ở BF16 (khoảng 625 GiB ở FP8), DeepSeek-V3 không vừa một máy 8 GPU 80 GB. **Expert parallelism** đặt các chuyên gia khác nhau lên các GPU khác nhau: mỗi lớp MoE gửi mỗi token tới GPU giữ chuyên gia của nó và gửi kết quả về, hai phép giao tiếp all-to-all mỗi lớp. Mục 23.1, bài 3 dạy chi phí giao tiếp đó, cách chồng nó lên tính toán, giới hạn số node mỗi token (4 với DeepSeek-V3, bài 1), và cách cân bằng tải quyết định GPU nào chậm nhất; công thức $D(B)$ của bài này áp dụng cho từng GPU với phần chuyên gia của nó.
+Với 1 249,9 GiB trọng số ở BF16 (khoảng 625 GiB ở FP8), DeepSeek-V3 không chạy được trên một máy 8 GPU 80 GB. **Expert parallelism** đặt các chuyên gia khác nhau lên các GPU khác nhau: mỗi lớp MoE gửi mỗi token tới GPU giữ chuyên gia của nó và gửi kết quả về, hai phép giao tiếp all-to-all mỗi lớp. Mục 23.1, bài 3 dạy chi phí giao tiếp đó, cách chồng nó lên tính toán, giới hạn số node mỗi token (4 với DeepSeek-V3, bài 1), và cách cân bằng tải quyết định GPU nào chậm nhất; công thức $D(B)$ của bài này áp dụng cho từng GPU với phần chuyên gia của nó.
 
 Một cận trên cho lượng dữ liệu đó, tính tay với Mixtral: trạng thái ẩn của một token là $4\,096 \cdot 2 = 8\,192$ byte ở BF16. Nếu cả hai chuyên gia của nó nằm trên GPU khác, mỗi lớp gửi đi 2 bản (dispatch) và nhận về 2 kết quả (combine): $4 \cdot 8\,192 = 32\,768$ byte, tức 32 KiB mỗi token mỗi lớp, và 1 MiB mỗi token qua 32 lớp. Con số này không phụ thuộc vào $E$, chỉ vào $k$ và $d$; đó là lý do DeepSeek-V3 giới hạn số node mà một token được gửi tới.
 
