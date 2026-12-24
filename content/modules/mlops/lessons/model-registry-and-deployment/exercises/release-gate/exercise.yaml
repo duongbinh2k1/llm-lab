@@ -1,0 +1,57 @@
+id: release-gate
+title: Registry, cổng phát hành và luật dừng canary
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `release_gate.py` bằng thư viện chuẩn và NumPy. Không có mạng: tệp là bytes, một request là id của người
+  dùng, bộ sinh số ngẫu nhiên là tham số. Có sẵn và đúng: các dataclass (`ModelVersion` tự giữ bản sao chỉ đọc),
+  `ConflictError`, `Registry.__init__`, `version`, `resolve`, `history`, `_check_expected`, `CanaryTest.__post_init__`.
+  Docstring của mỗi hàm là đặc tả đầy đủ.
+
+  **Phiên bản và alias**
+  - `part_digests(parts)`, `bundle_digest(parts)`: SHA-256 từng phần, rồi SHA-256 của `json.dumps` danh sách `[tên,
+    digest]` đã sắp theo tên. Thiếu một phần trong `REQUIRED_PARTS`: `ValueError`. Phần thêm cũng được tính.
+  - `Registry.register(parts, lineage)`: ghi lại y hệt trả về cùng digest và không đổi gì, kể cả lineage đã ghi.
+  - `Registry.move(alias, digest, expected)`: chỉ chuyển khi alias còn trỏ tới `expected`, nếu không thì
+    `ConflictError`. Digest lạ là `KeyError`, digest đã rút là `ValueError`; hai lỗi này được xét trước. Có lỗi thì
+    không gì thay đổi.
+  - `Registry.rollback(alias, expected)`: rút `expected`, lùi tới digest gần nhất trong lịch sử chưa bị rút. Không còn
+    bản nào thì `LookupError`, và `expected` không bị rút. Bản đã rút thì không alias nào chuyển
+    tới được nữa; alias khác đang trỏ tới nó vẫn ở đó cho tới khi được chuyển hay rollback riêng.
+  - `stale_instances(target, loaded)`: các instance chưa nạp `target`, đã sắp theo tên.
+
+  **Chia người dùng**
+  - `bucket(user, salt)`: 8 byte đầu của SHA-256 của `json.dumps([salt, user])`, dịch phải 11 bit, chia `2**53`.
+    Id người dùng luôn là chuỗi.
+  - `in_canary(user, salt, fraction)`: `bucket < fraction`. `ValueError` khi `fraction` ngoài [0, 1], kể cả NaN.
+
+  **Cổng**
+  - `noninferiority_test(wins, losses, n, margin, alpha)`: công thức của bài, đạt khi `p_value <= alpha`.
+  - `slice_gate(counts, required, margin, alpha)`: mọi lát trong `counts` phải đạt ở mức `alpha`. Lát bắt buộc mà
+    không có số đo, hay `required` rỗng: `ValueError`.
+
+  **Canary**
+  - Chỉ báo những lỗi xảy ra khi mọi instance canary đã nạp đúng digest (`stale_instances` rỗng); lỗi trong khoảng có
+    instance chưa khớp thì bỏ. Instance chết không được bỏ qua như vậy: hệ thống thật đếm nó vào một giới hạn tuyệt đối
+    và rút ngay khi chạm giới hạn. Đổi phần canary thì tạo `CanaryTest` mới.
+  - `ratio` là tỉ số giữa xác suất **một người** gặp lỗi ở canary và ở bản cũ, không phải tỉ số request lỗi.
+  - `CanaryTest.observe(user, is_canary)`: chỉ lỗi đầu tiên của mỗi người được tính. `"rollback"` khi `log_evidence >=
+    log(1 / alpha)`, `"promote"` khi `log_evidence <= log(beta)`, còn lại `"continue"`. Quyết định rồi thì không gì
+    đổi nữa.
+
+  **Drift**
+  - `psi(reference, current)`: cộng 0,5 vào mỗi số đếm, tính trên trục cuối, các trục đầu broadcast.
+  - `drift_test(reference, current, min_psi, alpha, draws, rng)`: p-value bằng mô phỏng từ phân phối gộp, theo đúng
+    thứ tự rút số trong docstring. Báo động khi `psi >= min_psi` **và** `p_value <= alpha`. `min_psi` âm, vô hạn hay
+    NaN là `ValueError`.
+
+  Chạy `python release_gate.py`: một bản qua cổng, canary của nó làm tỉ lệ người gặp lỗi tăng gấp đôi, alias
+  `canary` được chuyển về, `production` chưa hề đổi, và một instance còn phải nạp lại.
+files: [release_gate.py]
+hints:
+  - "part_digests kiểm tra phần thiếu, rồi mọi thứ khác dùng lại nó. json.dumps với thiết lập mặc định, tức có khoảng trắng sau dấu phẩy."
+  - "rollback: tính danh sách các digest còn dùng được trước, báo lỗi nếu rỗng, rồi mới thêm vào _withdrawn. Lịch sử 1, 2, 3, 2 với 3 và 2 đã rút phải cho 1."
+  - "noninferiority_test: với b là hệ số trong ngoặc, nghiệm lớn là (b + sqrt(b² + 8 n wins margin (1 − margin))) / (4 n). Khi wins = losses = 0 thì b âm và q = 0. NormalDist().cdf(-z) là đuôi phải."
+  - "CanaryTest.observe: trả về ngay khi đã có quyết định hay đã thấy người này; nếu không thì cộng một logarit. Đặt f = 0,2, r = 2: năm lỗi trong canary chưa đủ, sáu thì đủ."
+  - "drift_test: psi nhận cả ma trận (draws, B), nên không cần vòng lặp. Mẫu số của p-value là 1 + draws."

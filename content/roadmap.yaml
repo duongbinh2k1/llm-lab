@@ -348,10 +348,12 @@ phases:
         project: Bộ mã hóa và giải mã data page Parquet bằng NumPy (bit packing, RLE hybrid, từ điển, definition và repetition level cho cột danh sách token), pyarrow đọc lại được tệp ghi ra, cùng bộ chọn row group không làm mất hàng khớp khi có null và NaN; bộ chạy pipeline nhỏ theo thứ tự topo, có fingerprint, cổng chất lượng với cách ly, công bố nguyên tử, kế hoạch tính lại và lineage, thử trên một kho tệp bị cho chết ở từng thao tác.
         module: data-engineering
       - id: mlops
-        title: "12. MLOps"
-        tag: PRACTICE
-        summary: Theo dõi thí nghiệm, triển khai, giám sát mô hình.
-        topics: [experiment tracking, deployment, monitoring]
+        title: "12.1 MLOps: thí nghiệm, phiên bản và phát hành"
+        tag: CORE
+        summary: Từ một lần huấn luyện tới một mô hình đang phục vụ, và đường quay lại — điều gì xác định một lần chạy, nhật ký số đo sống sót qua sự cố, vì sao con số của cấu hình thắng luôn đẹp hơn sự thật, grid, random và successive halving ở cùng ngân sách; rồi phiên bản là cả bộ trọng số, tokenizer, template và cấu hình, alias và rollback, cổng không kém hơn theo từng lát, canary với luật dừng giữ được tỉ lệ báo động giả dù nhìn liên tục, và drift với nhiễu lấy mẫu của nó.
+        topics: [experiment tracking, resolved configuration, configuration hash, append-only log, resuming a run, seed noise, optimism of the winner, confirmation on fresh seeds, grid search, random search, successive halving, model bundle, digest, model registry, alias, compare-and-swap, rollback, pickle and code execution, safetensors, release gate, non-inferiority test, slices, shadow, canary, A/B test, hash-based user split, peeking, sequential test, Ville's inequality, SPRT, unit of analysis, serving incidents, drift, PSI, training-serving skew, delayed labels]
+        project: Bộ theo dõi thí nghiệm có hash cấu hình ổn định, nhật ký chỉ ghi thêm chịu được dòng cuối bị đứt, bảng so sánh cấu hình với độ lạc quan của bản thắng, xác nhận bằng seed mới và successive halving; cổng phát hành gồm digest của cả bộ, registry có alias chuyển bằng so sánh rồi thay, rollback không quay về bản đã rút, kiểm định không kém hơn cho mọi lát, luật dừng canary theo người dùng và kiểm tra drift bằng PSI với nhiễu mô phỏng.
+        module: mlops
 
   - id: gpu-performance
     title: "VI. GPU & Performance"

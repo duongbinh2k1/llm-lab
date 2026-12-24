@@ -1,0 +1,11 @@
+id: model-registry-and-deployment
+title: Registry và triển khai mô hình
+summary: "Một phiên bản mô hình là cả bộ tệp quyết định câu trả lời, gọi bằng digest; alias di chuyển còn phiên bản thì không. Vì sao nạp pickle là chạy code và safetensors tránh điều đó thế nào. Cổng phát hành kiểm tra không kém hơn quá một biên, trên từng lát, với xác suất cho qua nhầm đo được. Shadow, canary, A/B; luật dừng canary từ tỉ số khả năng và bất đẳng thức Ville, so với kiểm định cỡ mẫu cố định nhìn mỗi ngày. Sau phát hành: PSI cùng nhiễu của nó, và bộ theo dõi nào thấy được loại hỏng nào."
+estimated_minutes: 110
+objectives:
+  - Liệt kê những phần tạo nên một phiên bản mô hình và nói điều gì xảy ra khi từng bước phát hành hỏng nửa chừng.
+  - Giải thích vì sao nạp tệp pickle là chạy code, và safetensors loại bỏ những gì, không loại bỏ những gì.
+  - Thiết kế cổng không kém hơn với biên, cỡ mẫu và yêu cầu trên từng lát, biết xác suất cho qua nhầm và chặn nhầm.
+  - Dẫn ra luật dừng canary bằng tỉ số khả năng, nêu các điều kiện của nó, và chỉ ra vì sao kiểm định cỡ mẫu cố định không giữ được tỉ lệ báo động giả khi nhìn mỗi ngày.
+  - Đặt ngưỡng drift theo cỡ mẫu, và phân biệt drift đầu vào, drift đầu ra với suy giảm chất lượng.
+exercises: [release-gate]

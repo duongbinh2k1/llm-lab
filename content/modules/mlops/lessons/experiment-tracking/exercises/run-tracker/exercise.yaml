@@ -1,0 +1,59 @@
+id: run-tracker
+title: Bộ theo dõi thí nghiệm chịu được sự cố
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `run_tracker.py` bằng thư viện chuẩn và NumPy. Mọi điểm số đều là loss: **thấp là tốt**. Đồng hồ và hàm
+  huấn luyện là tham số; test dùng bản giả, không huấn luyện gì thật. Có sẵn và đúng: các dataclass, `TrainingFailed`,
+  `_check_json`, `encode_record`, `decode_record`, `RunLog._append`, `_summarise`, `_score`. Docstring của mỗi hàm là
+  đặc tả đầy đủ.
+
+  **Danh tính**
+  - Cấu hình đưa vào đây đã phân giải và **đã thay giá trị bí mật bằng tên của nó**: hash và nhật ký không lọc giúp.
+  - `canonical_json(value)`: JSON sắp khóa ở mọi tầng, không khoảng trắng, giữ nguyên ký tự có dấu. `ValueError` khi
+    gặp thứ JSON không giữ được.
+  - `config_hash(config, ignore)`: SHA-256 của văn bản chuẩn, bỏ các khóa **ở tầng ngoài cùng** có trong `ignore`.
+    Khóa bị bỏ có thể chứa bất cứ thứ gì, kể cả thứ không phải JSON.
+  - `group_id(spec)`: hash của `[commit, patch, config_hash, data, environment]`; seed không tính.
+
+  **Nhật ký**
+  - `read_log(path)`: phần sau ký tự xuống dòng cuối cùng là dòng bị đứt, bỏ đi kể cả khi parse được. Dòng hỏng ở chỗ
+    khác: `ValueError`. Không sửa tệp.
+  - `RunLog(path, from_step, clock)`: cắt dòng đứt, ghi dòng bắt đầu của lần thử mới. Không đổi byte nào của các dòng
+    đã trọn vẹn. `ValueError` khi `from_step` âm, khi nó dương mà nhật ký chưa có dòng nào,
+    hay khi `read_log` từ chối tệp; khi đó không ghi gì.
+  - `RunLog` không tự bảo vệ ba điều, người gọi phải giữ: mỗi tệp chỉ một người ghi; cấu hình đã đổi thì dùng tệp
+    mới; một lần ghi đã báo lỗi (đầy đĩa) thì tạo `RunLog` mới để cắt phần dở dang.
+  - `RunLog.log(step, metrics)`: bước phải tăng trong một lần thử và lớn hơn `from_step`, nếu không thì `ValueError`
+    và không ghi gì.
+  - `effective_curve(records, metric)`: dòng bắt đầu ở bước `s` rút lại các giá trị ở bước lớn hơn `s`.
+  - `missing_steps(curve, every, last_step)`, `active_seconds(records)`: bước bị thiếu; thời gian chạy, không tính lúc
+    chờ giữa hai lần thử.
+
+  **So sánh**
+  - `comparison_table(results)`: mỗi nhóm một dòng, sắp theo loss trung bình. Nhóm có seed hỏng (`None`, NaN hay vô
+    hạn) đứng cuối và không có trung bình. `ValueError` khi các lần chạy khác tập đánh giá, khác số bước, hay trùng
+    seed trong một nhóm.
+  - `expected_best(k)`: tích phân của bài bằng quy tắc hình thang trên 20 001 điểm của [-10, 10].
+  - `estimate_noise(losses, k)`: tách phương sai trong cấu hình và giữa các cấu hình, rồi áp công thức độ lạc quan.
+  - `confirm(search, fresh)`: nhóm có loss đơn lẻ thấp nhất, cùng trung bình và sai số chuẩn trên các seed mới.
+    `ValueError` khi các lần chạy của cuộc tìm, hay các lần chạy mới của nhóm thắng, không so được với nhau (trùng
+    seed, khác tập đánh giá, khác số bước). `ValueError` cả khi seed mới đã được dùng để chọn, có ít hơn hai seed mới,
+    một seed mới hỏng, hay seed mới chạy khác số bước với cuộc tìm. Tập đánh giá mới thì được khác, như một tập test.
+
+  **Tìm kiếm**
+  - `successive_halving(runs, train, first_steps, eta, rungs)`: trong `n` lần chạy được chấm ở một mốc, giữ `max(1, n
+    // eta)` cái có loss thấp nhất; `n` tính cả những lần chạy hỏng. Hòa thì theo thứ tự trong `runs`, và thứ tự đó
+    được giữ ở mốc sau. Lần chạy hỏng không bao giờ đi tiếp. `total_steps` đếm mỗi bước một lần, lần chạy hỏng cũng tính
+    trọn tới mốc. Cả mốc đều hỏng: `RuntimeError`.
+
+  Chạy `python run_tracker.py`: 500 lần tìm trên hai mươi cấu hình gần như nhau, độ lạc quan đo được cạnh số dự
+  đoán.
+files: [run_tracker.py]
+hints:
+  - "read_log: đọc bytes, split(b\"\\n\") rồi bỏ phần tử cuối. Phần tử cuối là chuỗi rỗng khi tệp kết thúc đúng, là dòng đứt khi không. Đừng decode cả tệp trước: dòng đứt có thể cắt giữa một ký tự UTF-8."
+  - "RunLog.__init__: gọi read_log và kiểm tra from_step trước khi đụng tới tệp. Muốn cắt, mở bằng \"r+b\" rồi truncate tới rfind(b\"\\n\") + 1; khi chưa có dòng nào, rfind trả về -1 và phép cộng cho 0."
+  - "expected_best: Phi(x) = erfc(-x / sqrt(2)) / 2 chính xác ở cả hai đuôi. Kiểm tra: k = 1 cho 0, k = 2 cho 1 / sqrt(pi)."
+  - "estimate_noise: phương sai của trung bình hàng chứa cả nhiễu seed chia cho số seed, nên phải trừ phần đó đi, và chặn dưới ở 0."
+  - "successive_halving: sắp các cặp (loss, vị trí) để giải quyết hòa, rồi lọc danh sách cũ theo tập được giữ để không đổi thứ tự. Chi phí của mốc là số lần chạy nhân với số bước tăng thêm."

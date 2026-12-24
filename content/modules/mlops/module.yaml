@@ -1,0 +1,14 @@
+id: mlops
+title: "MLOps: thí nghiệm, phiên bản và phát hành"
+summary: "Từ một lần huấn luyện tới một mô hình đang phục vụ, và đường quay lại. Bài 1: điều gì xác định một lần chạy, nhật ký số đo sống sót qua sự cố, vì sao con số của cấu hình thắng luôn đẹp hơn sự thật, và grid, random, successive halving đo ở cùng ngân sách huấn luyện. Bài 2: một phiên bản là cả bộ trọng số, tokenizer, template và cấu hình; alias và rollback; cổng không kém hơn theo từng lát; canary với luật dừng giữ được tỉ lệ báo động giả dù nhìn liên tục; và drift với nhiễu lấy mẫu của nó."
+section: mlops
+tag: CORE
+estimated_hours: 4
+prerequisites: [git-internals, python-environments, probability-information, statistics-experiments, model-evaluation, neural-networks, pytorch-training, data-engineering]
+lessons: [experiment-tracking, model-registry-and-deployment]
+milestones:
+  - Viết bộ theo dõi thí nghiệm có hash cấu hình ổn định, nhật ký chỉ ghi thêm chịu được dòng cuối bị đứt, và đường số đo không lặp bước sau khi chạy tiếp.
+  - Tính độ lạc quan của cấu hình thắng dưới giả định chuẩn từ nhiễu giữa các seed, và báo cáo cấu hình đó bằng seed chưa dùng để chọn.
+  - Viết successive halving có luật rõ ràng cho trường hợp hòa và lần chạy hỏng, và tính đúng số bước huấn luyện đã tiêu.
+  - Viết registry có alias chuyển bằng so sánh rồi thay, rollback không bao giờ quay về bản đã rút, và cổng phát hành đòi mọi lát phải đạt.
+  - Viết luật dừng canary giữ tỉ lệ báo động giả dưới mức đã hứa dù kiểm tra sau từng lỗi, và kiểm tra drift so PSI với nhiễu lấy mẫu của nó bằng mô phỏng.

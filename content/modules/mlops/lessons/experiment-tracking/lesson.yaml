@@ -1,0 +1,11 @@
+id: experiment-tracking
+title: Theo dõi thí nghiệm
+summary: "Một kết quả không ai chạy lại hay so sánh được thì chưa phải kết quả. Năm thứ xác định một lần chạy, dạng chuẩn của cấu hình và hash của nó; nhật ký số đo chỉ ghi thêm, dòng cuối bị đứt và chạy tiếp không lặp bước; điều gì không được ghi. Vì sao con số của lần chạy thắng luôn đẹp hơn sự thật: dẫn từng dòng rồi đo trên gần một nghìn lần huấn luyện nhỏ, kể cả chỗ công thức sai. Grid, random và successive halving ở cùng ngân sách, trên hai bài toán, một bài dừng sớm thắng rõ và một bài nó bỏ mất cấu hình tốt nhất."
+estimated_minutes: 110
+objectives:
+  - Liệt kê những gì xác định một lần chạy, và tạo id nhóm không phụ thuộc seed hay thứ tự khóa của cấu hình.
+  - Thiết kế nhật ký số đo chịu được sự cố, và dựng lại một đường số đo không lặp, không thiếu bước.
+  - Dẫn ra độ lạc quan của lần chạy tốt nhất trong k lần, và nói nó thay đổi ra sao theo nhiễu giữa các seed và chênh lệch thật giữa các cấu hình.
+  - So sánh grid, random và successive halving ở cùng ngân sách, và chỉ ra khi nào bỏ sớm chọn sai.
+  - Chọn các cột của một bảng thí nghiệm sao cho phép so sánh có nghĩa.
+exercises: [run-tracker]

@@ -1,0 +1,115 @@
+questions:
+  - id: config-hash
+    type: multi
+    prompt: >-
+      Hash cấu hình dùng để gộp các lần chạy chỉ khác seed. Những thay đổi nào **phải** làm hash của cấu hình đổi?
+    options:
+      - "Mặc định của weight decay đổi từ 0,01 thành 0,1, người dùng không ghi gì về nó"
+      - "Viết learning rate trước batch size thay vì sau"
+      - "Đổi thư mục đầu ra"
+      - "Thêm một tham số mới mà không ai khai báo nó có ảnh hưởng hay không"
+      - "Đổi dropout bên trong khối cấu hình con của mô hình"
+    answer: [0, 3, 4]
+    explanation: >-
+      Hash phải tính trên cấu hình đã phân giải, nếu không hai mặc định khác nhau trông như một. Thứ tự khóa và thư
+      mục đầu ra không đổi kết quả. Khóa lạ thì tính vào: tách nhầm hai lần chạy giống nhau chỉ tốn một nhóm thừa, gộp
+      nhầm hai lần chạy khác nhau làm sai kết luận.
+
+  - id: resume-curve
+    type: code_output
+    prompt: >-
+      Nhật ký dưới đây có hai lần thử. Phần tử ("start", s) nghĩa là chạy tiếp từ checkpoint ở bước s. Chương trình in
+      ra gì?
+    code: |
+      log = [("start", 0), (10, 3.0), (20, 2.0), (30, 1.5), ("start", 10), (20, 2.1)]
+      curve = {}
+      for first, second in log:
+          if first == "start":
+              curve = {step: loss for step, loss in curve.items() if step <= second}
+          else:
+              curve[first] = second
+      print(curve)
+      print(30 in curve)
+    answers:
+      - |
+        {10: 3.0, 20: 2.1}
+        False
+    explanation: >-
+      Dòng bắt đầu thứ hai rút lại mọi giá trị ở bước lớn hơn 10, rồi bước 20 được ghi lại với giá trị mới. Bước 30
+      biến mất: nó thuộc phần công việc đã mất và chưa được làm lại. Luật "ở mỗi bước lấy giá trị ghi sau cùng" sẽ giữ
+      1,5 ở bước 30, tức là nối phần cuối của lần chạy cũ vào lần chạy mới.
+
+  - id: optimism-numeric
+    type: numeric
+    prompt: >-
+      Bạn thử 16 cấu hình, mỗi cấu hình một seed, và chọn accuracy cao nhất. Nhiễu giữa các seed là 0,6 điểm, chênh
+      lệch thật giữa các cấu hình có độ lệch chuẩn 0,8 điểm, cả hai theo phân phối chuẩn; e₁₆ = 1,766. Điểm của người
+      thắng cao hơn điểm thật của chính nó trung bình bao nhiêu điểm?
+    answer: 0.636
+    tolerance_pct: 2
+    unit: điểm
+    explanation: >-
+      σ²/√(σ² + τ²) · e₁₆ = 0,36 / 1,0 · 1,766 = 0,636. Người thắng cao hơn mặt bằng chung 1,766 điểm, trong đó 36 %
+      là may mắn. Lỗi hay gặp là dùng σ · e₁₆ = 1,06: đó là trường hợp mọi cấu hình như nhau.
+
+  - id: which-optimism
+    type: single
+    prompt: >-
+      Hai đợt thử, mỗi đợt 16 cấu hình, một seed mỗi cấu hình, cùng nhiễu giữa các seed. Đợt A trải learning rate trên
+      ba bậc độ lớn; đợt B tinh chỉnh quanh cấu hình tốt nhất của A. Con số tốt nhất của đợt nào cần nghi ngờ hơn, và
+      vì sao?
+    options:
+      - "Đợt B, vì chênh lệch thật giữa các cấu hình nhỏ so với nhiễu nên người thắng phần nhiều là may mắn"
+      - "Đợt A, vì không gian tìm rộng hơn nên có nhiều cơ hội gặp một con số tình cờ đẹp"
+      - "Như nhau, vì cùng số cấu hình và cùng nhiễu nên phần lạc quan bằng nhau"
+      - "Không đợt nào, vì điểm đo trên validation chứ không phải trên tập huấn luyện"
+    answer: 0
+    explanation: >-
+      Độ lạc quan tăng khi τ giảm. Ở A, các cấu hình cách nhau xa nên cái tốt nhất thắng thật; trong số đo của bài,
+      0,0014 bit so với 0,0135 ở nhóm hẹp với cùng k = 16. Không gian rộng không tự tạo ra may mắn, còn validation mất
+      tính trung thực ngay khi được dùng để chọn.
+
+  - id: halving-cost
+    type: numeric
+    prompt: >-
+      Successive halving với η = 4: 64 cấu hình chạy tới 100 bước, 16 cái tốt nhất đi tiếp tới 400 bước, 4 cái tốt
+      nhất đi tiếp tới 1 600 bước. Tổng số bước huấn luyện là bao nhiêu? Nhập số không có dấu phân cách.
+    answer: 16000
+    tolerance_pct: 0.5
+    unit: bước
+    explanation: >-
+      64 · 100 + 16 · (400 − 100) + 4 · (1 600 − 400) = 6 400 + 4 800 + 4 800 = 16 000, bằng 10 lần chạy trọn vẹn.
+      Tính 16 · 400 và 4 · 1 600 là đếm lại các bước đã chạy: lần chạy đi tiếp từ checkpoint, không bắt đầu lại.
+
+  - id: halving-wrong
+    type: single
+    prompt: >-
+      Nhật ký cũ của bạn có 400 cấu hình đã chạy trọn. Tương quan hạng giữa loss ở mốc sớm và loss cuối là 0,94 trên cả
+      400, nhưng gần 0 trong 40 cấu hình tốt nhất. Nên hiểu thế nào?
+    options:
+      - "Mốc này loại được cấu hình tệ, nhưng giữ quá ít ở đó sẽ dễ bỏ mất cái tốt nhất"
+      - "0,94 là rất cao, nên có thể giữ đúng một cấu hình ở mốc này mà không mất gì"
+      - "Tương quan gần 0 ở nhóm đầu chứng tỏ các cấu hình tốt thật ra như nhau"
+      - "Mốc này vô dụng, nên phải chạy trọn mọi cấu hình"
+    answer: 0
+    explanation: >-
+      Tương quan chung bị chi phối bởi khoảng cách giữa tệ và tốt. Trong bài, ở bài toán ít dữ liệu, hai con số là
+      0,94 và −0,01, và mốc đó làm mất cấu hình tốt nhất ở 6 trên 9 lần tìm. Các cấu hình tốt vẫn có thể khác nhau ở
+      cuối; mốc sớm chỉ không cho thấy điều đó. Loại phần tệ thì vẫn tiết kiệm được nhiều.
+
+  - id: table-validity
+    type: matching
+    prompt: Nối mỗi bảng kết quả với điều làm phép so sánh trong đó mất giá trị.
+    pairs:
+      - left: "Phương pháp mới 2,61, baseline 2,64; phương pháp mới đã thử 60 cấu hình, baseline 1"
+        right: "Số lần chỉnh khác nhau, một bên được chọn cái tốt nhất trong nhiều"
+      - left: "Trung bình 5 seed, ghi chú: 2 seed phân kỳ đã được bỏ ra"
+        right: "Chỉ những lần chạy sống sót được tính"
+      - left: "Hai dòng cách nhau một tháng, ở giữa code chấm điểm đã được sửa"
+        right: "Hai con số không cùng cách đánh giá"
+      - left: "Loss 2,60 sau 10 000 bước so với 2,66 sau 5 000 bước"
+        right: "Ngân sách huấn luyện khác nhau"
+    explanation: >-
+      Mỗi dòng thiếu một cột của bảng trong bài: số cấu hình đã thử, số seed hỏng, digest của tập đánh giá và code
+      chấm, số bước. Thêm seed không sửa được lỗi nào trong số này, vì chúng là sai số có hệ thống chứ không phải
+      nhiễu.

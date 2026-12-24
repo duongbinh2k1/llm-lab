@@ -1,0 +1,109 @@
+questions:
+  - id: release-order
+    type: ordering
+    prompt: >-
+      Xếp các bước phát hành theo thứ tự sao cho bước nào hỏng nửa chừng cũng không để người dùng nhận một bản dở
+      dang. Bước đầu tiên ở trên cùng.
+    items:
+      - "Tải các tệp lên một chỗ mới, rồi so digest của từng tệp"
+      - "Ghi phiên bản cùng nguồn gốc vào registry"
+      - "Chạy cổng trên đúng digest đó"
+      - "Chuyển alias canary, xác nhận mọi instance canary báo đúng digest rồi mới bắt đầu đếm lỗi"
+      - "Chuyển alias production khi canary cho kết quả tốt"
+      - "Xác nhận mọi instance báo digest mới, chờ bản mới ổn định, rồi mới gỡ bản cũ"
+    explanation: >-
+      Tệp phải có mặt đầy đủ trước khi có thứ gì trỏ tới nó, và cổng phải đo đúng digest sẽ phục vụ, nên phiên bản
+      được ghi trước cổng. Chuyển alias chưa phải là phát hành xong: instance có thể vẫn chạy bản cũ. Gỡ bản cũ là
+      bước cuối vì nó làm mất đường quay lại nhanh.
+
+  - id: gate-reading
+    type: multi
+    prompt: >-
+      Một bản quantization được so với bản gốc trên 200 câu. Kiểm định "có kém hơn không" cho p = 0,30, và nhóm muốn
+      phát hành vì "không có khác biệt có ý nghĩa". Những nhận xét nào đúng?
+    options:
+      - "Với 200 câu, một bản kém thật 2 điểm cũng thường cho kết quả như vậy"
+      - "Cần chọn trước một biên rồi đòi dữ liệu bác bỏ việc kém hơn biên đó"
+      - "p = 0,30 nghĩa là có 70 % khả năng hai bản tốt như nhau"
+      - "Nếu kiểm định không kém hơn không đạt với 200 câu, bản này chắc chắn kém"
+      - "Trung bình đạt vẫn chưa đủ: từng lát quan trọng cũng phải đạt"
+    answer: [0, 1, 4]
+    explanation: >-
+      Trong mô phỏng của bài, luật "không kém có ý nghĩa" cho qua 77,8 % số bản kém thật 2 điểm khi chỉ có 200 câu.
+      Kiểm định không kém hơn đặt gánh nặng chứng minh vào đúng chỗ. Nó không đạt thì mới chỉ là chưa đủ bằng chứng: ở
+      200 câu nó cũng chặn 78,5 % số bản tốt ngang. p-value không phải xác suất của giả thuyết (mục 3.3, bài 2).
+
+  - id: rollout-method
+    type: matching
+    prompt: Nối mỗi mục đích với cách làm hợp nhất.
+    pairs:
+      - left: "Xem bản mới có trả về JSON hỏng trên đầu vào thật không, không để ai nhận câu trả lời của nó"
+        right: "Shadow"
+      - left: "Dừng sớm nếu bản mới làm nhiều người dùng gặp lỗi hơn hẳn"
+        right: "Canary với luật dừng tuần tự"
+      - left: "Ước lượng tỉ lệ người dùng quay lại tăng bao nhiêu"
+        right: "A/B với cỡ mẫu chọn trước"
+      - left: "Chặn một bản kém đi ở tiếng Việt trước khi nó gặp người dùng"
+        right: "Cổng không kém hơn trên từng lát"
+    explanation: >-
+      Shadow thấy hành vi của mô hình nhưng không thấy phản ứng của người dùng. Canary trả lời câu "có nên dừng không"
+      và phần nhỏ của nó không đủ để ước lượng một cải thiện nhỏ; việc đó cần A/B. Kém đi ở một lát đã biết thì bắt
+      được trước khi phát hành, với giá rẻ nhất.
+
+  - id: canary-evidence
+    type: numeric
+    prompt: >-
+      Canary nhận 10 % người dùng; luật tuần tự đặt r = 3, là tỉ số giữa tỉ lệ người gặp lỗi ở canary và ở bản cũ.
+      Tới giờ có 6 người dùng gặp lỗi: 4 người thuộc canary, 2 người không. Tính S, tích các tỉ số khả năng. Trả lời
+      với một chữ số thập phân.
+    answer: 27.13
+    tolerance_pct: 1
+    explanation: >-
+      g = 0,1 · 3 / (0,1 · 3 + 0,9) = 0,25. Lỗi trong canary nhân 0,25 / 0,1 = 2,5; lỗi ngoài nhân 0,75 / 0,9 =
+      0,8333. Vậy S = 2,5^4 · 0,8333^2 = 39,06 · 0,694 = 27,1. Con số này vượt 1/0,05 = 20 nên canary bị rút, dù mới
+      có sáu lỗi: nếu canary vô hại, mỗi lỗi chỉ rơi vào nó với xác suất 0,1.
+
+  - id: canary-unit
+    type: single
+    prompt: >-
+      Một luật dừng tuần tự đúng về công thức, chia người dùng bằng hash, nhưng cập nhật S theo **từng request lỗi**.
+      Với các canary vô hại, nó rollback nhầm ở 16 % số lần thay vì dưới 5 %. Vì sao?
+    options:
+      - "Lỗi của một người dùng đi cùng nhau vào một phía, nên các request lỗi không độc lập"
+      - "Kiểm tra sau từng request là nhìn quá nhiều lần, nên phải chia nhỏ alpha theo số request"
+      - "Hash không ngẫu nhiên thật, nên tỉ lệ request vào canary không đúng bằng f"
+      - "Có nhiều request hơn người dùng, nên S lớn nhanh hơn dù các lỗi độc lập"
+    answer: 0
+    explanation: >-
+      Chứng minh cần mỗi lỗi mới rơi vào canary với xác suất f bất kể các lỗi trước. Một người hay lỗi rơi vào canary
+      thì mọi lỗi của người đó cũng ở đó. Chỉ tính lỗi đầu tiên của mỗi người khôi phục điều kiện ấy (3,9 % trong mô
+      phỏng). Số lần nhìn không phải vấn đề: bất đẳng thức Ville đúng cho mọi thời điểm, và nhiều dữ liệu độc lập hơn
+      không phá nó.
+
+  - id: psi-noise
+    type: numeric
+    prompt: >-
+      Tập tham chiếu rất lớn (coi như vô hạn), histogram 10 khoảng, lát hiện tại có 150 request độc lập. Không có
+      drift. PSI trung bình xấp xỉ bao nhiêu? Trả lời bằng số thập phân.
+    answer: 0.06
+    tolerance_pct: 3
+    explanation: >-
+      E[PSI] ≈ (B − 1)(1/n + 1/m) = 9 · (0 + 1/150) = 0,06. Chỉ riêng nhiễu lấy mẫu đã đưa PSI lên hơn nửa ngưỡng
+      truyền miệng 0,1. Với 15 000 request con số này là 0,0006, nên cùng một ngưỡng không thể dùng cho cả hai lát.
+
+  - id: monitor-diagnosis
+    type: matching
+    prompt: Nối mỗi quan sát với nguyên nhân hợp nhất.
+    pairs:
+      - left: "PSI của độ dài prompt tăng vọt, độ đúng trên mẫu có nhãn vẫn như cũ"
+        right: "Người dùng gửi loại request khác mà mô hình vẫn làm tốt"
+      - left: "Văn bản đầu vào không đổi, độ tin giảm mạnh ngay sau lần phát hành"
+        right: "Tokenizer hay template không khớp với trọng số"
+      - left: "Mọi phân phối đều ổn, độ đúng trên mẫu có nhãn tụt"
+        right: "Câu trả lời đúng cho cùng một đầu vào đã thay đổi"
+      - left: "PSI vượt 0,1 mỗi vài ngày ở đúng một lát 100 request, rồi tự hết"
+        right: "Nhiễu lấy mẫu của một lát nhỏ"
+    explanation: >-
+      Drift đầu vào và chất lượng là hai chuyện khác nhau: trong bài, request dài hơn làm độ đúng tăng. Lỗi khớp giữa
+      tokenizer và trọng số không để lại dấu ở văn bản đầu vào. Khi ý nghĩa của nhãn đổi, chỉ nhãn mới cho thấy. Và ở
+      100 request, PSI vượt 0,1 ở 31 % số lần dù không có gì xảy ra.
