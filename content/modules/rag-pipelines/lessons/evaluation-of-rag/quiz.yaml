@@ -1,0 +1,109 @@
+questions:
+  - id: miss-accuracy
+    type: numeric
+    prompt: >-
+      Một hệ thống RAG đúng 66 % câu hỏi. Bộ truy hồi đưa được bằng chứng vào context ở 75 % câu, và trên các câu đó hệ
+      thống đúng 80 %. Trên các câu mà truy hồi trượt, nó đúng bao nhiêu phần trăm?
+    answer: 24
+    tolerance_pct: 1
+    explanation: >-
+      0,66 = 0,75 · 0,80 + 0,25 · x, nên x = 0,06/0,25 = 24 %. Các câu này được trả lời mà không có bằng chứng: từ trí nhớ
+      hay do đoán. Nếu bằng chứng nào cũng được tìm thấy và độ chính xác khi trúng vẫn là 80 %, hệ thống lên được khoảng
+      80 %; 20 % còn lại không sửa được chỉ bằng cách tìm thêm bằng chứng.
+
+  - id: four-cells
+    type: matching
+    prompt: >-
+      Ghép mỗi câu trả lời với chẩn đoán đúng. Context của cả bốn trường hợp đều do hệ thống truy hồi.
+    pairs:
+      - left: "Đúng với thực tế, và đoạn được dẫn nói đúng điều đó"
+        right: "Hệ thống hoạt động như mong muốn"
+      - left: "Đúng với thực tế, nhưng không đoạn nào trong context nói điều đó"
+        right: "Mô hình trả lời từ trí nhớ; người dùng không kiểm chứng được"
+      - left: "Sai với thực tế, và đoạn được dẫn nói đúng như câu trả lời"
+        right: "Tài liệu trong kho sai hoặc đã cũ"
+      - left: "Sai với thực tế, và không đoạn nào trong context nói điều đó"
+        right: "Mô hình bịa ra câu trả lời"
+    explanation: >-
+      Đúng và có căn cứ là hai phép đo khác nhau. Ô thứ ba cần sửa kho, không sửa mô hình; chỉ đo độ có căn cứ thì ô này
+      trông hoàn hảo. Ô thứ hai làm độ chính xác trông tốt trên bộ câu hỏi phổ biến, rồi hỏng trên dữ liệu nội bộ mà mô hình
+      chưa từng thấy.
+
+  - id: citation-count
+    type: numeric
+    prompt: >-
+      Câu trả lời có hai câu. Câu thứ nhất dẫn [1][2]: chỉ khi đọc cả hai đoạn mới suy ra được nó. Câu thứ hai dẫn [3][4][5]:
+      đoạn 3 một mình là đủ, còn 4 và 5 không liên quan gì. Precision của trích dẫn theo định nghĩa trong bài là bao nhiêu?
+    answer: 0.6
+    tolerance_pct: 1
+    explanation: >-
+      Cả hai câu có recall 1. Đoạn 1 và 2 không đủ khi đứng một mình, nhưng bỏ đoạn nào thì câu thứ nhất cũng mất căn cứ, nên
+      cả hai có ích. Đoạn 3 có ích. Đoạn 4 và 5 không hỗ trợ được câu thứ hai, và bỏ chúng thì đoạn 3 vẫn đủ. Vậy 3/5 = 0,6.
+
+  - id: risk-curve
+    type: code_output
+    prompt: >-
+      Mỗi cặp là (độ tin, đúng hay không), đã xếp giảm dần theo độ tin. Đoạn code sau in ra gì?
+    code: |
+      answers = [(0.95, True), (0.90, False), (0.80, True), (0.70, True), (0.60, True), (0.40, False)]
+      best = None
+      wrong = 0
+      for i, (confidence, correct) in enumerate(answers, start=1):
+          wrong += not correct
+          if wrong / i <= 0.25:
+              best = (confidence, i)
+      print(best)
+    answers:
+      - "(0.6, 5)"
+    explanation: >-
+      Rủi ro lần lượt là 0; 1/2; 1/3; 1/4; 1/5; 2/6. Điều kiện 0,25 đúng ở vị trí 1, 4 và 5, và lần cuối là vị trí 5, với
+      ngưỡng 0,60: trả lời 5 trên 6 câu. Dừng ở chỗ đầu tiên vượt 0,25 thì chỉ trả lời một câu, vì đường rủi ro không đơn
+      điệu.
+
+  - id: small-model
+    type: multi
+    prompt: Dựa vào các thí nghiệm trên mô hình nhỏ trong bài, những kết luận nào được dữ liệu ủng hộ?
+    options:
+      - "Một bản có độ chính xác cao hơn vẫn có thể bịa nhiều hơn"
+      - "Cùng 16 đoạn với nhiễu khó, một bản mất chưa tới 2 điểm phần trăm còn bản khác mất hơn 25"
+      - "Mọi LLM đều yếu nhất khi đoạn đúng đứng đầu context"
+      - "Mô hình đọc kém hơn ở những vị trí mà đoạn đúng hiếm khi đứng lúc huấn luyện, và huấn luyện lâu hơn thu hẹp khoảng cách đó"
+      - "Một bộ test không có mâu thuẫn giữa kho và trí nhớ sẽ phát hiện mô hình bỏ qua context"
+    answer: [0, 1, 3]
+    explanation: >-
+      Bản luôn có đáp án lúc huấn luyện đạt 0,897 so với 0,797 của bản gốc, nhưng bịa 10 % số câu. So với khi chỉ có
+      đoạn đúng, nhiễu khó đưa bản gốc xuống 0,983 và bản học non xuống 0,739. Huấn luyện với đoạn đúng thường đứng đầu
+      cho 0,708 ở cuối sau 1 500 bước và 0,890 sau 3 000, so với 0,984 và 0,993 của bản gốc. Chỗ yếu ở đầu của bản gốc
+      biến mất khi huấn luyện lâu hơn, và Liu và cộng sự thấy GPT-3.5-Turbo yếu nhất ở giữa. Khi không có mâu thuẫn, mọi
+      bản đều đúng gần tuyệt đối trên thực thể đã nhớ, kể cả bản bỏ qua context khi nó nói khác trí nhớ.
+
+  - id: rogan-gladen
+    type: numeric
+    prompt: >-
+      Bộ chấm tự động cho đạt 640 trên 1 000 câu trả lời. So với người, nó có độ nhạy 0,85 và độ đặc hiệu 0,75. Tỉ lệ đúng
+      ước lượng sau khi hiệu chỉnh là bao nhiêu phần trăm?
+    answer: 65
+    tolerance_pct: 0.5
+    explanation: >-
+      (0,64 + 0,75 − 1)/(0,85 + 0,75 − 1) = 0,39/0,60 = 65 %. Hai loại sai số gần như bù nhau ở đây: 0,65 · 0,15 = 9,75 % câu
+      đúng bị đánh trượt, 0,35 · 0,25 = 8,75 % câu sai được cho đạt. Ở một hệ thống tốt hơn, chẳng hạn đúng 90 %, cùng bộ
+      chấm này sẽ báo 0,9 · 0,85 + 0,1 · 0,25 = 79 %.
+
+  - id: calibration-choice
+    type: multi
+    prompt: >-
+      Bạn ước lượng tỉ lệ đúng khoảng 90 % bằng một bộ chấm có độ nhạy 0,9 và độ đặc hiệu 0,8. Có 200 câu do người chấm, lấy ngẫu
+      nhiên từ chính tập đang đo, và 1 000 câu chấm tự động. Những phát biểu nào đúng?
+    options:
+      - "Khoảng Rogan–Gladen phải tính cả sai số của 200 câu hiệu chuẩn"
+      - "Chấm tự động 100 000 câu thay vì 1 000 sẽ làm khoảng hẹp đi khoảng mười lần"
+      - "Dùng thẳng 200 nhãn người cho khoảng hẹp hơn khoảng Rogan–Gladen, và gộp nhãn với phán quyết của bộ chấm còn hẹp hơn nữa"
+      - "Nếu hệ thống mới viết dài hơn hẳn, nên đo lại độ nhạy và độ đặc hiệu trên câu trả lời của nó"
+      - "Nếu độ nhạy cộng độ đặc hiệu ước lượng được nhỏ hơn 1, cứ lấy trị tuyệt đối của mẫu số"
+    answer: [0, 2, 3]
+    explanation: >-
+      Số hạng lớn nhất của phương sai đến từ mẫu hiệu chuẩn, và nó không giảm khi chấm thêm: trong bảng, độ rộng chỉ đi
+      từ 0,135 xuống 0,122, còn 200 nhãn người cho 0,083 và ước lượng gộp cho 0,071. Thứ tự này tùy tỉ lệ đúng và bộ
+      chấm: ở tỉ lệ 70 %, một bộ chấm tốt hơn (0,95; 0,9) làm Rogan–Gladen thắng nhãn người (0,105 so với 0,127). Bộ chấm có
+      thể đổi hành vi theo độ dài. Mẫu số không dương nghĩa là bộ chấm không mang thông tin dùng được, và mọi con số
+      tính tiếp đều vô nghĩa.

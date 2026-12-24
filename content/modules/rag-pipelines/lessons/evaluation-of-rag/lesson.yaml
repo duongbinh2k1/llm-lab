@@ -1,0 +1,11 @@
+id: evaluation-of-rag
+title: Đánh giá RAG
+summary: "Một con số độ chính xác không nói lỗi nằm ở đâu: chạy cùng mô hình sinh với context truy hồi, context có bằng chứng và không context để tách lỗi truy hồi khỏi lỗi sinh; đúng khác với có căn cứ; recall và precision của trích dẫn; câu không có đáp án trong kho, từ chối và đường rủi ro theo độ phủ. Nhiễu, số đoạn, vị trí và mâu thuẫn với trí nhớ được đo trên một GPT nhỏ, đặt cạnh những gì các bài báo đo trên mô hình thật. Cuối cùng, bộ chấm tự động là một dụng cụ có sai số: suy ra công thức hiệu chỉnh Rogan–Gladen với phương sai của nó, kiểm tra khoảng tin cậy bằng mô phỏng, kể cả chỗ nó hỏng, và gộp nhãn người với phán quyết của bộ chấm."
+estimated_minutes: 130
+objectives:
+  - Tách lỗi của một hệ thống RAG thành phần do truy hồi và phần do mô hình sinh.
+  - Phân biệt câu trả lời đúng với câu trả lời được context hỗ trợ, và tính recall, precision của trích dẫn.
+  - Tính và đọc đường rủi ro theo độ phủ, và chọn ngưỡng từ chối.
+  - Thiết kế phép đo cho nhiễu, vị trí và mâu thuẫn với trí nhớ, và giới hạn kết luận vào mô hình đã đo.
+  - Suy ra công thức hiệu chỉnh một tỉ lệ do bộ chấm báo, với khoảng tính cả mẫu hiệu chuẩn, và biết khi nào nên dùng thẳng nhãn người hay gộp hai nguồn.
+exercises: [rag-evaluation]

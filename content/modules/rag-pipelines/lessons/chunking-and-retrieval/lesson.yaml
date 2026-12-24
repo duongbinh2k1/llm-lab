@@ -1,0 +1,12 @@
+id: chunking-and-retrieval
+title: Chunking và truy hồi
+summary: "Đường đi từ một tài liệu tới prompt: cửa sổ cố định và phần chồng, cắt theo cấu trúc với offset và đường dẫn tiêu đề, vì sao phải so các cách cắt ở cùng số token context chứ không cùng k, đo trên 105 bài học của Lab, dưới bốn luật chọn bằng chứng; tìm bằng chunk nhỏ rồi đọc đoạn lớn; gộp và lắp context trong một ngân sách; prompt có đánh số nguồn, token đặc biệt trong tài liệu là chữ thường, trích dẫn được kiểm tra; giữ chỉ mục khớp với tài liệu bằng hash, và lọc quyền truy cập trước khi xếp hạng."
+estimated_minutes: 130
+objectives:
+  - Tính xác suất một bằng chứng nằm trọn trong một cửa sổ, và cái giá của phần chồng.
+  - Cắt tài liệu theo cấu trúc mà vẫn giữ offset và đường dẫn tiêu đề.
+  - So sánh các cách cắt ở cùng số token context, với khoảng cặp bootstrap theo cụm, và chỉ giữ kết luận còn đúng khi đổi cách gắn nhãn.
+  - Lắp context trong một ngân sách token, gộp phần trùng và tính cả chi phí của tiêu đề.
+  - Dựng prompt mà nội dung tài liệu không tạo được token đặc biệt hay nguồn giả, và kiểm tra trích dẫn.
+  - Đồng bộ chỉ mục khi tài liệu, quyền truy cập hay mô hình embedding thay đổi.
+exercises: [rag-context]

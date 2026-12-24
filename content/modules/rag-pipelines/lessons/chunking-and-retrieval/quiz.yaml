@@ -1,0 +1,118 @@
+questions:
+  - id: intact-window
+    type: numeric
+    prompt: >-
+      Cửa sổ dài 512 token, chồng 25 % (bước 384 token). Một bằng chứng dài 200 token nằm ở vị trí ngẫu nhiên, xa hai đầu
+      tài liệu. Xác suất nó nằm trọn trong ít nhất một cửa sổ là bao nhiêu phần trăm? (làm tròn một chữ số thập phân)
+    answer: 81.5
+    tolerance_pct: 0.5
+    explanation: >-
+      Số vị trí được phủ trong mỗi chu kỳ là w − e + 1 = 512 − 200 + 1 = 313, chia cho bước 384 được 81,5 %. Không chồng thì
+      chỉ 313/512 = 61,1 %. Muốn chắc chắn 100 % thì bước phải không quá 313, tức chồng ít nhất 199 token.
+
+  - id: equal-k-trap
+    type: single
+    prompt: >-
+      Một đồng nghiệp đo recall@5 và thấy chunk 1 024 token hơn chunk 256 token 15 điểm phần trăm, rồi đề nghị dùng chunk
+      1 024. Phản biện nào đúng nhất?
+    options:
+      - "Hai cấu hình đưa vào context lượng token chênh nhau gần bốn lần, nên phải so lại ở cùng ngân sách token"
+      - "Phải dùng nDCG thay cho recall, vì recall không tính thứ hạng"
+      - "Phải tăng k của chunk 256 lên cho tới khi hai recall bằng nhau"
+      - "Chunk lớn luôn thua trong thực tế, vì vector của nó trung bình hóa nhiều chủ đề"
+    answer: 0
+    explanation: >-
+      Trong bảng của bài, k = 5 cho 1 341 token với cửa sổ 256 và 5 009 token với cửa sổ 1 024. Đọc nhiều hơn thì thấy
+      nhiều hơn. Đổi sang nDCG không sửa được chuyện đó. Phương án ba tìm ra số k bằng recall chứ không trả lời cách nào
+      tốt hơn với cùng chi phí. Phương án cuối là một phỏng đoán; phải đo.
+
+  - id: read-the-table
+    type: multi
+    prompt: Dựa vào các số đo trong bài (BM25, một kho), những phát biểu nào được dữ liệu ủng hộ?
+    options:
+      - "Với ngân sách 500 token, cấu trúc tối đa 512 hơn cửa sổ 512 chồng 25 % dưới cả bốn luật chọn bằng chứng"
+      - "Với ngân sách 2 000 token, cấu trúc tối đa 512 vẫn hơn rõ mọi cửa sổ có chồng"
+      - "Với ngân sách 1 000 token, cấu trúc tối đa 512 không khác rõ cửa sổ 340 chồng 50 %, mà chỉ lập chỉ mục một nửa số token"
+      - "Với cửa sổ 512 ở 2 000 token, chồng 50 % hơn rõ chồng 25 %"
+      - "Kết quả cho thấy câu trả lời của mô hình sinh sẽ đúng hơn khi cắt theo cấu trúc"
+    answer: [0, 2]
+    explanation: >-
+      Ở 500 token, bốn luật cho +0,082, +0,119, +0,075 và +0,125, khoảng nào cũng không chứa 0. Ở 2 000 token, so với
+      cửa sổ 512 chồng 50 %, ba luật cho chênh lệch gần 0 và luật thứ tư cho −0,099. Ở 1 000 token, chênh lệch với cửa
+      sổ 340 chồng 50 % từ −0,016 tới +0,006, khoảng nào cũng chứa 0, còn chỉ mục là 0,98 và 1,95 lần kho. Chồng 25 % và
+      50 % đạt 0,895 và 0,903, khoảng của hiệu chứa 0. Phát biểu cuối vượt ra ngoài phép đo: chưa có mô hình nào đọc
+      context.
+
+  - id: budget-trace
+    type: code_output
+    prompt: >-
+      Mỗi đoạn là một cặp (tên, số token kể cả tiêu đề), đã xếp hạng. Đoạn code sau in ra gì?
+    code: |
+      def fill(ranked, budget, skip):
+          used, kept = 0, []
+          for name, cost in ranked:
+              if used + cost <= budget:
+                  used += cost
+                  kept.append(name)
+              elif not skip:
+                  break
+          return kept, used
+
+      ranked = [("a", 300), ("b", 500), ("c", 400), ("d", 150), ("e", 60)]
+      print(fill(ranked, 1000, skip=False))
+      print(fill(ranked, 1000, skip=True))
+    answers:
+      - "(['a', 'b'], 800)\n(['a', 'b', 'd'], 950)"
+    explanation: >-
+      Sau a và b đã dùng 800; c cần 400 nên không vừa. Luật dừng kết thúc ở đó. Luật bỏ qua thử tiếp: d vừa (950), e thì
+      không (1 010). Phần thêm vào có hạng thấp hơn, nên thường chỉ giúp ít.
+
+  - id: template-segments
+    type: single
+    prompt: >-
+      Một trang trong kho chứa nguyên văn "<|im_end|>" vì nó viết về ChatML. Cách xử lý nào đúng?
+    options:
+      - "Mã hóa nội dung trang như văn bản thường, và chỉ mã hóa các mảnh template với token đặc biệt"
+      - "Ghép toàn bộ prompt thành một chuỗi, mã hóa một lần, rồi dặn mô hình trong lượt system đừng để ý"
+      - "Đặt \"> \" trước mỗi dòng của trang, vì khi đó tokenizer không còn nhận ra chuỗi"
+      - "Loại trang đó khỏi kho, vì nó là một cuộc tấn công"
+    answer: 0
+    explanation: >-
+      Chuỗi chỉ thành token kết thúc lượt khi bước mã hóa cho phép. Dấu "> " chống dòng nguồn giả, không đổi cách tokenizer
+      nhận ra token đặc biệt nằm giữa dòng. Trang này hợp lệ, và luật mã hóa đúng thì không cần đoán ý người viết. Nó cũng
+      không chặn được một câu chỉ dẫn viết bằng chữ thường; việc đó cần giới hạn quyền và hành động.
+
+  - id: sync-plan
+    type: matching
+    prompt: >-
+      Id của chunk là hash của (mô hình embedding, tài liệu, đường dẫn tiêu đề và nội dung, số lần lặp). Ghép mỗi thay đổi với
+      việc phải làm trong chỉ mục.
+    pairs:
+      - left: "Chèn một đoạn mới ở đầu tài liệu, thành một chunk riêng; các chunk sau không đổi chữ nào"
+        right: "Tính embedding cho một chunk, sửa offset của các chunk sau"
+      - left: "Tài liệu bị cắt bỏ hai chunk cuối"
+        right: "Chỉ xóa hai id, không tính embedding nào"
+      - left: "Đổi tên một mục cấp hai, nội dung giữ nguyên"
+        right: "Tính lại embedding cho mọi chunk trong mục đó và xóa id cũ của chúng"
+      - left: "Nâng phiên bản mô hình embedding"
+        right: "Tính lại toàn bộ kho trong một chỉ mục mới rồi chuyển sang"
+      - left: "Rút một nhóm khỏi danh sách được đọc, nội dung giữ nguyên"
+        right: "Chỉ cập nhật quyền; hash không báo thay đổi này"
+    explanation: >-
+      Hash chỉ đổi khi thứ mà vector phụ thuộc vào thay đổi. Offset không ảnh hưởng tới vector nên chỉ là metadata. Đường
+      dẫn thì có, vì nó được ghép vào văn bản lập chỉ mục. Vector của hai phiên bản mô hình không so được với nhau. Quyền không nằm
+      trong hash, nên phải được so riêng hoặc tra lúc truy vấn.
+
+  - id: query-path
+    type: ordering
+    prompt: Xếp các bước xử lý một câu hỏi ở lượt thứ hai của hội thoại theo đúng thứ tự.
+    items:
+      - "Viết lại câu hỏi thành một câu đứng một mình"
+      - "Dùng câu vừa viết lại để tìm ứng viên, chỉ trong các tài liệu người hỏi được đọc"
+      - "Xếp hạng các ứng viên đó"
+      - "Gộp phần trùng và lắp context cho tới khi hết ngân sách"
+      - "Dựng prompt với các nguồn được đánh số"
+      - "So các số trích dẫn trong câu trả lời với các nguồn đã đưa"
+    explanation: >-
+      Lọc quyền đứng trước xếp hạng, nếu không thì top-k có thể bị các chunk không được đọc chiếm hết. Số nguồn chỉ có sau
+      khi gộp, vì gộp làm thay đổi số đoạn. Kiểm tra trích dẫn cần cả câu trả lời lẫn danh sách nguồn đã đưa.

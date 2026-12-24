@@ -1,0 +1,14 @@
+id: rag-pipelines
+title: RAG từ đầu tới cuối
+summary: "Đưa kiến thức ngoài trọng số vào câu trả lời, và biết câu trả lời đó đáng tin tới đâu. Bài 1 đi từ tài liệu tới prompt: cắt theo cửa sổ và theo cấu trúc, so ở cùng số token context trên các bài học của Lab, lắp context trong ngân sách, prompt có đánh số nguồn, đồng bộ chỉ mục và quyền truy cập. Bài 2 đo kết quả: tách lỗi truy hồi khỏi lỗi sinh, đúng khác với có căn cứ, từ chối và rủi ro, các thí nghiệm có kiểm soát trên một GPT nhỏ, và hiệu chỉnh con số của một bộ chấm tự động có sai số."
+section: rag-pipelines
+tag: CORE
+estimated_hours: 4
+prerequisites: [probability-information, numpy-arrays, statistics-experiments, model-evaluation, tokenization-bpe, mini-gpt, pretraining-scaling, retrieval]
+lessons: [chunking-and-retrieval, evaluation-of-rag]
+milestones:
+  - Viết đường đi từ tài liệu Markdown tới một prompt có nguồn được đánh số, giữ offset và không để nội dung tài liệu tạo token đặc biệt.
+  - Cắt tài liệu theo cửa sổ và theo cấu trúc, lắp context trong một ngân sách token, và đọc đúng một phép so các cách cắt ở cùng số token context.
+  - Lập kế hoạch đồng bộ một chỉ mục bằng hash, kể cả khi tài liệu bị rút ngắn, bị xóa hay đổi mô hình embedding, và lọc quyền trước khi xếp hạng.
+  - Tách lỗi truy hồi khỏi lỗi sinh, tính recall và precision của trích dẫn, và chọn ngưỡng từ chối từ đường rủi ro theo độ phủ.
+  - Hiệu chỉnh tỉ lệ do một bộ chấm tự động báo, với khoảng tin cậy tính cả mẫu hiệu chuẩn.

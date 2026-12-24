@@ -1,0 +1,55 @@
+id: rag-context
+title: Từ tài liệu tới prompt có nguồn
+kind: implement
+runner: python
+timeout_s: 30
+instructions: |
+  Hoàn thành `rag_context.py`, chỉ dùng thư viện chuẩn. Có sẵn và đúng: các dataclass `Block`, `Chunk`, `SyncPlan`,
+  `Segment`, `CitationReport`, các hằng số, `count_words`, `indexed_text`, `_lines`, `_marker` và `_has_heading`. Docstring
+  của mỗi hàm là đặc tả đầy đủ. Không sửa dữ liệu vào. Mọi chunk và mọi đoạn đã gộp phải thỏa
+  `document[start:end] == text`.
+
+  **Cắt**
+  - `fixed_windows(doc_id, text, size, overlap)`: cửa sổ `size` từ (tách bằng khoảng trắng), bước `size - overlap`. Dừng ở
+    cửa sổ đầu tiên chạm tới từ cuối. Tài liệu không có từ nào thì không có cửa sổ. `ValueError` trừ khi `size >= 1` và
+    `0 <= overlap < size`.
+  - `split_blocks(text)`: các khối không được cắt, theo thứ tự. Trong code và công thức, tiêu đề và dòng trống không có ý
+    nghĩa gì; khối còn để ngỏ chạy tới dòng cuối cùng không trống. Tiêu đề cấp n thay mọi tiêu đề cấp >= n. Tiêu đề
+    không nằm trong khối nào.
+  - `chunk_document(doc_id, text, max_tokens, count_tokens)`: gói các khối liền nhau của một mục khi
+    `count_tokens(text[đầu chunk:cuối khối]) <= max_tokens`. Đường dẫn tiêu đề không tính vào đây.
+    Không gói qua một tiêu đề, kể cả khi hai mục trùng tên. Khối quá dài đứng một mình. `ValueError` khi `max_tokens < 1`.
+
+  **Chỉ mục**
+  - `chunk_ids(chunks, model)`: SHA-256 của chuỗi JSON ghi trong docstring. Hai chunk giống hệt nhau trong một tài liệu có id
+    khác nhau nhờ số lần lặp; offset không ảnh hưởng tới id.
+  - `plan_sync(stored, chunks, model)`: `embed` (id mới), `move` (id cũ, offset khác), `delete` (id không còn chunk nào sinh
+    ra). Hai danh sách đầu theo thứ tự của `chunks`, danh sách cuối theo thứ tự của `stored`.
+  - `search_allowed(scores, chunks, readers, groups, k)`: top-k **trong** các chunk mà người dùng được phép đọc. Hòa điểm thì
+    chunk đứng trước trong `chunks` thắng. Tài liệu không có trong `readers` là không được đọc. `ValueError` khi
+    `k < 1` hay số điểm khác số chunk.
+
+  **Context và prompt**
+  - `render_passage(number, passage)`: dòng `[số] đường dẫn` (không có tiêu đề nào thì dùng `doc_id`), rồi mỗi dòng nội dung
+    sau `"> "`, kể cả dòng trống. Dòng được tách bằng `str.splitlines()`; chỗ xuống dòng trong đường dẫn hay `doc_id` thành
+    một dấu cách.
+  - `add_passage(passages, chunk, document)`: gộp `chunk` với mọi đoạn nó chạm tới (cùng tài liệu, cùng đường dẫn, chồng nhau,
+    nối liền nhau, hoặc chỉ cách nhau khoảng trắng). Đoạn gộp đứng ở chỗ của đoạn đầu tiên trong số đó. Không chạm đoạn nào thì thêm vào
+    cuối.
+  - `assemble_context(ranked, texts, budget, count_tokens)`: đưa từng chunk qua `add_passage`; giữ lại khi **toàn bộ**
+    context, tính trên các đoạn đã dựng và đánh số từ 1, vẫn không quá `budget`. Chunk không vừa thì bỏ qua rồi thử chunk
+    sau. `ValueError` khi `budget < 0`.
+  - `render_prompt(instructions, passages, question)`: đúng sáu mảnh; chỉ ba mảnh template có `is_template=True`.
+  - `check_citations(answer, n_passages)`: số trích dẫn hợp lệ, số không tồn tại (theo lần xuất hiện đầu, không lặp), và các
+    câu không có trích dẫn. Câu kết thúc sau `.`, `!`, `?` hoặc ở cuối dòng, nên mỗi dòng của một danh sách cần nguồn
+    riêng, dấu `[n]` phải đứng trước dấu chấm, và số thứ tự như `1.` ở đầu dòng bị tính là một câu thiếu nguồn.
+    `ValueError` khi `n_passages < 0`.
+
+  Chạy `python rag_context.py` để xem một tài liệu nhỏ đi hết đường, từ chunk tới prompt và kết quả kiểm tra trích dẫn.
+files: [rag_context.py]
+hints:
+  - "fixed_windows: re.finditer(r\"\\S+\", text) cho vị trí của từng từ; nội dung cửa sổ là lát cắt của text, không phải các từ nối lại."
+  - "split_blocks: giữ start, end và dấu đang chờ đóng. Khi đang trong code hay công thức, chỉ kiểm tra dấu đóng rồi continue, trước mọi luật khác."
+  - "chunk_ids: một dict đếm số lần đã gặp của cặp (doc_id, indexed_text(chunk)); json.dumps([model, doc_id, văn bản, số lần], ensure_ascii=False).encode()."
+  - "add_passage: phần giữa hai đoạn a và b là document[min(a.end, b.end):max(a.start, b.start)], rỗng khi chúng chồng nhau. Một chunk có thể nối nhiều đoạn, nên hãy gom tất cả trước khi gộp."
+  - "assemble_context: dựng danh sách ứng viên mới, tính chi phí của cả danh sách, rồi mới quyết định thay danh sách cũ. Đừng cộng dồn chi phí từng chunk, vì gộp làm mất một tiêu đề và phần trùng."

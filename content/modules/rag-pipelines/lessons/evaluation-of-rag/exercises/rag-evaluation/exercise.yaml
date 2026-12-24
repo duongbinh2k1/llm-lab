@@ -1,0 +1,49 @@
+id: rag-evaluation
+title: Đo một hệ thống RAG
+kind: implement
+runner: python
+timeout_s: 30
+instructions: |
+  Hoàn thành `rag_evaluation.py` bằng NumPy. Có sẵn và đúng: các dataclass kết quả, `Z95`, `_check_aligned` (kiểm tra các
+  mảng một chiều, không rỗng, cùng độ dài) và `_clip`. Docstring của mỗi hàm là đặc tả đầy đủ. Các mảng
+  `correct`, `supported`, `hit`, ... là mảng bool, mỗi câu hỏi một phần tử. Không sửa dữ liệu vào.
+
+  **Lỗi nằm ở đâu**
+  - `decompose(retrieved, gold, closed_book, hit)`: độ chính xác với ba context, tỉ lệ trúng, độ chính xác riêng trên câu
+    trúng và câu trượt (`nan` khi không có câu nào), và hai khoản mất: `retrieval_loss = gold - retrieved`,
+    `generation_loss = 1 - gold`.
+  - `outcome_shares(correct, supported, abstained)`: năm phần có tổng bằng 1. Câu từ chối chỉ được tính là từ chối, dù hai cờ
+    kia là gì.
+  - `citation_scores(statements, supports)`: `(recall, precision)` theo định nghĩa của ALCE trong docstring. Số trích dẫn
+    lặp trong một câu tính một lần. Không gọi `supports` với tập rỗng. Precision là 0 khi không có trích dẫn nào.
+    `ValueError` khi không có câu nào.
+
+  **Khi nào nên từ chối**
+  - `risk_coverage(correct, confidence)`: mỗi giá trị độ tin **khác nhau** cho một điểm, từ cao xuống thấp; các câu cùng độ
+    tin vào cùng lúc. `ValueError` khi có `nan`.
+  - `area_under_risk(curve)`: tổng của rủi ro nhân với phần độ phủ mà điểm đó thêm vào.
+  - `pick_threshold(curve, max_risk)`: ngưỡng có độ phủ lớn nhất mà rủi ro `<= max_risk`, hoặc `None`. Đường rủi ro không
+    đơn điệu.
+
+  **Bộ chấm tự động**
+  - `cohen_kappa(first, second)`: bao nhiêu lớp cũng được. `ValueError` khi cả hai chỉ dùng đúng một nhãn chung.
+  - `calibrate_judge(judge, human)`: độ nhạy trên các câu người chấm đúng, độ đặc hiệu trên các câu người chấm sai.
+    `ValueError` khi thiếu một trong hai loại.
+  - `corrected_rate(n_accepted, n_judged, calibration, z=Z95)`: ước lượng Rogan–Gladen và khoảng delta tính cả hai mẫu. Khoảng
+    đặt quanh ước lượng **chưa** cắt, phương sai dùng ước lượng **đã** cắt về [0, 1]. `ValueError` khi số đếm vô lý hoặc độ nhạy
+    + độ đặc hiệu không quá 1.
+  - `interval_coverage(true_rate, truth, n_judged, repetitions, rng)`: mô phỏng độ phủ của khoảng đó, đúng thứ tự rút số
+    ghi trong docstring. Lần mô phỏng mà `corrected_rate` báo lỗi được đếm là không dùng được và không phủ. `ValueError` khi
+    `repetitions < 1`.
+
+  Mọi hàm nhận mảng đều báo `ValueError` khi `_check_aligned` từ chối chúng.
+
+  Chạy `python rag_evaluation.py` để xem một tỉ lệ được hiệu chỉnh, và độ phủ của khoảng khi bộ chấm tốt, yếu và gần như
+  tung đồng xu.
+files: [rag_evaluation.py]
+hints:
+  - "outcome_shares: answered = ~abstained, rồi mỗi ô là trung bình của (answered & điều kiện 1 & điều kiện 2)."
+  - "citation_scores: frozenset(statement.citations) bỏ số lặp. Mẫu số của precision là tổng số trích dẫn của mọi câu, kể cả câu có recall 0. Với từng số được dẫn, xét tập các số còn lại; khi tập đó rỗng thì không được gọi supports với nó."
+  - "risk_coverage: argsort(-confidence, kind=\"stable\"), cumsum số câu sai, rồi chỉ giữ vị trí cuối của mỗi nhóm có cùng độ tin."
+  - "cohen_kappa: np.union1d của hai mảng cho mọi nhãn đã dùng. Chỉ báo lỗi khi hợp đó có đúng một nhãn; một người chấm không đổi nhãn vẫn có kappa bằng 0."
+  - "corrected_rate: tính p, J, ước lượng chưa cắt; cắt nó; rồi phương sai. Với 830/1000, độ nhạy 0,9 và độ đặc hiệu 0,8 thì ước lượng là 0,9."
