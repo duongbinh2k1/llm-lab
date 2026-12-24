@@ -93,4 +93,4 @@ questions:
       Với lớp rất hiếm, AUC gần như không phụ thuộc tỉ lệ lớp nên che mất precision thấp (AUC 0,86 nhưng precision
       khoảng 7 % ở recall 0,5 khi tỉ lệ 1 %). Khi xác suất được dùng như xác suất, cần quy tắc chấm điểm đúng.
       pass@k không chệch dùng hết n mẫu mỗi bài. Bộ chấm LLM là một bộ phân loại; kappa trừ phần đồng ý tình cờ và
-      đảo thứ tự lộ ra thiên lệch vị trí.
+      đảo thứ tự lộ ra thiên vị vị trí.

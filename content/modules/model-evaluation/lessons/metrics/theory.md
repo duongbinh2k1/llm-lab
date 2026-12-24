@@ -155,7 +155,7 @@ $$\kappa = \frac{p_o - p_e}{1 - p_e}, \qquad p_e = \sum_c p^{(1)}_c\, p^{(2)}_c.
 
 Ví dụ tính tay: người và bộ chấm đồng ý trên 80 % câu, và mỗi bên nói "đạt" ở 70 % câu. $p_e = 0{,}7 \cdot 0{,}7 + 0{,}3 \cdot 0{,}3 = 0{,}58$, nên $\kappa = (0{,}8 - 0{,}58)/0{,}42 = 0{,}52$: đồng thuận chỉ ở mức vừa phải dù 80 % nghe cao.
 
-Zheng và cộng sự (2023, MT-Bench) ghi nhận các thiên lệch có hệ thống của bộ chấm LLM: thiên lệch vị trí (câu trả lời đặt trước hay sau), thiên lệch độ dài, và ưu ái câu trả lời của chính mình. Cách kiểm tra rẻ: chấm mỗi cặp hai lần với thứ tự đảo; một bên chỉ thắng khi được chọn ở cả hai lần, còn phán quyết không nhất quán thì tính là hòa.
+Zheng và cộng sự (2023, MT-Bench) đo được hai thiên vị có hệ thống của bộ chấm LLM: thiên vị vị trí (câu trả lời đặt trước hay sau) và thiên vị độ dài. Họ cũng xét việc bộ chấm ưu ái câu trả lời của chính mình nhưng không đủ dữ liệu để kết luận; Panickssery và cộng sự (2024) đo được trên bài toán tóm tắt: khi hai LLM cùng so hai bản tóm tắt của nhau, mức mỗi bên chọn bản của mình cộng lại hơn 1. Cách kiểm tra rẻ: chấm mỗi cặp hai lần với thứ tự đảo; một bên chỉ thắng khi được chọn ở cả hai lần, còn phán quyết không nhất quán thì tính là hòa.
 
 Cuối cùng, mọi metric ở trên là một ước lượng từ mẫu hữu hạn và cần thanh sai số: khoảng Wilson cho tỉ lệ, bootstrap cho AUC, AP hay F1, sai số chuẩn theo cụm khi câu hỏi theo nhóm, và so cặp khi so hai mô hình trên cùng câu hỏi (mục 3.3, bài 1 và bài 2).
 
