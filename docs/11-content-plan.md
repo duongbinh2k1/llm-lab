@@ -145,8 +145,8 @@ Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục
 | 10.1 | `retrieval` | (đã xong) embeddings-for-search, ann-indexes | python |
 | 10.2 | `rag-pipelines` | (đã xong) chunking-and-retrieval, evaluation-of-rag | python |
 | 10.3 | `agents-tools` | (đã xong) tool-calling, agent-loops | python |
-| 11.1 | `data-engineering` | formats-parquet-arrow (Parquet so với CSV, đọc theo cột và theo bộ lọc đã có ở mục 3.2, bài 3: chỉ nhắc lại), data-pipelines (chạy pipeline trên nhiều máy: điều phối, chạy lại được, phiên bản dữ liệu; các bước lọc, khử trùng lặp, khử nhiễm, shard và packing của dữ liệu tiền huấn luyện đã có ở mục 9.1, bài 1: chỉ nhắc lại) | python |
-| 12.1 | `mlops` | experiment-tracking, model-registry-and-deployment | python |
+| 11.1 | `data-engineering` | (đã xong) formats-parquet-arrow, data-pipelines | python |
+| 12.1 | `mlops` | (đã xong) experiment-tracking, model-registry-and-deployment | python |
 | 13.1 | `computer-architecture` | cpu-pipeline-and-virtual-memory (pipeline, out-of-order, dự đoán nhánh, bộ nhớ ảo, page table, TLB, page fault, huge page; cache và memory order đã có ở mục 1.1, 1.4), host-memory-and-pcie (NUMA, pinned memory, DMA, PCIe, chép host ↔ device) | python, cpp |
 | 13.2 | `gpu-architecture` | sms-warps-threads, memory-hierarchy, tensor-cores (đỉnh FLOP/s từ số core và xung nhịp; cách đọc đỉnh BF16 dày đặc trên datasheet đã có ở mục 9.1, bài 2), gpu-memory-allocator (caching allocator của PyTorch, phân mảnh, OOM khi vẫn còn VRAM trống) | python |
 | 14 | `perf-modeling` | (xem Module 3 ở trên, thêm bài profiling-in-practice; bài arithmetic-intensity-roofline giải thích vì sao MFU không gần 100 %, định nghĩa MFU và HFU đã có ở mục 9.1, bài 2) | python, cpp |
@@ -162,8 +162,8 @@ Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục
 | 23.1 | `parallelism` | collectives, data-tensor-pipeline (gồm chia trạng thái huấn luyện bằng ZeRO và FSDP; 16 byte mỗi tham số đã có ở mục 9.1, bài 2: chỉ nhắc lại), expert-parallelism (all-to-all dispatch và combine, chồng giao tiếp lên tính toán, giới hạn số node mỗi token, cân bằng tải giữa các GPU; lớp MoE, routing, capacity và chi phí tham số/byte đã có ở mục 8.10: chỉ nhắc lại) | python |
 | 24.1 | `alternative-hardware` (OPTIONAL) | tpu-and-accelerators | python |
 | 25.1 | `mini-engine` | engine-architecture, building-the-engine | python |
-| 26.1 | `distributed-systems` | consistency-and-consensus, load-balancing-and-routing | python |
-| 27.1 | `production-llm` | observability-and-slos, cost-and-capacity | python |
+| 26.1 | `distributed-systems` | consistency-and-consensus (nhiều máy cùng ghi một con trỏ: khóa có hạn, fencing; hứa ở mục 11.1, bài 2; so sánh rồi thay trong một registry đã có ở mục 12.1, bài 2: chỉ nhắc lại), load-balancing-and-routing | python |
+| 27.1 | `production-llm` | observability-and-slos (canary, rollback và drift đã có ở mục 12.1, bài 2: chỉ nhắc lại), cost-and-capacity | python |
 | 28-30 | `research-practice` | reading-papers, reproducing-results, contributing-to-open-source | python |
 | 31 | `capstone` | (project) | python |
 
