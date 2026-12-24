@@ -93,7 +93,7 @@ Tám task với p-value thô 0,001; 0,008; 0,012; 0,030; 0,041; 0,20; 0,35; 0,62
 
 ## Nhìn trộm và các cách tự lừa mình
 
-**Nhìn trộm** (peeking, optional stopping): chạy đánh giá, xem p-value sau mỗi 100 câu, dừng ngay khi $p < 0{,}05$. Mỗi lần nhìn là một cơ hội nữa để nhiễu vượt ngưỡng. Mô phỏng hai mô hình **giống hệt nhau**, nhìn 10 lần (sau 100, 200, …, 1 000 câu): **19,5 %** số thí nghiệm "tìm thấy" khác biệt, gần gấp bốn mức 5 % đã hứa. Nếu thật sự cần dừng sớm, dùng phương pháp tuần tự được thiết kế cho việc đó (phân bổ $\alpha$ qua các lần nhìn như O'Brien–Fleming, hay các kiểm định "luôn hợp lệ"), không dùng p-value cố định cỡ mẫu.
+**Nhìn trộm** (peeking, optional stopping): chạy đánh giá, xem p-value sau mỗi 100 câu, dừng ngay khi $p < 0{,}05$. Mỗi lần nhìn là một cơ hội nữa để nhiễu vượt ngưỡng. Mô phỏng hai mô hình **giống hệt nhau**, nhìn 10 lần (sau 100, 200, …, 1 000 câu): **19,5 %** số thí nghiệm "tìm thấy" khác biệt, gần gấp bốn mức 5 % đã hứa. Nếu thật sự cần dừng sớm, dùng phương pháp tuần tự được thiết kế cho việc đó (phân bổ $\alpha$ qua các lần nhìn như O'Brien–Fleming, hay các kiểm định "luôn hợp lệ"; mục 12.1, bài 2 dẫn ra một luật như vậy), không dùng p-value cố định cỡ mẫu.
 
 Những biến thể khác của cùng một lỗi, chọn sau khi đã nhìn thấy dữ liệu:
 

@@ -109,7 +109,7 @@ Tập "sẵn sàng" là gì thì quyết định thứ tự **nào** được ch
 
 ## Thứ tự topo ở khắp nơi
 
-- **Hệ thống build** (Make, Bazel, CMake/Ninja) và **pipeline dữ liệu** (Airflow, Dagster, `dvc`): mỗi bước là một đỉnh, chạy theo thứ tự topo, chạy song song những bước không phụ thuộc nhau, và chỉ chạy lại những bước nằm phía sau một thay đổi.
+- **Hệ thống build** (Make, Bazel, CMake/Ninja) và **pipeline dữ liệu** (Airflow, Dagster, `dvc`): mỗi bước là một đỉnh, chạy theo thứ tự topo, chạy song song những bước không phụ thuộc nhau, và chỉ chạy lại những bước nằm phía sau một thay đổi (mục 11.1, bài 2).
 - **Cài package**: sau khi bộ giải chọn phiên bản (mục 0.3), installer cài các phụ thuộc trước các package dùng chúng. Phụ thuộc vòng giữa các package có tồn tại (PyPI không cấm), nên installer phải phá vòng khi xếp thứ tự cài thay vì dừng với lỗi.
 - **Autograd**: phép tính xuôi tạo một DAG từ đầu vào tới loss. Lan truyền ngược phải tính gradient của một nút sau khi **mọi** nút dùng nó đã gửi gradient về, tức đi theo thứ tự topo **ngược**. Engine autograd của PyTorch đếm số phụ thuộc của mỗi nút rồi chạy các nút sẵn sàng từ một hàng đợi: đúng giải thuật Kahn. Đồ thị có chu trình thì không tính được gradient, vì vậy mạng hồi quy được "trải" theo thời gian thành một DAG.
 - **Thứ tự khởi tạo** của các module và service, thứ tự áp dụng migration cơ sở dữ liệu, thứ tự đánh giá công thức trong bảng tính.

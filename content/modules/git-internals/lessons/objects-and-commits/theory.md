@@ -156,7 +156,7 @@ Không có `add`, không có `commit`, không đụng tới thư mục làm vi�
 
 ## Commit ID và khả năng tái lập
 
-Commit ID xác định **toàn bộ** cây mã nguồn: hai lần chạy cùng commit ID là cùng một bộ code, byte nào cũng giống nhau. Vì thế mọi hệ thống theo dõi thí nghiệm (W&B, MLflow, hay một file JSON tự ghi) đều lưu commit ID của mỗi lần chạy. Nhưng chỉ ID là chưa đủ: nếu thư mục làm việc có thay đổi chưa commit, lần chạy đó dùng code không nằm trong commit nào. Một script huấn luyện cẩn thận ghi lại cả hai:
+Commit ID xác định **toàn bộ** cây mã nguồn: hai lần chạy cùng commit ID là cùng một bộ code, byte nào cũng giống nhau. Vì thế mọi hệ thống theo dõi thí nghiệm (W&B, MLflow, hay một file JSON tự ghi) đều lưu commit ID của mỗi lần chạy (mục 12.1, bài 1 nói những gì khác phải lưu cùng). Nhưng chỉ ID là chưa đủ: nếu thư mục làm việc có thay đổi chưa commit, lần chạy đó dùng code không nằm trong commit nào. Một script huấn luyện cẩn thận ghi lại cả hai:
 
 ```python
 import subprocess

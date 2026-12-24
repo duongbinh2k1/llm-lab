@@ -103,7 +103,7 @@ Dùng CV để chọn siêu tham số rồi báo **chính** điểm CV tốt nh�
 
 Trong thí nghiệm trên, nested CV cho **1,149**, gần sự thật 1,121 (hơi bi quan vì mỗi lần chỉ dùng 80 % dữ liệu). Nested CV đo sai số của **cả quy trình chọn rồi fit**; siêu tham số cuối cùng vẫn chọn bằng CV thường trên toàn bộ dữ liệu.
 
-Khi chỉ chọn giữa vài giá trị $\lambda$ của ridge, mức lạc quan thường nhỏ. Nó lớn khi không gian lựa chọn lớn: nhiều đặc trưng, nhiều kiến trúc, nhiều vòng sửa prompt nhìn vào cùng một tập. Một nhóm thử 50 biến thể prompt trên cùng 200 câu validation rồi báo điểm của biến thể tốt nhất đang làm đúng thí nghiệm trên.
+Khi chỉ chọn giữa vài giá trị $\lambda$ của ridge, mức lạc quan thường nhỏ. Nó lớn khi không gian lựa chọn lớn: nhiều đặc trưng, nhiều kiến trúc, nhiều vòng sửa prompt nhìn vào cùng một tập. Một nhóm thử 50 biến thể prompt trên cùng 200 câu validation rồi báo điểm của biến thể tốt nhất đang làm đúng thí nghiệm trên. Mục 12.1, bài 1 ước lượng mức lạc quan đó từ số cấu hình đã thử và nhiễu giữa các seed.
 
 :::question nested-order
 
