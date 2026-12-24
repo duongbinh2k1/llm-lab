@@ -1,0 +1,56 @@
+id: tool-calls
+title: Lời gọi công cụ từ token tới kết quả
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  `tokenizer.py` (chỉ đọc) mã hóa mỗi byte UTF-8 thành một id và có các token đặc biệt `PAD`, `IM_START`, `IM_END`,
+  `CALL`, `CALL_END`. `encode(text)` không bao giờ sinh ra token đặc biệt; `decode(ids)` đọc được mọi id và viết token đặc
+  biệt bằng tên; `decode_text(ids)` báo `ValueError` khi gặp token đặc biệt hay byte UTF-8 hỏng. Hoàn thành
+  `tool_calls.py`. Có sẵn và đúng: các dataclass, `ToolError`, `check_schema`, `check_roles`. Docstring của mỗi hàm là đặc
+  tả đầy đủ. Không sửa dữ liệu vào.
+
+  **Từ hội thoại tới token**
+  - `tools_prompt(tools)`: dòng `# Tools`, rồi mỗi công cụ một dòng JSON (`name`, `description`, `parameters`), đúng thứ
+    tự đã cho. `ValueError` khi rỗng hoặc trùng tên.
+  - `order_results(calls, results)`: xếp các message kết quả theo thứ tự của lời gọi, nối bằng `call_id`. `ValueError`
+    trừ khi mỗi lời gọi có đúng một kết quả và không có kết quả thừa.
+  - `render_conversation(messages, add_generation_prompt=False)`: mỗi message là `IM_START`, `encode(role + "\n")`, nội
+    dung, `IM_END`, `encode("\n")`. Lượt assistant thêm, cho mỗi lời gọi, `CALL`, JSON của
+    `{"name": ..., "arguments": ...}`, `CALL_END`. `mask` là `True` trên nội dung, các khối `ToolCall` và `IM_END` của
+    lượt assistant; `False` trên mọi thứ khác, kể cả kết quả công cụ và các khối `InvalidCall` (ghi lại đúng `raw`).
+    JSON viết bằng `json.dumps(..., ensure_ascii=False)`. `ValueError` khi thứ tự
+    vai sai, khi message không phải của assistant có `calls`, khi kết quả không khớp lời gọi, hoặc khi thêm generation
+    prompt mà message cuối không phải của user hay tool.
+
+  **Từ token tới lời gọi**
+  - `parse_json(text)`: như `json.loads`, nhưng khóa lặp trong một object, `NaN`, `Infinity`, `-Infinity`, lồng quá sâu,
+    và giá trị không ghi lại được thành JSON trong UTF-8 (`1e400` đọc ra vô cực, `"\ud800"` là nửa cặp surrogate) đều là
+    `ValueError`.
+  - `parse_turn(ids, first_number=0)`: bỏ `IM_END` cuối, tách văn bản khỏi lời gọi. Chỉ **token** `CALL` và `CALL_END` mới
+    là dấu mở và đóng. Lời gọi thứ `i` của lượt (đếm từ 0) có id `call_{first_number + i}`. Bốn loại lỗi
+    `unopened`, `unclosed`, `bad_json`, `bad_shape` thành `InvalidCall`, kèm nguyên văn; không sửa hộ mô hình.
+
+  **Kiểm tra và thực hiện**
+  - `validate(schema, value, path="")`: danh sách `Problem(path, kind)` theo đúng thứ tự trong docstring. `True` không
+    phải số nguyên, `2.0` cũng không; số phải hữu hạn; cận tính cả hai đầu; `enum` so cả kiểu. Khóa lạ là lỗi trừ khi
+    `additionalProperties` là `True` (chuẩn JSON Schema mặc định cho qua).
+  - `execute_calls(calls, tools)`: chạy lần lượt, mỗi lời gọi đúng một `ToolResult`, theo bảng trạng thái trong
+    docstring. Không công cụ nào chạy khi lời gọi chưa hợp lệ, và công cụ nhận **bản sao** của tham số. `ToolError` được
+    đưa nguyên lời cho mô hình; `Exception` khác, số vô hạn, hay văn bản không mã hóa được sang UTF-8 chỉ thành
+    `error: internal error`. `KeyboardInterrupt` không bị nuốt.
+
+  **Loss**
+  - `collate(examples)`: đệm bên phải, trả về `ids` (`long`) và `mask` (`bool`). `ValueError` khi rỗng.
+  - `masked_loss(logits, ids, mask)`: trung bình $-\log p$ của các token có mask. `ids` và `mask` **chưa** dịch: logit tại
+    `t` dự đoán token `t + 1`. `ValueError` khi không có token nào để học.
+
+  Chạy `python tool_calls.py`: phân tích một lượt có hai lời gọi (một thiếu tham số), thực hiện, rồi in cả hội thoại và
+  phần mô hình phải học.
+files: [tool_calls.py]
+hints:
+  - "render_conversation: một hàm con add(tokens, learned) nối vào ids và mask cùng lúc. Trước vòng lặp, thay mỗi nhóm message tool liền nhau bằng order_results(calls của lượt trước, nhóm đó)."
+  - "parse_turn: giữ block là None khi đang ở ngoài, là danh sách khi ở trong một lời gọi. Mỗi token rơi vào đúng một trong ba nhánh: CALL, CALL_END, còn lại. Sau vòng lặp mà block khác None thì lời gọi chưa đóng."
+  - "parse_json: object_pairs_hook nhận danh sách cặp (khóa, giá trị) nên thấy được khóa lặp. Để loại NaN, vô cực và nửa cặp surrogate, thử ghi giá trị đọc được trở lại thành JSON rồi thành byte: tham số nào của json.dumps từ chối NaN? Ngoại lệ nào ở đây chưa phải là ValueError?"
+  - "validate: bool là lớp con của int trong Python, nên xét bool trước mọi kiểu số. math.isfinite của một số nguyên quá lớn báo OverflowError: chỉ gọi nó với float."
+  - "masked_loss: mask đánh dấu token được dự đoán, không phải vị trí dự đoán. Viết ra với một chuỗi 3 token: logit nào chấm token nào?"

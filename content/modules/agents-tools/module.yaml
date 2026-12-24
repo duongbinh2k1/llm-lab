@@ -1,0 +1,13 @@
+id: agents-tools
+title: Công cụ và agent
+summary: "Để mô hình làm được việc ngoài việc viết chữ, và để nó làm việc đó một cách kiểm soát được. Bài 1: lời gọi công cụ là văn bản mô hình viết ra và chương trình đọc; định nghĩa công cụ, khuôn dạng trong chat template thật, parser chặt, kiểm tra tham số, và thí nghiệm trên một GPT nhỏ so mô hình có công cụ với mô hình tự tính, có và không tính loss trên kết quả công cụ. Bài 2: vòng lặp agent như một máy trạng thái có ngân sách, quyền, retry với khóa idempotency; lỗi cộng dồn qua nhiều bước, chi phí của lịch sử, văn bản không tin cậy, và cách đánh giá bằng trạng thái cuối, pass@k và pass^k."
+section: agents-tools
+tag: CORE
+estimated_hours: 4
+prerequisites: [complexity-data-structures, probability-information, statistics-experiments, model-evaluation, pytorch-training, tokenization-bpe, mini-gpt, sampling-decoding, post-training]
+lessons: [tool-calling, agent-loops]
+milestones:
+  - Render hội thoại có lời gọi công cụ thành token với mask chỉ gồm phần mô hình phải học, sao cho prompt lúc phục vụ luôn là phần đầu của ví dụ huấn luyện.
+  - Viết parser chặt và bộ kiểm tra tham số sao cho mọi lời gọi, đúng hay hỏng, đều nhận đúng một kết quả mà mô hình đọc được.
+  - Viết vòng lặp agent có ngân sách, danh sách cho phép, xác nhận và retry với khóa idempotency, qua được các kịch bản hỏng dựng bằng đồng hồ và công cụ giả.
+  - Báo cáo pass@k, pass^k không chệch với sai số chuẩn theo nhiệm vụ và chi phí mỗi lần thành công.

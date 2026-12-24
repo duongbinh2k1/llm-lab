@@ -1,0 +1,11 @@
+id: tool-calling
+title: "Gọi công cụ: từ token tới kết quả"
+summary: "Một lời gọi công cụ là văn bản mô hình viết ra và chương trình đọc. Định nghĩa công cụ và giá token của nó; khuôn dạng trong hai chat template thật, id và lời gọi song song; parser chặt đọc theo token đặc biệt và không sửa hộ; kiểm tra tham số và trả lỗi như một kết quả; điều constrained decoding bảo đảm và không bảo đảm; thí nghiệm trên một GPT nhỏ so tự tính với gọi công cụ, có và không tính loss trên kết quả, tách lỗi theo loại, với các tập đề cho biết mask giúp ở đâu; kết quả công cụ là dữ liệu không tin cậy; và MCP."
+estimated_minutes: 110
+objectives:
+  - Theo một lời gọi công cụ từ định nghĩa trong prompt tới câu trả lời cuối, và chỉ ra phần nào do mô hình viết, phần nào do chương trình.
+  - Đọc khuôn dạng lời gọi của một chat template và nối kết quả theo đúng thứ tự khi có nhiều lời gọi.
+  - Viết parser chặt và bộ kiểm tra tham số, trả mọi lỗi về cho mô hình như một kết quả công cụ.
+  - Phân biệt điều constrained decoding bảo đảm với điều nó không bảo đảm.
+  - Dựng mask huấn luyện cho hội thoại có công cụ, và đọc một thí nghiệm công cụ theo từng loại lỗi.
+exercises: [tool-calls]

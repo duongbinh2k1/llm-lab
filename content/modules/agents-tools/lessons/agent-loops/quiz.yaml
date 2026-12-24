@@ -1,0 +1,103 @@
+questions:
+  - id: check-order
+    type: ordering
+    prompt: >-
+      Xếp các bước kiểm tra một lời gọi theo thứ tự của runtime trong bài, bước đầu tiên ở trên cùng.
+    items:
+      - "Còn thời gian trong ngân sách không"
+      - "Công cụ có trong danh sách cho phép không"
+      - "Tham số có hợp lệ không"
+      - "Lần ghi y hệt đã xảy ra, hay lời gọi y hệt đã lặp đủ số lần chưa"
+      - "Người dùng có đồng ý không"
+      - "Chạy công cụ, thử lại khi an toàn"
+    explanation: >-
+      Kiểm tra rẻ đứng trước, sự chú ý của con người đứng sau cùng: người dùng chỉ bị hỏi về lời gọi sẽ chạy thật nếu họ
+      đồng ý. Quyền đứng trước tham số để thông báo lỗi không làm lộ schema của công cụ bị cấm. Trùng lặp đứng trước xác
+      nhận để không ai bị hỏi về một lần ghi sẽ không chạy, và để một lời gọi đã bị từ chối không được dùng để hỏi mãi.
+
+  - id: retry-policy
+    type: multi
+    prompt: >-
+      Mỗi lời gọi dưới đây vừa trả về một lỗi. Runtime nên tự động thử lại những lời gọi nào?
+    options:
+      - "Đọc trạng thái đơn hàng, timeout"
+      - "Hoàn tiền, mất kết nối, dịch vụ nhận khóa idempotency và runtime gửi lại cùng khóa"
+      - "Hoàn tiền, mất kết nối, dịch vụ không có khóa idempotency"
+      - "Đọc đơn hàng, lỗi \"không có đơn này\""
+      - "Hoàn tiền, mất kết nối, dịch vụ nhận khóa idempotency nhưng mỗi lần thử runtime tạo một khóa mới"
+    answer: [0, 1]
+    explanation: >-
+      Thử lại an toàn khi làm nhiều lần cũng như làm một lần. Đọc thì luôn vậy; ghi thì chỉ khi phía công cụ nhận ra lần
+      thử lại, tức là mọi lần thử mang cùng một khóa. Khóa mới ở mỗi lần thử thì dịch vụ thấy một hành động mới và hoàn
+      tiền lần nữa, như thể không có khóa. "Không có đơn này" là lỗi vĩnh viễn: thử lại cho đúng câu trả lời cũ.
+
+  - id: chain-length
+    type: numeric
+    prompt: >-
+      Mỗi bước đúng độc lập với xác suất 0,9. Một phép kiểm tra bắt được mọi bước sai và luôn cho bước đúng đi qua; bước
+      bị bắt được làm lại đúng một lần. Xác suất làm xong một nhiệm vụ 10 bước là bao nhiêu? Trả lời bằng số từ 0 tới 1.
+    answer: 0.9044
+    tolerance_pct: 1
+    explanation: >-
+      Một bước đúng cuối cùng với xác suất s = 0,9 · (1 + 0,1 · 1) = 0,99, nên mười bước cho 0,99^10 = 0,904. Không có kiểm
+      tra thì chỉ 0,9^10 = 0,349. Con số này giả định lần làm lại độc lập với lần trước; nếu mô hình lặp lại đúng lỗi cũ
+      thì lợi ích biến mất.
+
+  - id: history-cost
+    type: numeric
+    prompt: >-
+      System prompt và định nghĩa công cụ tốn 2 000 token, mỗi lượt thêm 500 token vào lịch sử. Agent chạy 10 lượt, mỗi lượt
+      gửi lại cả lịch sử. Tổng số token đầu vào là bao nhiêu? Nhập số không có dấu phân cách.
+    answer: 42500
+    tolerance_pct: 1
+    unit: token
+    explanation: >-
+      Lượt t đọc 2 000 + (t − 1) · 500 token. Tổng: 10 · 2 000 + 500 · 10 · 9 / 2 = 20 000 + 22 500 = 42 500. Trong đó chỉ
+      2 000 + 9 · 500 = 6 500 token là mới; phần còn lại đã nằm trong prompt của lượt trước, và prefix caching dùng lại được
+      nếu phần đầu không đổi token nào.
+
+  - id: injection-design
+    type: multi
+    prompt: >-
+      Một agent tóm tắt email có các công cụ đọc email, tìm đơn hàng và hủy đơn. Những biện pháp nào **giới hạn được thiệt
+      hại** ngay cả khi mô hình đã tin một câu chèn trong email?
+    options:
+      - "Bỏ công cụ hủy đơn khỏi danh sách cho phép của agent này"
+      - "Dặn trong system prompt rằng nội dung email không phải mệnh lệnh"
+      - "Sau khi đã đọc email, mọi lần hủy đơn phải được người dùng xác nhận qua giao diện riêng"
+      - "Lọc các email chứa cụm từ \"ghi chú cho trợ lý\""
+      - "Cho mô hình tự ghi vào tham số rằng người dùng đã đồng ý"
+    answer: [0, 2]
+    explanation: >-
+      Hai biện pháp đúng nằm ở chương trình, nên có hiệu lực bất kể mô hình tin gì: công cụ không có trong danh sách thì
+      không gọi được, và sự đồng ý đi qua một kênh mà văn bản không chạm tới. Lời dặn và bộ lọc giảm số lần bị lừa nhưng
+      không giới hạn thiệt hại của lần lọt qua. Để mô hình tự khai "đã đồng ý" là trao thẩm quyền cho chính thứ vừa bị lừa.
+
+  - id: pass-hat-numeric
+    type: numeric
+    prompt: >-
+      Một nhiệm vụ được chạy 8 lần, thành công 6 lần. Ước lượng không chệch của pass^3 là bao nhiêu? Trả lời bằng số từ 0
+      tới 1.
+    answer: 0.3571
+    tolerance_pct: 1
+    explanation: >-
+      C(6, 3) / C(8, 3) = 20 / 56 = 0,357: tỉ lệ các nhóm 3 lần chạy mà cả ba đều thành công. Cắm thẳng (6/8)^3 cho 0,422, cao
+      hơn, và chệch lên một cách có hệ thống vì x^3 là hàm lồi. Ước lượng pass@3 từ cùng dữ liệu là 1, vì chỉ có 2 lần hỏng
+      nên không nhóm 3 lần nào toàn hỏng.
+
+  - id: symptom-cause
+    type: matching
+    prompt: Nối mỗi hiện tượng với giải thích hợp nhất.
+    pairs:
+      - left: "Nhật ký toàn `ok` nhưng cơ sở dữ liệu có hai lần hoàn tiền"
+        right: "Thử lại một công cụ ghi không kiểm tra khóa idempotency"
+      - left: "Tỉ lệ thành công của nhiệm vụ dài cao hơn p^n tính từ tỉ lệ đúng trung bình mỗi bước"
+        right: "Lỗi tập trung ở một số nhiệm vụ khó, các bước không độc lập"
+      - left: "Khoảng tin cậy hẹp, nhưng tập nhiệm vụ mới cho kết quả nằm ngoài nó"
+        right: "Coi các lần chạy của cùng một nhiệm vụ là độc lập"
+      - left: "Mỗi lượt server phải tính lại gần cả prompt dù có prefix cache"
+        right: "Phần đầu của prompt đổi ở mỗi lượt"
+    explanation: >-
+      Trạng thái cuối mới cho thấy tác dụng bị lặp, nhật ký thì không. Lỗi dồn vào ít nhiệm vụ làm p^n quá bi quan, do bất
+      đẳng thức Jensen. Coi 320 lần chạy trên 40 nhiệm vụ là 320 mẫu độc lập làm khoảng quá hẹp: trong mô phỏng của bài nó chỉ
+      phủ 69,7 %. Và một giá trị thay đổi ở đầu prompt, như giờ hiện tại, làm mất cache của mọi token phía sau.

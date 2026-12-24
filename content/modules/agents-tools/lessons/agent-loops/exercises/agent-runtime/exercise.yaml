@@ -1,0 +1,66 @@
+id: agent-runtime
+title: Vòng lặp agent có ngân sách, quyền và retry an toàn
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `agent.py` bằng thư viện chuẩn và NumPy. Mô hình, công cụ, đồng hồ, người xác nhận và bộ sinh số ngẫu nhiên
+  đều là tham số; test dùng bản giả trong bộ nhớ, nên không có gì ngủ thật hay gọi mạng. Có sẵn và đúng: các dataclass,
+  `ToolError`, `TransientError`, `AgentRuntime.__init__` (báo `ValueError` khi gặp quyền lạ), `_elapsed`,
+  `_answer_call`, `_check_counts`. Docstring của mỗi hàm là đặc tả đầy đủ, gồm cả nội dung chính xác của từng thông báo lỗi. Chỉ đọc giờ
+  bằng `clock.now()` và chỉ chờ bằng `clock.sleep()`.
+
+  **Hàm nhỏ**
+  - `fingerprint(call)`: chuỗi JSON của `[name, arguments]` với khóa đã sắp; id không tính.
+  - `truncate_middle(text, max_chars)`: giữ hai đầu, ghi số ký tự đã cắt. `ValueError` khi `max_chars < 1`.
+  - `backoff_delay(attempt, base_s, max_s, u)`: `u * min(max_s, base_s * 2**attempt)`, với `attempt` lớn tùy ý.
+
+  **Vòng lặp**
+  - `AgentRuntime.run(request, run_id)`: trước mỗi lượt mô hình gọi `stop_reason`. Lượt không có lời gọi kết thúc với
+    `"finished"`, kể cả khi ngân sách vừa hết. Mọi lời gọi đều có đúng một message `tool` và một `CallRecord`. Mô hình
+    nhận một bản chụp của lịch sử. Hai lần `run` không dùng chung trạng thái. Ngoại lệ của mô hình
+    không được bắt: nó thoát ra khỏi `run` và nhật ký bị mất. Hệ thống thật phải lưu từng `CallRecord` ra ngoài trước
+    khi chạy tiếp.
+  - `AgentRuntime.stop_reason(state)`: số lượt, rồi token, rồi thời gian; chạm giới hạn (`>=`) là dừng.
+  - `AgentRuntime.handle_call(state, call, run_id)`: sáu bước theo **đúng thứ tự** sau, bước đầu tiên không qua quyết
+    định kết quả:
+    1. hết thời gian: `skipped`;
+    2. công cụ không tồn tại hoặc không có trong `permissions`: `denied`, cùng một thông báo cho cả hai;
+    3. `tool.check` báo lỗi tham số, hoặc chính nó ném một `Exception`: `invalid`;
+    4. `check_repetition(state, call)`: một lần **ghi** giống hệt trong lần chạy này đã kết thúc bằng `ok` hay
+       `unknown`: `skipped`, thông báo nêu trạng thái đó và rằng lời gọi này không chạy. Nếu không, đã có
+       `max_identical_calls` lời gọi giống hệt qua được bước này: `repeated`. Nếu chưa thì đếm thêm một;
+    5. cần xác nhận (quyền là `"confirm"`, hoặc công cụ ghi và `state.tainted`) mà `confirm(call)` không trả về
+       `True`, hoặc ném một `Exception`: `refused`;
+    6. thực hiện, với khóa idempotency `f"{run_id}:{n}"`, `n` là số lời gọi đã tới bước này trước đó. Chạy một công cụ
+       `untrusted` thì `state.tainted` thành `True`, dù nó thành công hay không. Lần ghi kết thúc
+       bằng `ok` hay `unknown` được nhớ trong `state.written`; sau `failed` thì chưa có gì xảy ra, nên gọi lại được.
+
+    `tool.check` và `confirm` nhận **bản sao** của tham số. Bước 4 đứng trước bước 5 để không ai bị hỏi về một lời gọi
+    sẽ không chạy. Muốn ghi hai lần giống hệt nhau thì tham số phải có gì đó phân biệt chúng. Quy tắc chỉ nhớ trong một
+    lần `run`, nên dịch vụ vẫn cần khóa idempotency.
+  - `AgentRuntime.execute(state, tool, arguments, key)`: chạy và thử lại. Hết giờ trước lần thử đầu (người xác nhận trả
+    lời quá lâu) là `skipped`, 0 lần thử; đã thử rồi thì không bao giờ là `skipped`. Chỉ thử lại sau `TransientError`,
+    khi công cụ `idempotent`, chưa đủ `max_attempts` lần, và thời gian chờ ngắn hơn thời gian còn lại. `clock.sleep` có
+    thể ngủ lâu hơn yêu cầu: chờ xong mà hết giờ thì bỏ cuộc. Mọi lần thử dùng cùng khóa, một **bản sao** của tham số và
+    timeout `min(tool.timeout_s, thời gian còn lại)`.
+  - Kết quả của `execute`: `ToolError` nghĩa là công cụ từ chối và chưa đổi gì, nên là `failed`. Bỏ cuộc, kể cả vì một
+    `Exception` lạ hay một giá trị trả về không phải `str`, với công cụ ghi là `unknown`, với công cụ khác là `failed`.
+
+  **Độ tin cậy**
+  - `pass_at_k(n, c, k)`, `pass_hat_k(n, c, k)`: ước lượng không chệch từ `c` lần thành công trong `n` lần chạy.
+    `ValueError` trừ khi `0 <= c <= n` và `1 <= k <= n`.
+  - `chain_success(p, steps, detection, redos)`: công thức trong docstring. `ValueError` khi tham số ngoài miền.
+  - `evaluate_suite(successes, costs, k)`: ba ước lượng tính theo từng nhiệm vụ rồi lấy trung bình, sai số chuẩn trên
+    các nhiệm vụ (`ddof=1`); chi phí mỗi lần thành công tính cả các lần chạy hỏng. `ValueError` khi có ít hơn hai nhiệm
+    vụ, có nhiệm vụ ít hơn `k` lần chạy, hay kích thước không khớp.
+
+  Chạy `python agent.py`: một agent đọc phiếu hỗ trợ có câu chèn, hoàn tiền một đơn qua một lần mất kết nối, bị từ chối
+  đơn thứ hai, và không được hoàn lại đơn đầu lần nữa.
+files: [agent.py]
+hints:
+  - "run: tạo RunState mới mỗi lần, rồi while stop is None. Nối message assistant trước khi xử lý lời gọi, và đưa cho mô hình tuple(state.messages) chứ không phải chính danh sách đang lớn dần."
+  - "handle_call: viết mỗi bước thành một if trả về Outcome ngay. Bước 4 đếm ở state.seen trước khi hỏi người, nên một lời gọi bị từ chối cũng tính là một lần. state.written chỉ được ghi sau execute, khi đã biết trạng thái."
+  - "execute: xét hết giờ một lần trước vòng while True (skipped, 0 lần thử). Sau khi chờ phải tính lại thời gian còn lại; nếu đã hết thì bỏ cuộc như mọi lần khác, không phải skipped. ToolError và TransientError phải được bắt trước Exception."
+  - "Thời gian chờ sau lần thử thứ m là backoff_delay(m - 1, ...). Chỉ gọi rng.random() khi đã biết còn được thử lại, rồi mới so thời gian chờ với thời gian còn lại."
+  - "pass_hat_k: math.comb trả về số nguyên chính xác, và chia hai số nguyên lớn trong Python vẫn đúng, nên không cần logarit. comb(c, k) là 0 khi c < k."

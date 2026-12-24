@@ -1,0 +1,99 @@
+questions:
+  - id: result-order
+    type: single
+    prompt: >-
+      Mô hình viết hai lời gọi trong một lượt: thời tiết ở Hà Nội, rồi ở Huế. Chương trình chạy song song, Huế xong trước, và
+      kết quả được render theo thứ tự hoàn thành, bằng một template không viết id thành token. Điều gì xảy ra?
+    options:
+      - "Mô hình đọc nhiệt độ của Huế như kết quả của lời gọi Hà Nội, và không có lỗi nào được báo"
+      - "Template báo lỗi vì id của kết quả không khớp id của lời gọi"
+      - "Không sao, vì mỗi kết quả vẫn mang id của lời gọi và mô hình nối lại theo id"
+      - "Mô hình nhận ra thứ tự sai và gọi lại cả hai công cụ"
+    answer: 0
+    explanation: >-
+      Id chỉ sống trong API. Trong token, liên kết duy nhất giữa lời gọi và kết quả là vị trí, nên kết quả phải được render
+      theo thứ tự của lời gọi, dù công cụ hoàn thành theo thứ tự nào. Id vẫn cần cho chương trình, chính là để xếp lại.
+
+  - id: parser-behaviour
+    type: matching
+    prompt: >-
+      Với parser của bài tập, nối mỗi đoạn mô hình viết với kết quả đọc. Ở đây CALL và CALL_END là token đặc biệt.
+    pairs:
+      - left: 'CALL {"name": "add", "arguments": {"a": 1, "b": 2}} rồi hết lượt'
+        right: "Lời gọi hỏng: chưa đóng"
+      - left: 'CALL {"name": "add", "arguments": {"a": 1, "a": 2}} CALL_END'
+        right: "Lời gọi hỏng: JSON không chấp nhận được, vì khóa lặp"
+      - left: 'CALL {"name": "add", "parameters": {"a": 1, "b": 2}} CALL_END'
+        right: "Lời gọi hỏng: JSON đúng nhưng sai hình dạng"
+      - left: 'Các ký tự <tool_call> viết bằng token văn bản thường'
+        right: "Văn bản, không có lời gọi nào"
+      - left: 'CALL {"name": "add", "arguments": {"a": "1", "b": 2}} CALL_END'
+        right: "Lời gọi đọc được; lỗi kiểu lộ ra ở bước kiểm tra tham số"
+    explanation: >-
+      Parser chỉ trả lời câu hỏi "mô hình đã viết gì". Thiếu dấu đóng, khóa lặp và khóa ngoài sai tên (đây là khuôn dạng của
+      Llama 3.1, không phải của bài) đều không được đoán hộ. Kiểu của tham số là việc của validate, vì chỉ schema của công cụ
+      mới biết a phải là số nguyên.
+
+  - id: json-python
+    type: code_output
+    prompt: Đoạn code sau in ra gì?
+    code: |
+      import json
+
+      print(json.loads('{"a": 1, "a": 2}'))
+      print(isinstance(json.loads("true"), int))
+      print(type(json.loads("2.0")).__name__)
+    answers:
+      - "{'a': 2}\nTrue\nfloat"
+    explanation: >-
+      json.loads giữ giá trị cuối của một khóa lặp mà không báo gì; bool là lớp con của int trong Python, nên true lọt qua phép
+      kiểm tra số nguyên viết vội; và 2.0 được đọc thành float, dù JSON Schema coi nó là số nguyên. Cả ba là chỗ một parser hay
+      bộ kiểm tra phải tự quyết định, và nên quyết định một cách rõ ràng.
+
+  - id: constraint-guarantees
+    type: multi
+    prompt: >-
+      Server sinh lời gọi với constrained decoding theo schema của công cụ, và lượt sinh không bị cắt vì hết token. Những điều
+      nào được **bảo đảm**?
+    options:
+      - "Phần lời gọi là JSON đọc được"
+      - "Mọi tham số bắt buộc có mặt và đúng kiểu, trong phạm vi các từ khóa mà bộ biên dịch grammar hỗ trợ"
+      - "Tên công cụ là một trong các công cụ đã khai báo"
+      - "Công cụ được chọn hợp với yêu cầu của người dùng"
+      - "Giá trị của các tham số đúng với yêu cầu của người dùng"
+    answer: [0, 1, 2]
+    explanation: >-
+      Ràng buộc chỉ loại các token làm chuỗi ra ngoài ngôn ngữ của schema. Trong ngôn ngữ đó, mọi lời gọi hợp lệ đều được phép,
+      kể cả lời gọi sai công cụ hay sai số. Vì vậy vẫn cần kiểm tra ở phía chương trình, và vẫn phải đo tỉ lệ sai công cụ, sai
+      tham số.
+
+  - id: failure-table
+    type: single
+    prompt: >-
+      Một mô hình có công cụ sai 40 % số yêu cầu: 2 % do lời gọi không hợp lệ, 1 % sai công cụ, 25 % gọi đúng công cụ với
+      giá trị tham số sai, 12 % gọi đúng nhưng trả lời cuối sai. Bật constrained decoding theo schema thì tỉ lệ sai giảm
+      được nhiều nhất bao nhiêu điểm phần trăm?
+    options:
+      - "2 điểm, nếu mọi lời gọi hỏng đều trở thành lời gọi đúng"
+      - "28 điểm, vì mọi lỗi nằm trong lời gọi đều biến mất"
+      - "27 điểm, vì tham số sai và lời gọi hỏng đều bị schema loại"
+      - "40 điểm, vì lời gọi đúng schema dẫn tới câu trả lời đúng"
+    answer: 0
+    explanation: >-
+      Ràng buộc chỉ tác động tới lời gọi không hợp lệ. Một giá trị sai nhưng đúng kiểu vẫn hợp lệ, và sai công cụ cũng vậy. 2
+      điểm là cận trên: lời gọi bị ép cho hợp lệ có thể vẫn mang giá trị sai. Tách lỗi theo loại trước khi chọn cách chữa; ở
+      đây phần lớn nằm ở tham số.
+
+  - id: mask-count
+    type: numeric
+    prompt: >-
+      Tokenizer của bài tập mã hóa mỗi ký tự ASCII thành một token; IM_START, IM_END, CALL và CALL_END mỗi cái là một
+      token. Hội thoại: user hỏi `2+3?`; assistant chỉ viết một lời gọi, JSON của nó dài 46 ký tự; công cụ trả `5`;
+      assistant trả lời `5`. Bao nhiêu token có mask bằng 1?
+    answer: 51
+    tolerance_pct: 0.5
+    unit: token
+    explanation: >-
+      Lượt gọi: CALL, 46 ký tự, CALL_END và IM_END là 49 token. Lượt trả lời: `5` và IM_END là 2 token. Tổng 51 trong 96 token
+      của hội thoại. Kết quả công cụ, header của mọi lượt và dấu xuống dòng sau IM_END do chương trình viết nên không được học.
+      Quên IM_END của lượt gọi thì mô hình không học dừng để nhường chỗ cho công cụ.

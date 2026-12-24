@@ -1,0 +1,12 @@
+id: agent-loops
+title: "Vòng lặp agent: ngân sách, retry, quyền và đánh giá"
+summary: "Từ một lời gọi công cụ tới một vòng lặp chạy được thật: máy trạng thái với điều kiện dừng không phụ thuộc mô hình; sáu bước kiểm tra trước khi một công cụ chạy và lý do của thứ tự đó; lỗi tạm thời, khóa idempotency và điều kiện để nó có giá trị, backoff, lỗi mà không ai biết công cụ đã làm hay chưa, và vì sao một lần ghi y hệt không được chạy lại, đo trên trạng thái cuối chứ không trên nhật ký; lỗi cộng dồn p^n, khi nào giả định độc lập sai và một phép kiểm tra sau mỗi bước thay đổi được gì; chi phí bậc hai của lịch sử, prefix caching, cắt và nén; văn bản không tin cậy và cách giới hạn thiệt hại bằng quyền, cùng những chỗ quyền không chạm tới; và pass@k, pass^k với ước lượng không chệch cùng khoảng tin cậy theo nhiệm vụ."
+estimated_minutes: 110
+objectives:
+  - Viết vòng lặp agent như một máy trạng thái có ngân sách lượt, token và thời gian, với mô hình, công cụ và đồng hồ là tham số.
+  - Quyết định khi nào một lời gọi được thử lại, và giải thích vì sao cùng một khóa idempotency phải đi với mọi lần thử, khi nào phải báo `unknown`, và bước tiếp theo nào an toàn sau đó.
+  - Tính xác suất thành công qua nhiều bước, có và không có kiểm tra, và chỉ ra giả định độc lập sai ở đâu.
+  - Tính số token của một vòng lặp và nói prefix caching, cắt kết quả và nén lịch sử thay đổi phần nào.
+  - Giới hạn thiệt hại của văn bản không tin cậy bằng danh sách cho phép, xác nhận và cờ đánh dấu ngữ cảnh.
+  - Đánh giá agent bằng trạng thái cuối, pass@k và pass^k không chệch, sai số theo nhiệm vụ và chi phí mỗi lần thành công.
+exercises: [agent-runtime]
