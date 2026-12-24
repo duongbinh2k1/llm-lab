@@ -341,10 +341,12 @@ phases:
     title: "V. AI Engineering"
     sections:
       - id: data-engineering
-        title: "11. Data Engineering"
-        tag: PRACTICE
-        summary: Pipeline dữ liệu cho huấn luyện và đánh giá.
-        topics: [pipelines, data quality]
+        title: "11.1 Kỹ thuật dữ liệu cho LLM"
+        tag: CORE
+        summary: Dữ liệu nằm trên đĩa ra sao và tới được bộ huấn luyện bằng cách nào mà không sai âm thầm — từng byte của Arrow và Parquet, từ validity, offsets và slice tới run, từ điển, level và thống kê, vì sao thứ tự hàng quyết định số byte phải đọc và khi nào nên dùng định dạng khác; rồi pipeline chết ở đâu cũng chạy lại được, với công bố nguyên tử, fingerprint, snapshot và lineage, xóa dữ liệu theo yêu cầu, cổng chất lượng có cách ly, skew và máy chậm.
+        topics: [Apache Arrow, validity bitmap, offsets, slices, Parquet, row group, column chunk, data page, bit packing, RLE hybrid, dictionary encoding, definition and repetition levels, page statistics, predicate pushdown, null and NaN in filters, sort order, compression, choosing a format, idempotent tasks, atomic publish, data manifest, fingerprint, snapshot, incremental recomputation, dynamic task DAG, backfill, lineage, deletion requests, garbage collection, quality gate, quarantine budget, row-count drift, skew, stragglers, backup tasks]
+        project: Bộ mã hóa và giải mã data page Parquet bằng NumPy (bit packing, RLE hybrid, từ điển, definition và repetition level cho cột danh sách token), pyarrow đọc lại được tệp ghi ra, cùng bộ chọn row group không làm mất hàng khớp khi có null và NaN; bộ chạy pipeline nhỏ theo thứ tự topo, có fingerprint, cổng chất lượng với cách ly, công bố nguyên tử, kế hoạch tính lại và lineage, thử trên một kho tệp bị cho chết ở từng thao tác.
+        module: data-engineering
       - id: mlops
         title: "12. MLOps"
         tag: PRACTICE

@@ -1,0 +1,14 @@
+id: data-engineering
+title: Kỹ thuật dữ liệu cho LLM
+summary: "Dữ liệu nằm trên đĩa ra sao và tới được bộ huấn luyện bằng cách nào mà không sai âm thầm. Bài 1 mở từng byte của Arrow và Parquet: run, từ điển, level, thống kê, vì sao thứ tự hàng quyết định số byte phải đọc, và khi nào nên dùng định dạng khác. Bài 2 xây pipeline chết ở đâu cũng chạy lại được: công bố nguyên tử, fingerprint, snapshot và lineage, cổng chất lượng, skew và máy chậm."
+section: data-engineering
+tag: CORE
+estimated_hours: 4
+prerequisites: [git-internals, algorithms, numpy-arrays, pandas-data, pretraining-scaling]
+lessons: [formats-parquet-arrow, data-pipelines]
+milestones:
+  - Giải mã bằng tay một data page Parquet nhỏ, và viết bộ mã hóa mà pyarrow đọc lại được, kể cả cho cột danh sách token có hàng null, hàng rỗng và slice.
+  - Từ thống kê trong footer, chọn những row group phải đọc mà không bao giờ làm mất một hàng khớp, kể cả khi có null và NaN.
+  - Viết một pipeline mà tiến trình bị giết ở bất kỳ thời điểm nào thì người đọc vẫn thấy một phiên bản trọn vẹn, và chạy lại cho đúng kết quả của lần chạy không hỏng.
+  - Dùng fingerprint để lập kế hoạch tính lại khi một partition, một phiên bản code hay một tham số đổi, và truy một kết quả về dữ liệu nguồn.
+  - Đặt cổng chất lượng với cách ly có ngân sách, và dừng công bố khi số hàng đổi bất thường.

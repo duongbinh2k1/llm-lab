@@ -1,0 +1,131 @@
+questions:
+  - id: arrow-buffers
+    type: code_output
+    prompt: >-
+      Ba vùng nhớ của một cột `list<int32>` có năm hàng. Đoạn code đọc bốn hàng bắt đầu từ hàng 1, như một slice. Nó
+      in ra gì?
+    code: |
+      validity = 0b11011
+      offsets = [0, 3, 3, 3, 5, 6]
+      values = [4, 8, 1, 9, 9, 2]
+
+      def row(j):
+          if not validity >> j & 1:
+              return None
+          return values[offsets[j]:offsets[j + 1]]
+
+      start, length = 1, 4
+      print([row(start + i) for i in range(length)])
+    answers:
+      - "[[], None, [9, 9], [2]]"
+    explanation: >-
+      Hàng 1 và hàng 2 đều có hai offset bằng nhau (3 và 3). Bit 1 của validity là 1 nên hàng 1 là danh sách rỗng; bit
+      2 là 0 nên hàng 2 là null. Quên cộng `start` vào chỉ số của bitmap là lỗi hay gặp: offsets đúng hàng mà null thì
+      nằm nhầm chỗ.
+
+  - id: decode-page
+    type: code_output
+    prompt: >-
+      Phần run của một data page (đã bỏ byte độ rộng, độ rộng là 2 bit). Mọi header vừa một byte. Đoạn code in ra gì?
+    code: |
+      def decode(data):
+          out, i = [], 0
+          while i < len(data):
+              header = data[i]
+              if header & 1:
+                  size = (header >> 1) * 2
+                  for byte in data[i + 1:i + 1 + size]:
+                      out += [byte >> shift & 3 for shift in (0, 2, 4, 6)]
+                  i += 1 + size
+              else:
+                  out += [data[i + 1]] * (header >> 1)
+                  i += 2
+          return out
+
+      print(decode(bytes([0x0A, 0x02, 0x03, 0xE4, 0x01])))
+    answers:
+      - "[2, 2, 2, 2, 2, 0, 1, 2, 3, 1, 0, 0, 0]"
+    explanation: >-
+      0x0A = 10 là số chẵn: RLE, 5 lần giá trị 2. 0x03 là số lẻ: một nhóm bit-packed, 8 giá trị trong 2 byte. 0xE4 =
+      11 10 01 00, đọc từ cặp bit thấp nhất: 0, 1, 2, 3. 0x01 cho 1, 0, 0, 0. Ba số 0 cuối có thể chỉ là phần đệm: chỉ
+      header của page mới cho biết page có bao nhiêu giá trị.
+
+  - id: levels
+    type: matching
+    prompt: >-
+      Cột là danh sách được phép null, phần tử không được null. Ghép mỗi cặp (repetition, definition) với ý nghĩa của
+      nó.
+    pairs:
+      - left: "(0, 0)"
+        right: "Một hàng mới, và cả danh sách là null"
+      - left: "(0, 1)"
+        right: "Một hàng mới, danh sách có thật nhưng rỗng"
+      - left: "(0, 2)"
+        right: "Phần tử đầu tiên của một hàng mới"
+      - left: "(1, 2)"
+        right: "Phần tử tiếp theo của hàng đang đọc"
+    explanation: >-
+      Repetition chỉ nói có mở hàng mới hay không; definition nói đường đi tới giá trị đứt ở đâu. Hai cặp đầu không có
+      giá trị nào trong phần dữ liệu. Cặp (1, 1) hay (1, 0) không thể xảy ra: một danh sách rỗng hay null không có
+      phần tử để nối tiếp.
+
+  - id: dictionary-cost
+    type: numeric
+    prompt: >-
+      Một cột id 64 bit, mọi giá trị khác nhau, ghi thành các row group 50 000 hàng với dictionary encoding, không
+      nén. Bỏ qua header. Mỗi giá trị tốn trung bình bao nhiêu **byte** (từ điển cộng chỉ số)?
+    answer: 10
+    unit: byte
+    tolerance_pct: 0.5
+    explanation: >-
+      Từ điển của mỗi nhóm chứa đủ 50 000 giá trị, 8 byte mỗi giá trị. Chỉ số cần 16 bit, vì 2^15 = 32 768 < 50 000 ≤
+      65 536, tức 2 byte. Tổng 10 byte, tệ hơn 8 byte của PLAIN 25 %. Từ điển 0,4 MB không chạm ngưỡng 1 MiB nên
+      pyarrow không tự quay về PLAIN. Cột như vậy nên tắt dictionary.
+
+  - id: safe-pruning
+    type: multi
+    prompt: >-
+      Cột `score` kiểu float64. Footer của một row group ghi: min = 0,5, max = 0,5, không có null_count, 1 000 hàng.
+      Với bộ lọc nào thì được phép bỏ qua row group này?
+    options:
+      - "score > 0.5"
+      - "score != 0.5"
+      - "score is null"
+      - "score < 0.5"
+      - "score == 0.5"
+    answer: [0, 3]
+    explanation: >-
+      Mọi giá trị không null, không NaN đều bằng 0,5, nên không hàng nào lớn hơn hay nhỏ hơn 0,5; NaN và null cũng
+      không thỏa hai phép so sánh đó. Với `!=` thì khác: NaN thỏa điều kiện, và thống kê không nói có NaN hay không.
+      null_count vắng mặt không có nghĩa là 0, nên không được bỏ qua khi tìm null.
+
+  - id: prune-predict
+    type: numeric
+    prompt: >-
+      Footer của một tệp có bốn row group ghi (min, max) của cột `day` là (1, 9), (8, 15), (15, 22), (21, 30), và của
+      cột `n_tokens` là (12, 900), (5, 4 000), (3, 780), (10, 2 500). Bộ lọc là `day >= 10 AND day < 21 AND n_tokens >
+      800`. Phải đọc bao nhiêu row group?
+    answer: 1
+    unit: row group
+    tolerance_pct: 0
+    explanation: >-
+      Nhóm đầu có day lớn nhất là 9, nhóm cuối có day nhỏ nhất là 21, nên bị loại. Nhóm ba qua được điều kiện về day
+      nhưng n_tokens lớn nhất là 780. Chỉ còn nhóm hai. Các nhóm chồng lên nhau vẫn bỏ qua được, chỉ kém hơn khi các
+      khoảng tách rời. Và đọc nhóm hai không bảo đảm có hàng khớp: có thể không hàng nào thỏa cả ba điều kiện cùng
+      lúc.
+
+  - id: which-format
+    type: single
+    prompt: >-
+      Bộ huấn luyện lấy ngẫu nhiên các cửa sổ 4 097 token từ 2 TB token đã xếp thành một dòng. Hiện dữ liệu nằm trong
+      Parquet với row group 1 triệu hàng và GPU phải chờ dữ liệu. Cách nào sửa đúng nguyên nhân?
+    options:
+      - "Ghi token thành shard nhị phân và memmap; giữ Parquet cho văn bản và metadata"
+      - "Sắp các hàng theo độ dài để thống kê min, max bỏ qua được nhiều row group hơn"
+      - "Đổi từ Snappy sang Zstandard để mỗi column chunk có ít byte phải đọc hơn"
+      - "Bật memory_map=True khi đọc Parquet để không còn bước chép vào bộ nhớ"
+    answer: 0
+    explanation: >-
+      Mỗi mẫu chỉ cần khoảng 8–16 KB nhưng phải đọc và giải mã cả column chunk. Trong shard thô, vị trí của token tính
+      được ngay. Thống kê không giúp gì khi không có bộ lọc. Nén tốt hơn chỉ bớt một phần nhỏ của lượng đọc thừa hàng
+      trăm lần. Memory map một tệp Parquet vẫn phải giải mã vào bộ nhớ mới.

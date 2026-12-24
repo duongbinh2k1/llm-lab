@@ -1,0 +1,11 @@
+id: formats-parquet-arrow
+title: Bên trong Arrow và Parquet
+summary: "Mở từng byte của hai định dạng cột. Arrow trong bộ nhớ: values, validity bitmap, offsets, slice, và khi nào thật sự không chép, kiểm bằng địa chỉ. Parquet trên đĩa: row group, column chunk, page, footer; từ điển, run RLE và bit-packed giải mã bằng tay, delta, repetition và definition level. Thống kê bỏ qua được gì, vì sao thứ tự hàng quyết định, cỡ row group đánh đổi gì, đo bằng số byte đọc. Chỗ định dạng thua: cột toàn giá trị khác nhau, NaN với bộ lọc khác, lấy ngẫu nhiên token, schema đổi theo thời gian."
+estimated_minutes: 130
+objectives:
+  - Đọc một cột danh sách từ validity, offsets và values, kể cả sau khi slice, và nói phép nào chép dữ liệu.
+  - Giải mã bằng tay một data page nhỏ gồm từ điển, run RLE và run bit-packed.
+  - Đổi một cột danh sách thành repetition và definition level rồi dựng lại.
+  - Từ footer, dự đoán một bộ lọc phải đọc những row group nào, và chỉ ra khi thống kê không đủ để bỏ qua.
+  - Chọn mã hóa, thứ tự hàng, cỡ row group và định dạng theo cách dữ liệu được đọc.
+exercises: [columnar-encoding]

@@ -1,0 +1,53 @@
+id: columnar-encoding
+title: Mã hóa cột của Parquet, từ bit tới bỏ qua row group
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `columnar.py` bằng thư viện chuẩn và NumPy. Test dùng pyarrow để đối chiếu; code của bạn không cần tới
+  nó. Docstring của mỗi hàm là đặc tả đầy đủ, kể cả khi nào báo lỗi. Có sẵn và đúng: các dataclass, `check_values`,
+  `index_width`, `strings_column`, `lists_column`, `main`.
+
+  `parquet_file.py` là file **chỉ đọc**: nó lo header của page, footer và khung tệp. Bạn cần hai hàm trong đó, nhớ
+  thêm vào phần `import`:
+  - `write_varint(value)` trả về các byte của một số không âm.
+  - `read_varint(data, position)` trả về `(giá trị, vị trí ngay sau nó)`, và `ValueError` khi dữ liệu bị cụt.
+
+  **Bit và run**
+  - `bit_pack(values, width)`, `bit_unpack(data, width, count)`: bit thấp trước, byte cuối đệm số 0. Độ rộng từ 0 tới
+    32.
+  - `hybrid_encode(values, width)`: đi từ trái sang. Còn từ 8 giá trị giống nhau trở lên thì ghi run RLE; đoạn giống
+    nhau chạm cuối dãy cũng ghi RLE, trừ khi bước ngay trước là một nhóm bit-packed. Còn lại thì lấy một nhóm 8 giá
+    trị. Các nhóm liền nhau gộp thành **một** run bit-packed. Đặc tả cho phép nhiều cách cắt; test so từng byte với
+    cách này.
+  - `hybrid_decode(data, width, count)`: nhận **mọi** cách cắt hợp lệ, bỏ phần đệm. `ValueError` khi run dài 0, bị
+    cụt, hay giá trị RLE không vừa độ rộng.
+
+  **Từ điển**
+  - `dictionary_encode(values)`: giá trị khác nhau theo thứ tự gặp, và chỉ số.
+  - `encode_strings(values)`, `decode_strings(dictionary_page, data_page, count)`: hai page của một cột chuỗi. Độ dài
+    tính bằng byte UTF-8. Khi đọc, độ rộng lấy từ byte đầu của data page.
+
+  **Danh sách**
+  - `list_array(rows)`, `slice_rows(array, start, stop)`, `get_row(array, i)`: ba vùng nhớ của Arrow. Slice dùng lại
+    đúng các vùng nhớ cũ; `get_row` trả về một view.
+  - `list_to_levels(array)`, `levels_to_list(levels)`: đổi sang repetition và definition level, và ngược lại. Mảng có
+    thể là một slice, và một hàng null có thể chiếm chỗ trong `values` (Arrow cho phép); những byte đó không phải phần
+    tử. Level ngoài miền, như level 3 của danh sách có phần tử null, thì `ValueError`.
+
+  **Thống kê**
+  - `compute_statistics(values, valid)`: null và NaN không vào min, max. Chặn là số Python, không làm tròn `int64`.
+  - `may_match(stats, predicate)`: `False` chỉ khi thống kê **chứng minh** không hàng nào khớp. `None` là "tệp không
+    nói", không phải 0. Chứng minh được thì phải trả về `False`. NaN thỏa `!=` và không thỏa phép so sánh nào khác;
+    chỉ chặn kiểu `int` mới loại trừ được NaN. pyarrow 27 không giữ luật này và làm mất hàng NaN; hàm của bạn an toàn
+    hơn.
+  - `prune(groups, predicates)`: các row group phải đọc khi mọi điều kiện cùng đúng. Cột thiếu thống kê thì phải đọc.
+
+  Chạy `python columnar.py`: ghi một tệp Parquet hai cột và in ra đúng tám byte đã giải mã trong bài.
+files: [columnar.py]
+hints:
+  - "`bit_pack`: `array[:, None] >> np.arange(width) & 1` cho một bảng bit, mỗi hàng một giá trị. `np.packbits` và `np.unpackbits` có tham số `bitorder=\"little\"`."
+  - "`hybrid_encode`: giữ hai vị trí, chỗ đang đứng và chỗ bắt đầu của các nhóm bit-packed chưa ghi. Khi gặp một run RLE hay hết dãy, ghi các nhóm đang chờ trước. Header là `run << 1` cho RLE và `groups << 1 | 1` cho bit-packed."
+  - "`hybrid_decode`: tính số byte của run từ header, cắt đúng đoạn đó rồi kiểm tra nó đủ dài. Giá trị RLE chiếm `(width + 7) // 8` byte, tức 0 byte khi độ rộng là 0."
+  - "`levels_to_list`: hàng bắt đầu ở mỗi repetition 0. Offset của một hàng là số `ELEMENT` đứng trước nó, nên `np.cumsum` của `definition == ELEMENT` cho mọi offset cùng lúc."
+  - "`may_match`: thay chặn vắng mặt hay NaN bằng âm vô cực và dương vô cực, rồi mỗi toán tử là một phép so sánh. Xử lý riêng `is_null`, nhóm toàn null, và `!=`."

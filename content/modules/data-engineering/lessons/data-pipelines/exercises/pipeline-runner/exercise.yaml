@@ -1,0 +1,58 @@
+id: pipeline-runner
+title: Pipeline chết ở đâu cũng chạy lại được
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `pipeline.py` bằng thư viện chuẩn. Docstring của mỗi hàm là đặc tả đầy đủ, gồm cả nội dung chính xác của
+  các lý do và thông báo mà test so. Có sẵn và đúng: các dataclass, `to_bytes`, `storable`, `digest`, `gate_config`,
+  `manifest_path`, `load_rows`, `row_drift` và phần demo.
+
+  `store.py` là file **chỉ đọc**: một kho tệp trong bộ nhớ. `write` có thể chết giữa chừng và để lại nửa tệp; `rename`
+  là nguyên tử. Test cho kho ném `Crash` ở từng thời điểm. `Crash` không phải `Exception`: đừng bắt nó, đừng dọn dẹp
+  bằng `finally`, vì tiến trình bị giết thật thì không chạy được dòng nào nữa. Giả định chỉ có một tiến trình ghi vào
+  kho, nên một tên tạm cố định cho mỗi đường dẫn là đủ.
+
+  Trong kho có `objects/<hash>` (các hàng), `manifests/<task>/<fingerprint>` (task đã xong) và `current` (phiên bản mà
+  người đọc thấy).
+
+  **Đồ thị**
+  - `topological_order(tasks, sources)`: tên nhỏ nhất trước trong các task đã sẵn sàng. `ValueError` khi trùng tên,
+    đầu vào lạ, hay có chu trình; với chu trình, thông báo nêu tên mọi task không bao giờ bắt đầu được. Đồ thị có thể
+    là một chuỗi hàng nghìn task: đừng đệ quy.
+  - `fingerprints(tasks, sources)`: hash của tên, phiên bản, tham số, cổng và fingerprint của đầu vào, theo đúng công
+    thức trong docstring.
+
+  **Cổng chất lượng**
+  - `check_rows(rows, gate)`: tách hàng nhận và hàng cách ly, theo lý do **đầu tiên** đúng: `"no key"` (thiếu, null,
+    NaN hay vô cực), `"duplicate key"` (so với các hàng **đã nhận**), rồi miền giá trị. NaN, chuỗi và `bool` không bao
+    giờ nằm trong miền. Hàng xấu tính trên tổng số hàng, null tính trên số hàng được nhận; chỉ **vượt** ngưỡng mới là
+    vấn đề. Tính tỉ lệ bằng phép **chia** rồi so với ngưỡng: `0.29 * 100` nhỏ hơn 29, còn `29 / 100 > 0.29` là sai.
+
+  **Ghi**
+  - `commit(store, path, data)`: ghi ở `tmp/<path>` rồi đổi tên.
+  - `save_rows(store, rows)`: ghi một object theo hash nội dung; đã có thì không ghi gì.
+  - `find_result(store, name, fingerprint)`: manifest, nếu mọi object nó nhắc tới vẫn còn; nếu không thì `None`.
+  - `run_task(store, task, inputs, prints)`: chạy trên **bản sao sâu** của đầu vào và tham số, qua cổng, ghi object,
+    rồi ghi manifest **sau cùng**. Hàng cách ly đi qua `storable` trước khi ghi, vì JSON không chứa được NaN: NaN
+    thành `{"float": "nan"}`, lý do giữ nguyên. Cổng không cho qua thì `ValueError`; task trả về thứ không phải danh
+    sách các dict thì `TypeError`; cả hai đều không ghi gì.
+
+  **Cả pipeline**
+  - `plan(store, tasks, sources)`: những task sẽ phải chạy, không đổi gì trong kho.
+  - `run_pipeline(store, tasks, sources, max_drift)`: dùng lại, chạy, hay chặn từng task. Một task hỏng không dừng các
+    task không phụ thuộc nó, nhưng không có gì được công bố. Số hàng đổi quá `max_drift` so với phiên bản đang công bố
+    thì dừng công bố mà vẫn giữ kết quả. Con trỏ đã đúng thì không ghi lại. Bài tập đơn giản hóa bước duyệt: chạy lại
+    với `max_drift=None` công bố **bất cứ gì** nguồn đang có, không so với các fingerprint đã được xem; hệ thống thật
+    phải so, như trong bài.
+  - `read_dataset(store, name)`: đọc như một người dùng, bắt đầu từ `current`.
+  - `lineage(store, name, fingerprint)`: đi ngược các manifest tới dữ liệu nguồn.
+
+  Chạy `python pipeline.py`: hai ngày dữ liệu, sửa một ngày, rồi in ra những task phải chạy lại.
+files: [pipeline.py]
+hints:
+  - "`topological_order`: Kahn với `heapq`, như mục 1.2, bài 2. Dùng `set` cho các đầu vào còn chờ, vì một task có thể nhắc cùng một đầu vào hai lần. Những task còn lại khi heap rỗng là những task cần nêu tên."
+  - "`check_rows`: viết một hàm riêng trả về lý do hay `None`, thoát sớm ở lý do đầu tiên. `isinstance(True, int)` là `True`, nên loại `bool` trước. Viết `not lowest <= value <= highest` để NaN bị loại."
+  - "`run_task`: tính hết trong bộ nhớ và kiểm tra trước khi ghi byte đầu tiên. Thứ tự ghi: object kết quả, object cách ly nếu có, manifest."
+  - "`run_pipeline`: đầu vào của một task là dữ liệu nguồn, hoặc `load_rows` của `output` trong manifest vừa tìm thấy hay vừa ghi. Đặt cả `load_rows` trong `try`, vì một object hỏng cũng là lỗi của task đó. Bắt `Exception`, không bắt `BaseException`."
+  - "Nếu test chết giữa chừng thất bại, in `store.files` sau khi `Crash` thoát ra, rồi hỏi: manifest hay `current` có đang trỏ tới thứ chưa có không?"

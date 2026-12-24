@@ -1,0 +1,128 @@
+questions:
+  - id: crash-append
+    type: code_output
+    prompt: >-
+      Tiến trình chết sau khi đã ghi hai hàng, rồi được chạy lại. `append` nối vào bảng chung, `replace` ghi đè tệp
+      riêng của ngày. Đoạn code in ra gì?
+    code: |
+      rows = ["b1", "b2", "b3"]
+
+      def append(table, die_after=None):
+          for i, row in enumerate(rows):
+              if i == die_after:
+                  return
+              table.append(row)
+
+      def replace(files, die_after=None):
+          files["day=B"] = rows[:die_after]
+
+      table, files = ["a1"], {"day=A": ["a1"]}
+      for run in (append, replace):
+          target = table if run is append else files
+          run(target, die_after=2)
+          run(target)
+      print(len(table), sum(len(part) for part in files.values()))
+    answers:
+      - "6 4"
+    explanation: >-
+      Nối thêm: 1 hàng cũ, 2 hàng của lần chết, 3 hàng của lần chạy lại, tổng 6. Ghi đè: 1 hàng cũ và đúng 3 hàng của
+      ngày B. Ghi đè là idempotent, nhưng giữa hai lần chạy người đọc vẫn thấy ngày B có 2 hàng; muốn tránh cả điều đó
+      thì phải ghi chỗ mới rồi công bố.
+
+  - id: publish-order
+    type: ordering
+    prompt: >-
+      Xếp các bước công bố một phiên bản gồm nhiều tệp, sao cho chết ở bất kỳ đâu người đọc cũng thấy một phiên bản
+      trọn vẹn.
+    items:
+      - "Ghi và fsync từng tệp dữ liệu ở đường dẫn tạm riêng của lần chạy"
+      - "Đổi tên từng tệp sang tên cuối cùng, chưa ai trỏ tới, rồi fsync thư mục"
+      - "Kiểm tra rằng mọi tệp của phiên bản mới đã có mặt dưới tên cuối cùng"
+      - "Thay con trỏ `current` bằng một thao tác nguyên tử"
+      - "Báo cho orchestrator là phiên bản mới đã được công bố"
+      - "Sau khi đã báo xong và không còn lần chạy nào, dọn các tệp không ai trỏ tới"
+    explanation: >-
+      Chỉ có một thời điểm người đọc chuyển phiên bản: lúc thay con trỏ `current`. Trước đó mọi tệp mới đều vô hình;
+      sau đó chúng đã đủ cả. Thay con trỏ sớm hơn thì người đọc đi theo nó tới tệp chưa có. Báo xong trước khi công bố
+      thì một lần chết ở giữa làm mất phiên bản mà không ai chạy lại.
+
+  - id: invalidate
+    type: numeric
+    prompt: >-
+      Pipeline có 12 partition theo tháng. Mỗi tháng có bốn task nối tiếp: extract → clean → tokenize → count. Cuối
+      cùng có hai task toàn kho: `shards` đọc 12 kết quả `tokenize`, `report` đọc 12 kết quả `count`. Người ta sửa một
+      partition nguồn (tháng 5) và **đồng thời** tăng phiên bản của `tokenize`. Phải chạy lại bao nhiêu task?
+    answer: 28
+    unit: task
+    tolerance_pct: 0
+    explanation: >-
+      Đổi `tokenize`: 12 `tokenize`, 12 `count`, cộng `shards` và `report` là 26. Sửa tháng 5: thêm `extract` và
+      `clean` của tháng 5; các task phía sau của tháng này đã được tính. Tổng 28 trên 50 task. Cộng 26 với 6 (bốn task
+      tháng 5 và hai task toàn kho) thành 32 là đếm trùng.
+
+  - id: delete-request
+    type: single
+    prompt: >-
+      Một người yêu cầu xóa dữ liệu của họ. Nhóm đã xóa các hàng ở nguồn, chạy lại pipeline và công bố phiên bản mới.
+      Việc gì còn thiếu trước tiên để dữ liệu thật sự biến mất khỏi kho?
+    options:
+      - "Bỏ các snapshot cũ chứa dữ liệu đó khỏi danh sách giữ, rồi dọn các tệp không còn ai trỏ tới"
+      - "Tăng phiên bản của mọi task để không kết quả cũ nào còn được dùng lại"
+      - "Ghi đè từng tệp cũ tại chỗ bằng bản đã bỏ hàng, giữ nguyên tên và manifest"
+      - "Đổi con trỏ `current` thêm một lần nữa để cache của người đọc hết hạn"
+    answer: 0
+    explanation: >-
+      Snapshot cũ là bất biến, nên công bố bản mới không xóa gì cả; dữ liệu vẫn đọc được qua manifest cũ. Tăng phiên
+      bản chỉ tính lại, không xóa. Ghi đè tại chỗ làm tệp không còn khớp hash trong tên và phá mọi snapshot dùng chung
+      tệp đó mà không để lại dấu vết. Sau khi dọn còn phải xem vùng cách ly, bản sao lưu và các mô hình đã học từ dữ
+      liệu này.
+
+  - id: gate-numbers
+    type: numeric
+    prompt: >-
+      Một lô có 20 000 hàng, bị chặn khi tỉ lệ hàng xấu **vượt** 1 %. Trong đó 60 hàng thiếu khóa, 90 hàng lặp lại
+      khóa của một hàng đã nhận, và 45 hàng có điểm ngoài miền; ba nhóm này rời nhau. Hỏi còn được phép thêm **tối
+      đa** bao nhiêu hàng xấu nữa, nếu tổng số hàng vẫn là 20 000, mà lô chưa bị chặn?
+    answer: 5
+    unit: hàng
+    tolerance_pct: 0
+    explanation: >-
+      Ngân sách là 1 % của số hàng vào: 200. Đã dùng 60 + 90 + 45 = 195, còn 5. Mẫu số là số hàng vào, không phải số
+      hàng được nhận (19 805). Chỉ **vượt** ngưỡng mới bị chặn, nên đúng 200 hàng vẫn qua.
+
+  - id: watermark
+    type: code_output
+    prompt: >-
+      Mỗi sự kiện là (giờ xảy ra, tên), liệt kê theo thứ tự tới. Watermark là giờ xảy ra lớn nhất đã thấy trừ 2; cửa
+      sổ [0, 10) đóng khi watermark đạt 10. Đoạn code in ra gì?
+    code: |
+      events = [(3, "a"), (9, "b"), (11, "c"), (8, "d"), (12, "e"), (7, "f"), (13, "g")]
+      newest, window, late = 0, [], []
+      for time, name in events:
+          newest = max(newest, time)
+          if time < 10:
+              (late if newest - 2 >= 10 else window).append(name)
+      print(window, late)
+    answers:
+      - "['a', 'b', 'd'] ['f']"
+    explanation: >-
+      Khi c (11) tới, watermark là 9 nên cửa sổ còn mở và d vẫn vào được dù tới sau c. Sự kiện e (12) đưa watermark
+      lên 10, cửa sổ đóng, và f thành hàng tới muộn. Chờ 6 thay vì 2 thì f không muộn, nhưng cửa sổ này chưa đóng sau
+      cả bảy sự kiện.
+
+  - id: straggler-or-skew
+    type: matching
+    prompt: Ghép mỗi quan sát ở cuối một bước chạy trên nhiều máy với cách xử lý hợp lý nhất.
+    pairs:
+      - left: "Một partition có số hàng gấp 40 lần trung vị, chạy lại trên máy khác vẫn lâu"
+        right: "Tách khóa lớn thành nhiều mảnh, tính từng mảnh rồi gộp"
+      - left: "Partition đều nhau, số partition bằng số worker, một máy đọc đĩa chậm bất thường"
+        right: "Chạy thêm một bản của task còn lại, hoặc chia thành nhiều partition hơn"
+      - left: "Hàng trăm nghìn partition rất nhỏ, phần lớn thời gian là khởi động task"
+        right: "Gộp các partition để mỗi task có nhiều việc hơn"
+      - left: "Mọi task đều xong nhưng bảng có hàng trùng sau khi vài task được thử lại"
+        right: "Đổi từ nối thêm sang ghi chỗ mới rồi công bố"
+    explanation: >-
+      Chạy lại trên máy khác mà vẫn lâu thì lỗi ở dữ liệu, không ở máy; bản sao phải làm cùng khối lượng việc.
+      Partition đều mà một cái chậm thì lỗi ở máy. Thêm partition có ích cho tới khi chi phí khởi động lấn át. Hàng
+      trùng không liên quan tới tốc độ: thử lại một thao tác không idempotent.

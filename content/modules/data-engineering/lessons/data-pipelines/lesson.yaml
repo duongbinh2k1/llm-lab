@@ -1,0 +1,11 @@
+id: data-pipelines
+title: Pipeline dữ liệu chạy lại được
+summary: "Một pipeline là một đồ thị các task trên từng partition, có thể chết ở bất kỳ đâu. Vì sao nối thêm không chạy lại được, ghi chỗ mới rồi công bố bằng một thao tác nguyên tử thì được; fingerprint từ code, tham số và đầu vào cho biết phải tính lại gì; snapshot bất biến, lineage và yêu cầu xóa; cổng chất lượng, cách ly có ngân sách; dữ liệu tới muộn; skew và máy chậm, mô phỏng trên 16 worker."
+estimated_minutes: 130
+objectives:
+  - Với mỗi chỗ một task có thể chết, nói trên đĩa có gì, người đọc thấy gì và lần chạy lại làm gì.
+  - Thiết kế việc ghi và công bố sao cho chạy nhiều lần chỉ có một tác dụng.
+  - Tính fingerprint của task, suy ra những gì phải tính lại khi dữ liệu, code hay tham số đổi, và nhận ra fingerprint thiếu hay thừa.
+  - Đặt cổng chất lượng trước lúc công bố, với cách ly có ngân sách, và chọn giữa chặn và chờ người xem.
+  - Phân biệt skew với máy chậm và chọn cách chữa cho từng loại.
+exercises: [pipeline-runner]
