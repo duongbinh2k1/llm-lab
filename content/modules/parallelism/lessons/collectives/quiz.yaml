@@ -1,0 +1,100 @@
+questions:
+  - id: collective-match
+    type: matching
+    prompt: >-
+      Hai rank giữ [1, 2] và [10, 20]. Nối mỗi phép gộp chung với kết quả trên rank 0 và rank 1. Riêng với all-gather
+      và all-to-all, mỗi phần tử là một khúc; với all-gather, rank 0 chỉ góp [1] và rank 1 chỉ góp [20].
+    pairs:
+      - left: "all-reduce"
+        right: "[11, 22] và [11, 22]"
+      - left: "reduce-scatter"
+        right: "[11] và [22]"
+      - left: "all-gather"
+        right: "[1, 20] và [1, 20]"
+      - left: "all-to-all"
+        right: "[1, 10] và [2, 20]"
+    explanation: >-
+      Hai phép đầu cộng: all-reduce trả cả tổng cho mọi rank, reduce-scatter trả cho rank r khúc r của tổng. Hai phép
+      sau chỉ chuyển dữ liệu: all-gather nối phần góp của mọi rank theo thứ tự rank, all-to-all chuyển vị bảng
+      gửi/nhận, nên rank 0 nhận khúc 0 của cả hai rank. Reduce-scatter rồi all-gather cho đúng kết quả của all-reduce.
+
+  - id: ring-bytes
+    type: numeric
+    prompt: >-
+      All-reduce bằng vòng trên 16 GPU cho gradient 16 GB. Mỗi GPU gửi tổng cộng bao nhiêu GB?
+    answer: 30
+    tolerance_pct: 1
+    unit: GB
+    explanation: >-
+      2(p − 1) · m/p = 30 · 1 GB = 30 GB: mười lăm lượt reduce-scatter và mười lăm lượt all-gather, mỗi lượt một khúc
+      1 GB. Con số 15 GB chỉ là một pha. Nhân đôi đệ quy gửi log2(16) · 16 = 64 GB. Với p rất lớn, vòng tiến tới 32 GB
+      chứ không tăng mãi.
+
+  - id: ring-trace
+    type: code_output
+    prompt: >-
+      Pha reduce-scatter của vòng với ba rank; `data[r][c]` là khúc c của rank r. Đoạn code sau in ra gì?
+    code: |
+      p = 3
+      data = [[1, 2, 3], [10, 20, 30], [100, 200, 300]]
+      for s in range(p - 1):
+          sent = [data[r][(r - s - 1) % p] for r in range(p)]
+          for r in range(p):
+              src = (r - 1) % p
+              data[r][(src - s - 1) % p] += sent[src]
+      print([data[r][r] for r in range(p)])
+      print(data[0][1])
+    answers:
+      - "[111, 222, 333]\n202"
+    explanation: >-
+      Sau hai lượt, rank r giữ tổng đầy đủ của khúc r: 111, 222, 333. Khúc 1 trên rank 0 thì chỉ là tổng riêng: ở lượt
+      0 rank 2 gửi 200 của nó cho rank 0, thành 2 + 200 = 202, rồi ở lượt 1 rank 0 gửi 202 tiếp cho rank 1. Vì thế
+      trước pha all-gather không được đọc những khúc khác khúc của mình: chúng trông như kết quả nhưng thiếu số hạng.
+
+  - id: ring-or-tree
+    type: single
+    prompt: >-
+      Một all-reduce 32 KiB trên 8 GPU nối bằng NVLink (450 GB/s một chiều, độ trễ mỗi tin 2 µs) đang chạy bằng vòng
+      và chiếm quá nhiều thời gian của bước decode. Giả sử thư viện của bạn cài được cả hai thuật toán của bài. Thay
+      đổi nào giúp nhiều nhất, theo mô hình của bài?
+    options:
+      - "Đổi sang nhân đôi đệ quy, vì nó cần 3 lượt thay cho 14"
+      - "Đổi sang link nhanh gấp đôi, vì mỗi lượt gửi nhanh gấp đôi"
+      - "Chia tin thành 8 phần và chạy 8 vòng nối tiếp nhau"
+      - "Giữ vòng, vì vòng gửi ít byte nhất nên luôn nhanh nhất"
+    answer: 0
+    explanation: >-
+      Vòng mất 14 · 2 µs = 28 µs cho độ trễ và khoảng 0,13 µs cho 57 KB dữ liệu. Nhân đôi mất 3 · 2 + 0,22 = 6,2 µs.
+      Link nhanh gấp đôi chỉ bớt 0,06 µs. Tám vòng nối tiếp trả độ trễ tám lần. Vòng đúng là ít byte nhất, nhưng tin
+      này nhỏ hơn điểm hòa vốn 7,9 MB hơn hai trăm lần, nên số byte không quyết định.
+
+  - id: hierarchy-order
+    type: ordering
+    prompt: >-
+      Bốn máy, mỗi máy 8 GPU. Xếp các bước của all-reduce phân cấp theo đúng thứ tự, bước đầu tiên ở trên cùng.
+    items:
+      - "Reduce-scatter giữa 8 GPU của từng máy: mỗi GPU giữ một phần tám vector, đã cộng trong máy"
+      - "All-reduce giữa các GPU cùng vị trí ở bốn máy: mỗi GPU giữ một phần tám của tổng toàn cục"
+      - "All-gather giữa 8 GPU của từng máy: mỗi GPU giữ cả tổng toàn cục"
+    explanation: >-
+      Cộng trong máy trước để qua mạng chậm mỗi GPU chỉ gửi khúc của mình, và cả tám card mạng cùng làm việc.
+      All-gather trước thì mọi GPU lại giữ cả vector chưa cộng xong, và phần đi giữa các máy lớn gấp tám. All-reduce
+      giữa các máy trước khi reduce-scatter cũng đúng về kết quả nếu làm trên cả vector, nhưng gửi gấp tám số byte qua
+      mạng chậm.
+
+  - id: bitwise-ranks
+    type: multi
+    prompt: >-
+      Gradient FP32 được all-reduce trên 8 rank, cùng dữ liệu vào. Những phát biểu nào đúng?
+    options:
+      - "Với vòng, mọi rank nhận cùng từng bit, vì mỗi khúc được cộng ở một đường duy nhất rồi được chép"
+      - "Với nhân đôi đệ quy, mọi rank nhận cùng từng bit, vì hai rank đổi nhau tính u + v và v + u"
+      - "Vòng và nhân đôi đệ quy cho cùng từng bit, vì cả hai cộng cùng tám số"
+      - "Nếu mỗi rank tự gom tám bản rồi cộng bắt đầu từ bản của mình, các bản trọng số có thể tách nhau dần"
+      - "Chuyển sang 4 rank mà giữ nguyên batch toàn cục thì gradient vẫn cùng từng bit"
+    answer: [0, 1, 3]
+    explanation: >-
+      Phép cộng dấu phẩy động giao hoán nhưng không kết hợp. Vì giao hoán, nhân đôi cho hai bên bằng nhau; vì không
+      kết hợp, hai thuật toán, hoặc hai số rank khác nhau, cộng theo thứ tự khác nhau và khác nhau ở bit cuối của
+      khoảng một nửa số phần tử. Chỉ cần các rank trong cùng một lần chạy bằng nhau thì các bản trọng số không tách
+      ra; tái tạo giữa hai lần chạy còn cần cùng số rank và cùng thuật toán.

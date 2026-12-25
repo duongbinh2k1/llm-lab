@@ -1,0 +1,11 @@
+id: expert-parallelism
+title: Chia chuyên gia
+summary: "Trong một lớp MoE chia cho nhiều GPU, mỗi token ghé những GPU nào, và GPU nào xong cuối cùng? Dispatch và combine bằng hai all-to-all; số bản gửi trung bình của mỗi token và vì sao nó bị chặn bởi k; giới hạn số máy của DeepSeek-V3 và cái giá của nó; chồng giao tiếp lên tính toán bằng hai micro-batch; độ không đều của tải, xếp chỗ và nhân bản chuyên gia nóng, kể cả khi số liệu đã cũ; và D(B) trên từng GPU, lý do decode trải chuyên gia ra nhiều GPU hơn prefill."
+estimated_minutes: 120
+objectives:
+  - Theo dõi một token qua dispatch, chuyên gia và combine, và viết lớp đó sao cho khớp cách tính trên một GPU.
+  - Tính số rank đích trung bình và số byte mỗi token mỗi lớp, và so với cận trên 2k bản.
+  - Giải thích giới hạn số máy bớt được gì, và vì sao nó phải có từ lúc huấn luyện.
+  - Tính thời gian khi hai micro-batch chồng giao tiếp lên tính toán, và phân biệt thông lượng với độ trễ.
+  - Chọn giữa xếp chỗ, nhân bản và batch lớn hơn từ độ không đều đo được.
+exercises: [expert-parallel-moe]

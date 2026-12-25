@@ -436,10 +436,12 @@ phases:
         project: Mô phỏng chuyển KV cache qua liên kết có tranh chấp; so engine dùng chung với hệ thống tách pha; batch nhiều adapter có slot LRU; bộ dựng mask cho grammar lồng nhau.
         module: advanced-serving
       - id: parallelism
-        title: "23. Parallelism"
+        title: "23.1 Song song hóa trên nhiều GPU"
         tag: CORE
-        summary: Song song hóa mô hình trên nhiều GPU.
-        topics: [tensor parallel, pipeline parallel, expert parallel]
+        summary: Chia cái gì khi một GPU không đủ, và mỗi cách chia trả giá bằng gì — phép gộp chung bằng cây, nhân đôi đệ quy và vòng; chia dữ liệu, trạng thái (ZeRO, FSDP), từng lớp và dãy lớp; chia chuyên gia của MoE với all-to-all, cân bằng tải và chồng giao tiếp lên tính toán.
+        topics: [all-reduce, all-gather, reduce-scatter, ring, recursive doubling, hierarchical collectives, data parallel, ZeRO, FSDP, tensor parallel, pipeline parallel, expert parallel, all-to-all, expert placement, load balancing]
+        project: Các collective trên mạng giả lập đếm từng lượt và từng byte; MLP SwiGLU chia theo tensor và một bước ZeRO-2 khớp một GPU; lớp MoE chia cho nhiều rank khớp cách tính từng token.
+        module: parallelism
       - id: alternative-hardware
         title: "24. Alternative Hardware"
         tag: OPTIONAL

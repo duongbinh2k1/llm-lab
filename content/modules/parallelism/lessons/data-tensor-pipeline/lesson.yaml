@@ -1,0 +1,11 @@
+id: data-tensor-pipeline
+title: Chia dữ liệu, chia từng lớp, chia dãy lớp
+summary: "Khi trạng thái không vừa hoặc một GPU quá chậm thì chia cái gì, và mỗi cách chia tốn gì? Data parallel với mẫu số đúng theo số token; các mức ZeRO chia 16 byte mỗi tham số mà không gửi thêm byte cho tới mức 3; FSDP và đỉnh bộ nhớ; tensor parallel với cặp all-reduce đối ngẫu suy ra từ quy tắc chuỗi và kiểm chứng trên một khối decoder; vì sao decode trả độ trễ còn prefill trả băng thông; pipeline, bubble và stage chậm nhất; và cách ghép cả ba lên phần cứng."
+estimated_minutes: 130
+objectives:
+  - Tính gradient của loss trung bình theo token khi mỗi rank có số token khác nhau, và dùng đúng với DDP.
+  - Tính số byte trạng thái và số byte gửi đi của từng mức ZeRO, và viết một bước ZeRO-2 có cắt norm.
+  - Suy ra phép giao tiếp ở forward và backward của một lớp chia theo tensor, và biết khi nào head KV phải được chép.
+  - Ước lượng một bước decode nhanh lên bao nhiêu khi chia cho p GPU, và khoản nào không chia được.
+  - Tính thời gian và bubble của một pipeline, kể cả khi các stage không đều, và chọn cách ghép ba kiểu chia.
+exercises: [tensor-parallel-and-zero]

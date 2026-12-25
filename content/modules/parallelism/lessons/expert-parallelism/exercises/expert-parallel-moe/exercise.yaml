@@ -1,0 +1,44 @@
+id: expert-parallel-moe
+title: Một lớp MoE trên nhiều rank
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `expert_parallel.py`. Có sẵn và đúng: `comm.py` và `collectives.py` (lời giải của bài 1, chỉ đọc),
+  `Routes`, `Packet`, `MoEResult`, `NOT_HERE`. Dữ liệu của rank `r` là phần tử `r` của mỗi danh sách; dữ liệu đi giữa
+  các rank phải qua `all_to_all`. Mảng `owner` cho biết rank giữ mỗi chuyên gia, và mọi rank đều biết nó. Một chuyên
+  gia là một hàm nhận `(số hàng, d)` và trả về cùng shape và kiểu. Không sửa dữ liệu vào; output có cùng kiểu dữ liệu
+  với `x`. Test có một mạng làm mất mọi tin, nên đọc thẳng dữ liệu của rank khác sẽ bị phát hiện.
+
+  **Router có giới hạn**
+  - `node_limited_topk(scores, k, experts_per_node, max_nodes)`: điểm của một máy là tổng `k / max_nodes` điểm cao
+    nhất của nó. Bằng điểm thì lấy số nhỏ hơn, cả với máy lẫn chuyên gia. Kết quả xếp theo điểm giảm dần. Các trường
+    hợp `ValueError` ghi trong docstring.
+
+  **Lớp chia cho nhiều rank**
+  - `destination_rows(experts, owner, rank)`: số hàng tăng dần, mỗi token một lần.
+  - `dispatch`: đúng ba `all_to_all`, lần lượt cho `x`, chỉ số chuyên gia, cổng. Các hàng gửi tới một rank theo thứ tự
+    của `destination_rows`. Chuyên gia ở rank khác được ghi là `NOT_HERE` với cổng `0.0`.
+  - `run_local_experts(packets, experts)`: việc của **một** rank. Mỗi chuyên gia cần tới được gọi đúng một lần, trên
+    mọi hàng của nó từ mọi gói; chuyên gia không cần tới thì không gọi. Trả về tổng có nhân cổng cho từng gói, và số
+    cặp (token, chuyên gia) đã tính.
+  - `combine`: đúng một `all_to_all`, chỉ gửi các tổng riêng. Rank gốc tự tính lại hàng nào thuộc token nào.
+  - `expert_parallel_moe`: ghép các hàm trên. Một rank có thể không có token nào, và một rank có thể không giữ chuyên
+    gia nào.
+
+  **Đặt chuyên gia**
+  - `replicate_experts(loads, n_slots)`: các chỗ đầu là chuyên gia 0, 1, 2, ...; mỗi chỗ thêm trao cho chuyên gia có
+    tải trên mỗi bản lớn nhất lúc đó.
+  - `pack_slots(slot_loads, p)`: chỗ nặng nhất trước, vào rank nhẹ nhất còn trống. Bằng nhau thì lấy số nhỏ hơn.
+
+  **Chồng giao tiếp**
+  - `overlapped_makespan(compute_s, comm_s, layers, microbatches)`: GPU và link mỗi cái làm một việc mỗi lúc, theo thứ
+    tự lớp trước, rồi micro-batch.
+
+  Chạy `python expert_parallel.py`: tải của bốn rank khi có một chuyên gia nóng, trước và sau khi nhân bản.
+files: [expert_parallel.py]
+hints:
+  - "node_limited_topk: reshape điểm thành (token, máy, chuyên gia trong máy). np.argsort(-scores, kind=\"stable\") xếp giảm dần và giữ số nhỏ trước khi bằng điểm. Đặt điểm của các máy bị loại thành -inf rồi lấy top-k như thường."
+  - "destination_rows: owner[experts] có cùng shape với experts. np.flatnonzero của phép any theo hàng cho số hàng tăng dần."
+  - "run_local_experts: nối các gói theo trục 0. Với mỗi chuyên gia e, rows, slots = np.nonzero(chosen == e); mỗi hàng có e nhiều nhất một lần, nên partial[rows] += ... là an toàn. Cuối cùng cắt lại theo độ dài từng gói."
+  - "combine: hàng nhận từ rank q thuộc các token destination_rows(route.experts, owner, q), đúng thứ tự đó."
+  - "overlapped_makespan: giữ gpu_free, link_free và một danh sách ready, lúc mỗi micro-batch xong lớp trước. Mỗi việc bắt đầu ở max(tài nguyên rảnh, dữ liệu sẵn sàng)."

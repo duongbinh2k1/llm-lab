@@ -1,0 +1,11 @@
+id: collectives
+title: Phép gộp chung giữa các GPU
+summary: "Để p GPU cùng có một tổng thì mất bao lâu? Định nghĩa all-reduce, reduce-scatter, all-gather và all-to-all; suy ra số lượt và số byte của cây, nhân đôi đệ quy và vòng từ mô hình độ trễ cộng băng thông; điểm hòa vốn giữa tin nhỏ của decode và tin lớn của huấn luyện; all-reduce phân cấp trên hai tầng mạng; và vì sao mọi rank phải nhận cùng từng bit. Mọi thuật toán được viết và đếm trên một mạng giả lập, không cần nhiều GPU."
+estimated_minutes: 120
+objectives:
+  - Nói được mỗi rank có gì trước và sau bốn phép gộp chung, và kích thước tin được tính theo quy ước nào.
+  - Suy ra số lượt, số byte và thời gian của cây, nhân đôi đệ quy và vòng, và giải thích vì sao vòng tối ưu về byte.
+  - Tính điểm hòa vốn giữa hai thuật toán, và nhận ra một phép giao tiếp bị giới hạn bởi độ trễ hay băng thông.
+  - Sắp xếp một all-reduce trên hai tầng mạng để ít byte đi qua tầng chậm và không card mạng nào ngồi không.
+  - Giải thích khi nào mọi rank nhận cùng từng bit, và khi nào kết quả đổi theo số rank hay thuật toán.
+exercises: [collective-algorithms]

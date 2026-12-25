@@ -1,0 +1,106 @@
+questions:
+  - id: ddp-token-mean
+    type: numeric
+    prompt: >-
+      Hai rank dùng DDP. Rank 0 có 100 token, gradient trung bình mỗi token là 5; rank 1 có 900 token, gradient trung
+      bình là 1. Mỗi rank backward loss trung bình của riêng nó. Gradient DDP trả về **lớn gấp bao nhiêu lần**
+      gradient đúng theo token?
+    answer: 2.143
+    tolerance_pct: 1
+    unit: lần
+    explanation: >-
+      DDP lấy (5 + 1)/2 = 3. Gradient đúng là (500 + 900)/1 000 = 1,4. Tỉ số là 3/1,4 = 2,14. Sửa bằng cách all-reduce
+      số token, rồi mỗi rank backward tổng loss của mình nhân với p và chia cho tổng số token. Tỉ số này đổi theo từng
+      batch, nên không sửa được bằng một learning rate khác.
+
+  - id: zero-stage-bytes
+    type: numeric
+    prompt: >-
+      Một mô hình 10 tỉ tham số được huấn luyện với ZeRO-2 trên 4 GPU, dùng cách tính 16 byte của bài. Mỗi GPU giữ bao
+      nhiêu GB trạng thái (1 GB = 10^9 byte, chưa tính activation)?
+    answer: 55
+    tolerance_pct: 1
+    unit: GB
+    explanation: >-
+      Mức 2 chỉ nhân bản trọng số BF16: 2 + 14/4 = 5,5 byte mỗi tham số, tức 55 GB. Mức 1 còn nhân bản gradient: 4 +
+      12/4 = 7, tức 70 GB. Mức 3 chia tất cả: 16/4 = 4, tức 40 GB. Data parallel thường là 160 GB trên mỗi GPU.
+
+  - id: clip-sharded
+    type: single
+    prompt: >-
+      Sau reduce-scatter, mỗi rank gọi hàm cắt norm trên khúc gradient của riêng nó, với cùng `max_norm`. Kết quả so
+      với cắt trên một GPU thế nào?
+    options:
+      - "Hướng của gradient có thể đổi, vì mỗi khúc được nhân với một hệ số khác nhau"
+      - "Giống hệt, vì phép cắt áp dụng cho từng phần tử như phép cập nhật của AdamW"
+      - "Cùng hướng nhưng nhỏ hơn đúng căn bậc hai của p lần"
+      - "Khác ở bit cuối, vì thứ tự cộng bình phương thay đổi"
+    answer: 0
+    explanation: >-
+      Hệ số cắt là max_norm chia cho norm của **cả** gradient. Norm của một khúc nhỏ hơn hoặc bằng norm chung và khác
+      nhau giữa các rank, nên khúc này bị co mà khúc kia có thể không: hướng đổi. Không có hệ số căn p chung nào. Cập
+      nhật AdamW tính được theo từng phần tử, nhưng cắt norm thì không. Cách đúng chỉ tốn thêm một all-reduce một số:
+      tổng bình phương.
+
+  - id: tp-conjugates
+    type: matching
+    prompt: >-
+      Một MLP chia theo tensor trên p rank. Nối mỗi vị trí với phép giao tiếp cần có.
+    pairs:
+      - left: "Forward, khi x đi vào phần đã chia"
+        right: "Không cần: mọi rank đã có cùng x"
+      - left: "Forward, sau phép nhân với phần W_down của mỗi rank"
+        right: "All-reduce các tổng riêng của y"
+      - left: "Backward, khi gradient theo y đi vào phần đã chia"
+        right: "Không cần: mọi rank đã có cùng gradient theo y"
+      - left: "Backward, khi gradient theo x ra khỏi phần đã chia"
+        right: "All-reduce các phần gradient theo x"
+    explanation: >-
+      Ở forward x được chép cho p nơi và p tổng riêng được cộng lại. Nơi forward chép thì backward cộng, vì mỗi rank
+      chỉ có phần gradient đi qua các unit của nó. Nơi forward cộng thành một y chung thì mọi rank tính cùng một loss
+      từ cùng y, nên đã có sẵn gradient đầy đủ. Thêm một all-reduce cho gradient theo y sẽ nhân mọi gradient của phần
+      này với p; bỏ all-reduce cho gradient theo x thì mỗi rank gửi xuống lớp dưới một phần của tổng.
+
+  - id: decode-tp-speedup
+    type: numeric
+    prompt: >-
+      Một bước decode trên một GPU gồm 40 ms chia được và 2 ms không chia được. Mô hình có 80 lớp, mỗi lớp hai
+      all-reduce. Trên 4 GPU, mỗi all-reduce bằng vòng tốn 2(p − 1) lượt, mỗi lượt 2,5 µs (bỏ phần băng thông). Bước
+      decode nhanh gấp bao nhiêu lần, theo mô hình của bài?
+    answer: 2.917
+    tolerance_pct: 1
+    unit: lần
+    explanation: >-
+      Một all-reduce có 6 lượt, tức 15 µs; 160 lần là 2,4 ms. Bước mới: 2 + 40/4 + 2,4 = 14,4 ms. Tỉ số 42/14,4 =
+      2,92. Nếu quên giao tiếp thì được 42/12 = 3,5; nếu quên phần 2 ms không chia được ở bước mới thì được 42/12,4 =
+      3,39. Thêm GPU làm hai khoản này chiếm phần ngày càng lớn, và vòng còn thêm lượt theo p.
+
+  - id: pipeline-bubble
+    type: numeric
+    prompt: >-
+      Pipeline có bốn stage tốn 2, 2, 3 và 2 ms cho mỗi micro-batch. Chạy 10 micro-batch, chỉ forward, mất bao nhiêu
+      ms?
+    answer: 36
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      Micro-batch đầu ra khỏi đường ống sau 2 + 2 + 3 + 2 = 9 ms. Sau đó cứ 3 ms, nhịp của stage chậm nhất, lại có một
+      micro-batch: 9 + 9 · 3 = 36 ms. Lấy stage trung bình 2,25 ms rồi nhân với M + p − 1 = 13 thì được 29 ms, thiếu
+      gần một phần năm: ba stage nhanh phải chờ.
+
+  - id: split-claims
+    type: multi
+    prompt: >-
+      Những phát biểu nào đúng?
+    options:
+      - "ZeRO-2 gửi cùng số byte mỗi bước với data parallel dùng all-reduce bằng vòng"
+      - "ZeRO-3 cũng chia activation của mỗi rank cho p"
+      - "Pipeline 4 stage giảm độ trễ mỗi token của một chuỗi decode xuống còn một phần tư"
+      - "Llama 3 có 8 head KV, nên với 16 rank tensor parallel mỗi head KV phải nằm trên hai rank"
+      - "Lịch 1F1B giảm số bộ activation phải giữ, nhưng không giảm bubble"
+    answer: [0, 3, 4]
+    explanation: >-
+      All-reduce bằng vòng là reduce-scatter rồi all-gather; ZeRO-2 làm đúng hai phép đó và cập nhật ở giữa. ZeRO chỉ
+      chia trọng số, gradient và trạng thái optimizer: activation của phần batch trên mỗi rank vẫn còn nguyên. Trong
+      pipeline, một token đi qua mọi stage lần lượt, nên độ trễ không giảm; chỉ có thông lượng tăng khi có đủ batch để
+      lấp các stage.

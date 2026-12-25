@@ -1,0 +1,41 @@
+id: collective-algorithms
+title: Viết và đếm các phép gộp chung
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `collectives.py`. Có sẵn và đúng: `comm.py` (mạng giả lập, chỉ đọc) và `resolve_groups` (kiểm tra và trả
+  về các nhóm rank). Dữ liệu của rank `r` là phần tử `r` của danh sách; muốn đưa dữ liệu sang rank khác phải gọi
+  `fabric.exchange([Message(src, dst, payload), ...])`. Mỗi lần gọi là một lượt: mỗi rank gửi nhiều nhất một tin và
+  nhận nhiều nhất một tin; kết quả là `{dst: bản chép của payload}`. Gửi cho chính mình là lỗi.
+
+  Trong mọi hàm: không sửa dữ liệu vào; kết quả là bản chép, kể cả khi chỉ có một rank; kiểu dữ liệu được giữ nguyên;
+  đúng số lượt ghi dưới đây, và không gửi dữ liệu thừa. Test có một mạng làm mất mọi tin, nên đọc thẳng dữ liệu của
+  rank khác sẽ bị phát hiện.
+
+  **Vòng**
+  - `chunk_slices(n, p)`: `p` khoảng liên tiếp; `n % p` khoảng đầu dài hơn một phần tử. `ValueError` khi `n < 0` hoặc
+    `p < 1`.
+  - `ring_reduce_scatter`, `ring_all_gather`, `ring_all_reduce`: lượt `s` gửi đúng khúc ghi trong docstring. Các nhóm
+    chạy **cùng lúc**: mọi tin của cùng lượt nằm trong một lần gọi `exchange`. Với nhóm `g` rank, hai hàm đầu cần `g -
+    1` lượt, hàm cuối `2 (g - 1)`. Khúc của all-gather có thể dài khác nhau.
+
+  **Các phép khác**
+  - `doubling_all_reduce`: `log2(p)` lượt; `ValueError` khi `p` không phải lũy thừa của 2 hoặc các buffer không hợp
+    lệ.
+  - `hierarchical_all_reduce`: node của rank `r` là `r // fabric.ranks_per_node`. Ghép ba hàm ở trên với các nhóm phù
+    hợp.
+  - `all_to_all`: `p - 1` lượt. `ValueError` khi `outbox` không phải `p` hàng, mỗi hàng `p` phần.
+
+  **Mô hình thời gian**
+  - `ring_time`, `doubling_time`: hai công thức của bài, kết quả tính bằng giây.
+  - `crossover_bytes`: kích thước tin mà hai thời gian bằng nhau; `None` khi nhân đôi không bao giờ chậm hơn vòng.
+  - `doubling_time` và `crossover_bytes` báo `ValueError` khi `p` không phải lũy thừa của 2.
+
+  Chạy `python collectives.py`: ba cách all-reduce trên 8 rank ở 2 node, và kích thước tin mà vòng bắt đầu thắng.
+files: [collectives.py]
+hints:
+  - "chunk_slices: base, extra = divmod(n, p). Khoảng i bắt đầu ở i * base + min(i, extra)."
+  - "ring_reduce_scatter: chép mọi buffer trước. Ở mỗi lượt, gom tin của mọi nhóm vào một danh sách, gọi exchange một lần, rồi mới cộng. Rank ở vị trí i nhận khúc mà vị trí i - 1 vừa gửi, tức khúc (i - s - 2) % g."
+  - "ring_all_gather: mỗi rank giữ một bảng {số khúc: dữ liệu}. Đầu tiên bảng của vị trí i chỉ có khúc i. Cuối cùng nối các khúc theo thứ tự 0..g - 1."
+  - "hierarchical_all_reduce: nhóm trong node là các đoạn liên tiếp; nhóm giữa các node là range(vị trí, p, ranks_per_node). Mọi rank cùng vị trí giữ khúc cùng độ dài, nên ring_all_reduce chạy được ngay trên các khúc."
+  - "crossover_bytes: đặt hai công thức bằng nhau. Hệ số của m là log2(p) - 2 (p - 1) / p; khi nó bằng 0 (p = 1 hoặc 2) thì trả về None."

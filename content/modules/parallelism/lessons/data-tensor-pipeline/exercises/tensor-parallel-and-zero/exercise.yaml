@@ -1,0 +1,44 @@
+id: tensor-parallel-and-zero
+title: MLP chia theo tensor và một bước ZeRO
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `parallel.py`. Có sẵn và đúng: `comm.py` và `collectives.py` (lời giải của bài 1, chỉ đọc), các
+  dataclass, `silu`, `silu_grad`, `all_reduce` (vòng, cho mảng có shape bất kỳ) và `init_zero_states`. Dữ liệu của
+  rank `r` là phần tử `r` của mỗi danh sách. Mọi thứ đi từ rank này sang rank khác phải qua `fabric`: test có một mạng
+  làm mất mọi tin, nên đọc thẳng dữ liệu của rank khác sẽ bị phát hiện. Không sửa dữ liệu vào.
+
+  **Data parallel**
+  - `token_mean_gradient(fabric, grad_sums, token_counts)`: gradient của loss trung bình trên mọi token của mọi rank,
+    trả về cho mọi rank. Số token của rank khác cũng phải đi qua mạng. Một rank được phép không có token. `ValueError`
+    khi có số đếm âm hoặc không có token nào.
+
+  **Tensor parallel**
+  - `shard_swiglu(weights, p)`: rank `r` nhận các unit từ `r * d_ff / p`; các mảng là bản chép. `ValueError` khi `p <
+    1` hoặc `p` không chia hết `d_ff`.
+  - `tp_swiglu_forward`: đúng một all-reduce, trên tổng riêng của `y`. Trả về output của mọi rank và cache của mọi
+    rank.
+  - `tp_swiglu_backward`: đúng một all-reduce, trên gradient theo `x`. Gradient theo từng mảnh trọng số trả về trong
+    `SwigluWeights` và không được gửi đi.
+
+  **ZeRO-2**
+  - `zero_adamw_step`: gradient toàn cục là **tổng** của `local_grads`. Reduce-scatter; norm toàn cục từ một
+    all-reduce một số; hệ số cắt `min(1, max_norm / (norm + NORM_EPS))`; mỗi rank cập nhật khúc của mình; all-gather.
+    `grad_norm` là norm **trước** khi cắt. Cập nhật như `torch.optim.AdamW`: nhân tham số với `1 - lr * weight_decay`
+    trước, `step` tăng từ 0 lên 1 ở lần đầu, hai moment được hiệu chỉnh bằng `1 - beta**step`, và `eps` cộng vào sau
+    căn. Trả về trạng thái mới, giữ nguyên trạng thái cũ.
+
+  **Hai mô hình**
+  - `state_bytes_per_rank(n_params, p, stage)`: trung bình mỗi rank, chia đúng bằng `p`, không làm tròn. `ValueError`
+    khi `stage` ngoài 0–3, `p < 1` hoặc `n_params < 0`.
+  - `pipeline_makespan(stage_times_s, microbatches)`: stage có thể không đều. `ValueError` khi không có stage hay
+    micro-batch.
+
+  Chạy `python parallel.py`: MLP trên 4 rank so với một rank, số byte của mỗi mức ZeRO, và pipeline bốn stage.
+files: [parallel.py]
+hints:
+  - "token_mean_gradient: nối số token vào cuối vector gradient bằng np.append, all-reduce một lần, rồi chia phần đầu cho phần tử cuối."
+  - "tp_swiglu_forward: gate_out = x @ gate, up_out = x @ up, hidden = silu(gate_out) * up_out, tổng riêng là hidden @ down. Cất cả bốn mảng vào cache rồi gọi all_reduce cho các tổng riêng."
+  - "tp_swiglu_backward: grad_h = grad_y @ down.T. Gradient qua nhánh gate là grad_h * up_out * silu_grad(gate_out), qua nhánh up là grad_h * silu(gate_out). Nhân mỗi cái với x.T cho trọng số, với gate.T hay up.T cho x."
+  - "zero_adamw_step: chunk_slices(n, p) cho biết rank r giữ khoảng nào của tham số. Tổng bình phương là một mảng một phần tử, gửi được bằng ring_all_reduce."
+  - "pipeline_makespan: giữ một danh sách free_at, lúc mỗi stage rảnh. Với mỗi micro-batch, đi qua các stage: ready = max(ready, free_at[s]) + thời gian của stage."

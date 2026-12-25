@@ -1,0 +1,110 @@
+questions:
+  - id: ep-step-order
+    type: ordering
+    prompt: >-
+      Xếp các bước của một lớp MoE dùng expert parallelism theo đúng thứ tự, bước đầu tiên ở trên cùng.
+    items:
+      - "Router trên rank gốc chọn chuyên gia và tính cổng cho mỗi token"
+      - "Rank gốc gom, cho mỗi rank đích, những token cần ít nhất một chuyên gia ở đó"
+      - "All-to-all thứ nhất gửi trạng thái ẩn, chỉ số chuyên gia và cổng"
+      - "Mỗi rank chạy từng chuyên gia một lần trên mọi hàng nhận được"
+      - "All-to-all thứ hai trả kết quả về, theo đúng thứ tự hàng đã gửi"
+      - "Rank gốc cộng các phần kết quả vào đúng token"
+    explanation: >-
+      Router phải chạy trước, vì nó quyết định token đi đâu. Gom trước khi gửi để mỗi token chỉ đi một bản tới mỗi
+      rank. Chuyên gia chạy sau khi nhận từ mọi nguồn, để mỗi lần đọc trọng số phục vụ nhiều token nhất. Kết quả về
+      theo thứ tự hàng đã gửi, nên không cần gửi kèm số token.
+
+  - id: mixtral-destinations
+    type: numeric
+    prompt: >-
+      Một lớp MoE có 16 chuyên gia chia đều cho 4 rank, mỗi token chọn 2 chuyên gia, mọi cặp có xác suất như nhau.
+      Trung bình một token chạm tới bao nhiêu rank, kể cả rank của chính nó nếu có chuyên gia ở đó?
+    answer: 1.8
+    tolerance_pct: 1
+    explanation: >-
+      Một rank giữ 4 chuyên gia và không được chạm với xác suất C(12, 2)/C(16, 2) = 66/120 = 0,55. Vậy 4 · 0,45 = 1,8.
+      Con số 2 giả định hai chuyên gia không bao giờ ở cùng rank; ở đây chúng cùng rank với xác suất 3/15 = 0,2, nên 2
+      − 0,2 = 1,8. Số bản thật sự qua mạng còn nhỏ hơn: 1,8 · 3/4 = 1,35.
+
+  - id: node-limit
+    type: single
+    prompt: >-
+      Một mô hình được huấn luyện với top-8 trong tối đa 4 máy. Nhóm phục vụ chạy nó trên **một** máy 8 GPU, nên không
+      có mạng giữa các máy, và định bỏ giới hạn này cho đơn giản. Điều gì xảy ra?
+    options:
+      - "Nhiều token chọn tập chuyên gia khác lúc huấn luyện, nên đầu ra của mô hình thay đổi"
+      - "Đầu ra giữ nguyên, vì giới hạn chỉ quyết định dữ liệu đi đường nào"
+      - "Đầu ra giữ nguyên nhưng số byte qua NVLink tăng 25 %"
+      - "Độ chính xác tăng, vì top-8 tự do luôn chứa những chuyên gia phù hợp hơn"
+    answer: 0
+    explanation: >-
+      Giới hạn nằm trong router: nó loại những chuyên gia điểm cao ở máy điểm thấp. Bỏ nó là đổi hàm mà mô hình tính,
+      dù phần cứng có cần giới hạn hay không. Trọng số được học cùng với giới hạn, nên không có lý do để tin rằng tập
+      chuyên gia khác sẽ tốt hơn. "Nhóm" trong router là nhóm lúc huấn luyện, và phải giữ nguyên khi phần cứng đổi.
+
+  - id: overlap-time
+    type: numeric
+    prompt: >-
+      Ở mỗi lớp MoE, một micro-batch cần 3 ms tính và 2 ms gửi. Hai micro-batch chạy xen kẽ, và lịch đã ổn định. Mỗi
+      lớp mất bao nhiêu ms cho **cả hai** micro-batch?
+    answer: 6
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      GPU bận 2 · 3 = 6 ms và link bận 2 · 2 = 4 ms mỗi lớp; tài nguyên bận nhất quyết định, nên 6 ms thay cho 10 ms
+      nếu nối tiếp. Con số 3 ms là phần chia cho mỗi micro-batch, không phải thời gian của lớp. Làm link nhanh hơn nữa
+      sẽ không giúp gì: GPU đã là chỗ nghẽn.
+
+  - id: placement-output
+    type: code_output
+    prompt: >-
+      Xếp tham lam sáu chuyên gia lên hai rank, mỗi rank ba chỗ. Đoạn code sau in ra gì?
+    code: |
+      loads = [10, 9, 2, 2, 2, 2]
+      total, room = [0, 0], [3, 3]
+      for load in sorted(loads, reverse=True):
+          open_ranks = [r for r in range(2) if room[r] > 0]
+          rank = min(open_ranks, key=lambda r: total[r])
+          total[rank] += load
+          room[rank] -= 1
+      print(total, room)
+    answers:
+      - "[14, 13] [0, 0]"
+    explanation: >-
+      10 vào rank 0, 9 vào rank 1. Rank 1 nhẹ hơn nên nhận 2 (11); rank 0 nhận 2 (12); rank 1 nhận 2 (13) và hết chỗ;
+      2 cuối cùng vào rank 0 (14). Trung bình là 13,5, nên độ không đều là 14/13,5 = 1,04.
+
+  - id: replica-need
+    type: single
+    prompt: >-
+      Một lớp có 64 chuyên gia trên 8 rank. Trên lưu lượng thật, một chuyên gia nhận 25 % mọi cặp (token, chuyên gia).
+      Cách nào đưa được độ không đều xuống dưới 1,5?
+    options:
+      - "Thêm bản chép của chuyên gia đó trên rank khác, rồi chia token của nó cho các bản"
+      - "Xếp lại chuyên gia theo tải, đặt chuyên gia đó cạnh bảy chuyên gia nguội nhất"
+      - "Tăng số token mỗi bước, để dao động ngẫu nhiên của tải trung bình lại"
+      - "Dùng link nhanh hơn, để rank giữ chuyên gia đó nhận token sớm hơn"
+    answer: 0
+    explanation: >-
+      Phần trung bình của một rank là 1/8 = 12,5 %. Chuyên gia này một mình đã gấp đôi, nên cách xếp nào cũng cho độ
+      không đều ít nhất 2. Hai bản thì mỗi bản mang 12,5 %, vẫn đầy một rank; ba bản xuống khoảng 8,3 %, còn chỗ cho
+      phần khác. Batch lớn chỉ sửa được phần ngẫu nhiên, mà ở đây độ phổ biến thật sự không đều. Link nhanh không làm
+      việc tính ít đi.
+
+  - id: ep-claims
+    type: multi
+    prompt: >-
+      Những phát biểu nào đúng với expert parallelism trong bài?
+    options:
+      - "Khi thêm rank, số byte mỗi token mỗi lớp tăng rồi tiến tới một giới hạn do k quyết định"
+      - "Một rank không có token nào vẫn phải tham gia hai all-to-all của mỗi lớp"
+      - "Với cùng số token mỗi rank, thêm rank làm mỗi lần đọc một chuyên gia phục vụ nhiều token hơn"
+      - "Cách đặt chuyên gia tối ưu cho lưu lượng tuần trước vẫn tốt khi chủ đề của người dùng đổi"
+      - "Chồng hai micro-batch làm một micro-batch đơn lẻ xong nhanh gấp đôi"
+    answer: [0, 1, 2]
+    explanation: >-
+      Token đi nhiều nhất k bản, nên số byte bị chặn. Phép gộp chung cần mọi rank, và rank không có token vẫn giữ
+      chuyên gia mà rank khác cần. Chuyên gia nhận token từ mọi rank, nên p lớn thì mỗi lần đọc có nhiều token hơn.
+      Trong mô phỏng của bài, cách đặt theo số liệu cũ không hơn gì đặt ngẫu nhiên. Chồng nhau cho hai micro-batch
+      xong trong khoảng thời gian của một, không làm một micro-batch xong sớm hơn.

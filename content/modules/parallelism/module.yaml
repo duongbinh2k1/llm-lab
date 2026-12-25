@@ -1,0 +1,14 @@
+id: parallelism
+title: Song song hóa trên nhiều GPU
+summary: "Khi mô hình, trạng thái hoặc yêu cầu tốc độ vượt quá một GPU, chia cái gì, và mỗi cách chia trả giá bằng gì? Bài 1: các phép gộp chung, số lượt và số byte của cây, nhân đôi đệ quy và vòng, điểm hòa vốn giữa tin nhỏ và tin lớn, và vì sao mọi rank phải nhận cùng từng bit. Bài 2: chia dữ liệu, trạng thái (ZeRO, FSDP), từng lớp (tensor parallel) và dãy lớp (pipeline), với giới hạn của mỗi cách khi huấn luyện và khi phục vụ. Bài 3: chia chuyên gia của MoE, dispatch và combine, cân bằng tải và chồng giao tiếp. Mọi thuật toán chạy trên một mạng giả lập đếm từng byte, nên không cần nhiều GPU; thời gian trên phần cứng thật là mô hình và được ghi rõ như vậy."
+section: parallelism
+tag: CORE
+estimated_hours: 6
+prerequisites: [algorithms, probability-information, numerical-computing, neural-networks, pytorch-training, transformer-block, attention-kv-cache, mixture-of-experts, pretraining-scaling, inference-loop, advanced-serving]
+lessons: [collectives, data-tensor-pipeline, expert-parallelism]
+milestones:
+  - Viết all-reduce bằng vòng, nhân đôi đệ quy và phân cấp trên một mạng đếm được từng lượt và từng byte, và tính điểm hòa vốn giữa các thuật toán.
+  - Viết forward và backward của một MLP SwiGLU chia theo tensor, khớp một GPU với đúng một all-reduce mỗi chiều.
+  - Viết một bước ZeRO-2 có cắt norm khớp AdamW trên một GPU, và tính số byte trạng thái của từng mức ZeRO.
+  - Viết một lớp MoE chia cho nhiều rank với hai chiều all-to-all, khớp cách tính từng token với mọi cách đặt chuyên gia.
+  - Xếp và nhân bản chuyên gia theo tải, và tính thời gian của pipeline và của hai micro-batch chồng giao tiếp lên tính toán.
