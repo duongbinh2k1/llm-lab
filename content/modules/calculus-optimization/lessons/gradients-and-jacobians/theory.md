@@ -70,7 +70,7 @@ Với một đầu ra vô hướng, VJP từ trái sang phải luôn rẻ nhất
 
 $$\bar z = J^\top \bar p = p \odot \left(\bar p - (p \cdot \bar p)\right)$$
 
-mất 5 µs và cho cùng kết quả (chênh $6{,}5 \times 10^{-9}$). Với từ vựng 128 000 token của Llama 3, Jacobian của một hàng là 65 GB. Tương tự, VJP của một hàm từng phần tử là phép nhân từng phần tử $\bar x = \phi'(x) \odot \bar y$, không phải nhân với một ma trận đường chéo.
+mất 5 µs và cho cùng kết quả (chênh $6{,}5 \times 10^{-9}$). Với từ vựng 128 256 token của Llama 3, Jacobian của một hàng ở float32 là 66 GB. Tương tự, VJP của một hàm từng phần tử là phép nhân từng phần tử $\bar x = \phi'(x) \odot \bar y$, không phải nhân với một ma trận đường chéo.
 
 :::question vjp-order
 
@@ -149,3 +149,11 @@ hv = torch.autograd.grad(sum((gi * vi).sum() for gi, vi in zip(g, v)), params)
 Bài tập viết tay lượt backward của một MLP hai lớp bằng NumPy: `linear_backward` (với số chiều đứng trước bất kỳ, nên phải cộng qua chúng), `relu_backward`, `softmax_backward` (VJP mà không dựng Jacobian, test đo bộ nhớ đỉnh), `cross_entropy` (loss và gradient theo logits, ổn định với logits cỡ 1000), rồi ghép chúng thành `mlp_loss_and_grads`. Mọi gradient được so với sai phân trung tâm trong float64 (bài 1), và một vòng gradient descent 200 bước phải giảm loss ít nhất một nửa. Đây đúng là việc PyTorch làm ở mỗi lời gọi `backward()`, chỉ khác là mỗi hàm backward ở đó là một kernel GPU.
 
 :::exercise manual-backprop
+
+## Tóm tắt
+
+- Gradient có cùng shape với tham số và chỉ hướng tăng nhanh nhất tại chỗ; ngược hướng đó thường không chỉ thẳng về cực tiểu.
+- Mỗi lớp chỉ cần cài vector-Jacobian product, không dựng Jacobian: với softmax trên 8192 logits, ma trận đó đã chiếm 268 MB.
+- Kiểm tra công thức gradient bằng shape. Forward broadcast theo chiều nào thì backward cộng theo chiều đó; quên một chiều có thể là lỗi im lặng.
+- Gradient của cross-entropy theo logits là $p - \text{onehot}(y)$, nên hàm loss nhận logits để vừa ổn định vừa rẻ.
+- Hessian đo độ cong. Dựng nó cho cả mạng là không thể, nhưng $Hv$ chỉ tốn cỡ vài lần một gradient. Bài 3 cho thấy các trị riêng của nó giới hạn learning rate và quyết định số bước.

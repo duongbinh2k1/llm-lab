@@ -23,7 +23,7 @@ Mục 2.2, bài 2 đã nêu quy tắc: một giá trị được broadcast thì 
 
 Ví dụ tính tay: `a` cỡ $(3, 1)$ toàn số 1, `b` cỡ $(2, 1, 4)$ toàn số 1, loss là tổng của `a * b`. Mỗi phần tử của `a` được dùng $2 \times 4 = 8$ lần, mỗi lần với hệ số 1, nên `a.grad` là $(3, 1)$ toàn số 8.
 
-Bước "giữ chiều" là chỗ hay sai. Quên `keepdims` thì gradient của `a` có shape $(3,)$ thay vì $(3, 1)$; cộng nó vào `a.grad` cỡ $(3, 1)$ không báo lỗi mà broadcast thành $(3, 3)$, một ma trận vô nghĩa có đúng số chiều. NumPy không báo lỗi này, nên engine phải tự kiểm tra shape.
+Bước "giữ chiều" là chỗ hay sai. Quên `keepdims` thì gradient của `a` có shape $(3,)$ thay vì $(3, 1)$; phép cộng `a.grad + g` với `a.grad` cỡ $(3, 1)$ không báo lỗi mà broadcast thành $(3, 3)$, một ma trận vô nghĩa có đúng số chiều. NumPy chỉ báo lỗi khi cộng in-place (`+=`), nên engine phải tự kiểm tra shape.
 
 :::question unbroadcast-grad
 
@@ -118,3 +118,11 @@ Bài tập cài đặt engine trong `tensor.py`:
 Test kiểm tra mọi gradient bằng sai phân trung tâm, id lặp lại, logits cỡ ±1000, số lượng gradient của Function, cộng dồn gradient qua hai lần backward, và so loss của 30 bước huấn luyện với các số PyTorch đã tính sẵn.
 
 :::exercise tensor-engine
+
+## Tóm tắt
+
+- Mỗi phép toán chỉ cần khai báo VJP của nó: nhận gradient cùng shape với đầu ra, trả gradient cùng shape với từng đầu vào. Kiểm tra shape bắt được phần lớn lỗi backward.
+- Giá trị được dùng ở nhiều chỗ thì gradient là tổng: broadcast ở forward thành phép cộng ở backward, tra bảng embedding thành scatter-add. Trong NumPy, `grad[ids] += g` làm mất phần của id lặp lại.
+- Log-softmax gộp chỉ cần giữ đầu ra; bản ghép tay giữ gấp 3 lần bộ nhớ và có thể cho `nan`.
+- Function tự viết có thể sai mà không báo gì: luôn chạy `gradcheck` ở float64.
+- Mục 16.1, bài 2 gộp softmax vào một kernel Triton.

@@ -65,8 +65,7 @@ questions:
       - "wait trên not_empty_ với predicate closed_ || !items_.empty()"
       - "Nếu hàng đợi rỗng (đã đóng và hết), trả về std::nullopt"
       - "Move phần tử đầu ra và pop_front"
-      - "Mở khóa"
-      - "notify_one trên not_full_ để đánh thức một producer"
+      - "Mở khóa, rồi notify_one trên not_full_ để đánh thức một producer"
     explanation: >-
       Mọi lần đọc và sửa items_ nằm trong vùng găng. wait thả mutex trong lúc ngủ và giữ lại khi trả về. Sau khi lấy
       phần tử, một ô trống xuất hiện nên một producer đang chờ có thể tiến lên; báo sau khi mở khóa để nó không phải

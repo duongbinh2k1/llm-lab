@@ -125,7 +125,7 @@ if ffn_dim_multiplier is not None:
 hidden = multiple_of * ((hidden + multiple_of - 1) // multiple_of)  # round up
 ```
 
-Llama 2 7B: $d = 4\,096$, $\lfloor 2 \cdot 16\,384 / 3 \rfloor = 10\,922$, làm tròn lên bội của 256 được **11 008**. Llama 3 8B: cùng $d$, hệ số 1,3 và bội 1 024: $\lfloor 1{,}3 \cdot 10\,922 \rfloor = 14\,198$, làm tròn lên được **14 336**. Làm tròn lên bội của 256 hay 1 024 để các phép nhân ma trận chia đều vào các khối tính (tile) của GPU (mục 13.2, bài 3 và mục 15.2, bài 3) và chia đều cho các GPU khi song song hóa theo tensor (tensor parallelism, mục 23.1, bài 2).
+Llama 2 7B: $d = 4\,096$, $\lfloor 2 \cdot 16\,384 / 3 \rfloor = 10\,922$, làm tròn lên bội của 256 được **11 008**. Llama 3 8B: cùng $d$, hệ số 1,3 và bội 1 024: $\lfloor 1{,}3 \cdot 10\,922 \rfloor = 14\,198$, làm tròn lên được **14 336**. Làm tròn lên bội của 256 hay 1 024 để tránh các kích thước chạy chậm trên GPU, nhất là số lẻ (mục 13.2, bài 3 và mục 15.2, bài 3), và để chia đều cho các GPU khi song song hóa theo tensor (tensor parallelism, mục 23.1, bài 2).
 
 :::question swiglu-hidden
 
@@ -161,3 +161,10 @@ Bài tập cài đặt bằng NumPy các thành phần của bài:
 Test kiểm tra giá trị và đạo hàm so với PyTorch và với sai phân trung tâm, cùng các con số 11 008 và 14 336 của bài.
 
 :::exercise activations
+
+## Tóm tắt
+
+- Không có hàm kích hoạt phi tuyến thì chồng bao nhiêu lớp tuyến tính cũng chỉ là một lớp. Biểu diễn được một hàm chưa có nghĩa là gradient descent tìm ra nó.
+- GELU và SiLU gần trùng ReLU khi $|z|$ lớn và vẫn có gradient ở một phần trục âm, nhưng không cứu được learning rate quá lớn. Đo unit chết bằng cách đếm unit có $z \le 0$ trên mọi đầu vào.
+- SwiGLU có ba ma trận, nên $d_\text{ff}$ giảm còn $\tfrac{8}{3}d$ để giữ $8d^2$ tham số. Lợi thế của nó là kết quả thực nghiệm.
+- FFN chiếm phần lớn tham số mỗi lớp và không trộn các token; mục 8.2, bài 3 ghép nó vào khối decoder, mục 8.10 thay nó bằng MoE.

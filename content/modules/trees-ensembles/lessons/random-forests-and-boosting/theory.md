@@ -197,3 +197,11 @@ Bài tập cài đặt hai họ ensemble bằng NumPy, dùng `fit_tree` có sẵ
 Test kiểm tra các cây theo đúng thứ tự rút số ngẫu nhiên đã quy định, so gradient với sai phân hữu hạn và giá trị lá Newton với tính tay, kiểm rằng sai số OOB bám sát sai số trên dữ liệu mới, và rằng early stopping giữ đúng các cây tới bước tốt nhất trên validation.
 
 :::exercise bagging-boosting
+
+## Tóm tắt
+
+- Trung bình nhiều cây giảm phương sai tới sàn $\rho\sigma_T^2$ và không giảm độ chệch. Random forest hạ $\rho$ nhưng làm từng cây kém đi, nên số đặc trưng xét ở mỗi nút là siêu tham số cần chọn.
+- Sai số out-of-bag gần như miễn phí, nhưng bi quan khi còn ít cây.
+- Boosting cộng dần cây nông theo gradient âm của loss nên giảm được độ chệch, và có thể quá khớp. Dùng learning rate nhỏ và chọn số cây bằng early stopping.
+- Phạt $\lambda$ co giá trị lá như ridge, mạnh nhất ở lá ít dữ liệu; $\gamma$ là gain tối thiểu để giữ một phép chia.
+- Gradient boosting là baseline đầu tiên cho dữ liệu bảng, nhưng vẫn không ngoại suy được.

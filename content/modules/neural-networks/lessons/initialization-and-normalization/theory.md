@@ -65,7 +65,7 @@ Cái giá nằm ở forward. Nếu mỗi khối cộng vào một lượng có p
 
 Luồng residual phình theo $L$: với 96 khối, RMS của nó gấp khoảng 10 lần mỗi lượng cộng vào, nên các khối sau chỉ đổi được nó rất ít.
 
-GPT-2 (Radford và cộng sự, 2019) chia trọng số của các lớp đổ vào luồng residual cho $\sqrt{N}$, với $N$ là số lớp residual; trong một transformer mỗi khối có hai lớp như vậy (đầu ra attention và đầu ra FFN), nên $N = 2L$. Mỗi lượng cộng vào khi đó có phương sai $1/(2L)$, tổng của $L$ lượng là $\tfrac{1}{2}$, và $\operatorname{Var}(x_L) \approx 1{,}5$ bất kể độ sâu: cột cuối của bảng.
+GPT-2 (Radford và cộng sự, 2019) chia trọng số của các lớp đổ vào luồng residual cho $\sqrt{N}$, với $N$ là số lớp residual; trong một transformer mỗi khối có hai lớp như vậy (đầu ra attention và đầu ra FFN), nên $N = 2L$. Mỗi lượng cộng vào khi đó có phương sai $1/(2L)$. Khối của thí nghiệm chỉ cộng vào một lượng, nên tổng của $L$ lượng là $\tfrac{1}{2}$ và $\operatorname{Var}(x_L) \approx 1{,}5$ bất kể độ sâu: cột cuối của bảng. Với hai lượng mỗi khối như trong transformer, tổng là 1, cũng không phụ thuộc độ sâu.
 
 Một số kiến trúc đi xa hơn và khởi tạo lớp cuối của mỗi khối bằng 0 (hay hệ số khuếch đại $\gamma$ của lớp chuẩn hóa cuối khối bằng 0, xem phần BatchNorm), để lúc bắt đầu mỗi khối là hàm đồng nhất; Goyal và cộng sự (2017) khởi tạo $\gamma = 0$ cho BatchNorm cuối mỗi khối residual của ResNet.
 
@@ -155,3 +155,11 @@ Bài tập cài đặt bằng NumPy:
 Test kiểm tra kết quả so với PyTorch và với sai phân trung tâm, cùng các tính chất của bài: hệ số $2^{-l/2}$ của LeCun so với He, bất biến theo thang đo, gradient trực giao với các hướng bị chuẩn hóa bỏ đi, và BatchNorm phụ thuộc batch ở chế độ huấn luyện nhưng không ở chế độ đánh giá.
 
 :::exercise init-and-norm
+
+## Tóm tắt
+
+- Qua mỗi lớp, mô-men bậc hai của tín hiệu nhân với một hệ số; khác 1 thì tắt hay nổ theo hàm mũ. Với ReLU, khởi tạo He giữ hệ số đó bằng 1, còn mặc định của `nn.Linear` thì không.
+- Residual cho gradient một đường đi thẳng, nhưng phương sai của luồng residual tăng tuyến tính theo số khối; GPT-2 thu nhỏ trọng số đổ vào đó.
+- BatchNorm phụ thuộc batch và có hai chế độ: quên `eval()` làm sai dự đoán và ghi đè thống kê chạy. LayerNorm và RMSNorm chuẩn hóa từng token nên không có vấn đề này.
+- Trọng số đứng trước chuẩn hóa có chuẩn càng lớn thì learning rate hiệu dụng càng nhỏ.
+- Mục 8.2 ghép RMSNorm vào khối decoder pre-LN.

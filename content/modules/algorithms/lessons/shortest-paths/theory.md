@@ -16,7 +16,7 @@ Bắt đầu với $\text{dist}(s) = 0$ và $\infty$ ở mọi chỗ khác; các
 
 Ý tưởng: lần lượt **chốt** các đỉnh theo khoảng cách tăng dần. Ở mỗi bước, trong các đỉnh chưa chốt, đỉnh có $\text{dist}$ tạm thời nhỏ nhất đã có khoảng cách **đúng**: mọi đường khác tới nó phải đi qua một đỉnh chưa chốt khác, mà đỉnh đó đã không gần hơn, và đi thêm các cạnh **không âm** chỉ làm đường dài thêm. Chốt nó, nới lỏng mọi cạnh đi ra từ nó, lặp lại.
 
-Đỉnh có $\text{dist}$ nhỏ nhất được lấy bằng một min-heap. `heapq` không có thao tác "giảm khóa" (decrease-key), nên dùng **xóa lười** (bài heap): khi tìm được khoảng cách tốt hơn cho $v$, đẩy một mục **mới** $(d, v)$; khi lấy ra một mục của đỉnh đã chốt (một mục cũ, khoảng cách lớn hơn), bỏ qua nó.
+Đỉnh có $\text{dist}$ nhỏ nhất được lấy bằng một min-heap. `heapq` không có thao tác "giảm khóa" (decrease-key), nên dùng **xóa lười** (mục 1.1, bài 4): khi tìm được khoảng cách tốt hơn cho $v$, đẩy một mục **mới** $(d, v)$; khi lấy ra một mục của đỉnh đã chốt (một mục cũ, khoảng cách lớn hơn), bỏ qua nó.
 
 ```python
 import heapq
@@ -42,7 +42,7 @@ def dijkstra(graph: dict[str, dict[str, float]], source: str) -> dict[str, float
 
 Mỗi cạnh được nới lỏng tối đa một lần (khi đỉnh đầu của nó được chốt) và đẩy tối đa một mục vào heap, nên heap có tối đa $E + 1$ mục: $O((V + E) \log V)$. Trên một lưới $300 \times 300$ (90 000 đỉnh, 359 000 cạnh), bản Python trên chạy trong khoảng 0,14 giây. Bỏ dòng `continue` thì vẫn ra kết quả đúng, nhưng đỉnh đã chốt bị duyệt cạnh lại mỗi lần một mục cũ của nó được lấy ra; dùng một list và tìm min bằng cách quét thì mỗi lần chọn tốn $O(V)$, tổng $O(V^2)$.
 
-Phần tử thứ hai, bộ đếm, có cùng vai trò như ở bài heap: hai mục có cùng khoảng cách sẽ không bị so tiếp tới tên đỉnh (có thể là đối tượng không so sánh được).
+Phần tử thứ hai, bộ đếm, có cùng vai trò như ở mục 1.1, bài 4: hai mục có cùng khoảng cách sẽ không bị so tiếp tới tên đỉnh (có thể là đối tượng không so sánh được).
 
 :::question dijkstra-trace
 
@@ -70,9 +70,9 @@ Tokenizer **Unigram** (SentencePiece, dùng trong T5, ALBERT, nhiều mô hình 
 
 $$\arg\max \prod_k p(x_k) = \arg\min \sum_k \bigl(-\log p(x_k)\bigr),$$
 
-nên cách tách tốt nhất là **đường ngắn nhất**, và vì $-\log p \ge 0$ mà các cạnh luôn đi tới trước, cả Dijkstra lẫn một lượt theo thứ tự vị trí đều dùng được. Thuật toán này gọi là **Viterbi**. Khác với WordPiece tham lam ở bài cây và trie, Viterbi chắc chắn tìm được cách tách tốt nhất theo mô hình: nó thử ngầm mọi cách tách nhưng chỉ tốn $O(n \cdot L)$ lần tra từ vựng với $L$ là độ dài mảnh dài nhất. Bài tập dùng `dag_shortest_paths` của bạn để tách "unbelievable".
+nên cách tách tốt nhất là **đường ngắn nhất**, và vì $-\log p \ge 0$ mà các cạnh luôn đi tới trước, cả Dijkstra lẫn một lượt theo thứ tự vị trí đều dùng được. Thuật toán này gọi là **Viterbi**. Khác với WordPiece tham lam ở mục 1.1, bài 5, Viterbi chắc chắn tìm được cách tách tốt nhất theo mô hình: nó thử ngầm mọi cách tách nhưng chỉ tốn $O(n \cdot L)$ lần tra từ vựng với $L$ là độ dài mảnh dài nhất. Bài tập dùng `dag_shortest_paths` của bạn để tách "unbelievable".
 
-Biến đổi tích xác suất thành tổng $-\log p$ là một mẹo dùng ở khắp nơi: nó biến phép nhân thành phép cộng, tránh tràn số dưới (tích của 200 xác suất $0{,}01$ là $10^{-400}$, nhỏ hơn số float64 dương nhỏ nhất, khoảng $5 \cdot 10^{-324}$, nên thành 0; chương tính toán số sẽ quay lại chuyện này), và biến "xác suất cao nhất" thành "đường ngắn nhất" với trọng số không âm.
+Biến đổi tích xác suất thành tổng $-\log p$ là một mẹo dùng ở khắp nơi: nó biến phép nhân thành phép cộng, tránh tràn số dưới (tích của 200 xác suất $0{,}01$ là $10^{-400}$, nhỏ hơn số float64 dương nhỏ nhất, khoảng $5 \cdot 10^{-324}$, nên thành 0; mục 2.6 quay lại chuyện này), và biến "xác suất cao nhất" thành "đường ngắn nhất" với trọng số không âm.
 
 :::question unigram-viterbi
 

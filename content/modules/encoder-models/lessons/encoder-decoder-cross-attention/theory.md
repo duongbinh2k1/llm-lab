@@ -153,3 +153,10 @@ Với encoder-decoder, `CrossAttentionManager` trong `vllm/v1/core/single_type_k
 Test kiểm tra encoder và decoder so với một bản cài đặt độc lập viết trong test từ `state_dict`, mask nhân quả và mask padding của nguồn, giải mã từng bước có cache so với một lần decode cả chuỗi, `shift_right` và loss, mask nhiễu so với quy trình của t5 rút từ cùng Generator cùng số token nhiễu và số đoạn (568 token cho 85 và 28, đầu vào 512 và đích 114), ví dụ của bài báo và việc ghép lại văn bản gốc từ đầu vào và đích, giải mã greedy so với một vòng tính lại không cache, số lần chiếu K/V của cross-attention, số token mỗi lượt decode, EOS, dừng ngay khi mọi hàng xong, hàng đã xong nhận `pad_id`, và kích thước cache.
 
 :::exercise encoder-decoder
+
+## Tóm tắt
+
+- Cross-attention lấy query từ decoder, key và value từ đầu ra của encoder; mask chỉ che padding của nguồn, và mỗi lớp decoder có K, V riêng.
+- Hai cache, hai vòng đời: cross-attention tính một lần cho mỗi request rồi đứng yên, self-attention lớn dần theo từng token. Chiếu lại K, V của encoder ở mỗi bước vẫn đúng, chỉ chậm, nên phải đếm số lần chiếu mới thấy lỗi.
+- T5 không chia điểm cho $\sqrt{d_{head}}$; quên điều đó khi chuyển checkpoint thì softmax phẳng đi mà không có lỗi nào báo.
+- Encoder-decoder hợp khi đầu vào dài, cố định và đầu ra ngắn, như nhận dạng giọng nói. Hội thoại hợp với decoder-only, vì thêm một lượt không làm hỏng cache của tiền tố (mục 18.1, bài 2).

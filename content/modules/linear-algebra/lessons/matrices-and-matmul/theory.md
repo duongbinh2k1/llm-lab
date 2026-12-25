@@ -54,7 +54,7 @@ Nhưng FLOP không phải toàn bộ câu chuyện: dữ liệu phải được 
 
 $$\text{arithmetic intensity} = \frac{\text{FLOP}}{\text{byte di chuyển}}$$
 
-cho biết mỗi byte được dùng cho bao nhiêu phép tính. Với ma trận vuông $n \times n$ ở bf16 (2 byte): $2n^3 / (3n^2 \cdot 2) = n/3$ FLOP mỗi byte, tức với $n = 4096$ là khoảng 1365. Với **matvec** $(n, n) \times (n, 1)$: khoảng $2n^2 / (2n^2) = 1$ FLOP mỗi byte, bất kể $n$.
+(cường độ tính toán, mục 1.1, bài 2) cho biết mỗi byte được dùng cho bao nhiêu phép tính. Với ma trận vuông $n \times n$ ở bf16 (2 byte): $2n^3 / (3n^2 \cdot 2) = n/3$ FLOP mỗi byte, tức với $n = 4096$ là khoảng 1365. Với **matvec** $(n, n) \times (n, 1)$: khoảng $2n^2 / (2n^2) = 1$ FLOP mỗi byte, bất kể $n$.
 
 Một máy có một tốc độ tính tối đa (FLOP/s) và một băng thông bộ nhớ tối đa (byte/s). Khi intensity thấp, máy chờ dữ liệu: phép tính **bị giới hạn bởi bộ nhớ** (memory-bound). Đo trong container Lab, float32:
 

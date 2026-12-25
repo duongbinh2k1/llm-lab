@@ -71,7 +71,9 @@ questions:
 
   - id: benchmark-steps
     type: ordering
-    prompt: Sắp xếp các bước của một phép so sánh hiệu năng hai phiên bản theo đúng thứ tự.
+    prompt: >-
+      Sắp xếp các bước của một phép so sánh hiệu năng hai phiên bản, từ lúc lập kế hoạch (trước khi chạy gì) tới lúc
+      kết luận.
     items:
       - "Chọn trước ngưỡng chậm đi đáng quan tâm (ví dụ 5 %) và số lần đo"
       - "Chạy warmup không tính giờ cho cả hai phiên bản"

@@ -46,7 +46,7 @@ struct PerThreadCounters {
 };
 ```
 
-C++17 có `std::hardware_destructive_interference_size` cho hằng số này, nhưng GCC cảnh báo khi dùng nó trong header vì giá trị phụ thuộc cờ biên dịch, nên nhiều dự án (và bài tập) tự định nghĩa 64 (GCC trên ARM64 thậm chí cho nó giá trị 256). (Apple M1 và một số CPU ARM dùng cache line 128 byte; x86 dùng 64.) False sharing xuất hiện khắp nơi trong code đa luồng: mảng `partial[w]` của bài trước, nếu mỗi luồng cập nhật phần tử của mình liên tục thay vì ghi một lần, chính là trường hợp này. Trên GPU, cơ chế khác nhưng bài học giống: nhiều luồng `atomicAdd` vào cùng một địa chỉ bị tuần tự hóa, và cách sửa cũng là cộng riêng rồi gộp (mục về CUDA).
+C++17 có `std::hardware_destructive_interference_size` cho hằng số này, nhưng GCC cảnh báo khi dùng nó trong header vì giá trị phụ thuộc cờ biên dịch, nên nhiều dự án (và bài tập) tự định nghĩa 64 (GCC trên ARM64 thậm chí cho nó giá trị 256). (Apple M1 và một số CPU ARM dùng cache line 128 byte; x86 dùng 64.) False sharing xuất hiện khắp nơi trong code đa luồng: mảng `partial[w]` của bài trước, nếu mỗi luồng cập nhật phần tử của mình liên tục thay vì ghi một lần, chính là trường hợp này. Trên GPU, cơ chế khác nhưng bài học giống: nhiều luồng `atomicAdd` vào cùng một địa chỉ bị tuần tự hóa, và cách sửa cũng là cộng riêng rồi gộp (mục 15.2).
 
 :::question false-sharing
 

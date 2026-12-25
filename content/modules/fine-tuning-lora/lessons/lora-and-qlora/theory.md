@@ -262,3 +262,11 @@ Phần cần viết trong `lora.py`:
 Test kiểm tra gradient của bước đầu tiên theo công thức, khởi tạo theo đúng một lời gọi ngẫu nhiên, gộp vào BF16 làm tròn đúng một lần, `inject_lora` để mô hình nguyên vẹn khi có lỗi, codebook so với bảng của `bitsandbytes` và với `scipy`, lượng tử hóa so với một vòng lặp từng giá trị, số byte đếm tay, và gradient của QLoRA so với LoRA trên trọng số đã giải lượng tử. Cuối cùng, huấn luyện adapter trên cả hai loại gốc phải giảm loss và không đổi một bit nào của trọng số gốc.
 
 :::exercise lora-qlora
+
+## Tóm tắt
+
+- LoRA giữ $W$ đứng yên và học $sBA$, với $B = 0$ lúc đầu để mô hình xuất phát đúng ở bản gốc. Nó tiết kiệm bộ nhớ tham số, không tiết kiệm activation.
+- Chỉnh $s$, $r$ và learning rate cùng nhau. Trên mô hình của bài, gắn vào mọi lớp tuyến tính hơn chỉ `q_proj`, `v_proj`, và hạng thấp không tự làm giảm quên.
+- Gộp từ bản gốc chưa gộp, làm tròn một lần, rồi đánh giá lại.
+- NF4 đặt 16 mức theo phân vị chuẩn và chia thang theo khối. Phục vụ adapter trên đúng bản gốc đã huấn luyện; đổi bản gốc thì đo lại.
+- Nhiều adapter trên một mô hình: mục 22.1, bài 3; lượng tử hóa để phục vụ: mục 21.1.

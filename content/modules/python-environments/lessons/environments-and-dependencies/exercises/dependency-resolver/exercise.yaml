@@ -25,3 +25,8 @@ instructions: |
     giải: `ResolutionError`.
 
   Không dùng thư viện `packaging` (test dùng nó để kiểm tra bạn).
+hints:
+  - "`parse_version`: kiểm tra cả chuỗi bằng `re.fullmatch` trước, rồi mới tách và bỏ số 0 ở cuối, giữ lại ít nhất một số."
+  - "Với `==X.*` và `~=`, giữ nguyên số 0 trong tiền tố: `==2.0.*` không khớp 2.1. Thêm số 0 vào phiên bản cho đủ dài rồi so phần đầu."
+  - "`matches`: đọc mọi điều kiện trước, sau đó mới so, để một điều kiện sai dạng ở cuối vẫn gây `ValueError`."
+  - "`resolve`: hàm đệ quy nhận các gói đã chọn, mọi đặc tả đã gặp và thứ tự gặp. Chọn một phiên bản thì kiểm tra phụ thuộc của nó với các gói **đã chọn**, rồi truyền **bản sao** xuống lần gọi sau để quay lui không phải hoàn tác."

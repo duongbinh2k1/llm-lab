@@ -172,3 +172,11 @@ Bài tập cài đặt bằng NumPy các công cụ của bài:
 Test kiểm tra kết quả so với các cài đặt tham chiếu độc lập và với PyTorch, các trường hợp chính xác (Adafactor đúng với $g^2$ hạng 1, noise scale đúng với kỳ vọng chính xác), và các con số của bài.
 
 :::exercise optimizer-tools
+
+## Tóm tắt
+
+- Learning rate của SGD và của Adam khác đơn vị, không so trực tiếp được. LR range test cho một điểm khởi đầu, không thay được việc chọn theo loss validation.
+- Batch nhỏ hơn nhiều so với gradient noise scale thì tăng batch giảm số bước gần theo tỉ lệ; lớn hơn nhiều thì chỉ tốn dữ liệu.
+- Trọng số chỉ lưu ở BF16 bỏ mất các cập nhật nhỏ hơn nửa ULP, nên cần bản chính FP32. Trạng thái Adam ở FP16 có thể cho $v = 0$.
+- Gradient tăng vọt sau một thời gian dài nhỏ làm Adam bước quá xa; clipping và $\beta_2$ nhỏ hơn giới hạn thiệt hại. Luôn ghi chuẩn gradient trước khi cắt.
+- Chia trạng thái optimizer ra nhiều GPU: mục 23.1, bài 2.

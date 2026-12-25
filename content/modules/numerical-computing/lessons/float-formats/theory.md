@@ -128,7 +128,7 @@ Chọn $s$ như vậy đưa phần tử lớn nhất về đúng 448, tận dụ
 - **Per-channel** (per-row): một scale cho mỗi hàng (kênh đầu ra) của weight, hay mỗi token của activation.
 - **Per-block**: một scale cho mỗi khối nhỏ. DeepSeek-V3 huấn luyện bằng FP8 với khối $1 \times 128$ cho activation và $128 \times 128$ cho weight. Chuẩn MX (MXFP8, hỗ trợ trên Blackwell) dùng khối 32 phần tử với scale là một lũy thừa của 2 lưu trong 8 bit (E8M0).
 
-Điều đáng chú ý là FP8 nhạy với outlier **ít hơn** INT8 rất nhiều. Một thí nghiệm với ma trận weight $64 \times 256$, phần tử cỡ 0,02, trong đó hàng 3 bị nhân lên làm outlier. Sai số tương đối trên 63 hàng còn lại:
+Điều đáng chú ý là FP8 nhạy với outlier (giá trị ngoại lai) **ít hơn** INT8 rất nhiều. Một thí nghiệm với ma trận weight $64 \times 256$, phần tử cỡ 0,02, trong đó hàng 3 bị nhân lên làm outlier. Sai số tương đối trên 63 hàng còn lại:
 
 | Outlier gấp | FP8 per-tensor | FP8 per-channel | INT8 per-tensor | INT8 per-channel |
 |---|---|---|---|---|

@@ -94,7 +94,7 @@ Mọi phép toán là **từng phần tử**. $m$ là momentum (trung bình đ�
 
 **Adam làm được gì, và không làm được gì.** Trên hàm bậc hai 100 chiều ở trên với các trục cong **thẳng hàng với các tọa độ**, Adam với $\eta = 0{,}01$ cần 351 bước cho cả $\kappa = 100$ lẫn $\kappa = 1000$: chia cho độ lớn gradient của từng tọa độ xóa hẳn ảnh hưởng của $\kappa$. Nhưng khi **xoay** cùng hàm đó đi một góc ngẫu nhiên, để các hướng cong không còn là các trục tọa độ, Adam cần 2998 và 5900 bước, không tốt hơn, thậm chí chậm hơn gradient descent với learning rate tối ưu trên cùng bài toán đã xoay (575 và 5961 bước; khác một chút so với bảng ở trên vì điểm xuất phát nằm khác đi so với các hướng riêng). Adam là một tiền điều kiện (preconditioner) **đường chéo**: nó chỉ sửa được độ cong khác nhau giữa các **tọa độ**, không sửa được độ cong theo các hướng chéo. Các optimizer mới như Shampoo hay Muon (mục 2.1, bài 4) tấn công đúng giới hạn này bằng các tiền điều kiện dạng ma trận.
 
-Cái giá của Adam là **bộ nhớ**: hai trạng thái $m$, $v$ cùng cỡ với tham số, thường ở float32, tức thêm 8 byte mỗi tham số: 64 GB cho một mô hình 8 tỉ tham số, nhiều gấp 4 lần chính trọng số bf16 của nó. Đây là phần lớn trong con số "16 byte mỗi tham số" khi huấn luyện (mục 2.1, bài 4), và là thứ ZeRO hay FSDP chia nhỏ ra nhiều GPU (mục 23.1).
+Cái giá của Adam là **bộ nhớ**: hai trạng thái $m$, $v$ cùng cỡ với tham số, thường ở float32, tức thêm 8 byte mỗi tham số: 64 GB cho một mô hình 8 tỉ tham số, nhiều gấp 4 lần chính trọng số bf16 của nó. Đây là một nửa của con số "16 byte mỗi tham số" khi huấn luyện (mục 2.1, bài 4), và là thứ ZeRO hay FSDP chia nhỏ ra nhiều GPU (mục 23.1).
 
 :::question adam-properties
 
@@ -125,7 +125,7 @@ Nhược điểm của cosine là phải biết trước tổng số bước $T$
 
 Một batch bất thường (một chuỗi lặp lại, một đoạn dữ liệu hỏng) hay một bước làm vùng loss trở nên sắc có thể tạo ra gradient lớn gấp nhiều lần bình thường, và một bước cập nhật với gradient đó có thể phá hỏng mô hình trong một bước. **Gradient clipping** theo chuẩn toàn cục: tính chuẩn L2 của **toàn bộ** gradient (mọi tham số gộp lại thành một vector), và nếu nó vượt ngưỡng $c$ thì nhân mọi gradient với $c / \|g\|$.
 
-Cắt theo chuẩn toàn cục giữ nguyên **hướng** của gradient và chỉ rút ngắn độ dài; cắt từng tensor riêng hay từng phần tử thì đổi hướng. Ngưỡng 1,0 là phổ biến cho LLM. Chuẩn của gradient trước khi cắt là một trong những chỉ số đáng theo dõi nhất khi huấn luyện: các đỉnh nhọn của nó thường báo trước loss spike. Khi gradient ở bf16 hay fp16, tổng bình phương phải cộng trong float32 hay float64: fp16 tràn ở 65 504, còn bf16 không tràn nhưng chỉ có khoảng 3 chữ số thập phân, nên cộng hàng tỉ số hạng mất gần hết độ chính xác (mục 2.6).
+Cắt theo chuẩn toàn cục giữ nguyên **hướng** của gradient và chỉ rút ngắn độ dài; cắt từng tensor riêng hay từng phần tử thì đổi hướng. Ngưỡng 1,0 là phổ biến cho LLM. Chuẩn của gradient trước khi cắt là một trong những chỉ số đáng theo dõi nhất khi huấn luyện: các đỉnh nhọn của nó thường báo trước loss spike. Khi gradient ở bf16 hay fp16, tổng bình phương phải cộng trong float32 hay float64: fp16 tràn ở 65 504, còn bf16 không tràn nhưng chỉ có khoảng 2,4 chữ số thập phân, nên cộng hàng tỉ số hạng mất gần hết độ chính xác (mục 2.6).
 
 :::question schedule-and-clipping
 
@@ -158,3 +158,11 @@ for step, batch in enumerate(loader):
 Bài tập viết lại các thành phần trên bằng NumPy: `SGD` với momentum heavy-ball, `AdamW` với bias correction và weight decay tách rời, `clip_grad_norm` theo chuẩn toàn cục, và `warmup_cosine_lr`. Test so quỹ đạo ba bước của SGD và AdamW với `torch.optim` tới sai số $10^{-9}$, kiểm tra bước đầu của Adam bằng đúng $\eta$ bất kể thang đo của gradient, kiểm tra weight decay thật sự tách rời, và đo rằng momentum hội tụ nhanh hơn ít nhất 4 lần trên một thung lũng có $\kappa = 100$.
 
 :::exercise optimizers
+
+## Tóm tắt
+
+- Trên hàm bậc hai, độ cong lớn nhất giới hạn learning rate ở $2/\lambda_\text{max}$, còn số bước của gradient descent tăng tuyến tính theo $\kappa$. Momentum với tham số tối ưu đưa số bước về cỡ $\sqrt\kappa$.
+- Nhiễu của gradient minibatch giảm theo $1/\sqrt{|B|}$, nên tăng batch có lợi tức giảm dần, và learning rate phải giảm về cuối.
+- Adam cho mỗi tham số một bước cỡ $\eta$ bất kể thang đo của gradient. Nó không sửa được độ cong nằm chéo so với các trục tọa độ, và tốn thêm 8 byte mỗi tham số.
+- AdamW áp weight decay thẳng lên trọng số. Warmup và clipping theo chuẩn toàn cục giúp tránh loss tăng vọt.
+- Mục 5.2, bài 3 dùng các optimizer này trong huấn luyện thật.

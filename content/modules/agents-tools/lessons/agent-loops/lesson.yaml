@@ -4,7 +4,7 @@ summary: "Từ một lời gọi công cụ tới một vòng lặp chạy đư�
 estimated_minutes: 110
 objectives:
   - Viết vòng lặp agent như một máy trạng thái có ngân sách lượt, token và thời gian, với mô hình, công cụ và đồng hồ là tham số.
-  - Quyết định khi nào một lời gọi được thử lại, và giải thích vì sao cùng một khóa idempotency phải đi với mọi lần thử, khi nào phải báo `unknown`, và bước tiếp theo nào an toàn sau đó.
+  - Quyết định khi nào một lời gọi được thử lại, và giải thích vì sao cùng một khóa idempotency phải đi với mọi lần thử, khi nào phải báo "unknown", và bước tiếp theo nào an toàn sau đó.
   - Tính xác suất thành công qua nhiều bước, có và không có kiểm tra, và chỉ ra giả định độc lập sai ở đâu.
   - Tính số token của một vòng lặp và nói prefix caching, cắt kết quả và nén lịch sử thay đổi phần nào.
   - Giới hạn thiệt hại của văn bản không tin cậy bằng danh sách cho phép, xác nhận và cờ đánh dấu ngữ cảnh.

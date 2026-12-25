@@ -98,3 +98,11 @@ Bài tập dựng một mô hình ngôn ngữ nhỏ và các công cụ quanh `n
 Test kiểm tra tên và thứ tự tham số, weight tying (cả gradient), so forward với một bản tính độc lập từ các tensor thô, kiểm tra AdamW chỉ decay nhóm đầu, và kiểm tra hook được gỡ.
 
 :::exercise module-anatomy
+
+## Tóm tắt
+
+- `nn.Module` chỉ thấy những gì đã đăng ký. Lớp nằm trong list Python thường vẫn chạy forward, nhưng không được huấn luyện, không được chuyển thiết bị và không được lưu.
+- Với `strict=False`, `load_state_dict` bỏ qua khóa không khớp mà không báo lỗi: luôn đọc danh sách khóa thiếu và thừa.
+- Loss ở bước 0 nên gần $\ln V$. Lớn hơn hẳn nghĩa là logit khởi tạo quá lớn, như khi embedding $\mathcal{N}(0, 1)$ dùng chung với lớp đầu ra.
+- `eval()` và `no_grad()` là hai công tắc độc lập; đánh giá cần cả hai.
+- Nối weight tying và thay lớp xong rồi mới tạo optimizer, vì nó giữ tham chiếu tới các `Parameter`. Bài 2 dựng vòng lặp huấn luyện quanh mô hình.

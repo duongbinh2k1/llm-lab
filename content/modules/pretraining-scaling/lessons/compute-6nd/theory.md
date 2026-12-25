@@ -127,3 +127,11 @@ Trên lưới mịn, tối ưu mô phỏng ở 1 100 s (goodput 0,852): Young g�
 Test kiểm tra số tham số của Llama 3 8B, Llama 3.2 1B (embedding dùng chung) và Llama 3 405B, số đếm từng ma trận, số hạng attention so với tổng từng vị trí, hệ số $4/3$, GPU-giờ của GPT-3 và MFU của PaLM, bộ nhớ và checkpoint, rằng chu kỳ Young cực tiểu hóa lãng phí bậc một và gần tối ưu của mô phỏng, các ví dụ mô phỏng tính tay (sự cố khi tính, khi lưu, khi khởi động lại, đúng ở ranh giới), một bộ mô phỏng tham chiếu độc lập trên 200 lần chạy ngẫu nhiên, các trường hợp `ValueError`, và rằng danh sách sự cố không bị sửa.
 
 :::exercise compute-budget
+
+## Tóm tắt
+
+- $C \approx 6ND$: 2 phần cho forward, 4 phần cho backward. Ước lượng này thiếu số hạng attention, thứ tăng theo $n/d$; với MoE, $N$ là tham số hoạt động.
+- GPU-giờ tính từ đỉnh FLOP/s của ma trận **dày đặc** và MFU. MFU không tính phần chạy lại của activation checkpointing, và cần kèm quy ước đếm attention.
+- AdamW với mixed precision giữ 16 byte mỗi tham số, chưa kể activation; checkpoint để chạy tiếp cần 12 byte, cộng vài trạng thái nhỏ.
+- Chu kỳ checkpoint $\tau^* = \sqrt{2\delta M}$, với $M$ là MTBF của toàn cụm. Chỉnh $\tau$ không giảm được phần mất do khởi động lại.
+- Vì sao MFU xa 100 %: mục 14, bài 2; chia trạng thái cho nhiều GPU: mục 23.1, bài 2.

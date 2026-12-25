@@ -110,3 +110,11 @@ Khi dữ liệu ít, **bootstrap** cho biết độ bất định của một co
 Bài tập dựng mô hình bigram: `count_bigrams` đếm các cặp bằng một phép `np.bincount` (test đếm 2 triệu token và so thời gian với chính `np.bincount` trong cùng lần chạy), `fit_bigram` với làm trơn add-k và các hàng chưa từng thấy thành phân phối đều, `nll_per_token` trả về $\infty$ đúng lúc mà không phát cảnh báo, và `choose_smoothing` chọn $k$ trên tập validation. Test sinh dữ liệu từ một chuỗi Markov đã biết, nên kiểm tra được rằng MLE khôi phục đúng xác suất chuyển, rằng mô hình thật có NLL thấp nhất trên dữ liệu giữ lại, và rằng $k$ được chọn tránh cả 0 lẫn các giá trị quá lớn.
 
 :::exercise bigram-mle
+
+## Tóm tắt
+
+- MLE chọn tham số làm dữ liệu đã thấy có xác suất cao nhất. Với mô hình ngôn ngữ, đó là cực tiểu NLL trung bình mỗi token.
+- MLE gán xác suất 0 cho điều chưa từng thấy, nên một bước chuyển lạ đủ làm NLL bằng $+\infty$. Luôn đánh giá trên dữ liệu giữ lại.
+- Prior kéo ước lượng khỏi các giá trị cực đoan: thêm độ chệch để giảm phương sai, và ảnh hưởng của nó nhỏ dần khi dữ liệu tăng.
+- Chọn siêu tham số trên validation và giữ test cho cuối cùng: lấy kết quả tốt nhất trong nhiều lựa chọn có nhiễu là chọn cả may mắn.
+- Bài 3 giải thích vì sao NLL này mang tên cross-entropy.

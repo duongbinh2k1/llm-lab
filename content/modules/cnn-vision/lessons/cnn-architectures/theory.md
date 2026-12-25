@@ -58,7 +58,7 @@ Bài báo ghi $3{,}8 \times 10^9$ "FLOPs (multiply-adds)" cho ResNet-50. Chênh 
 
 Một phép affine theo kênh đặt sau một tích chập có thể **gộp** (fold) vào chính tích chập đó: nhân bộ lọc thứ $c$ với $a_c$ và đặt bias mới $b'_c = a_c (b_c - \mu_c) + \beta_c$, với $b_c$ là bias của tích chập (0 nếu không có). Mạng sau khi gộp bỏ hẳn lớp BatchNorm: bớt được một lượt đọc và ghi toàn bộ bản đồ đặc trưng cho mỗi lớp, cùng kết quả. PyTorch có sẵn `torch.nn.utils.fusion.fuse_conv_bn_eval` làm việc này; bài tập cài lại nó.
 
-Phép gộp chỉ đúng ở chế độ đánh giá, khi thống kê đã cố định; lúc huấn luyện, BatchNorm phụ thuộc batch. Kết quả gộp khớp tới sai số làm tròn: với lớp 16 → 32 kênh có thống kê chạy khác 0, sai số tuyệt đối lớn nhất ở FP32 là $1{,}1 \times 10^{-6}$ trên đầu ra có độ lớn tới 2. Đây là kiểu biến đổi đồ thị mà các trình biên dịch mô hình làm trước khi suy luận, cùng loại với việc gộp các phép theo từng phần tử vào kernel trước đó (mục 20.1, bài 2).
+Phép gộp chỉ đúng ở chế độ đánh giá, khi thống kê đã cố định; lúc huấn luyện, BatchNorm phụ thuộc batch. Kết quả gộp khớp tới sai số làm tròn: với lớp 16 → 32 kênh có thống kê chạy khác 0, sai số tuyệt đối lớn nhất ở FP32 là $1{,}1 \times 10^{-6}$ trên đầu ra có độ lớn tới 2. Đây là kiểu biến đổi đồ thị mà các trình biên dịch mô hình làm trước khi suy luận, nhưng khác với gộp kernel (mục 20.1, bài 2), nơi phép tính giữ nguyên và chỉ số lần đọc ghi bộ nhớ giảm.
 
 :::question bn-fold
 
@@ -128,3 +128,11 @@ Bài tập cài đặt bằng PyTorch (CPU):
 Test kiểm tra các con số của bài (LeNet, CLIP ViT-L/14, tỉ lệ depthwise-separable), forward của khối và mạng so với cách ghép trực tiếp bằng `torch.nn.functional`, phép gộp BatchNorm so với hai lớp gốc, phép cắt mảnh so với `F.unfold` và với tích chập stride $P$, vòng huấn luyện so với một bản tham chiếu từng bước, và ResNet nhỏ học được tác vụ tổng hợp trên ảnh mới.
 
 :::exercise resnet-and-patches
+
+## Tóm tắt
+
+- Tham số khác MAC: ở VGG-16, lớp tuyến tính giữ 89,4 % tham số, tích chập chiếm 99,2 % MAC. Khi so FLOP, kiểm tra quy ước đếm và biến thể kiến trúc.
+- Mạng plain sâu kém ngay trên tập huấn luyện, nên đó là khó khăn tối ưu hóa; residual giúp mạng sâu học được.
+- BatchNorm gộp được vào tích chập trước nó, chỉ ở chế độ đánh giá.
+- Depthwise-separable giảm mạnh số MAC, nhưng phần depthwise bị giới hạn bởi băng thông bộ nhớ nên thời gian không giảm tương ứng (mục 14, bài 2).
+- Patch embedding của ViT là tích chập có stride bằng kernel. Số token ảnh tăng theo bình phương độ phân giải, và mỗi token đều chiếm KV cache.

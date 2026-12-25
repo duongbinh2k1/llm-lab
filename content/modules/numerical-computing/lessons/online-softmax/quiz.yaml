@@ -6,12 +6,12 @@ questions:
       - "Tính m' = max(m, x)"
       - "Nhân d với exp(m - m')"
       - "Cộng exp(x - m') vào d"
-      - "Gán m = m'"
+      - "Gán m = m'; từ đây cặp (m, d) ứng với mọi logit đã đọc, kể cả x"
     explanation: >-
       Max mới phải có trước, vì bước co giãn dùng nó. Co giãn d phải đứng trước phép gán m = m', vì nó cần m
       cũ: gán trước thì exp(m - m') luôn là 1 và tổng cũ không bao giờ được sửa. Phần mới được tính theo m',
       nên chỉ cộng sau khi tổng cũ đã được co giãn về cùng đơn vị, nếu không phần mới bị co giãn nhầm. Phép
-      gán đứng cuối, giống vòng lặp attention trong bài.
+      gán đứng cuối: cặp (m, d) chỉ ứng với mọi logit đã đọc khi d đã có phần của x.
 
   - id: online-value
     type: numeric
@@ -80,7 +80,7 @@ questions:
       - "Tính m' = max(m, max s)"
       - "Nhân cả õ và d với exp(m - m')"
       - "Cộng Σ exp(s_j - m') v_j vào õ và Σ exp(s_j - m') vào d"
-      - "Gán m = m'"
+      - "Gán m = m'; từ đây (m, d, õ) ứng với mọi khối đã đọc, kể cả khối này"
       - "Sau khối cuối cùng, trả về õ / d"
     explanation: >-
       Cần điểm của khối để biết max của nó. Co giãn phải dùng m cũ và m' mới, nên đứng trước phép gán. Phần mới

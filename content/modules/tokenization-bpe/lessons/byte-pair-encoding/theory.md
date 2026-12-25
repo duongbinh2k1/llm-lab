@@ -115,3 +115,11 @@ Bài tập cài một tokenizer BPE mức byte đầy đủ, chỉ dùng thư vi
 Test kiểm tra các phép gộp của ví dụ tính tay, so kết quả huấn luyện với một bản đếm lại toàn bộ sau mỗi bước trên văn bản tiếng Việt và văn bản ngẫu nhiên, đếm số lần gọi `count_pairs` và `merge_word`, so `encode_piece` với việc áp dụng mọi phép gộp theo thứ tự, khứ hồi trên văn bản ngẫu nhiên có emoji, và cách tách token đặc biệt.
 
 :::exercise bpe-tokenizer
+
+## Tóm tắt
+
+- Huấn luyện BPE lặp lại việc gộp cặp liền kề phổ biến nhất trong từng mảnh. Danh sách gộp có thứ tự phải giữ nguyên suốt đời mô hình.
+- Một phép gộp chỉ đổi những từ chứa cặp đó, nên cập nhật số đếm tăng dần rẻ hơn hẳn đếm lại từ đầu.
+- Mã hóa luôn gộp cặp có thứ hạng thấp nhất trước. Kết quả không nhất thiết là cách cắt ít token nhất.
+- Lợi ích của từ vựng lớn giảm dần. Trên văn bản cùng loại, 4 256 mục học từ bài giảng nén ngang 250 002 mục của MiniLM.
+- BPE mức byte không chuẩn hóa khứ hồi đúng từng byte, nhưng một token lẻ có thể không phải UTF-8 hợp lệ (bài 3).

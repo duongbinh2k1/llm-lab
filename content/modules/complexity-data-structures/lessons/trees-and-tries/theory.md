@@ -78,7 +78,7 @@ Chèn một chuỗi rẽ nhánh giữa một cạnh thì **tách** cạnh đó: 
 
 ## Prefix caching trong server suy luận
 
-Bài về KV cache đã cho thấy: để sinh token tiếp theo, mô hình cần các key và value của **mọi** token trước đó, và tính chúng cho một prompt dài (giai đoạn prefill) là phần đắt nhất của một request. Nhưng rất nhiều request có chung **phần đầu**: cùng một system prompt vài nghìn token, cùng các ví dụ few-shot, cùng một tài liệu dài được hỏi nhiều câu, cùng lịch sử hội thoại ở mỗi lượt chat mới. KV của một token chỉ phụ thuộc vào token đó và các token **trước** nó, nên KV của một tiền tố chung có thể tính một lần và dùng lại cho mọi request bắt đầu bằng tiền tố đó.
+Để sinh token tiếp theo, mô hình cần hai vector, key và value, của **mọi** token trước đó. Server tính chúng một lần rồi giữ lại trong **KV cache** (mục 8.3–8.6, bài 4). Tính chúng cho cả prompt (giai đoạn **prefill**) là việc phải xong trước khi có token đầu tiên, nên prompt càng dài, người dùng càng phải chờ. Nhưng rất nhiều request có chung **phần đầu**: cùng một system prompt vài nghìn token, cùng các ví dụ few-shot, cùng một tài liệu dài được hỏi nhiều câu, cùng lịch sử hội thoại ở mỗi lượt chat mới. KV của một token chỉ phụ thuộc vào token đó và các token **trước** nó, nên KV của một tiền tố chung có thể tính một lần và dùng lại cho mọi request bắt đầu bằng tiền tố đó.
 
 Hai thiết kế phổ biến:
 

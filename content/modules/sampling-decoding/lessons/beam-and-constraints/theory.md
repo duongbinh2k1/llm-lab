@@ -131,3 +131,11 @@ Bài tập dùng NumPy. `decoding.py` có sẵn các dataclass `Hypothesis`, `Df
 Test kiểm tra beam search so với vét cạn khi beam đủ rộng, so với một bản chạy đủ số bước khi dừng sớm, rằng $k = 1$ với `early_stopping=True` là greedy, các ví dụ của bài (câu rỗng với $\alpha = 0$, `early_stopping=True` bỏ lỡ câu tốt hơn, EOS ngoài $k$ vị trí đầu bị bỏ); bảng trạng thái × token so với đi từng ký tự, trạng thái sống khi từ vựng thiếu ký tự, mọi đầu ra khớp biểu thức chính quy, phân phối của token đầu bằng kiểm định chi bình phương; và stop sequence trên các luồng ngẫu nhiên so với một bản tham chiếu xử lý từng ký tự.
 
 :::exercise beam-and-constrained
+
+## Tóm tắt
+
+- Beam search tìm chuỗi có xác suất cao, và với văn bản mở đó thường là câu quá ngắn hay vòng lặp. Beam rộng hơn hay length penalty không sửa tận gốc; nó hợp với tác vụ có một đáp án đúng và độ dài gần cố định.
+- Dừng sớm chỉ chính xác khi dùng cận trên thật sự cho giả thuyết đang sống.
+- Chuỗi dừng là văn bản, không phải token: khi stream phải giữ lại phần cuối có thể là đầu của nó.
+- Ràng buộc bằng bảng trạng thái × token tính trước, chỉ cho phép token dẫn tới trạng thái sống. Che từng bước bảo đảm chuỗi hợp lệ, nhưng phân phối khác với điều kiện hóa trên cả chuỗi.
+- Mục 22.1 nói về phía serving.

@@ -161,3 +161,11 @@ Theo luật họ khớp, $U$ token duy nhất được xem thêm $R$ lần sau l
 Test kiểm tra luật và phép broadcast, rằng phân bổ tiêu đúng ngân sách, khớp cực tiểu số và có đúng số mũ, rằng hằng số đầy đủ cho lại bảng A3 của Chinchilla, NNLS so với SciPy và điều kiện KKT, rằng khớp trên dữ liệu không nhiễu tìm lại đúng tham số đã sinh dữ liệu, khớp lưới là cực tiểu vét cạn với đúng thứ tự duyệt và quy tắc hòa, thủ tục bootstrap, khoảng phân vị, rằng mô hình rẻ nhất khớp vét cạn và nhỏ dần khi suy luận tăng, các trường hợp `ValueError`, và rằng không hàm nào sửa dữ liệu vào.
 
 :::exercise fit-scaling-law
+
+## Tóm tắt
+
+- Với ngân sách $6ND = C$, luật Chinchilla cho $N^* \propto C^{\beta/(\alpha+\beta)}$. Số mũ phụ thuộc cách chạy thí nghiệm, và làm tròn hằng số đã dời điểm tối ưu đáng kể.
+- Cố định $\alpha$, $\beta$ thì luật tuyến tính theo $E$, $A$, $B$, nên không cần điểm khởi đầu.
+- Từng hằng số riêng lẻ khó xác định, còn số mũ phân bổ và $N^*$ ổn định hơn. Báo chúng kèm khoảng bootstrap, và thử phép ngoại suy bằng cách giữ lại vài ngân sách lớn nhất.
+- Luật chỉ đúng cho một công thức huấn luyện, và loss không thay được năng lực trên tác vụ.
+- Tối ưu compute chỉ tính chi phí huấn luyện; mô hình phục vụ nhiều token nên nhỏ hơn và học lâu hơn.

@@ -134,3 +134,11 @@ Bài tập cài đặt bằng NumPy:
 Test kiểm tra kết quả so với giá trị tính bằng PyTorch nhúng sẵn, với định nghĩa trực tiếp bằng vòng lặp và với sai phân trung tâm, cùng các tính chất của bài: col2im là chuyển vị của im2col, đẳng biến tịnh tiến với stride 1, gradient theo đầu vào là tích chập với kernel lật, và pixel không được đọc có gradient 0.
 
 :::exercise conv2d-im2col
+
+## Tóm tắt
+
+- Tích chập dùng lại một bộ trọng số ở mọi vị trí: số tham số không phụ thuộc kích thước ảnh, còn số MAC tỉ lệ với $H_\text{out} W_\text{out}$.
+- Với stride 1, dịch ảnh thì đầu ra dịch theo, trừ vùng biên. Stride lấy mẫu thưa nên chỉ còn đúng với phép dịch là bội của stride.
+- Trường tiếp nhận tăng theo kernel, dilation và tích các stride phía trước; vùng ảnh hưởng đáng kể nhỏ hơn nhiều.
+- im2col biến tích chập thành một phép nhân ma trận, đổi lấy bộ nhớ gấp tới $k_h k_w$ lần đầu vào. Backward cộng dồn gradient về từng pixel; pixel không cửa sổ nào đọc nhận gradient 0.
+- Bài 2 ghép các lớp này thành mạng.

@@ -103,6 +103,6 @@ questions:
     answer: 2359296
     tolerance_pct: 0
     explanation: >-
-      4 · 768² = 4 · 589.824 = 2.359.296. Số head không xuất hiện trong phép tính: 12 head mỗi head 64 chiều dùng
+      4 · 768² = 4 · 589 824 = 2 359 296. Số head không xuất hiện trong phép tính: 12 head mỗi head 64 chiều dùng
       đúng các ma trận 768 × 768 đó, chỉ cắt cột khác đi. Với 12 layer, phần attention của GPT-2 small là
       khoảng 28,3 triệu tham số, chưa tới một phần tư trong 124 triệu (phần lớn còn lại là MLP và embedding).

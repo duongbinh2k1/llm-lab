@@ -50,7 +50,7 @@ Thời gian tìm điểm cắt trên một đặc trưng (hồi quy, Python vớ
 | 4 000 | 0,6–0,7 s | 0,5 ms | khoảng 1 300× |
 | 16 000 | 9,3–9,6 s | 2,4 ms | khoảng 4 000× |
 
-Duyệt từng ngưỡng tăng xấp xỉ theo $n^2$ (gấp 15–20 lần khi $n$ gấp 4), tổng tiền tố gần tuyến tính (gấp 4–5 lần), nên tỉ lệ tăng theo $n$.
+Duyệt từng ngưỡng tăng xấp xỉ theo $n^2$ (gấp 13–23 lần khi $n$ gấp 4), tổng tiền tố gần tuyến tính (gấp 4–5 lần), nên tỉ lệ tăng theo $n$.
 
 Hai cách cho cùng gain tới chữ số cuối in ra. Có hai chi tiết số học cần giữ. Trừ trung bình của $y$ trong nút trước khi cộng dồn: không trừ thì $\lVert S_L\rVert^2/n_L$ và $\lVert S\rVert^2/n$ là hai số lớn gần bằng nhau và phép trừ mất chữ số có nghĩa (triệt tiêu khi trừ, mục 2.6, bài 2). Và điểm giữa $(a + b)/2$ của hai float liền kề có thể làm tròn đúng bằng $b$; khi đó dòng mang giá trị $b$ cũng sang trái, nên phải dùng chính $a$ làm ngưỡng.
 
@@ -176,3 +176,11 @@ Bài tập cài đặt một cây CART cho cả hồi quy (`"mse"`) và phân lo
 Test so điểm cắt với cách thử từng ngưỡng một, kiểm rằng tìm điểm cắt trên một đặc trưng tốn cỡ một lần sắp xếp, rằng mỗi nút dùng đúng phép chia tốt nhất trên các dòng của nó, và rằng một đặc trưng nhiễu trông quan trọng theo impurity importance nhưng không theo permutation importance trên dữ liệu mới.
 
 :::exercise tree-builder
+
+## Tóm tắt
+
+- Cây học ngưỡng và tương tác, không cần chuẩn hóa, nhưng không ngoại suy: ngoài miền dữ liệu, dự đoán đứng yên ở lá biên.
+- Gain tính được từ tổng tiền tố của mục tiêu đã sắp theo đặc trưng, nên mỗi đặc trưng tốn $O(n \log n)$ thay vì $O(n^2)$.
+- Cây tham lam chỉ nhìn một tầng nên không thấy tương tác thuần túy như XOR; khi nghi có, tạo thêm đặc trưng.
+- Cây sâu chép lại nhiễu: giới hạn số dòng mỗi lá hay tỉa theo $\alpha$, và chọn mức đó trên validation.
+- Impurity importance thổi phồng đặc trưng nhiều giá trị; đo permutation importance trên dữ liệu mới. Bài 2 lấy trung bình nhiều cây để giảm phương sai.

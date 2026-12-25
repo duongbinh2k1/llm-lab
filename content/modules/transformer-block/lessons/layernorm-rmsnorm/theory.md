@@ -76,7 +76,7 @@ Trung bình bình phương là một phép tổng $d$ số hạng. Mục 2.6, b�
 
 BF16 có 8 bit định trị (kể cả bit ẩn), nên trong khoảng $[2^k;\, 2^{k+1})$ hai số liên tiếp cách nhau $2^{k-7}$. Khi tổng vượt 256, khoảng cách là 2, và mọi số hạng $x_k^2$ nhỏ hơn 1 (nửa khoảng cách) bị làm tròn mất: đó là 68 % bình phương của một biến chuẩn tắc. Trong $[1\,024;\, 2\,048)$ khoảng cách là 8, và mất mọi bình phương nhỏ hơn 4, tức 95 % số hạng.
 
-Trong khoảng đó, tổng chỉ còn tăng nhờ vài số hạng lớn được làm tròn lên 8 hay 16, trung bình khoảng 0,37 mỗi bước thay vì 1. Trong thí nghiệm, tổng chạm 1 024 ở bước 1 327 và 2 048 ở bước 4 091, nên trung bình ra 0,5 thay vì 0,99. Với chín hạt giống khác, kết quả nằm giữa 0,47 và 0,5: sai số luôn cỡ một nửa. Phép chia cho $\sqrt{0{,}5}$ thay vì $\sqrt{0{,}99}$ làm đầu ra lớn hơn $\sqrt 2$ lần. FP16 hỏng nhẹ hơn vì có 11 bit định trị, nhưng sai số 7,8 % vẫn quá lớn.
+Trong khoảng đó, tổng chỉ còn tăng nhờ vài số hạng lớn được làm tròn lên 8 hay 16, trung bình khoảng 0,37 mỗi bước thay vì 1. Trong thí nghiệm, tổng chạm 1 024 ở bước 1 327 và 2 048 ở bước 4 091, nên trung bình ra 0,5 thay vì 0,99. Với chín seed khác, kết quả nằm giữa 0,47 và 0,5: sai số luôn cỡ một nửa. Phép chia cho $\sqrt{0{,}5}$ thay vì $\sqrt{0{,}99}$ làm đầu ra lớn hơn $\sqrt 2$ lần. FP16 hỏng nhẹ hơn vì có 11 bit định trị, nhưng sai số 7,8 % vẫn quá lớn.
 
 `x.pow(2).mean()` của PyTorch trên một tensor BF16 cho 0,99219, sai số $6{,}9 \times 10^{-4}$: phép tổng bên trong cộng dồn ở FP32; chỉ từng bình phương và kết quả cuối được làm tròn về BF16. Vì vậy một kernel chuẩn hóa tự viết (Triton, CUDA; mục 16.1) phải giữ biến cộng dồn ở FP32 dù đầu vào và đầu ra là BF16. Bản BF16 trong bảng ở phần trước không bị hỏng như thế chính vì phép `mean` của PyTorch đã cộng dồn ở FP32.
 
@@ -90,7 +90,7 @@ Trong khoảng đó, tổng chỉ còn tăng nhờ vài số hạng lớn đư�
 
 **Hệ số $1 + w$ của Gemma.** `GemmaRMSNorm` khởi tạo `weight` bằng **0** và nhân với $1 + w$ thay vì $w$. Checkpoint Gemma vì vậy lưu phần chênh so với 1. Nạp checkpoint đó vào một RMSNorm kiểu Llama (nhân với $w$) thì mọi hệ số khuếch đại sai đúng 1, và mô hình sinh ra văn bản vô nghĩa mà không có lỗi nào được báo. Engine suy luận phải cộng 1 khi nạp hoặc khi tính: RMSNorm của Gemma trong vLLM truyền `self.weight.float() + 1.0` cho kernel. Gemma còn khác Llama ngay ở embedding: đầu ra của embedding được nhân với $\sqrt{d}$ (`embed_scale = hidden_size**0.5` trong `transformers`).
 
-**QK-norm.** Nếu chuẩn của $q$ và $k$ lớn dần trong lúc huấn luyện, điểm $q \cdot k/\sqrt{d_{head}}$ lớn dần, softmax bão hòa thành gần one-hot, và gradient qua nó gần bằng 0 ở mọi chỗ trừ một. Báo cáo của OLMo 2 viết rằng logit attention quá lớn có thể làm loss phân kỳ. QK-norm (Dehghani và cộng sự, 2023, dùng LayerNorm) chuẩn hóa $q$ và $k$ ngay sau phép chiếu; Qwen3 và OLMo 2 dùng RMSNorm. Với hệ số khuếch đại 1, mỗi vector sau RMSNorm có chuẩn $\sqrt{d_{head}}$, và bất đẳng thức Cauchy–Schwarz cho
+**QK-norm.** Nếu chuẩn của $q$ và $k$ lớn dần trong lúc huấn luyện, điểm $q \cdot k/\sqrt{d_{head}}$ lớn dần, softmax bão hòa thành gần one-hot, và gradient qua nó gần bằng 0 ở mọi chỗ (mục 8.3–8.6, bài 1). Báo cáo của OLMo 2 viết rằng logit attention quá lớn có thể làm loss phân kỳ. QK-norm (Dehghani và cộng sự, 2023, dùng LayerNorm) chuẩn hóa $q$ và $k$ ngay sau phép chiếu; Qwen3 và OLMo 2 dùng RMSNorm. Với hệ số khuếch đại 1, mỗi vector sau RMSNorm có chuẩn $\sqrt{d_{head}}$, và bất đẳng thức Cauchy–Schwarz cho
 
 $$\left|\frac{q \cdot k}{\sqrt{d_{head}}}\right| \le \frac{\|q\|\,\|k\|}{\sqrt{d_{head}}} = \frac{d_{head}}{\sqrt{d_{head}}} = \sqrt{d_{head}}$$
 
@@ -143,3 +143,11 @@ Bài tập dùng PyTorch trên CPU:
 Test kiểm tra từng bit so với mã của Hugging Face chép vào test, so với `F.layer_norm`, rằng cộng dồn BF16 của bài ra đúng 0,5, và các con số 266 240; 528 384; 605 696 của bài.
 
 :::exercise norms-in-the-block
+
+## Tóm tắt
+
+- Pre-norm không chuẩn hóa luồng residual, nên cần một lớp chuẩn hóa cuối trước `lm_head`. Vai trò của mỗi lớp nằm ở code forward, không ở tên.
+- Muốn trùng từng bit với một bản cài đặt khác thì phải trùng cả thứ tự ép kiểu. Biến cộng dồn phải ở FP32: cộng dồn tuần tự ở BF16 làm trung bình bình phương chỉ còn khoảng một nửa.
+- $\epsilon$ và quy ước $1 + w$ của Gemma là một phần của checkpoint; sai thì không có lỗi nào được báo.
+- QK-norm chặn điểm attention, không để nó theo thang đo của luồng residual.
+- Chuẩn hóa ít tham số và ít phép tính, nhưng tốn băng thông bộ nhớ; gộp nó với phép cộng residual bớt được một lần đọc.

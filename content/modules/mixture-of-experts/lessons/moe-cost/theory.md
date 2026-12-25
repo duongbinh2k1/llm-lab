@@ -60,9 +60,9 @@ Số byte mỗi bước gồm mọi trọng số không phải chuyên gia đị
 
 :::question distinct-experts
 
-**Router không đều.** Công thức giả sử mọi chuyên gia được chọn như nhau. Mô phỏng một router có xác suất chọn tỉ lệ với $1/i^s$ theo thứ hạng $i$ (luật Zipf), mỗi token lấy $k$ chuyên gia không lặp lại theo các xác suất đó (mẹo Gumbel-top-k, mở rộng của Gumbel-max ở mục 2.3, bài 4), 2 000 lần thử với `np.random.default_rng(B)`; các cột $B$ là số chuyên gia khác nhau trung bình của một lớp, cột $E f_\max$ đo trên 200 000 token:
+**Router không đều.** Công thức giả sử mọi chuyên gia được chọn như nhau. Mô phỏng một router có xác suất chọn tỉ lệ với $1/i^s$ theo thứ hạng $i$ (luật Zipf), mỗi token lấy $k$ chuyên gia không lặp lại theo các xác suất đó (mẹo Gumbel-top-k, mở rộng của Gumbel-max ở mục 2.3, bài 4), 2 000 lần thử với `np.random.default_rng(B)`; các cột $B$ là số chuyên gia khác nhau trung bình của một lớp, cột $E f_{\max}$ đo trên 200 000 token:
 
-| $E$, $k$ | Router | Trọng số lớn nhất $E\,p_\max$ | Tải lớn nhất $E f_\max$ | $B = 4$ | $B = 16$ | $B = 64$ |
+| $E$, $k$ | Router | Trọng số lớn nhất $E\,p_{\max}$ | Tải lớn nhất $E f_{\max}$ | $B = 4$ | $B = 16$ | $B = 64$ |
 |---|---|---|---|---|---|---|
 | 64, 8 | đều (công thức) | 1,00 | 1,00 | 26,48 | 56,44 | 63,99 |
 | 64, 8 | Zipf $s = 0{,}5$ | 4,38 | 3,66 | 25,21 | 53,08 | 63,86 |
@@ -70,7 +70,7 @@ Số byte mỗi bước gồm mọi trọng số không phải chuyên gia đị
 | 256, 8 | đều (công thức) | 1,00 | 1,00 | 30,53 | 101,96 | 222,44 |
 | 256, 8 | Zipf $s = 1$ | 41,80 | 25,14 | 25,00 | 68,29 | 152,60 |
 
-$E\,p_\max$ là trọng số của chuyên gia nóng nhất so với mức đều; vì mỗi token lấy $k$ chuyên gia không lặp, tải thật $E f_\max$ (bài 1) bị chặn bởi $E/k$, nên chỉ còn 3,66; 7,11 và 25,14. Router không đều chạm ít chuyên gia hơn, nên đọc ít byte hơn: công thức đều là **cận trên** của số chuyên gia trung bình với mọi router khi các token độc lập (bất đẳng thức Jensen, vì $1 - (1 - q)^B$ lõm theo xác suất $q$ một chuyên gia nằm trong tập của một token).
+$E\,p_{\max}$ là trọng số của chuyên gia nóng nhất so với mức đều; vì mỗi token lấy $k$ chuyên gia không lặp, tải thật $E f_{\max}$ (bài 1) bị chặn bởi $E/k$, nên chỉ còn 3,66; 7,11 và 25,14. Router không đều chạm ít chuyên gia hơn, nên đọc ít byte hơn: công thức đều là **cận trên** của số chuyên gia trung bình với mọi router khi các token độc lập (bất đẳng thức Jensen, vì $1 - (1 - q)^B$ lõm theo xác suất $q$ một chuyên gia nằm trong tập của một token).
 
 Nhưng đó không phải tin tốt: chuyên gia nóng nhận nhiều token hơn hẳn, và khi các chuyên gia nằm trên nhiều GPU, GPU giữ nó thành nút cổ chai (bài 1). Một mô hình được huấn luyện có cân bằng tải gần với dòng "đều" hơn trên toàn tập, nhưng trong một batch các token của cùng một chủ đề vẫn có thể dồn vào vài chuyên gia.
 
@@ -128,3 +128,10 @@ Bài tập dùng NumPy và Python thuần. `cost.py` có sẵn dataclass `MoECon
 Test kiểm tra số tham số của Mixtral 8x7B, Qwen1.5-MoE-A2.7B và DeepSeek-V3 so với con số đếm được từ `transformers` và so với một bản đếm từng ma trận, FLOP và byte so với công thức độc lập, $D(B)$ so với phép liệt kê mọi tổ hợp, giới hạn của byte và cường độ khi $B$ lớn, thủ tục mô phỏng chính xác với seed cố định, sự khớp với công thức khi router đều, và rằng hàm mô phỏng không sửa mảng xác suất.
 
 :::exercise moe-cost-model
+
+## Tóm tắt
+
+- Bộ nhớ theo tham số tổng, FLOP theo tham số hoạt động: MoE mua chất lượng của nhiều tham số bằng bộ nhớ.
+- Khi decode, một chuyên gia phải được đọc nếu ít nhất một token trong batch chọn nó. Với router đều và token độc lập, trung bình là $D(B) = E\big(1 - (1 - k/E)^B\big)$; router không đều chạm ít chuyên gia hơn, nhưng chuyên gia nóng thành nút cổ chai.
+- Ở batch 1, MoE đọc số byte như mô hình dense cùng $N_\text{act}$. Ở batch vừa, nó đọc gần như mô hình dense cùng $N_\text{tot}$. Lợi thế FLOP chỉ hiện ra khi mô hình dense đã bị giới hạn bởi tính toán.
+- Các so sánh này chưa tính KV cache. Mục 23.1, bài 3 thêm chi phí giao tiếp.

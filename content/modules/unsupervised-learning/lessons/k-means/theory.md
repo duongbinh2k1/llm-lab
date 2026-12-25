@@ -187,3 +187,11 @@ Bài tập cài đặt k-means và product quantization bằng NumPy:
 Test kiểm tra thứ tự rút số ngẫu nhiên của k-means++ đúng hợp đồng, kiểm rằng $J$ không bao giờ tăng qua các bước Lloyd và nghiệm cuối là một điểm bất động, rằng khoảng cách ADC đúng bằng khoảng cách tới vector giải nén mà không cần giải nén, và rằng xếp hạng theo ADC tìm lại phần lớn láng giềng thật.
 
 :::exercise kmeans-pq
+
+## Tóm tắt
+
+- Mỗi bước Lloyd không làm $J$ tăng, nhưng thuật toán chỉ tới cực tiểu địa phương: khởi tạo bằng k-means++, chạy nhiều lần và giữ nghiệm tốt nhất.
+- k-means luôn trả về $k$ cụm, dù dữ liệu có cấu trúc hay không. Trong hệ LLM, chọn $k$ theo recall, độ trễ hay số bit.
+- Khoảng cách Euclid phụ thuộc thang đo: chuẩn hóa các cột khác đơn vị, và đưa embedding về độ dài 1.
+- IVF bỏ lỡ láng giềng nằm ở danh sách không quét; PQ làm khoảng cách thô đi. Xếp lại ứng viên bằng vector gốc nâng recall lên rõ rệt.
+- Mục 10.1, bài 2 quay lại các chỉ mục này cùng HNSW; mục 21.1 bàn về lượng tử hóa trọng số.

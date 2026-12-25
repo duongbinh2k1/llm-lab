@@ -50,18 +50,20 @@ questions:
 
   - id: amp-order
     type: ordering
-    prompt: Sắp xếp các bước của một bước huấn luyện FP16 có loss scaling động và gradient clipping.
+    prompt: >-
+      Sắp xếp các bước của một bước huấn luyện FP16 dùng `scaler = torch.amp.GradScaler(...)` và gradient clipping.
     items:
       - "Forward và tính loss trong torch.autocast"
       - "Backward trên loss nhân với scale"
       - "Chia gradient cho scale (unscale) và kiểm tra inf/NaN"
       - "Clip gradient theo chuẩn toàn cục"
-      - "optimizer.step(), hoặc bỏ qua nếu có inf/NaN"
-      - "Cập nhật scale: giảm một nửa nếu có inf, tăng gấp đôi sau đủ số bước sạch"
+      - "scaler.step(optimizer): chạy optimizer.step(), hoặc bỏ qua nếu có inf/NaN"
+      - "scaler.update(): giảm scale một nửa nếu có inf, tăng gấp đôi sau đủ số bước sạch"
     explanation: >-
       Backward phải chạy trên loss đã nhân scale để gradient nhỏ không rơi xuống dưới phạm vi FP16. Unscale phải đứng
       trước clip: ngưỡng clip áp lên gradient thật; clip trên gradient còn nhân 65 536 thì gần như luôn cắt. Bước
-      optimizer bị bỏ khi có inf, và scale chỉ được cập nhật sau khi biết kết quả kiểm tra.
+      optimizer bị bỏ khi có inf. `update()` đứng cuối vì nó đổi scale và xóa trạng thái "đã unscale": gọi trước
+      `step()` thì gradient bị chia cho scale thêm một lần.
 
   - id: resume-state
     type: multi

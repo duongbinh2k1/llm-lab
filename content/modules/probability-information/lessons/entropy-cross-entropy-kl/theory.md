@@ -48,7 +48,7 @@ Các tính chất:
 
 - $\text{KL}(p \,\|\, q) \ge 0$, bằng 0 khi và chỉ khi $p = q$.
 - **Không đối xứng**: với $p = (0{,}5; 0{,}5)$ và $q = (0{,}9; 0{,}1)$, $\text{KL}(p \,\|\, q) = 0{,}511$ nat nhưng $\text{KL}(q \,\|\, p) = 0{,}368$ nat. KL không phải là khoảng cách.
-- **Vô cùng** khi $q(x) = 0$ ở một chỗ mà $p(x) > 0$: $q$ tuyên bố điều chắc chắn xảy ra là không thể. Ngược lại, chỗ $p(x) = 0$ thì không tốn gì, bất kể $q$.
+- **Vô cùng** khi $q(x) = 0$ ở một chỗ mà $p(x) > 0$: $q$ tuyên bố một điều có thể xảy ra là không thể. Ngược lại, chỗ $p(x) = 0$ thì không tốn gì, bất kể $q$.
 
 Vì $H(p)$ không phụ thuộc vào mô hình, **cực tiểu cross-entropy theo $q$ đúng bằng cực tiểu $\text{KL}(p_\text{dữ liệu} \,\|\, q)$**. MLE (bài 2) là cực tiểu KL thuận từ dữ liệu tới mô hình.
 
@@ -123,3 +123,11 @@ $$\text{KL}(p \,\|\, q) = \sum_i p_i \left(\log p_i - \log q_i\right), \qquad \l
 Bài tập cài đặt entropy, cross-entropy và KL theo trục cuối, với đúng các quy ước biên (0 · log 0 = 0, vô cùng ở từng hàng có xác suất 0 không hợp lệ), KL từ logits ổn định với logits cỡ ±5000, perplexity và bits per byte. Test biến mọi cảnh báo số học của NumPy thành lỗi, nên không được lấy log của 0 rồi "sửa lại" sau; chúng cũng kiểm tra đẳng thức $H(p, q) = H(p) + \text{KL}(p \,\|\, q)$ và bất đẳng thức Gibbs trên các phân phối ngẫu nhiên.
 
 :::exercise information-measures
+
+## Tóm tắt
+
+- Entropy là giới hạn nén của một nguồn, và cũng là sàn của loss: mô hình hoàn hảo vẫn có loss dương vì văn bản có độ bất định thật.
+- $H(p, q) = H(p) + \text{KL}(p \,\|\, q)$, nên huấn luyện bằng cross-entropy là cực tiểu KL thuận từ dữ liệu tới mô hình.
+- KL không đối xứng. Khi mô hình không đủ sức biểu diễn dữ liệu, KL thuận phủ mọi đỉnh, KL ngược dồn vào một đỉnh.
+- Perplexity là $e^\text{loss}$ với loss tính bằng nat. So hai mô hình khác tokenizer thì dùng bits per byte trên cùng văn bản.
+- Tính KL từ `log_softmax`; với `F.kl_div`, dùng `reduction='batchmean'`. KL ngược trở lại trong RLHF ở mục 9.3, bài 2.

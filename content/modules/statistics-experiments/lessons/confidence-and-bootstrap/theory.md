@@ -83,7 +83,7 @@ Bootstrap không phải phép màu. Nó **không** sửa được:
 - **Thống kê ở đuôi.** Max, p99 với ít mẫu: mẫu lấy lại không bao giờ vượt quá max của mẫu gốc. Bài 3 dùng thống kê thứ tự cho phân vị.
 - **Dữ liệu phụ thuộc.** Lấy mẫu lại từng phần tử giả định chúng độc lập. Câu hỏi theo cụm cần lấy mẫu lại **cả cụm** (cluster bootstrap); chuỗi thời gian cần lấy theo khối (block bootstrap).
 
-Các biến thể như BCa (bias-corrected and accelerated) hiệu chỉnh độ lệch và độ xiên của phân phối bootstrap, có độ phủ tốt hơn percentile; `scipy.stats.bootstrap` dùng BCa mặc định.
+Các biến thể như BCa (bias-corrected and accelerated) hiệu chỉnh độ chệch và độ xiên của phân phối bootstrap, có độ phủ tốt hơn percentile; `scipy.stats.bootstrap` dùng BCa mặc định.
 
 :::question bootstrap-pitfalls
 
@@ -148,3 +148,11 @@ Bài tập cài đặt các thanh sai số của bài này bằng NumPy và `sci
 - `bootstrap_ci`: bootstrap percentile vector hóa, theo đúng quy trình lấy mẫu mô tả trong đề (để kết quả tái lập được theo `seed`). Test kiểm tra hàm thống kê được gọi một lần trên cả ma trận mẫu lấy lại.
 
 :::exercise error-bars
+
+## Tóm tắt
+
+- Mức 95 % là lời hứa về thủ tục, đo được bằng mô phỏng. Muốn khoảng hẹp một nửa cần gấp bốn số câu.
+- Ít lần chạy thì dùng hệ số t; tỉ lệ thì dùng Wilson, vì Wald hỏng khi $n$ nhỏ hay $p$ gần 0 hoặc 1.
+- Bootstrap thay công thức cho những thống kê không có công thức gọn, nhưng không chữa được mẫu nhỏ, đuôi hay dữ liệu phụ thuộc.
+- Câu hỏi theo cụm cần sai số chuẩn theo cụm; nhiều câu trả lời cho một câu hỏi thì lấy trung bình theo câu hỏi trước.
+- Hai mô hình trên cùng câu hỏi: đặt khoảng cho hiệu từng câu. Bài 2 biến khoảng đó thành kiểm định, bài 3 đặt khoảng cho phân vị.

@@ -64,7 +64,8 @@ questions:
       Ở T = 2 trung vị số token giữ lại là 93 với min-p 0,1 và 2 575 với top-p 0,9. Kích thước nucleus tăng theo
       temperature (trung vị 95 ở T = 1, 1 028 ở T = 1,5). Top-k 40 giữ 0,480 ở phân vị 10 % và 0,938 ở phân vị 90 %.
       Ở T = 1,5 phần xác suất của các từ chưa gặp chỉ giảm từ 32,8 % xuống 25,6 % sau top-p 0,9. Min-p 0,1 ở T = 1
-      gần như không chọn từ chưa gặp nhưng có distinct-2 thấp nhất (0,544): cắt đuôi đổi lặp lại lấy ngữ pháp.
+      gần như không chọn từ chưa gặp nhưng có distinct-2 thấp nhất trong các cấu hình T = 1
+      (0,544): cắt đuôi đổi lặp lại lấy ngữ pháp.
 
   - id: penalty-semantics
     type: matching

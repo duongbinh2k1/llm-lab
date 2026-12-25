@@ -54,8 +54,8 @@ questions:
     tolerance_abs: 0.1
     tolerance_pct: 0
     explanation: >-
-      Llama 3 70B: 2 × 80 × 8 × 128 = 163.840 phần tử mỗi token. DeepSeek-V3: 61 × 576 = 35.136 phần tử. Tỉ lệ
-      163.840 / 35.136 ≈ 4,66, không phụ thuộc kiểu phần tử. Model lớn gần gấp 10 lần lại có cache mỗi token nhỏ
+      Llama 3 70B: 2 × 80 × 8 × 128 = 163 840 phần tử mỗi token. DeepSeek-V3: 61 × 576 = 35 136 phần tử. Tỉ lệ
+      163 840 / 35 136 ≈ 4,66, không phụ thuộc kiểu phần tử. Model lớn gần gấp 10 lần lại có cache mỗi token nhỏ
       hơn gần 5 lần: kích thước KV cache do kiến trúc attention quyết định, không phải số tham số. Đáp án 3,6
       so sánh từng layer mà quên số layer khác nhau (2048 / 576).
     hint: Nhân số phần tử mỗi layer với số layer của từng model rồi chia.
@@ -65,7 +65,7 @@ questions:
     prompt: Một model 32 layer dùng sliding window attention cửa sổ W = 4096 ở mọi layer. Những phát biểu nào đúng?
     options:
       - Cache của mỗi layer chỉ cần giữ tối đa 4096 token gần nhất
-      - Đầu ra ở vị trí 10.000 không thể chịu ảnh hưởng gì từ token ở vị trí 0
+      - Đầu ra ở vị trí 10 000 không thể chịu ảnh hưởng gì từ token ở vị trí 0
       - Qua L layer, thông tin có thể lan xa tối đa khoảng L × 4096 vị trí
       - Chi phí attention cho mỗi token mới là O(W) thay vì O(N)
       - Sliding window làm giảm số tham số của model
@@ -73,5 +73,5 @@ questions:
     explanation: >-
       Mỗi query chỉ nhìn W key gần nhất, nên cache là một bộ đệm vòng W ô, và mỗi token mới chỉ tốn O(W). Nhưng
       thông tin vẫn lan gián tiếp: token 4095 nhìn được token 0 ở layer 1, rồi token 8190 nhìn được token 4095
-      ở layer 2, và cứ thế; vị trí 10.000 nhận được ảnh hưởng của token 0 từ layer 3 trở đi. Mask không có tham
+      ở layer 2, và cứ thế; vị trí 10 000 nhận được ảnh hưởng của token 0 từ layer 3 trở đi. Mask không có tham
       số, nên số tham số không đổi.

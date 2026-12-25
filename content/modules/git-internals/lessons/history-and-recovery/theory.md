@@ -63,7 +63,7 @@ git bisect reset                  # quay về nhánh ban đầu
 
 Với $n$ commit chưa biết nằm giữa, commit xấu đầu tiên là một trong $n + 1$ vị trí (một trong $n$ commit đó, hoặc chính commit xấu đã biết), nên số lần thử trong trường hợp xấu nhất là $\lceil \log_2 (n + 1) \rceil$: 300 commit cần 9 lần. Điều kiện để kết quả đúng: lỗi phải **đơn điệu**, tức mọi commit sau commit gây lỗi đều lỗi (nếu lỗi xuất hiện rồi biến mất rồi xuất hiện lại, bisect chỉ trả về **một** điểm chuyển từ tốt sang xấu). Với lịch sử có merge, Git chia đôi theo số commit trên đồ thị chứ không theo một đường thẳng, nhưng ý tưởng giống hệt.
 
-Tự động hóa hoàn toàn bằng `git bisect run <lệnh>`: Git chạy lệnh ở mỗi bước và đọc **mã thoát** (bài shell):
+Tự động hóa hoàn toàn bằng `git bisect run <lệnh>`: Git chạy lệnh ở mỗi bước và đọc **mã thoát** (mục 0.1, bài 1):
 
 | Mã thoát | Nghĩa với bisect |
 |---|---|

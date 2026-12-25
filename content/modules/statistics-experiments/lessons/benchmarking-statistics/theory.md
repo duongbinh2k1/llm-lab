@@ -107,3 +107,11 @@ Bài tập dựng một bộ công cụ benchmark nhỏ:
 - `is_regression`: chỉ báo chậm đi khi cận dưới của khoảng vượt ngưỡng. Test có một trường hợp 8 lần đo mà ước lượng điểm trông như chậm đi, nhưng không đủ chắc để báo.
 
 :::exercise bench-compare
+
+## Tóm tắt
+
+- Nhiễu hầu như chỉ cộng thêm thời gian, nên phân phối lệch phải. Chọn theo câu hỏi: min cho đoạn code nhỏ, median cho lần điển hình, trung bình cho tổng chi phí, p99 cho đuôi.
+- Warmup trước khi đo; trên GPU phải đồng bộ hay dùng CUDA event, nếu không chỉ đo được thời gian đưa lệnh vào hàng đợi.
+- Đo đan xen theo thứ tự ngẫu nhiên để trôi không bị đọc thành khác biệt giữa hai bản.
+- Khoảng cho phân vị lấy từ thống kê thứ tự; với p99, dưới 368 lần đo thì không có khoảng 95 % hai phía.
+- Báo chậm đi khi cận dưới của tỉ số median vượt ngưỡng đã chọn trước. Mục 17.1, bài 2 đo độ trễ của vòng sinh token.

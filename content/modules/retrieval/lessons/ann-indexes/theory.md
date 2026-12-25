@@ -284,3 +284,11 @@ Test kiểm tra hai phần. Phần nén: cận Johnson–Lindenstrauss là số 
 Phần HNSW: đồ thị sau 150 và 200 lần thêm trùng từng cạnh với một bản viết độc lập từ bài báo, số khoảng cách bằng đúng số nút đã thăm, số cạnh tối đa $M$ và $2M$, việc cắt bớt cạnh bằng chính hàm chọn của chỉ mục, hàm chọn đa dạng thắng hàm chọn gần nhất trên dữ liệu có cụm, tìm kiếm có lọc không dừng trước khi đủ $ef$ kết quả, vector bị từ chối không làm đổi chỉ mục, chỉ mục rỗng, các trường hợp `ValueError`, và bộ nhớ tính tay.
 
 :::exercise hnsw-index
+
+## Tóm tắt
+
+- Quét chính xác là điểm bắt đầu và là chuẩn đo recall. ANN đọc ít byte hơn mỗi vector hoặc đọc ít vector hơn, và có thể sai.
+- Johnson–Lindenstrauss giữ khoảng cách trong một sai số, với số chiều chỉ tăng theo $\ln n$, nhưng không hứa giữ thứ hạng. Trên kho của bài, mã học từ dữ liệu hơn mã ngẫu nhiên cùng cỡ.
+- HNSW cần ít khoảng cách hơn IVF ở cùng recall, đổi lại giữ cả vector lẫn đồ thị trong RAM. Chỉnh $ef_\text{search}$ trước, và đừng dùng mặc định mà không đo.
+- Lọc sau có thể trả về thiếu kết quả mà không báo lỗi; tập được phép nhỏ thì quét thẳng.
+- Tách recall của chỉ mục khỏi chất lượng của embedding (bài 1).

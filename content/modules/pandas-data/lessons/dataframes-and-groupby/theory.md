@@ -115,7 +115,7 @@ Kết quả của groupby nhiều khóa có **MultiIndex**: index gồm nhiều 
 
 Các phép trên đều dễ, nhưng con số cuối cùng chỉ đúng nếu chọn đúng phép gộp. Bốn bẫy thường gặp khi báo cáo kết quả đánh giá mô hình:
 
-**Macro và micro.** Một model chạy task A 900 mẫu với accuracy 0,9 và task B 100 mẫu với accuracy 0,5. Accuracy **micro** (gộp mọi mẫu): $(810 + 50) / 1000 = 0{,}86$. Accuracy **macro** (trung bình các task, mỗi task một phiếu): $(0{,}9 + 0{,}5) / 2 = 0{,}7$. Không cái nào sai, nhưng chúng trả lời hai câu hỏi khác nhau, và một bảng xếp hạng phải nói rõ dùng cái nào. Các benchmark gồm nhiều task (như MMLU theo môn) thường báo macro, để task có nhiều mẫu không lấn át. Một task mà model **chưa chạy** phải là `NaN` và bị bỏ qua khỏi trung bình, không phải 0.
+**Macro và micro.** Một model chạy task A 900 mẫu với accuracy 0,9 và task B 100 mẫu với accuracy 0,5. Accuracy **micro** (gộp mọi mẫu): $(810 + 50) / 1000 = 0{,}86$. Accuracy **macro** (trung bình các task, mỗi task một phiếu): $(0{,}9 + 0{,}5) / 2 = 0{,}7$. Không cái nào sai, nhưng chúng trả lời hai câu hỏi khác nhau, và một bảng xếp hạng phải nói rõ dùng cái nào. Với benchmark gồm nhiều task (như MMLU theo môn), có nơi báo macro để task nhiều mẫu không lấn át, có nơi báo micro: hãy kiểm tra trước khi so hai con số. Một task mà model **chưa chạy** phải là `NaN` và bị bỏ qua khỏi trung bình, không phải 0.
 
 **Trung bình của tỉ lệ và tỉ lệ của tổng.** Throughput của một model là tổng token sinh ra chia tổng thời gian. Lấy trung bình của `tokens / seconds` từng lần chạy cho mỗi lần chạy một phiếu bằng nhau, kể cả các lần chạy rất ngắn (ít token, độ trễ cố định chiếm phần lớn) vốn có tỉ lệ thấp bất thường. Với hai lần chạy 10 token trong 0,1 s và 1 000 token trong 2 s: trung bình các tỉ lệ là $(100 + 500)/2 = 300$ token/s, tỉ lệ của tổng là $1010 / 2{,}1 \approx 481$ token/s, và chỉ con số sau trả lời "hệ thống sinh được bao nhiêu token mỗi giây".
 
@@ -132,3 +132,11 @@ Các phép trên đều dễ, nhưng con số cuối cùng chỉ đúng nếu ch
 Bài tập xây một báo cáo đánh giá từ log chạy: bảng accuracy model × task có cột macro (`pivot_table`), tóm tắt độ trễ với p50/p95 và throughput bằng tỉ lệ của tổng, độ trễ tương đối trong nhóm bằng `transform` (test so thời gian với một `apply` theo nhóm), và danh sách các task bị giảm chất lượng giữa hai model, chỉ tính trên các mẫu chung. Một test kiểm tra rằng hàm không sửa DataFrame đầu vào.
 
 :::exercise eval-report
+
+## Tóm tắt
+
+- pandas lưu theo cột: diễn đạt phép tính trên cả cột, tránh `iterrows` và `apply(axis=1)`. Trong groupby, `lambda` bị gọi một lần cho mỗi nhóm, nên ưu tiên hàm dựng sẵn.
+- Phép tính và phép gán giữa các Series căn theo nhãn. Cần ghép theo vị trí thì dùng `s.to_numpy()`.
+- Với Copy-on-Write của pandas 3, ghi vào phần lấy ra không đổi bảng gốc; muốn sửa bảng gốc thì ghi một bước bằng `df.loc[...]`.
+- Chọn phép gộp theo câu hỏi: nói rõ macro hay micro, tính throughput bằng tỉ lệ của tổng, và so hai model trên cùng các mẫu.
+- Bài 2 làm sạch và ghép các bảng này; bài 3 xử lý khi bảng không vừa RAM.

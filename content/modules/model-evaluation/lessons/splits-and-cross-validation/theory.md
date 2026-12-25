@@ -129,3 +129,10 @@ Bài tập cài đặt các bộ sinh chỉ số và vòng CV bằng NumPy, trê
 Test kiểm tra chỉ số của từng cách chia theo đúng hợp đồng, kiểm rằng nhãn của tập kiểm tra không ảnh hưởng tới lần fit, rằng chọn đặc trưng trên toàn bộ dữ liệu làm nhiễu trông như dự đoán được, và rằng điểm CV tốt nhất của vòng trong lạc quan hơn nested CV.
 
 :::exercise cross-validation
+
+## Tóm tắt
+
+- Dữ liệu đã dùng để chọn không còn cho con số trung thực: cấu hình tốt nhất thắng một phần nhờ nhiễu. Tập kiểm tra chỉ dùng một lần.
+- Mọi bước học từ dữ liệu nằm trong từng fold. Khử trùng lặp trước khi chia, giữ mỗi nhóm trọn một phía, và để tập kiểm tra đi sau khi dữ liệu có thứ tự thời gian.
+- 5 hay 10 fold là mặc định hợp lý. Sai số chuẩn tính từ các fold vẫn lạc quan, vì chúng dùng chung dữ liệu huấn luyện.
+- Nested CV đo cả quy trình chọn rồi fit, cần nhất khi không gian lựa chọn lớn. Mục 12.1, bài 1 ước lượng mức lạc quan từ số cấu hình đã thử.

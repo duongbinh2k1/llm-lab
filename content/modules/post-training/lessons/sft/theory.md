@@ -203,3 +203,11 @@ Phần cần viết trong `sft.py`:
 Test kiểm tra id và mask từng token của hội thoại nhiều lượt, phần đầu của ví dụ huấn luyện bằng đúng prompt lúc phục vụ, nhãn khi cắt giữa câu trả lời, thứ tự first fit, loss của batch đã pack bằng loss của batch đệm, hai cách lấy trung bình so với vòng lặp từng token, và vòng huấn luyện so với một bản tham chiếu, kể cả với cỡ micro-batch khác. Cuối cùng, một mô hình nhỏ huấn luyện với mask đúng phải vừa trả lời đúng vừa dừng ở ít nhất 60 % của tám yêu cầu đã học, còn cùng mô hình đó với token dừng bị cắt khỏi dữ liệu phải trả lời đúng mà hầu như không dừng.
 
 :::exercise chat-sft
+
+## Tóm tắt
+
+- Chỉ tính loss trên những gì mô hình tự viết khi phục vụ: nội dung trả lời **và** token dừng. Trước mỗi lần huấn luyện, giải mã các token có nhãn để kiểm tra.
+- Mask hay template sai không báo lỗi. Đo riêng độ đúng và tỉ lệ dừng, và so id của prompt giữa server và dữ liệu huấn luyện.
+- Packing đúng khi loss của batch đã pack bằng loss của batch đệm.
+- Trong thí nghiệm của bài, đáp án sai hại hơn thiếu ví dụ, và loại yêu cầu vắng mặt thì hầu như không được học: đo tách theo loại.
+- SFT cũng làm quên; rehearsal chữa được phần lớn. Khi không viết được câu trả lời mẫu mà chỉ so sánh được, sang bài 2.

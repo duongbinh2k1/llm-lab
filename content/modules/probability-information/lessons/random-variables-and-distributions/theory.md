@@ -114,7 +114,7 @@ Với $p = 0{,}7$ và $n = 1000$: SE $= 1{,}45$ điểm phần trăm. Mô phỏn
 
 Hệ quả cho việc đọc bảng xếp hạng và báo cáo thí nghiệm:
 
-- Một chênh lệch 1 điểm trên 1000 câu hỏi là **nhiễu**. Luôn báo cáo kèm khoảng tin cậy.
+- Hai mô hình đo trên hai tập 1000 câu khác nhau mà chênh 1 điểm thì chưa phân biệt được với **nhiễu**. Luôn báo cáo kèm khoảng tin cậy.
 - So hai mô hình trên **cùng** một tập câu hỏi thì nên dùng so sánh cặp (paired): nhìn vào hiệu trên từng câu, vì nhiều câu cả hai cùng đúng hay cùng sai; phương sai của hiệu nhỏ hơn nhiều so với cộng hai phương sai riêng.
 - Với generation có lấy mẫu, mỗi lần chạy lại cho kết quả khác: chạy nhiều seed và lấy trung bình là thêm mẫu, sai số giảm theo $1/\sqrt{\text{số lần}}$.
 
@@ -139,3 +139,11 @@ Số hạng cuối là phần phương sai đến từ việc hai nhóm có trun
 Bài tập cài đặt `RunningStats` bất biến với `update` theo từng batch, `merge` theo công thức trên, `variance` với `ddof`, và một khoảng tin cậy 95% cho trung bình. Test so với NumPy, đưa vào các số quanh $10^9$ (công thức ngây thơ sai hoàn toàn) và dữ liệu float32 quanh $10^6$ (phải cộng dồn trong float64), kiểm tra gộp theo hai thứ tự, và chạy 2000 thí nghiệm để kiểm tra khoảng tin cậy thật sự chứa giá trị đúng khoảng 95% số lần.
 
 :::exercise running-stats
+
+## Tóm tắt
+
+- Kỳ vọng luôn tuyến tính; phương sai cộng được khi các biến độc lập. Vì vậy tích vô hướng của hai vector $d$ chiều có phương sai tăng theo $d$, và attention chia cho $\sqrt{d}$.
+- Xác suất của một văn bản là tích các dự đoán token tiếp theo; tính bằng tổng log, vì tích tràn dưới về 0.
+- Sai số chuẩn là $\sigma/\sqrt{n}$: giảm sai số 10 lần cần gấp 100 lần số mẫu. Điểm benchmark cũng vậy, nên báo cáo kèm khoảng tin cậy.
+- Tính phương sai theo luồng bằng Welford, gộp các phần bằng công thức của Chan; $\mathbb{E}[X^2] - \mathbb{E}[X]^2$ mất hết chữ số khi dữ liệu nằm xa 0.
+- Mục 3.2, bài 3 dùng lại công thức gộp khi đọc log theo chunk.

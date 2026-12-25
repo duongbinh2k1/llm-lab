@@ -215,3 +215,11 @@ Phần cần viết trong `agent.py`:
 Test kiểm tra, bằng đồng hồ và công cụ giả, từng lý do dừng, lời gọi vi phạm vài quy tắc cùng lúc, `sleep` ngủ quá giờ, hoàn tiền mất câu trả lời, lần ghi lặp lại sau `ok`, `unknown` và `failed`, ngoại lệ lạ từ công cụ ghi, và lần ghi sau một văn bản có câu chèn. Hai ước lượng được so với cách liệt kê mọi nhóm $k$ lần chạy, và `chain_success` với mô phỏng.
 
 :::exercise agent-runtime
+
+## Tóm tắt
+
+- Vòng lặp cần giới hạn lượt, token và thời gian, độc lập với phán đoán của mô hình; lý do dừng là một phần của kết quả.
+- Chỉ tự động thử lại thao tác idempotent, với cùng một khóa. Khi mất câu trả lời, ghi `unknown` và đọc trạng thái trước khi làm lại.
+- Lịch sử gửi lại ở mỗi lượt làm token đầu vào tăng bậc hai. Giữ phần đầu prompt không đổi để cache dùng được (mục 18.1, bài 2).
+- Thiết kế cho trường hợp mô hình đã bị lừa: quyền tối thiểu, và xác nhận qua kênh mà văn bản không chạm tới.
+- Chấm trạng thái cuối, chạy mỗi nhiệm vụ nhiều lần, và tính pass^k cùng khoảng tin cậy theo từng nhiệm vụ.

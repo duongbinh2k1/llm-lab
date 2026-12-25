@@ -72,7 +72,7 @@ Các MLP được huấn luyện bằng AdamW với learning rate $3 \times 10^{
 
 Ba điều đọc được. Thứ nhất, với một byte ngữ cảnh, MLP (3,51) gần như bằng Kneser–Ney bậc 2 (3,44): với 256 ngữ cảnh và gần 700 000 ví dụ, bảng đếm đã đủ dữ liệu, dùng chung tham số không thêm gì.
 
-Thứ hai, trên kho nhỏ này Kneser–Ney thắng: MLP $c = 8$ đạt 2,28, kém cả Kneser–Ney bậc 4. Mô hình đã quá khớp (1,97 trên tập huấn luyện); $c = 16$ quá khớp nặng hơn, nhưng nó cũng có lớp ẩn gấp đôi, nên không tách được ảnh hưởng của $c$. Với các cấu hình đơn giản này, không điều chuẩn và không dừng sớm, mạng nơ-ron chưa vượt được một mô hình đếm làm trơn tốt trên chưa tới 700 000 byte. Weight decay (mục 5.2, bài 3), dropout (mục 5.3, bài 1) và early stopping (mục 4.1, bài 3) có thể thu hẹp khoảng cách (bài này không đo); Bengio và cộng sự dùng hàng triệu từ, và các LLM hàng nghìn tỉ token.
+Thứ hai, trên kho nhỏ này Kneser–Ney thắng: MLP $c = 8$ đạt 2,28, kém cả Kneser–Ney bậc 4. Mô hình đã quá khớp (1,97 trên tập huấn luyện); $c = 16$ quá khớp nặng hơn, nhưng nó cũng có lớp ẩn gấp đôi, nên không tách được ảnh hưởng của $c$. Với các cấu hình đơn giản này, không điều chuẩn và không dừng sớm, mạng nơ-ron chưa vượt được một mô hình đếm làm trơn tốt trên chưa tới 700 000 byte. Weight decay (mục 2.2, bài 3), dropout (mục 5.3, bài 1) và early stopping (mục 4.1, bài 3) có thể thu hẹp khoảng cách (bài này không đo); Bengio và cộng sự dùng hàng triệu từ, và các LLM hàng nghìn tỉ token.
 
 Thứ ba, trộn hai mô hình, $p = \lambda\, p_\text{MLP} + (1 - \lambda)\, p_\text{KN}$ với $\lambda = 0{,}3$ chọn trên validation trong các giá trị 0; 0,3; 0,5; 0,7; 1, cho 1,81, tốt hơn cả hai. Đó đúng là quan sát của Bengio và cộng sự: hai loại mô hình sai theo những cách khác nhau. Trộn tuyến tính các xác suất cho kết quả vẫn là một phân phối; lấy trung bình log-xác suất thì phải chuẩn hóa lại trên cả $V$ token mới có tổng bằng 1.
 
@@ -119,3 +119,10 @@ Bài tập cài mô hình MLP bằng PyTorch (chỉ CPU): `make_windows` tạo m
 Test kiểm tra rằng vòng huấn luyện cho dãy loss và tham số khớp từng bit với một vòng lặp tham chiếu, và không phụ thuộc bộ sinh toàn cục. Chúng huấn luyện trên dữ liệu sinh từ một chuỗi Markov bậc hai đã biết: với hai token ngữ cảnh, mô hình phải tiến gần entropy rate của nguồn; với một token, không mô hình nào xuống dưới được entropy có điều kiện của token khi chỉ biết một token trước (mục 2.3, bài 3), tính chính xác trong test.
 
 :::exercise mlp-language-model
+
+## Tóm tắt
+
+- Bảng n-gram học từng ngữ cảnh riêng; mạng nơ-ron dùng chung tham số nên khái quát được sang ngữ cảnh chưa gặp.
+- Lợi thế đó cần đủ dữ liệu: trên kho nhỏ của Lab, MLP không điều chuẩn thua Kneser–Ney bậc 8 (2,28 so với 1,84 bit mỗi byte); trộn hai mô hình thì tốt hơn cả hai.
+- Tra embedding là phép chép bộ nhớ, còn lớp đầu ra phải tính đủ $V$ logit. Weight tying cần thang khởi tạo hợp với lớp đầu ra, và có ý nghĩa khi $Vd$ là phần lớn của mô hình.
+- RNN giữ trạng thái cố định nhưng chạy tuần tự; attention huấn luyện song song và trả giá bằng KV cache. Mục 8.7 ghép các phần này thành một GPT nhỏ.

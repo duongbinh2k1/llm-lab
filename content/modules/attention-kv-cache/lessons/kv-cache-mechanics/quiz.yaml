@@ -23,8 +23,8 @@ questions:
     answer: 14950
     tolerance_pct: 0
     explanation: >-
-      Bước s (s = 0..99) xử lý 100 + s token: tổng 100 · 100 + (0 + 1 + ... + 99) = 10.000 + 4.950 = 14.950. Có
-      cache thì là 100 (prefill) + 99 (mỗi bước decode một token) = 199, ít hơn khoảng 75 lần. Đáp án 15.150 chạy
+      Bước s (s = 0..99) xử lý 100 + s token: tổng 100 · 100 + (0 + 1 + ... + 99) = 10 000 + 4 950 = 14 950. Có
+      cache thì là 100 (prefill) + 99 (mỗi bước decode một token) = 199, ít hơn khoảng 75 lần. Đáp án 15 150 chạy
       thêm một bước cho token cuối cùng, nhưng token đó không bao giờ cần đưa lại vào model.
     hint: Bước s đưa vào 100 + s token. Cộng từ s = 0 tới 99.
 

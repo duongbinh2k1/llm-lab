@@ -132,3 +132,11 @@ Bài tập cài đặt từ đầu, chỉ với NumPy:
 Test so nghiệm với một optimizer tổng quát của SciPy, kiểm gradient softmax bằng sai phân hữu hạn, và kiểm rằng hai lớp thì softmax trùng logistic.
 
 :::exercise logistic
+
+## Tóm tắt
+
+- Hồi quy logistic là hồi quy tuyến tính trên log-odds: tăng $x_j$ một đơn vị nhân odds với $e^{w_j}$, còn xác suất đổi bao nhiêu thì tùy điểm xuất phát.
+- Gradient của cross-entropy theo logit là xác suất dự đoán trừ nhãn. Luôn tính loss từ logits: đi qua xác suất thì logit lớn làm loss thành vô cùng.
+- Dữ liệu tách được hoàn toàn thì trọng số phình ra mãi, dù thuật toán có thể báo đã hội tụ. Phạt L2 cho nghiệm hữu hạn.
+- Ngưỡng chọn theo chi phí; nếu đã lấy thêm mẫu dương $k$ lần thì trừ $\log k$ khỏi hệ số chặn.
+- `lm_head` là softmax regression trên hidden state cuối; reward model là logistic trên hiệu điểm (mục 9.3, bài 2).

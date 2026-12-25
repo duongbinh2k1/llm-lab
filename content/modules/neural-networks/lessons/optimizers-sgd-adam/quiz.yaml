@@ -22,8 +22,9 @@ questions:
     items:
       - "Khởi tạo mô hình và đặt learning rate rất nhỏ (ví dụ 10⁻⁷)"
       - "Ở mỗi bước, tính loss trên một batch và cập nhật trung bình động có bias correction"
-      - "Cập nhật trọng số rồi nhân learning rate lên một hệ số cố định"
-      - "Dừng khi loss đã làm mượt vượt 4 lần giá trị tốt nhất"
+      - >-
+        Nếu loss đã làm mượt vượt 4 lần giá trị tốt nhất thì dừng; nếu không thì cập nhật trọng số rồi nhân
+        learning rate lên một hệ số cố định
       - "Lấy learning rate tại cực tiểu của loss đã làm mượt và chia cho 10"
     explanation: >-
       Learning rate tăng theo cấp số nhân để phủ nhiều bậc trong vài trăm bước. Tại cực tiểu của đường cong,

@@ -180,3 +180,11 @@ Bài tập cài đặt bình phương tối thiểu theo cách các thư viện 
 Test kiểm tra nghiệm khớp `np.linalg.lstsq`, vẫn đúng trên đa thức bậc 12 nơi normal equations hỏng, và khoảng tin cậy t phủ đúng 95 % trong mô phỏng.
 
 :::exercise least-squares
+
+## Tóm tắt
+
+- Bình phương tối thiểu là phép chiếu vuông góc lên không gian cột. $R^2$ huấn luyện không giảm khi thêm đặc trưng, nên không dùng để chọn mô hình.
+- Giải bằng QR hay `lstsq`, không nghịch đảo $X^\top X$: phép nhân đó bình phương số điều kiện.
+- Số bước gradient descent tỉ lệ với số điều kiện của Hessian. Chuẩn hóa chữa được lệch thang, không chữa được cộng tuyến.
+- Sai số chuẩn cổ điển giả định nhiễu đều; khi nhiễu không đều, dùng sai số chuẩn bền như HC3. Khoảng dự đoán không hẹp hơn mức nhiễu dù thêm dữ liệu.
+- Fit luật lũy thừa bỏ qua sàn thì ngoại suy quá lạc quan, dù đồ thị log-log trông thẳng. Mục 9.1, bài 3 fit scaling law có sàn.

@@ -60,7 +60,7 @@ Lặp như vậy tạo một bản sao $H/G$ lần lớn hơn của K và V, ch�
 
 Trong decode, với mỗi phần tử K hay V đọc từ bộ nhớ, MHA làm khoảng 2 FLOP (một nhân, một cộng) cho **một** query head. GQA với nhóm $H/G$ head làm việc đó cho $H/G$ query, nên được $2 \cdot H/G$ FLOP trên mỗi phần tử đọc vào. Ở BF16 mỗi phần tử là 2 byte, nên MHA chỉ được khoảng 1 FLOP trên mỗi byte, GQA được $H/G$.
 
-Tỉ lệ FLOP trên byte này gọi là **arithmetic intensity**. Mục 14, bài 2 dùng nó để dự đoán khi nào một phép toán bị giới hạn bởi bộ nhớ và khi nào bởi tính toán. Ở đây chỉ cần nhớ: decode attention có intensity rất thấp, và GQA nâng nó lên đúng bằng kích thước nhóm.
+Tỉ lệ FLOP trên byte này gọi là **cường độ tính toán** (arithmetic intensity). Mục 14, bài 2 dùng nó để dự đoán khi nào một phép toán bị giới hạn bởi bộ nhớ và khi nào bởi tính toán. Ở đây chỉ cần nhớ: decode attention có cường độ rất thấp, và GQA nâng nó lên đúng bằng kích thước nhóm.
 
 :::question why-gqa-faster
 

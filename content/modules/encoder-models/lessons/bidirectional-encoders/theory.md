@@ -76,7 +76,7 @@ Hai hàng cuối cho thấy vai trò của nhánh ngẫu nhiên: mô hình 80/10
 
 Với mục tiêu token kế tiếp, mọi vị trí trừ vị trí cuối là một mục tiêu. Với MLM chỉ 15 %. Trong thí nghiệm trên, một bước của mô hình nhân quả có $32 \cdot 127 = 4\,064$ mục tiêu, một bước MLM trung bình 613–615 (kỳ vọng $0{,}15 \cdot 4\,096 = 614{,}4$): chỉ bằng khoảng 1/6,6, với cùng compute cho forward và backward, vì forward vẫn chạy trên đủ 128 vị trí. Đây là lý do ELECTRA (Clark và cộng sự, 2020) thay MLM bằng một mục tiêu có loss ở mọi vị trí: một mô hình nhỏ sinh token thay thế, encoder chính phân loại từng token là gốc hay bị thay.
 
-Hai con số loss không so được với nhau. Sau cùng 2 000 bước, mô hình nhân quả đạt 2,00–2,02 bit mỗi byte trên validation, mô hình MLM 2,07–2,54 bit mỗi byte được chọn, chênh nhiều giữa các seed. Không thể đọc đó là "nhân quả tốt hơn": hai mô hình giải hai bài toán khác nhau. MLM đoán một byte khi thấy cả hai phía nhưng mất 15 % ngữ cảnh vì bị che, mô hình nhân quả đoán byte kế tiếp chỉ từ quá khứ nhưng nhận gấp 6,6 lần số mục tiêu mỗi bước.
+Hai con số loss không so được với nhau. Sau cùng 2 000 bước, mô hình nhân quả đạt 2,00–2,02 bit mỗi byte trên validation, mô hình MLM 2,07–2,54 bit mỗi byte được chọn, chênh nhiều giữa các seed. Không thể đọc đó là "nhân quả tốt hơn": hai mô hình giải hai bài toán khác nhau. MLM đoán một byte khi thấy cả hai phía nhưng khoảng 13,5 % đầu vào đã bị làm hỏng (15 % được chọn, một phần mười trong đó giữ nguyên), mô hình nhân quả đoán byte kế tiếp chỉ từ quá khứ nhưng nhận gấp 6,6 lần số mục tiêu mỗi bước.
 
 Loss MLM vì vậy không phải perplexity của một mô hình ngôn ngữ, và một encoder có loss MLM thấp vẫn không sinh được văn bản. Muốn so hai mô hình MLM với nhau thì phải dùng cùng quy trình che và cùng mask đánh giá.
 
@@ -142,3 +142,11 @@ Kiến trúc encoder vẫn được cập nhật. ModernBERT (`ModernBertConfig`
 Test kiểm tra encoder so với một bản cài đặt độc lập viết trong test từ `state_dict`, việc padding không ảnh hưởng token thật, tính hai chiều, embedding đoạn và vị trí, đầu MLM, `mask_tokens` so với cùng chuỗi phép rút viết lại trong test (kể cả trường hợp dừng sau hai phép rút), tỉ lệ 15 % và 80/10/10 trên batch lớn, token đặc biệt không bao giờ bị chọn, không sửa dữ liệu vào, loss chỉ trên vị trí được chọn và loss ban đầu gần $\ln V$, ba cách pooling với đệm trái và phải, định dạng cặp câu, số lượt forward của bi-encoder, cross-encoder và truy hồi rồi xếp hạng lại, và cách xử lý điểm bằng nhau.
 
 :::exercise bert-encoder
+
+## Tóm tắt
+
+- Ở encoder mỗi token nhìn cả hai phía, nên nó hợp với việc đọc (embedding, phân loại, gán nhãn), không sinh được văn bản từ trái sang phải.
+- MLM giữ lại một phần token gốc và thay một phần bằng token ngẫu nhiên vì lúc dùng thật không có [MASK]. Nó chỉ có mục tiêu ở 15 % vị trí, và loss của nó không so được với loss token kế tiếp.
+- Khi pooling, chỉ lấy trung bình trên token thật; tính cả padding thì vector của một câu đổi theo batch.
+- Bi-encoder nhúng trước được cả kho, cross-encoder thường chính xác hơn nhưng mỗi cặp một forward: lấy ứng viên bằng cái trước, xếp hạng lại bằng cái sau.
+- Mục 10.1, bài 1 huấn luyện encoder cho tìm kiếm.

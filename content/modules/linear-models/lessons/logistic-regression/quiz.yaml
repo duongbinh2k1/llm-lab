@@ -31,7 +31,9 @@ questions:
 
   - id: newton-steps
     type: ordering
-    prompt: Sắp xếp các việc trong một vòng lặp Newton có line search lùi cho hồi quy logistic.
+    prompt: >-
+      Sắp xếp các việc trong một vòng lặp Newton có line search lùi cho hồi quy logistic, sao cho khi đã hội tụ thì
+      không phải dựng Hessian nữa.
     items:
       - "Tính p = σ(X₁w)"
       - "Tính gradient X₁ᵀ(p − y)/n và dừng nếu nó đủ nhỏ"
@@ -40,7 +42,7 @@ questions:
       - "Chia đôi bước t cho tới khi loss tại w − t·d không lớn hơn loss hiện tại"
       - "Cập nhật w ← w − t·d"
     explanation: >-
-      Gradient và Hessian cần p; điều kiện dừng kiểm tra ngay khi có gradient để không tốn công giải hệ khi đã hội tụ.
+      Gradient và Hessian cần p; điều kiện dừng kiểm tra ngay sau gradient, nên hội tụ rồi thì không dựng hay giải hệ.
       Hướng Newton giải từ hệ tuyến tính (không nghịch đảo H). Line search giữ cho loss không tăng khi bước đầy đủ vượt
       quá; gần nghiệm, t = 1 luôn được nhận và Newton hội tụ bậc hai.
 

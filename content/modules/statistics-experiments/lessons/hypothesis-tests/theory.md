@@ -119,3 +119,11 @@ Bài tập cài đặt bộ công cụ so sánh mô hình:
 - `samples_needed`: cỡ mẫu theo công thức trên. Test mô phỏng 20 000 thí nghiệm với cỡ mẫu bạn tính: power đo được phải gần 80 %.
 
 :::exercise model-comparison
+
+## Tóm tắt
+
+- p-value được tính với giả sử $H_0$ đúng, nên không cho biết $H_0$ có đúng không hay hiệu ứng lớn tới đâu. Báo hiệu ứng kèm khoảng tin cậy.
+- Chọn cỡ mẫu trước khi chạy, theo hiệu ứng nhỏ nhất đáng quan tâm: hiệu ứng nhỏ đi một nửa thì cần gấp bốn số câu. Thiếu power thì vừa bỏ sót, vừa phóng đại những gì tìm thấy.
+- Dữ liệu ghép cặp thì dùng kiểm định cặp; kiểm định hoán vị dùng được cho mọi thống kê.
+- So nhiều task thì hiệu chỉnh: Holm khi không chấp nhận dương tính giả nào, Benjamini–Hochberg khi sàng lọc.
+- p-value cỡ mẫu cố định không cho phép dừng giữa chừng; mục 12.1, bài 2 dẫn ra một luật tuần tự.

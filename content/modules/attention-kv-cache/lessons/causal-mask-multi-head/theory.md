@@ -111,7 +111,7 @@ Cấu hình thực tế:
 | Llama 3 8B | 4096 | 32 | 128 |
 | Llama 3 70B | 8192 | 64 | 128 |
 
-$d_{\text{head}}$ 64 hoặc 128 gần như là quy ước chung: đủ lớn để biểu diễn, và vừa khít với kích thước khối của tensor core.
+$d_{\text{head}}$ 64 hoặc 128 gần như là quy ước chung: đủ lớn để biểu diễn mà vẫn chia được $d_{\text{model}}$ thành nhiều head. Lời giải thích "vừa khít với tensor core" chỉ đúng một phần: tốc độ còn tùy kernel được chọn (mục 13.2, bài 3).
 
 :::question heads-why
 

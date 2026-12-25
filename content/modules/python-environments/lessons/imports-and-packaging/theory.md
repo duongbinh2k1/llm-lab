@@ -101,7 +101,7 @@ Các cách gỡ, từ tốt tới tạm:
 
 Hai lỗi phổ biến trong code ML:
 
-**Đọc file theo thư mục hiện tại.** `open("tinytok/data/vocab.txt")` là đường dẫn tương đối, tính từ **thư mục hiện tại của tiến trình** (bài tiến trình), không phải từ file code. Nó chạy khi bạn đứng ở gốc repo và hỏng ở mọi chỗ khác: trong job chạy từ thư mục khác, trong test, khi package đã được cài vào `site-packages`. Tìm file đi kèm package theo vị trí của module:
+**Đọc file theo thư mục hiện tại.** `open("tinytok/data/vocab.txt")` là đường dẫn tương đối, tính từ **thư mục hiện tại của tiến trình** (mục 0.1, bài 1), không phải từ file code. Nó chạy khi bạn đứng ở gốc repo và hỏng ở mọi chỗ khác: trong job chạy từ thư mục khác, trong test, khi package đã được cài vào `site-packages`. Tìm file đi kèm package theo vị trí của module:
 
 ```python
 from importlib.resources import files
@@ -113,7 +113,7 @@ text = (Path(__file__).parent / "data" / "vocab.txt").read_text(encoding="utf-8"
 
 `importlib.resources` còn chạy được cả khi package nằm trong một file zip.
 
-**Làm việc nặng hay in ra khi import.** Nạp một vocab 50 MB, kết nối tới cơ sở dữ liệu, hay `print("loaded!")` ở cấp cao nhất của module: mọi nơi import module đó trả giá, kể cả `--help` của CLI và mọi test. In ra stdout khi import còn làm bẩn đầu ra của chương trình dùng nó (bài luồng dữ liệu: stdout là kết quả). Hãy nạp **lười** (lazy) khi lần đầu cần, ví dụ bằng `functools.cache`:
+**Làm việc nặng hay in ra khi import.** Nạp một vocab 50 MB, kết nối tới cơ sở dữ liệu, hay `print("loaded!")` ở cấp cao nhất của module: mọi nơi import module đó trả giá, kể cả `--help` của CLI và mọi test. In ra stdout khi import còn làm bẩn đầu ra của chương trình dùng nó (mục 0.1, bài 2: stdout là kết quả). Hãy nạp **lười** (lazy) khi lần đầu cần, ví dụ bằng `functools.cache`:
 
 ```python
 from functools import cache

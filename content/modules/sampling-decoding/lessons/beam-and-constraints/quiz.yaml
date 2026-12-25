@@ -104,11 +104,12 @@ questions:
     prompt: Sắp các việc của một bước giải mã có ràng buộc bằng automaton theo đúng thứ tự.
     items:
       - "Gọi mô hình lấy logit cho tiền tố hiện tại"
-      - "Đọc hàng table[s] và tập trạng thái sống để lấy mask; cho EOS nếu s là trạng thái chấp nhận"
-      - "Đặt logit của token bị che thành −∞, rồi áp temperature và các bộ lọc của bài 1"
+      - "Che logit bằng −∞ theo hàng table[s] và tập trạng thái sống; chừa EOS nếu s là trạng thái chấp nhận"
+      - "Áp temperature và các bộ lọc của bài 1"
       - "Lấy mẫu (hoặc argmax) một token t"
       - "Nếu t là EOS thì dừng, nếu không thì s ← table[s, t]"
     explanation: >-
-      Bảng trạng thái × token và tập trạng thái sống được tính một lần trước khi giải mã. Che trước mọi bước lọc để
+      Bảng trạng thái × token và tập trạng thái sống được tính một lần trước khi giải mã. Mask chỉ phụ thuộc vào s nên
+      dựng được ngay trong lúc mô hình chạy (mục 22.1, bài 4), nhưng che thì phải có logit. Che trước mọi bước lọc để
       top-p và min-p đo xác suất trên đúng tập token hợp lệ; che sau top-p có thể để lại một hàng toàn −∞. Trạng thái
       chỉ cập nhật sau khi biết token, và EOS chỉ được phép ở trạng thái chấp nhận.

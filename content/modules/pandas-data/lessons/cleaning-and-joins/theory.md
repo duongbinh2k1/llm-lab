@@ -35,7 +35,7 @@ Chuẩn hóa văn bản để so sánh: `s.str.replace(r"\s+", " ", regex=True).
 
 ## Trùng lặp
 
-`df.duplicated(subset)` đánh dấu các hàng trùng, `drop_duplicates(subset, keep="first")` bỏ chúng. "Trùng" là một định nghĩa phải chọn: trùng nguyên văn, trùng sau chuẩn hóa khoảng trắng và hoa thường, hay gần trùng (khác vài từ, cần MinHash hay embedding, ngoài phạm vi bài này). Và khi có trùng, **giữ bản nào** cũng là một quyết định. Cách chuẩn: sắp xếp sao cho bản muốn giữ đứng trước, rồi `keep="first"`. Ví dụ giữ bản mới nhất: `sort_values("created_at", ascending=False, na_position="last", kind="stable")`.
+`df.duplicated(subset)` đánh dấu các hàng trùng, `drop_duplicates(subset, keep="first")` bỏ chúng. "Trùng" là một định nghĩa phải chọn: trùng nguyên văn, trùng sau chuẩn hóa khoảng trắng và hoa thường, hay gần trùng (khác vài từ, cần MinHash, mục 9.1, bài 1, hay embedding). Và khi có trùng, **giữ bản nào** cũng là một quyết định. Cách chuẩn: sắp xếp sao cho bản muốn giữ đứng trước, rồi `keep="first"`. Ví dụ giữ bản mới nhất: `sort_values("created_at", ascending=False, na_position="last", kind="stable")`.
 
 `kind="stable"` không phải chi tiết thừa: sort mặc định (quicksort) không giữ thứ tự của các hàng có khóa bằng nhau, nên "giữ hàng đứng trước khi thời điểm bằng nhau" chỉ đúng với sort ổn định. Sort theo nhiều cột (`sort_values([a, b])`) luôn ổn định.
 
@@ -80,3 +80,11 @@ Cách khắc phục: quyết định phía của mỗi mẫu bằng một **hash
 Bài tập dựng một đường ống SFT hoàn chỉnh: `clean_samples` ép kiểu id, thời điểm UTC và điểm đánh giá nullable, chuẩn hóa văn bản, bỏ hàng không dùng được, và khử trùng lặp giữ bản mới nhất (test kiểm tra cả trường hợp hòa trên 3 000 hàng, nơi chỉ sort ổn định cho kết quả đúng); `attach_labels` ghép nhãn bằng merge `how="left"` có `validate`, giữ nguyên thứ tự mẫu, và liệt kê các nhãn không khớp; `split_by_hash` chia train/validation bằng hash ổn định (test chạy lại trong một tiến trình với `PYTHONHASHSEED` khác).
 
 :::exercise sft-dataset
+
+## Tóm tắt
+
+- Một giá trị thiếu đổi cả cột số nguyên sang float và có thể làm hỏng id lớn. Dùng `Int64`, và đừng đưa định danh qua số thực.
+- Ép kiểu với `errors="coerce"` rồi kiểm tra miền giá trị; lưu thời điểm ở UTC. Bỏ hay giữ hàng hỏng là quyết định phải ghi rõ trong code.
+- Khử trùng lặp cần định nghĩa thế nào là trùng và giữ bản nào; chỉ sort ổn định mới giữ thứ tự khi khóa bằng nhau.
+- Dự đoán số hàng trước khi merge: khóa trùng nhân số hàng lên. `validate` bắt lỗi đó.
+- Chia train/validation bằng hash ổn định của khóa đã chuẩn hóa để tránh rò rỉ khi dữ liệu thêm vào. Khử gần trùng bằng MinHash ở mục 9.1, bài 1.

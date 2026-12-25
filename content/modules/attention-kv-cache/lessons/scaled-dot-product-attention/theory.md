@@ -61,7 +61,7 @@ $$k_1 = (1, 0),\; k_2 = (0, 2),\; k_3 = (1, 1); \qquad v_1 = (1, 0),\; v_2 = (0,
 
 1. Tích vô hướng: $q \cdot k_1 = 1$, $q \cdot k_2 = 2$, $q \cdot k_3 = 2$.
 2. Chia $\sqrt{2} \approx 1{,}4142$: $s = (0{,}7071;\ 1{,}4142;\ 1{,}4142)$.
-3. Softmax (trừ max $1{,}4142$ trước, như module trước): $e^{-0,7071} = 0{,}4931$, $e^0 = 1$, $e^0 = 1$, tổng $2{,}4931$, nên $w = (0{,}1978;\ 0{,}4011;\ 0{,}4011)$.
+3. Softmax (trừ max $1{,}4142$ trước, như mục 2.6, bài 3): $e^{-0,7071} = 0{,}4931$, $e^0 = 1$, $e^0 = 1$, tổng $2{,}4931$, nên $w = (0{,}1978;\ 0{,}4011;\ 0{,}4011)$.
 4. Đầu ra: $0{,}1978 \cdot (1, 0) + 0{,}4011 \cdot (0, 1) + 0{,}4011 \cdot (2, 2) = (1{,}0000;\ 1{,}2033)$.
 
 Hai key giống query nhất ($k_2$, $k_3$) nhận phần lớn trọng số, nhưng $k_1$ vẫn góp gần 20%. Đầu ra luôn nằm trong **bao lồi** của các value: nó là trung bình có trọng số với trọng số dương, tổng 1.
@@ -139,7 +139,7 @@ Vì vậy Transformer phải đưa thông tin vị trí vào riêng: cộng posi
 | softmax | cỡ $5N^2$ (max, trừ, exp, tổng, chia) | $N^2$ |
 | $O = PV$ | $2N^2 d$ | $N \times d$ |
 
-Cả hai phép nhân đều **bậc hai theo $N$**. Đó là lý do ngữ cảnh dài đắt: gấp đôi độ dài thì gấp bốn chi phí phần attention. Với $N = 4096$ và $d = 128$, riêng $QK^\top$ của một head là $2 \cdot 4096^2 \cdot 128 \approx 4{,}3$ GFLOP, và ma trận $S$ ở FP32 chiếm $4096^2 \cdot 4$ byte $= 64$ MiB. Một layer 32 head là 2 GiB chỉ cho ma trận điểm, cho một chuỗi. Mục 2.6, bài 4 đã chỉ ra cách FlashAttention tránh không bao giờ lưu ma trận đó.
+Cả hai phép nhân đều **bậc hai theo $N$**. Đó là lý do ngữ cảnh dài đắt: gấp đôi độ dài thì gấp bốn chi phí phần attention. Với $N = 4096$ và $d = 128$, riêng $QK^\top$ của một head là $2 \cdot 4096^2 \cdot 128 \approx 4{,}3$ GFLOP, và ma trận $S$ ở FP32 chiếm $4096^2 \cdot 4$ byte $= 64$ MiB. Một layer (lớp) 32 head là 2 GiB chỉ cho ma trận điểm, cho một chuỗi. Mục 2.6, bài 4 đã chỉ ra cách FlashAttention tránh không bao giờ lưu ma trận đó.
 
 So sánh với các phép chiếu: tính $Q, K, V$ và phép chiếu đầu ra $W_O$ (bài sau) là bốn phép nhân $N \times d_{\text{model}}$ với $d_{\text{model}} \times d_{\text{model}}$, tổng $8 N d_{\text{model}}^2$ FLOP. Phần lõi attention trên mọi head là $4 N^2 d_{\text{model}}$ FLOP (vì $H \cdot d = d_{\text{model}}$). Hai phần bằng nhau khi
 

@@ -55,14 +55,14 @@ questions:
     type: ordering
     prompt: Sắp xếp các lệnh của một bước huấn luyện chuẩn trong PyTorch.
     items:
-      - "optimizer.zero_grad(set_to_none=True)"
-      - "logits = model(input_ids); loss = F.cross_entropy(...)"
+      - "optimizer.zero_grad(set_to_none=True); logits = model(input_ids); loss = F.cross_entropy(...)"
       - "loss.backward()"
       - "grad_norm = clip_grad_norm_(model.parameters(), 1.0)"
       - "optimizer.step()"
       - "scheduler.step()"
     explanation: >-
-      Gradient cộng dồn nên phải xóa trước khi backward. Clip cần gradient đã tính đầy đủ và phải xong trước khi
+      Gradient cộng dồn nên phải xóa trước khi backward; xóa trước hay sau forward đều được, nên hai việc đó nằm chung
+      một mục. Clip cần gradient đã tính đầy đủ và phải xong trước khi
       optimizer dùng nó. Scheduler đặt learning rate cho bước sau nên gọi sau optimizer.step(); gọi ngược thứ tự thì
       PyTorch cảnh báo và giá trị learning rate đầu tiên của lịch bị bỏ qua.
 

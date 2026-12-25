@@ -154,3 +154,10 @@ Lỗi này hay gặp khi đọc một tệp lớn rồi giữ lại một mẩu 
 Bài tập cài đặt bằng tay những gì NumPy làm bên dưới: `contiguous_strides` cho thứ tự C và F, `reshape_strides` quyết định một reshape có làm được bằng view không và nếu được thì với strides nào (thuật toán gom nhóm ở trên, so với `np.reshape(..., copy=False)` trên khoảng 5000 view ngẫu nhiên), `broadcast_view` với stride 0, và `sliding_windows` có bước nhảy trên cả mảng không liền mạch, tất cả là view chỉ đọc qua `as_strided`.
 
 :::exercise strided-views
+
+## Tóm tắt
+
+- Mảng nhiều chiều là một vùng nhớ phẳng cộng shape và strides. Phép nào chỉ cần đổi con trỏ đầu, shape và strides thì cho view, gần như miễn phí.
+- `reshape` chỉ là view khi các trục bị gộp vốn nằm liền nhau trong bộ nhớ. Sau `transpose` thường phải chép, và chép kèm chuyển vị chậm hơn chép thường 44 lần trên máy đo.
+- Ghi vào view là ghi vào mảng gốc, và một view nhỏ giữ sống cả vùng nhớ lớn. Cần bản độc lập thì `.copy()`; nghi ngờ thì hỏi `np.shares_memory`.
+- Stride 0 và cửa sổ trượt tạo mảng lớn mà không chiếm thêm bộ nhớ, nhưng tính trên chúng vẫn phải đọc từng phần tử. Bài 2 thay phép tính đó bằng tổng tích lũy.

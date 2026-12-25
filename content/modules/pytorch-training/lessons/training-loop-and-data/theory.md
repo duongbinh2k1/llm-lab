@@ -130,3 +130,11 @@ Bài tập cài các phần của bài:
 Test kiểm tra rằng accumulation trên các micro-batch có số token khác nhau cho cùng tham số với một batch lớn tới $10^{-12}$ (cả SGD lẫn AdamW), rằng bước cập nhật dùng gradient đã clip, rằng loss đánh giá khớp với một bản tính độc lập theo từng chuỗi, và rằng thứ tự dữ liệu không đổi khi bộ sinh toàn cục đổi.
 
 :::exercise training-step
+
+## Tóm tắt
+
+- Padding cần hai cơ chế: attention mask để token thật không nhìn vào nó, nhãn −100 để loss bỏ qua nó. Gom theo độ dài giảm mạnh phần lãng phí, nhưng batch không còn là mẫu ngẫu nhiên.
+- Truyền `generator` riêng cho DataLoader; nếu không, đổi kiến trúc cũng làm đổi thứ tự dữ liệu.
+- Khi accumulation, chia tổng loss của mỗi micro-batch cho số token có nhãn của **cả bước**. Phép này chỉ tương đương batch lớn khi loss là tổng các số hạng độc lập theo ví dụ; BatchNorm và contrastive loss phá điều đó.
+- Loss validation cũng phải gộp theo token, nếu không perplexity phụ thuộc cách chia batch.
+- Bài 3 thêm mixed precision và checkpoint; mục 9.1, bài 1 bàn về dữ liệu tiền huấn luyện.

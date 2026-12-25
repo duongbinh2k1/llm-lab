@@ -219,3 +219,11 @@ Phần cần viết trong `preference.py`:
 Test kiểm tra ví dụ tính tay của bài, không phân phối nào trong 200 phân phối thử vượt nghiệm đóng, và hai phép tối ưu độc lập, từ phần thưởng và từ sở thích, cùng tới nghiệm đó. Loss DPO được so với công thức gradient, giá trị và gradient của hạng KL với hai chiều KL tính chính xác, loss GRPO với vòng lặp từng token, và cả hai vòng huấn luyện với bản tham chiếu. Cuối cùng, một chính sách đúng khoảng một phần ba số lần phải đạt phần thưởng trên 0,8 sau 30 vòng GRPO, và nhóm có phần thưởng bằng nhau không được đổi trọng số nào.
 
 :::exercise dpo-grpo
+
+## Tóm tắt
+
+- RL có hạng KL có nghiệm $\pi^* \propto \pi_\text{ref}\, e^{r/\beta}$. DPO tới cùng nghiệm đó từ các cặp sở thích, nếu nhãn theo Bradley–Terry, dữ liệu phủ mọi cặp và chính sách đủ linh hoạt.
+- Với dữ liệu hữu hạn, hạ $\beta$ không thay được dữ liệu, và chạy quá lâu có thể tệ đi. Ghi riêng log-tỉ số của hai phía.
+- GRPO lấy trung bình nhóm làm baseline; nhóm có phần thưởng bằng nhau không dạy gì.
+- Phần thưởng là đặc tả: hàm kiểm tra thiếu một điều kiện thì mô hình lách đúng chỗ đó.
+- Có hàm kiểm tra thì chạy rejection sampling rồi SFT làm mốc trước. Mục 10.3, bài 2 dùng lại các cách này cho lần chạy của agent.

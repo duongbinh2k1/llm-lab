@@ -17,7 +17,8 @@ questions:
   - id: cache-order
     type: ordering
     prompt: >-
-      Sắp các bước của một Containerfile cho dự án Python sao cho sửa code trong src/ chỉ chạy lại ít bước nhất.
+      Sắp các bước của một Containerfile cho dự án Python sao cho sửa code trong src/ hay đổi
+      uv.lock đều chạy lại ít bước nhất.
     items:
       - "FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim"
       - "RUN apt-get update && apt-get install -y --no-install-recommends g++ && rm -rf /var/lib/apt/lists/*"

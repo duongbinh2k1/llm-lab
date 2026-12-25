@@ -28,7 +28,7 @@ Phép cộng dùng $x$ **chưa chuẩn hóa**. Một lỗi thường gặp là g
 
 $$x_L = x_0 + \sum_{l=1}^{L} \big(a_l + m_l\big)$$
 
-với $x_0$ là embedding, $a_l$ và $m_l$ là phần attention và MLP của khối $l$ cộng vào. Mỗi sublayer đọc một bản đã chuẩn hóa của tổng hiện có và **ghi thêm** một vector; không sublayer nào xóa được thứ đã ghi. Lớp đầu ra chỉ thấy $\text{RMSNorm}(x_L)$. Cách nhìn này có hai hệ quả kỹ thuật. Các phép chiếu ghi vào luồng (`o_proj`, `down_proj`) quyết định thang đo của mọi phần cộng vào, nên chúng là chỗ khởi tạo nhỏ hơn (phần sau). Trong decode, luồng residual của token mới là thứ duy nhất đi từ khối này sang khối sau; mọi thông tin về các token cũ đi qua KV cache.
+với $x_0$ là embedding, $a_l$ và $m_l$ là phần attention và MLP của khối $l$ cộng vào. Mỗi sublayer đọc một bản đã chuẩn hóa của tổng hiện có và **ghi thêm** một vector; không sublayer nào ghi đè được thứ đã có, chỉ có thể cộng thêm một vector ngược lại để triệt tiêu nó. Lớp đầu ra chỉ thấy $\text{RMSNorm}(x_L)$. Cách nhìn này có hai hệ quả kỹ thuật. Các phép chiếu ghi vào luồng (`o_proj`, `down_proj`) quyết định thang đo của mọi phần cộng vào, nên chúng là chỗ khởi tạo nhỏ hơn (phần sau). Trong decode, luồng residual của token mới là thứ duy nhất đi từ khối này sang khối sau; mọi thông tin về các token cũ đi qua KV cache.
 
 :::question residual-bug
 
@@ -157,3 +157,11 @@ Mục 8.7 dùng khối này để dựng và huấn luyện một mô hình GPT 
 Test kiểm tra từng hàm so với một bản cài đặt độc lập viết trong test từ `state_dict`, head key/value mà mỗi head query dùng, decode có cache và prefill theo khúc so với forward cả chuỗi, khối thành hàm đồng nhất khi các phép chiếu đầu ra bằng 0, độ lệch chuẩn sau khởi tạo, số tham số của Llama 3 8B, Llama 3.2 1B, Llama 2 7B và Mistral 7B v0.1, và FLOP so với `FlopCounterMode`.
 
 :::exercise debug-decoder-block
+
+## Tóm tắt
+
+- Khối pre-norm cộng vào $x$ **chưa** chuẩn hóa. Đặt `o_proj` và `down_proj` bằng 0 thì khối phải là hàm đồng nhất.
+- Chia khởi tạo của hai phép chiếu ghi vào residual cho $\sqrt{2L}$ giữ độ lớn của luồng gần như không đổi theo độ sâu.
+- Đếm tham số từ config phải khớp đúng tổng công bố; cộng mọi tensor trong tệp có thể thừa buffer.
+- Một token tốn khoảng $2N$ FLOP ở forward và $6N$ khi huấn luyện, chưa kể lõi attention ở ngữ cảnh dài. Activation có thể lớn hơn cả trọng số.
+- So decode có cache với forward cả chuỗi bắt được lỗi vị trí và mask, nhưng không bắt được lỗi ghép head của GQA. Mục 8.7 dùng khối này để dựng GPT.

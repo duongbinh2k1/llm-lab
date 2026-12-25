@@ -121,3 +121,11 @@ Bài tập cài các phần của bài:
 Test kiểm tra `DynamicLossScaler` và `amp_step` so với `torch.amp.GradScaler` qua nhiều bước, rằng chạy 3 bước, lưu, nạp vào đối tượng mới rồi chạy tiếp cho loss và tham số giống từng bit với 6 bước liền, và rằng checkpointing chỉ giữ $k$ tensor và không đổi gradient (kể cả khi có dropout).
 
 :::exercise amp-and-resume
+
+## Tóm tắt
+
+- Autocast chạy phép nhân ma trận ở 16 bit nhưng giữ tham số ở FP32: nó tiết kiệm activation và băng thông, không giảm bộ nhớ tham số.
+- FP16 cần loss scaling để gradient nhỏ không rơi khỏi phạm vi, và phải unscale trước khi clip. BF16 có phạm vi như FP32 nên không cần.
+- Chạy tiếp giống từng bit cần cả optimizer, scheduler, scaler, trạng thái ngẫu nhiên và vị trí dữ liệu. Ghi checkpoint bằng tệp tạm rồi đổi tên nguyên tử.
+- Activation checkpointing đổi khoảng một lượt forward lấy bộ nhớ activation. Cỡ đoạn tối ưu phụ thuộc mỗi khối giữ bao nhiêu tensor.
+- Với transformer, đơn vị tự nhiên để bọc là một khối (mục 8.2, bài 3).

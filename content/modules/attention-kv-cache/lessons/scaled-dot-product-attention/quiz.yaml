@@ -9,7 +9,7 @@ questions:
     tolerance_pct: 0
     explanation: >-
       P có dạng (2, 8, 3, 4096): hai trục đầu là batch và head, giữ nguyên; mỗi trong 3 query có một trọng số
-      cho mỗi trong 4096 key. 2 · 8 · 3 · 4096 = 196.608. Chiều d_k = 128 bị "ăn" bởi tích vô hướng, còn d_v = 64
+      cho mỗi trong 4096 key. 2 · 8 · 3 · 4096 = 196 608. Chiều d_k = 128 bị "ăn" bởi tích vô hướng, còn d_v = 64
       chỉ xuất hiện ở đầu ra O, dạng (2, 8, 3, 64). Đáp án 2 · 8 · 3 · 128 nhầm P với Q; đáp án 2 · 8 · 4096²
       là trường hợp có 4096 query chứ không phải 3. Đây đúng là hình dạng của bước decode với KV cache: vài
       query mới, rất nhiều key cũ.
@@ -99,11 +99,11 @@ questions:
     answer: 16384
     tolerance_pct: 0
     explanation: >-
-      2N²d = 8Nd² ⇔ N = 4d = 16.384. Mask nhân quả, nếu kernel thật sự bỏ qua phần bị cấm, đẩy điểm giao lên gấp
-      đôi so với attention đầy đủ (N = 2d = 8.192). Ngắn hơn thì các phép chiếu (và MLP, thường còn lớn hơn)
+      2N²d = 8Nd² ⇔ N = 4d = 16 384. Mask nhân quả, nếu kernel thật sự bỏ qua phần bị cấm, đẩy điểm giao lên gấp
+      đôi so với attention đầy đủ (N = 2d = 8 192). Ngắn hơn thì các phép chiếu (và MLP, thường còn lớn hơn)
       chiếm phần lớn FLOP; dài hơn thì phần N² thống trị và tăng theo bình phương. Đây là lý do các kỹ thuật cho
       ngữ cảnh dài (FlashAttention, sliding window, sparse attention) quan trọng ở hàng chục nghìn token. Đáp án
-      8.192 quên mất nửa bị bỏ qua.
+      8 192 quên mất nửa bị bỏ qua.
     hint: Giải phương trình ½ · 4N²d = 8Nd² theo N.
 
   - id: compute-order

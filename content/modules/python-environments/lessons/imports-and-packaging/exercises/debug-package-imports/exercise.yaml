@@ -27,3 +27,7 @@ instructions: |
 
   Không sửa `sys.path` trong code, không đổi `data/vocab.txt`. Giữ nguyên các hàm công khai
   và đầu ra của CLI.
+hints:
+  - "`from vocab import ...` chỉ chạy khi thư mục của `cli.py` nằm trong `sys.path`. Dùng tên đầy đủ: `tinytok.vocab`."
+  - "`tinytok/__init__.py` import `tinytok.vocab`, rồi `vocab` lại import từ `tinytok`: một vòng. Lấy `__version__` từ module không import gì khác."
+  - "Đưa việc đọc file vào một hàm có `functools.cache`, và tìm file bằng `importlib.resources.files(\"tinytok\")`."

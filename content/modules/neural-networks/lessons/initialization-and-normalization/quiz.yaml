@@ -39,7 +39,7 @@ questions:
     explanation: >-
       Phương sai của tổng các lượng không tương quan là tổng phương sai: 1 + 32 · 0,5 = 17. Đó là vì sao GPT-2 chia
       trọng số đổ vào residual cho √N với N = 2L lớp residual: mỗi lượng cộng vào khi đó có phương sai cỡ 1/(2L) và
-      tổng của chúng giữ ở khoảng ½ bất kể độ sâu.
+      tổng của 2L lượng giữ ở khoảng 1 bất kể độ sâu.
 
   - id: bn-modes
     type: multi

@@ -97,3 +97,11 @@ Lab không cài sẵn Polars hay DuckDB; các khái niệm của bài (đọc th
 Bài tập xử lý một log request: `shrink_dtypes` thu gọn kiểu mà không đổi giá trị, `endpoint_stats` đọc CSV theo chunk và gộp count, mean, M2, max và số lỗi theo công thức của Chan (test so với đọc cả tệp, kiểm tra độ ổn định số học với độ trễ quanh $10^9$, và đo bộ nhớ đỉnh dưới 3 MB trên 400 000 dòng với chunk 20 000 hàng), và `slowest_requests` giữ top k qua các chunk.
 
 :::exercise request-logs
+
+## Tóm tắt
+
+- Đo bộ nhớ bằng `memory_usage(deep=True)`; `tracemalloc` không thấy phần chuỗi do Arrow cấp phát.
+- Chỉ định dtype ngay lúc đọc. `category` có lợi khi số giá trị khác nhau nhỏ so với số hàng; kiểu số nguyên vừa khít hôm nay có thể không vừa dữ liệu ngày mai.
+- Parquet giữ kiểu, nén và đọc riêng được từng cột. Bộ lọc chỉ bỏ qua được row group khi dữ liệu được sắp xếp hay phân vùng theo cột lọc.
+- Đọc theo chunk đổi thời gian lấy bộ nhớ, và chỉ chính xác với thống kê gộp được. Phương sai gộp bằng (count, mean, M2); phân vị thì phải giữ cả cột, xấp xỉ, hay đọc hai lượt.
+- Mục 11.1, bài 1 đi vào từng byte của Parquet.

@@ -107,4 +107,5 @@ questions:
     explanation: >-
       IVF chọn trước vùng cần quét (nguồn sai số: láng giềng thật nằm ở danh sách khác). PQ trong IVF-PQ mã hóa phần dư
       so với tâm danh sách, nên bảng ADC dựng từ phần dư của câu hỏi. Quét chỉ là tra bảng và cộng, không giải nén.
-      Khoảng cách xấp xỉ đủ để lọc ứng viên; xếp lại chính xác trên vài trăm ứng viên đưa recall về gần 1.
+      Khoảng cách xấp xỉ đủ để lọc ứng viên; xếp lại chính xác nâng recall lên, nhưng không cứu được láng giềng
+      nằm ở danh sách không quét.

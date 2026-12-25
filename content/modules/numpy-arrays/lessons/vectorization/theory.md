@@ -110,3 +110,11 @@ $$m_t = \alpha x_t + (1 - \alpha) m_{t-1}$$
 Bài tập vector hóa năm phép: khoảng cách bình phương giữa mọi cặp hàng mà không tạo mảng $(n, m, d)$ (test đo bộ nhớ đỉnh), top-k nhanh hơn một nửa `argsort` toàn bộ, tổng theo nhóm với id lặp lại (test so với vòng lặp Python đo trong cùng lần chạy), mặt nạ padding, và trung bình trượt có chi phí không đổi theo độ dài cửa sổ và đúng với float32 quanh $10^6$.
 
 :::exercise vectorize-ops
+
+## Tóm tắt
+
+- Vòng lặp Python trả giá cho từng phần tử, còn mỗi lời gọi NumPy tốn khoảng một micro giây cố định: vector hóa theo trục lớn, và nếu phải lặp thì lặp trên ít khối lớn.
+- `out[idx] += v` làm mất các chỉ số lặp lại; cộng theo nhóm thì dùng `np.add.at` hay `np.bincount`.
+- Broadcasting có thể tạo mảng tạm lớn hơn cả đầu vào lẫn kết quả. Khai triển thành phép nhân ma trận tránh được điều đó, với cái giá là triệt tiêu.
+- Khi bước sau cần kết quả của bước trước, hãy đổi trục lặp, tìm dạng đóng, hoặc biên dịch vòng lặp.
+- Đo cả thời gian lẫn bộ nhớ đỉnh. Tìm kiếm vector ở mục 10.1, bài 2 dùng lại cách khai triển khoảng cách này.

@@ -8,8 +8,8 @@ questions:
     answer: 196608
     tolerance_pct: 0
     explanation: >-
-      d_head = 5120 / 40 = 128. Byte mỗi token = 2 × 48 layer × 8 KV head × 128 × 2 byte = 196.608 byte = 192 KiB.
-      Số query head (40) chỉ dùng để suy ra d_head; nó không xuất hiện trong công thức. Đáp án 983.040 dùng 40
+      d_head = 5120 / 40 = 128. Byte mỗi token = 2 × 48 layer × 8 KV head × 128 × 2 byte = 196 608 byte = 192 KiB.
+      Số query head (40) chỉ dùng để suy ra d_head; nó không xuất hiện trong công thức. Đáp án 983 040 dùng 40
       head thay cho 8 KV head, tức tính như MHA.
     hint: "2 × layer × KV head × d_head × byte mỗi phần tử, với d_head = hidden_size / num_attention_heads."
 
@@ -41,7 +41,7 @@ questions:
     answer: 20
     tolerance_pct: 0
     explanation: >-
-      Ở FP8 mỗi token tốn 160 KiB. Một chuỗi 32.768 token tốn 160 KiB × 32.768 = 5 GiB. 100 GiB / 5 GiB = 20
+      Ở FP8 mỗi token tốn 160 KiB. Một chuỗi 32 768 token tốn 160 KiB × 32 768 = 5 GiB. 100 GiB / 5 GiB = 20
       chuỗi. Ở BF16 chỉ được 10. Đáp án 10 quên đổi sang FP8.
     hint: Byte mỗi chuỗi = byte mỗi token × số token. FP8 là 1 byte mỗi phần tử.
 
@@ -56,7 +56,7 @@ questions:
     tolerance_pct: 0
     explanation: >-
       Byte phải đọc = 16 · 10⁹ (trọng số, đọc một lần cho cả batch) + 16 × 2³⁰ ≈ 17,18 · 10⁹ (KV cache, riêng từng
-      chuỗi) = 33,18 · 10⁹. Chia cho 3,35 · 10¹² byte/s được khoảng 9,9 ms, tức tối đa khoảng 1.600 token/s cho cả
+      chuỗi) = 33,18 · 10⁹. Chia cho 3,35 · 10¹² byte/s được khoảng 9,9 ms, tức tối đa khoảng 1 600 token/s cho cả
       batch. Đáp án 4,8 bỏ quên KV cache; đáp án 81 đọc trọng số riêng cho từng chuỗi.
 
   - id: shrink-facts
@@ -85,8 +85,8 @@ questions:
     tolerance_abs: 0.1
     tolerance_pct: 0
     explanation: >-
-      Không cache: 128 × 32 + 128 × 127 / 2 = 4.096 + 8.128 = 12.224 lượt token. Có cache: 32 (prefill) + 127 (mỗi
-      bước decode một token, trừ token cuối) = 159. Tỉ lệ 12.224 / 159 ≈ 76,9. Đây là cận trên; bài benchmark cho
+      Không cache: 128 × 32 + 128 × 127 / 2 = 4 096 + 8 128 = 12 224 lượt token. Có cache: 32 (prefill) + 127 (mỗi
+      bước decode một token, trừ token cuối) = 159. Tỉ lệ 12 224 / 159 ≈ 76,9. Đây là cận trên; bài benchmark cho
       thấy số đo thật thấp hơn nhiều.
     hint: Không cache, bước s chạy 32 + s token, s = 0..127.
 

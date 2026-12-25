@@ -143,3 +143,11 @@ Top-k, top-p và min-p chỉ cần logit, nên là những hàm khác cắm vào
 Test kiểm tra logit so với một bản cài đặt độc lập viết trong test từ `state_dict`, từng hàng của batch đệm so với prompt chạy một mình, vị trí khi mask có lỗ, quy trình khởi tạo chính xác và loss ban đầu gần $\ln V$, nhãn khi có padding, sinh greedy so với một vòng tính lại từ đầu không cache, sinh theo batch so với từng prompt, số lượt forward, EOS, và tính tái lập khi lấy mẫu; phần decode có cache và đếm tham số đã kiểm ở mục 8.2, bài 3 chỉ được kiểm lại ngắn gọn.
 
 :::exercise assemble-gpt
+
+## Tóm tắt
+
+- In loss ở bước 0 và so với $\ln V$: cao hơn nhiều là khởi tạo sai thang đo, thấp hơn nhiều là nhãn bị rò vào đầu vào.
+- Logit ở vị trí $t$ dự đoán token $t + 1$; trung bình loss lấy trên token, và mục tiêu chỉ tính khi cả hai vị trí là token thật.
+- Sinh $G$ token từ prompt $P$ token với KV cache cần $G$ lượt forward và $P + G - 1$ vị trí.
+- Batch prompt dài ngắn khác nhau thì đệm bên trái, vị trí lấy từ `attention_mask`. Logit khớp với bản chạy riêng tới sai số làm tròn, nhưng ô đệm vẫn tốn compute và cache; mục 18.1 và 19.1 bỏ phần đệm đó.
+- Bài 2 huấn luyện chính mô hình này.

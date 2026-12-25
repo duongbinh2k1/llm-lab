@@ -99,7 +99,7 @@ Kiểm tra cũng là một phần của việc đọc an toàn: một shard ph�
 2. Ghi thành các shard cỡ vài trăm MB, mỗi shard một header và các token `uint16` hay `uint32`.
 3. Lúc huấn luyện, memmap các shard; mỗi bước chọn ngẫu nhiên `batch_size` vị trí bắt đầu, đọc `block_size + 1` token liên tiếp ở mỗi vị trí, rồi tách thành đầu vào `x` (các token đầu) và mục tiêu `y` (dịch đi một token). Mô hình học dự đoán `y[t]` từ `x[:t+1]` ở mọi vị trí cùng lúc: loss là NLL trung bình của mục 2.3 (bài 2), và mask nhân quả của attention (mục 8.3-8.6) bảo đảm vị trí $t$ không nhìn thấy token sau nó.
 
-Phép đánh chỉ số `tokens[starts[:, None] + np.arange(block_size + 1)]` (fancy indexing, bài 1) chỉ chạm vào các trang chứa các cửa sổ được chọn. Vị trí bắt đầu lấy trong $[0, n - \text{block\_size})$: cửa sổ cuối cùng kết thúc đúng ở token cuối, nên không token nào bị bỏ sót khỏi vai trò mục tiêu.
+Phép đánh chỉ số `tokens[starts[:, None] + np.arange(block_size + 1)]` (fancy indexing, bài 1) chỉ chạm vào các trang chứa các cửa sổ được chọn. Vị trí bắt đầu lấy trong $[0, n - \text{block\_size})$: cửa sổ cuối cùng kết thúc đúng ở token cuối, nên mọi token trừ token đầu tiên đều có thể làm mục tiêu.
 
 :::question dtype-choice
 
@@ -108,3 +108,11 @@ Phép đánh chỉ số `tokens[starts[:, None] + np.arange(block_size + 1)]` (f
 Bài tập dựng định dạng shard: `token_dtype` chọn `uint16` hay `uint32` theo kích thước từ vựng, `write_shard` kiểm tra đầu vào rồi ghi nguyên tử với header int64 little-endian (test giả lập một lần crash ở `os.replace` và kiểm tra shard cũ còn nguyên), `open_shard` kiểm tra magic, version, itemsize và kích thước tệp rồi trả về một memmap chỉ đọc, và `get_batch` lấy các cặp `(x, y)` int64. Test mở một shard 20 triệu token và lấy một batch với bộ nhớ đỉnh dưới 2 MB.
 
 :::exercise token-shards
+
+## Tóm tắt
+
+- Lưu bằng dtype nhỏ nhất đúng, tính bằng dtype đủ rộng. Số học trên mảng số nguyên tràn âm thầm, nên đổi sang `int64` trước khi nhân token id.
+- Trong NumPy 2, số Python nhận kiểu của mảng, còn scalar NumPy thì "mạnh": một `np.float64` nâng cả mảng float32 lên float64.
+- memmap mở tệp gần như tức thì và chỉ đọc các trang bị chạm. Tệp lớn hơn RAM nhiều lần thì nên đọc tuần tự từng khối rồi xáo trộn.
+- Định dạng nhị phân phải cố định byte order. Ghi nguyên tử để không ai đọc phải tệp dở, thêm `os.fsync` để chịu được mất điện, và kiểm tra kích thước tệp lúc đọc.
+- Mục 9.1, bài 1 dùng shard và memmap cho dữ liệu tiền huấn luyện.

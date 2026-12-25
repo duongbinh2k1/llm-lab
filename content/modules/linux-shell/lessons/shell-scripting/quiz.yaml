@@ -16,11 +16,11 @@ questions:
     prompt: Nối mỗi tùy chọn với lỗi mà nó bắt được.
     pairs:
       - left: "set -e"
-        right: "`cd \"$dir\"` thất bại nhưng script vẫn chạy tiếp các lệnh sau"
+        right: "cd \"$dir\" thất bại nhưng script vẫn chạy tiếp các lệnh sau"
       - left: "set -u"
-        right: "Gõ nhầm `$chekpoint_dir` thành một chuỗi rỗng âm thầm"
+        right: "Gõ nhầm $chekpoint_dir thành một chuỗi rỗng âm thầm"
       - left: "set -o pipefail"
-        right: "`python eval.py | tee out.txt` báo thành công dù eval.py crash"
+        right: "python eval.py | tee out.txt báo thành công dù eval.py crash"
     explanation: >-
       -e dừng script khi một lệnh (ngoài điều kiện) thất bại; -u biến việc dùng biến chưa đặt thành lỗi thay vì
       chuỗi rỗng, vốn có thể biến `rm -rf "$dir"/*` thành `rm -rf /*`; pipefail làm pipeline thất bại khi bất kỳ

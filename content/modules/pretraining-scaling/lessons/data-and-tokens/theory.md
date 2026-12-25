@@ -167,3 +167,11 @@ Các rank cùng nhau thấy đúng batch toàn cục một lần, và vì batch 
 Test kiểm tra từng hàm theo đúng quy trình mô tả (giá trị băm, tham số, chữ ký so với tính bằng số nguyên Python), rằng MinHash không chệch và LSH theo đúng đường chữ S, rằng ứng viên và cụm khớp tính vét cạn, rằng khử trùng lặp khớp vét cạn và loại được ứng viên sai, ví dụ packing của bài và một dòng tham chiếu, mặt nạ tài liệu, rằng thứ tự mẫu không lặp cửa sổ nào trong một epoch (phần dư bị bỏ), tiếp tục được ở mọi bước và chia đúng cho các rank, các trường hợp `ValueError`, và rằng không hàm nào sửa dữ liệu vào.
 
 :::exercise dedup-pipeline
+
+## Tóm tắt
+
+- Mỗi luật lọc mang theo phân phối mà tác giả muốn giữ. Đo nó trên mẫu của chính nguồn mình dùng, và đọc những trang bị bỏ.
+- MinHash ước lượng Jaccard không chệch, với độ lệch chuẩn giảm như $1/\sqrt{k}$. LSH chỉ đưa ra ứng viên: đặt ngưỡng LSH thấp hơn ngưỡng kiểm chứng, vì cặp bị bỏ sót không bước nào sau đó lấy lại được.
+- Khử trùng lặp trước khi tách train/validation; khử nhiễm với mọi benchmark định báo cáo.
+- Packing không lãng phí token, nhưng cần mặt nạ tài liệu; đếm lại position id không thay được mặt nạ.
+- Thứ tự mẫu là hàm thuần của seed và số bước thì chạy tiếp được đúng chỗ; checkpoint ở bài 2 dựa vào điều này.

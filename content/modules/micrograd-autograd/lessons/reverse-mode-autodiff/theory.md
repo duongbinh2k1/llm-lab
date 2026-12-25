@@ -141,3 +141,11 @@ Bài tập cài đặt bằng NumPy, trên mạng $h_{i+1} = \tanh(h_i W_i^\top)
 Test kiểm tra JVP, VJP, Jacobian và Hessian với sai phân trung tâm, đẳng thức $u^\top(Jv) = (J^\top u)^\top v$, số lượt của mỗi mode, gradient của mọi cỡ đoạn khớp bản không checkpoint, các con số đỉnh và lượt tính chính xác, và bộ nhớ đo bằng `tracemalloc` với $s = \sqrt n$ dưới một nửa bản không checkpoint.
 
 :::exercise forward-reverse-checkpoint
+
+## Tóm tắt
+
+- Chọn mode theo hình dạng Jacobian: forward mode tốn một lượt cho mỗi đầu vào, reverse mode một lượt cho mỗi đầu ra. Loss chỉ có một đầu ra nên huấn luyện dùng reverse mode.
+- Forward mode mang tangent đi cùng giá trị nên không cần tape; reverse mode phải giữ activation tới khi backward đi qua.
+- Hessian-vector product tốn cỡ vài lần một gradient, không cần dựng Hessian. Một Function có backward không ghi đồ thị có thể làm đạo hàm bậc hai sai mà không báo lỗi.
+- Gradient checkpointing với đoạn cỡ $\sqrt n$ lớp đưa activation từ $O(n)$ xuống $O(\sqrt n)$, đổi lấy khoảng một lượt forward. Lượt tính lại phải cho đúng kết quả cũ.
+- Mục 5.3, bài 3 dùng nó khi huấn luyện bằng PyTorch.

@@ -119,3 +119,11 @@ Bài tập là một bài **debug**: `serving.py` chứa phần tokenizer của 
 Test kiểm tra chuẩn hóa giữ nguyên ký tự tương thích, bố cục chính xác của template và số id đặc biệt khi người dùng gửi chuỗi đặc biệt, cắt lịch sử tối thiểu theo số token thật, stream byte từng phần không bao giờ gửi U+FFFD với văn bản hợp lệ nhưng thay ngay byte lỗi bằng U+FFFD, và tập token ứng viên của token healing so với một cách tính vét cạn.
 
 :::exercise debug-tokenizer-serving
+
+## Tóm tắt
+
+- Đếm token bằng chính tokenizer của mô hình, sau khi áp template. Ước lượng 4 ký tự mỗi token là cho tiếng Anh; trên bài giảng tiếng Việt, CLIP cần gấp 3,01 lần con số đó.
+- Đừng để prompt kết thúc bằng khoảng trắng: token tiếp theo sẽ ở dạng mô hình hiếm khi thấy.
+- Văn bản của người dùng, tài liệu truy xuất và kết quả công cụ luôn mã hóa như văn bản thường; chỉ template được chèn id đặc biệt.
+- Template hay tokenizer khác lúc huấn luyện làm chất lượng giảm mà không báo lỗi.
+- Khi stream, giữ lại các byte của ký tự chưa đủ. Mục 9.3, bài 1 dùng chat template cho SFT; mục 10.3, bài 1 cho lời gọi công cụ.

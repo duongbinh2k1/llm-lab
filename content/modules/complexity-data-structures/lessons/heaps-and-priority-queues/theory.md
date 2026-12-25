@@ -84,7 +84,7 @@ Heap nhị phân không hỗ trợ tìm một phần tử, nên "đổi độ ư
 
 - **Lập lịch request**: server suy luận chọn request nào chạy tiếp theo độ ưu tiên, hạn chót, hay thời gian chờ (chính sách FCFS, ưu tiên theo lớp, shortest-job-first ước lượng). Một heap với khóa `(priority, arrival_time, counter)` là cấu trúc tự nhiên. vLLM có chế độ lập lịch theo priority dùng đúng một heap như vậy.
 - **Beam search**: ở mỗi bước, mỗi giả thuyết trong $B$ giả thuyết sinh ra $V$ ứng viên; chỉ giữ $B$ ứng viên có log-xác suất tổng cao nhất, tức top-k trên $B \cdot V$ phần tử.
-- **Sampling**: top-k giữ $k$ token có logit lớn nhất; top-p (nucleus) sắp các xác suất giảm dần và giữ đủ token để tổng vượt $p$, là một bài toán "lấy phần tử lớn nhất cho tới khi đủ" mà heap hay sắp xếp một phần đều làm được.
+- **Sampling**: top-k giữ $k$ token có logit lớn nhất; top-p (nucleus) sắp các xác suất giảm dần và giữ đủ token để tổng đạt ít nhất $p$, là một bài toán "lấy phần tử lớn nhất cho tới khi đủ" mà heap hay sắp xếp một phần đều làm được.
 - **Đuổi khỏi cache**: một prefix cache hay KV cache cần chọn khối nào đuổi trước (ít dùng gần đây nhất, hay ưu tiên thấp nhất): một heap theo thời điểm dùng cuối, kèm xóa lười khi khối được dùng lại.
 
 ## Bài tập

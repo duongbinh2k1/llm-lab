@@ -158,3 +158,10 @@ Bài tập cài Kneser–Ney nội suy chỉ bằng NumPy và Python thuần: đ
 Test kiểm tra số đếm và xác suất với các ví dụ tính tay và một bản cài đệ quy độc lập, rằng mọi phân phối có tổng bằng 1 và dương ở mọi token kể cả ngoài dữ liệu huấn luyện, rằng số đếm tiếp nối (không phải tần suất) quyết định bậc thấp, và rằng việc chọn bậc dùng đúng dữ liệu validation.
 
 :::exercise kneser-ney
+
+## Tóm tắt
+
+- Tăng bậc $n$ thì dữ liệu thưa đi rất nhanh: trên kho của Lab, 40 % số 8-gram của tập kiểm tra chưa từng xuất hiện khi huấn luyện.
+- Add-k chia đều cho token chưa gặp nên tệ đi ở bậc cao. Kneser–Ney trừ một discount khỏi mỗi số đếm dương, đưa phần đó cho bậc thấp, và bậc thấp đếm số ngữ cảnh khác nhau thay cho tần suất.
+- Perplexity chỉ so được khi cùng dữ liệu giữ lại, cùng đơn vị, mọi token đều được tính và phân phối có tổng bằng 1. `<unk>` làm con số đẹp lên giả tạo; mô hình trên byte không gặp vấn đề này.
+- Bài 3 và mục 8.7, bài 2 đo mô hình nơ-ron trên đúng tập kiểm tra này.

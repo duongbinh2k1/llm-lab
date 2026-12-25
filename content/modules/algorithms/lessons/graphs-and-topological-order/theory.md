@@ -14,7 +14,7 @@ Ba cách lưu trong bộ nhớ:
 | Danh sách kề (`dict[node, list[node]]`) | $O(V + E)$ | $O(\text{bậc})$ | $O(\text{bậc})$ | mặc định cho đồ thị thưa |
 | CSR: mảng `offsets` dài $V+1$ và `targets` dài $E$ | $O(V + E)$, liền mạch | $O(\log \text{bậc})$ nếu sắp | $O(\text{bậc})$, tuần tự | đồ thị lớn, cố định; GPU |
 
-Hầu hết đồ thị thật là **thưa**: mỗi đỉnh nối với vài đến vài trăm đỉnh, không phải với mọi đỉnh. Một đồ thị một triệu đỉnh, mười triệu cạnh lưu bằng ma trận kề (mỗi ô một byte) cần $10^{12}$ byte, 1 TB; bằng CSR với chỉ số `int32` cần $4 \cdot (10^6 + 1) + 4 \cdot 10^7 \approx 44$ MB. **CSR** (compressed sparse row) là danh sách kề được "ép phẳng" như bài mảng và cache khuyên: hàng xóm của đỉnh $u$ là `targets[offsets[u]:offsets[u+1]]`, nằm liền nhau. Đây là định dạng của `scipy.sparse.csr_matrix`, của PyTorch Geometric và DGL cho mạng nơ-ron đồ thị, và của các kernel ma trận thưa trên GPU.
+Hầu hết đồ thị thật là **thưa**: mỗi đỉnh nối với vài đến vài trăm đỉnh, không phải với mọi đỉnh. Một đồ thị một triệu đỉnh, mười triệu cạnh lưu bằng ma trận kề (mỗi ô một byte) cần $10^{12}$ byte, 1 TB; bằng CSR với chỉ số `int32` cần $4 \cdot (10^6 + 1) + 4 \cdot 10^7 \approx 44$ MB. **CSR** (compressed sparse row) là danh sách kề được "ép phẳng" như mục 1.1, bài 2 khuyên: hàng xóm của đỉnh $u$ là `targets[offsets[u]:offsets[u+1]]`, nằm liền nhau. Đây là định dạng của `scipy.sparse.csr_matrix`, của PyTorch Geometric và DGL cho mạng nơ-ron đồ thị, và của các kernel ma trận thưa trên GPU.
 
 :::question graph-memory
 

@@ -179,3 +179,11 @@ Bài tập dùng NumPy. `processors.py` có sẵn `SamplingConfig` (tham số v�
 Test kiểm tra từng bộ lọc so với bản tham chiếu viết từng token trong test, trên batch và với $-\infty$, các ví dụ của bài (hai thứ tự top-k/top-p, top-p trước min-p, hòa ở biên top-p), rằng không sửa dữ liệu vào, thủ tục lấy mẫu chính xác với seed cố định, và phân phối của token bằng kiểm định chi bình phương.
 
 :::exercise logits-processors
+
+## Tóm tắt
+
+- Greedy tất định nhưng dễ lặp. Temperature cao nâng cả cái đuôi, nên thường đi kèm bước cắt đuôi.
+- Top-k giữ một số token cố định, top-p theo tổng xác suất, min-p theo tỉ lệ với token đầu. Ở temperature cao trên mô hình của bài, top-p để lại nhiều đuôi, min-p rất ít; cắt mạnh thì lặp nhiều hơn.
+- Repetition penalty phụ thuộc dấu và mức tuyệt đối của logit; frequency và presence penalty là phép trừ.
+- Các bước không giao hoán, và mỗi thư viện có thứ tự và mặc định riêng: cùng tham số có thể cho hai phân phối khác nhau.
+- Logprob thô đo mô hình; logprob sau xử lý là xác suất của hành động đã lấy mẫu (cần ở mục 9.3, bài 2).

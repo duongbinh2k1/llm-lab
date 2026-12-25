@@ -202,3 +202,11 @@ Test kiểm tra văn bản render ra tới từng ký tự và mask tới từng
 Phần parser gồm khối thiếu dấu đóng, JSON hỏng, khóa lặp, `NaN`, `1e400` và các ký tự `<tool_call>` viết như văn bản thường. Phần thực hiện: lời gọi hỏng không chạy gì, công cụ sửa tham số nhận được không làm đổi hội thoại, và một lỗi bất ngờ không để lộ thông điệp của nó. `masked_loss` được so với một vòng lặp, và gradient phải bằng 0 ở mọi vị trí mà token kế tiếp không có mask.
 
 :::exercise tool-calls
+
+## Tóm tắt
+
+- Mô hình chỉ đề nghị bằng văn bản; chương trình quyết định, và mọi bảo đảm nằm ở đó.
+- Parser đọc dấu mở theo id và không sửa hộ. Mỗi lời gọi, kể cả lời gọi hỏng, nhận đúng một kết quả, render theo thứ tự của lời gọi.
+- Constrained decoding bảo đảm cú pháp trong phạm vi grammar hỗ trợ, không bảo đảm đúng việc: vẫn cần kiểm tra tham số.
+- Tính loss trên lời gọi và câu trả lời, không trên kết quả công cụ. Trên mô hình nhỏ của bài, lợi ích lộ rõ ở đề dài hơn lúc huấn luyện: hãy đo ngoài miền.
+- Kết quả công cụ là dữ liệu không tin cậy; bài 2 chặn hậu quả bằng quyền và xác nhận.

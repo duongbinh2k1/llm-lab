@@ -135,3 +135,10 @@ Bài tập dựng một bộ mô phỏng đo độ chệch, phương sai và nhi
 Test kiểm tra phân rã cộng lại đúng sai số đo được trên nhãn mới, và các trường hợp giải tích $\sigma^2/n$, $\sigma^2 p/n$, $\sigma^2/k$ của bài.
 
 :::exercise bias-variance-simulation
+
+## Tóm tắt
+
+- Sai số kỳ vọng là nhiễu cộng độ chệch bình phương cộng phương sai, với kỳ vọng lấy theo tập huấn luyện. Một bộ dữ liệu chỉ cho thấy tổng; muốn tách phải mô phỏng.
+- Hai đường learning curve gặp nhau ở mức cao thì tăng sức chứa hay thêm đặc trưng; còn cách xa nhau thì thêm dữ liệu, thêm regularization hay giảm sức chứa.
+- Không regularization, sai số có đỉnh tại ngưỡng nội suy rồi có thể giảm lần nữa. Ở vùng quá tham số hóa, chuẩn của nghiệm đo sức chứa đúng hơn số tham số.
+- Tiền huấn luyện một epoch gần như không có khoảng cách giữa hai loss; fine-tune trên tập nhỏ thì có. Mục 9.1, bài 3 fit scaling law.

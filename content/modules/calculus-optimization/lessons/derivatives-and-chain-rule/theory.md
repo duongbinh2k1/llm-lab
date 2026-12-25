@@ -179,3 +179,11 @@ Ba lưu ý khi kiểm tra gradient: so bằng sai số **tương đối** (gradi
 Bài tập dựng một engine autograd trên số vô hướng: lớp `Value` nhớ các nút cha và một closure backward, các phép toán ở bảng đạo hàm ở trên, `backward()` theo thứ tự tô pô không đệ quy, và hàm kiểm tra gradient bằng sai phân trung tâm. Test so mọi gradient với sai phân hữu hạn, kiểm tra cộng dồn ở nút dùng nhiều lần, đếm số lần mỗi nút được xử lý, và chạy một chuỗi 40 000 nút. Engine này chậm (một MLP 176 tham số mất khoảng 2 ms cho forward và backward, vì mỗi số là một đối tượng Python); bài 2 chuyển cùng ý tưởng sang ma trận, nơi mỗi nút là một phép nhân ma trận và chi phí Python được chia cho hàng triệu phần tử.
 
 :::exercise scalar-autograd
+
+## Tóm tắt
+
+- Đạo hàm là hệ số khuếch đại cục bộ. Qua một chuỗi bước, các hệ số nhân với nhau; qua nhiều đường, các đóng góp cộng lại.
+- Backprop duyệt ngược thứ tự tô pô để gradient của mỗi nút đầy đủ trước khi truyền tiếp. Một bước huấn luyện tốn khoảng 3 lần forward, cộng bộ nhớ giữ activation.
+- Sigmoid và tanh bão hòa khi đầu vào lớn về trị tuyệt đối, làm gradient tắt dần qua nhiều lớp.
+- Kiểm tra gradient bằng sai phân trung tâm trong float64, $h$ cỡ $10^{-6}$ tới $10^{-5}$: $h$ lớn thì sai số cắt cụt tăng, $h$ nhỏ thì sai số làm tròn tăng.
+- Bài 2 chuyển cùng cơ chế sang ma trận; mục 5.1, bài 2 giảm bộ nhớ activation bằng checkpointing.

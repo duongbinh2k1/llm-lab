@@ -160,3 +160,11 @@ Bài tập cài đặt bằng NumPy:
 Test kiểm tra RoPE so với một bản dùng số phức và một bản dùng ma trận xoay tường minh, điểm chỉ phụ thuộc khoảng cách, điểm của hai cách khớp nhau sau khi hoán vị trọng số, và tần số của Llama 3.1 so với giá trị tính sẵn từ công thức của transformers.
 
 :::exercise rope-tools
+
+## Tóm tắt
+
+- RoPE xoay $q$ và $k$ theo vị trí ngay trước tích vô hướng, nên với cùng nội dung điểm chỉ phụ thuộc khoảng cách.
+- Base và cách xếp cặp là một phần của checkpoint. Quên hoán vị $W_Q$, $W_K$ khi đổi cách xếp vẫn cho điểm đúng ở vị trí 0, nên phải so logit ở nhiều vị trí.
+- Tính góc ở FP32: BF16 chỉ biểu diễn đúng mọi số nguyên tới 256.
+- Key vào cache sau khi xoay, nên cache gắn với vị trí: prefix caching chỉ dùng lại một tiền tố ở đúng chỗ cũ (mục 18.1, bài 2).
+- Quá độ dài huấn luyện, các cặp chậm gặp góc lạ. PI co mọi cặp; NTK-aware, YaRN và quy tắc llama3 giữ cặp nhanh nhất, co cặp chậm.

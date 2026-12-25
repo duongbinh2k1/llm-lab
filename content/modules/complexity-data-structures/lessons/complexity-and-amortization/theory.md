@@ -119,7 +119,7 @@ Cách chữa là để **khoảng trễ** (hysteresis): chỉ thu nhỏ còn m�
 
 ### Khấu hao không phải là độ trễ
 
-Khấu hao bảo đảm **tổng** thời gian, không phải thời gian của **từng** thao tác. Lần append làm mở rộng một mảng 1 tỷ phần tử vẫn tốn cả giây. Với một server đang trả lời request, đó là một khoảng dừng thấy được; với một vòng lặp huấn luyện, nó vô hại. Các hệ thống cần độ trễ đều đặn **cấp phát trước**: `list` có kích thước biết trước thì tạo một lần (`[None] * n`), `torch.empty(n)` thay vì `torch.cat` dần, và các engine phục vụ LLM như vLLM chia trước bộ nhớ GPU thành các **khối** KV cache cố định (PagedAttention), không bao giờ phải dời cả cache của một request khi nó dài ra.
+Khấu hao bảo đảm **tổng** thời gian, không phải thời gian của **từng** thao tác. Lần append làm mở rộng một mảng 1 tỷ phần tử vẫn tốn cả giây. Với một server đang trả lời request, đó là một khoảng dừng thấy được; với một vòng lặp huấn luyện, nó vô hại. Các hệ thống cần độ trễ đều đặn **cấp phát trước**: `list` có kích thước biết trước thì tạo một lần (`[None] * n`), `torch.empty(n)` thay vì `torch.cat` dần, và các engine phục vụ LLM như vLLM chia trước bộ nhớ GPU thành các **khối** cố định cho KV cache, phần dữ liệu phải nhớ cho mỗi request (PagedAttention, mục 18.1), không bao giờ phải dời cả cache của một request khi nó dài ra.
 
 :::question shrink-policy
 

@@ -226,3 +226,11 @@ Ba cách giảm: đóng băng (chỉ trả 2 byte cho phần đóng băng), chia
 Test kiểm tra từng hàm theo đặc tả: nạp checkpoint thiếu khóa, thừa khóa hay sai shape phải để mô hình nguyên vẹn, prefix dừng đúng ở dấu chấm, learning rate từng lớp, gradient của hình phạt, thứ tự rút của batch trộn, và vòng lặp so với một vòng viết độc lập trong test với bốn cấu hình. Cuối cùng, trên hai nguồn Markov có luật chuyển khác nhau, fine-tune thường phải học nguồn mới và quên nguồn cũ, còn learning rate nhỏ, L2-SP, rehearsal và nội suy trọng số phải quên ít hơn hẳn.
 
 :::exercise finetune-forgetting
+
+## Tóm tắt
+
+- Fine-tune là đánh đổi giữa học miền mới và quên miền cũ: đo cả hai loss từ bước 0. Phép đo ở bước 0 cũng lộ ra checkpoint nạp hỏng.
+- Learning rate càng cao, trọng số đi càng xa và quên càng nhiều. Một phương pháp chỉ đáng dùng khi thắng việc hạ learning rate, cách không tốn gì.
+- Weight decay kéo về 0 nên không chống quên; L2-SP kéo về trọng số ban đầu. Khi có dữ liệu nguồn, rehearsal hiệu quả nhất trong các phép đo của bài.
+- WiSE-FT chỉ dùng được khi hai bộ trọng số có chung điểm xuất phát.
+- Các con số là của một mô hình nhỏ; hãy mang theo cách đo. Bài 2 giảm bộ nhớ bằng LoRA.

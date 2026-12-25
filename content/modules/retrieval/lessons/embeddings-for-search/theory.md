@@ -212,3 +212,11 @@ Dữ liệu huấn luyện là một kho đồng nghĩa tổng hợp: query vi�
 Test kiểm tra BM25 so với công thức viết lại độc lập ở nhiều $k_1$, $b$, các chỉ số trên ví dụ tính tay và mức liên quan nhiều bậc, cách xử lý hòa, loss so với một bản viết bằng vòng lặp, gradient theo xác suất softmax, tài liệu bị loại không nhận gradient, thứ tự rút số của `sample_batch`, GradCache bằng batch đầy đủ ở nhiều cỡ khối và giải phóng đồ thị của mỗi khối trước khi dựng khối sau, vòng huấn luyện so với bản tham chiếu, các trường hợp `ValueError`, và mô hình huấn luyện xong có recall@10 trên query mới hơn BM25 ít nhất 0,15.
 
 :::exercise contrastive-retriever
+
+## Tóm tắt
+
+- Mọi báo cáo truy hồi cần một dòng BM25. Trên kho này nó hơn cả ba mô hình dense đã thử, vốn không được huấn luyện cho truy hồi ở quy mô lớn.
+- Với InfoNCE, batch là một phần của loss: gradient accumulation không thêm mẫu âm, GradCache thì cho đúng gradient của batch lớn.
+- Tài liệu không có nhãn có thể vẫn đúng. Điều đó ảnh hưởng cả mẫu âm khó lẫn điểm đánh giá. So hai hệ bằng khoảng của hiệu trên từng query.
+- Gộp với một hệ yếu bằng RRF có thể làm kết quả tệ đi, và reranker không cứu được tài liệu tầng đầu đã bỏ mất: xem recall@k trước.
+- Bài 2 tìm nhanh trên các vector này; mục 10.2 đưa kết quả vào prompt.

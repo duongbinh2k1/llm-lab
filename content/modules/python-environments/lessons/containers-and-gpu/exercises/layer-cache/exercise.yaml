@@ -21,3 +21,7 @@ instructions: |
 
   `run.py` so sánh hai Containerfile của cùng một dự án sau ba thay đổi thường ngày. Khi bạn
   viết đúng, nó cho thấy vì sao cách thứ hai chỉ chạy lại vài giây khi sửa code.
+hints:
+  - "Đổi mẫu thành biểu thức chính quy, xét `**/` trước `**`, rồi mới tới `*` và `?`; các ký tự khác qua `re.escape`."
+  - "Mẫu khớp thư mục thì loại cả thư mục: thử mẫu với chính đường dẫn và với từng thư mục cha của nó."
+  - "`cache_keys`: khóa của mỗi bước băm cả khóa bước trước, nên một bước đổi thì mọi bước sau cũng đổi. Sắp xếp đường dẫn trước khi băm."

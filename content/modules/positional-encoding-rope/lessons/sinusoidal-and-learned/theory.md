@@ -1,6 +1,6 @@
 # Vị trí tuyệt đối và tương đối
 
-Mục 8.3–8.6, bài 1 đã dựng scaled dot-product attention: token ở vị trí $i$ có query $q_i = x_i W_Q$, mọi token $j$ có key $k_j = x_j W_K$ và value $v_j = x_j W_V$, điểm $s_{ij} = q_i \cdot k_j / \sqrt{d_k}$ đi qua softmax theo $j$, và đầu ra là trung bình có trọng số của các $v_j$. Bài đó cũng ghi lại một tính chất: attention coi đầu vào như một tập hợp, không phải một chuỗi. Module này đi theo hướng ngược lại: đưa thứ tự vào mô hình. Ta học các cách đó theo thứ tự lịch sử, vì mỗi cách sửa một khuyết điểm của cách trước.
+Mục 8.3–8.6, bài 1 đã dựng scaled dot-product attention: token ở vị trí $i$ có query $q_i = x_i W_Q$, mọi token $j$ có key $k_j = x_j W_K$ và value $v_j = x_j W_V$, điểm $s_{ij} = q_i \cdot k_j / \sqrt{d_k}$ đi qua softmax theo $j$, và đầu ra là trung bình có trọng số của các $v_j$. Mục đó mang số lớn hơn nhưng cần học trước mục này. Bài đó cũng ghi lại một tính chất: attention coi đầu vào như một tập hợp, không phải một chuỗi. Module này đi theo hướng ngược lại: đưa thứ tự vào mô hình. Ta học các cách đó theo thứ tự lịch sử, vì mỗi cách sửa một khuyết điểm của cách trước.
 
 Bài này đi qua các cách **mã hóa vị trí** (positional encoding). Đầu tiên là vị trí **tuyệt đối** (absolute: mỗi token mang số hiệu vị trí của chính nó) theo hai cách, bảng sinusoidal cố định và embedding học được. Tiếp theo là vị trí **tương đối** (relative: điểm attention phụ thuộc khoảng cách giữa query và key) của Shaw và cộng sự, T5 và ALiBi (Attention with Linear Biases). Cuối cùng là một thí nghiệm nhỏ đo xem mỗi cách chạy thế nào trên chuỗi dài hơn chuỗi lúc huấn luyện. Bài 2 dạy RoPE (rotary position embedding), cách mà Llama, Mistral và Qwen dùng, xây trực tiếp trên phép xoay ở phần sinusoidal của bài này.
 
@@ -142,3 +142,11 @@ Bài tập cài đặt bằng NumPy các công cụ của bài:
 Test kiểm tra bảng với một vòng lặp tính độc lập, các tính chất của $M_k$, attention so với một bản tham chiếu viết bằng vòng lặp, slope so với code của ALiBi và bucket so với giá trị tính sẵn từ code của Hugging Face.
 
 :::exercise position-encodings
+
+## Tóm tắt
+
+- Attention không mask đẳng biến với hoán vị, nên thứ tự phải được đưa vào từ ngoài. Mask nhân quả chỉ cho một tín hiệu yếu.
+- Với bảng sinusoidal, dịch $k$ vị trí là một phép xoay, nên $\text{PE}(p) \cdot \text{PE}(p+k)$ chỉ phụ thuộc $k$. Attention chỉ nhận tính chất đó gián tiếp.
+- Bảng học được hết hàng ở độ dài tối đa; sinusoidal tính được ở mọi vị trí, nhưng mô hình gặp góc chưa từng thấy.
+- ALiBi giữ được nhiều hơn khi chuỗi dài ra vì bias chỉ càng âm hơn, đổi lại một lớp không chọn riêng được một khoảng cách xa. Ngoại suy được và giải được bài toán là hai câu hỏi khác nhau.
+- Bài 2 đặt phép xoay thẳng vào $q$ và $k$.

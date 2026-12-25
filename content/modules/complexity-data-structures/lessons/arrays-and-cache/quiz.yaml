@@ -88,7 +88,7 @@ questions:
       - "Tăng số luồng mỗi khối lên tối đa để GPU có nhiều phép tính chạy song song cùng một lúc"
     answer: 1
     explanation: >-
-      Cộng vector có cường độ số học rất thấp (một phép cộng cho 12 byte) và mỗi phần tử chỉ dùng một lần, nên
+      Cộng vector có cường độ tính toán rất thấp (một phép cộng cho 12 byte) và mỗi phần tử chỉ dùng một lần, nên
       không có gì để tiling dùng lại; nó đã bị giới hạn bởi băng thông. Cách duy nhất là đọc ghi ít byte hơn: gộp
       (fuse) nhiều phép theo phần tử vào một kernel, đúng việc torch.compile hay Triton làm. float64 gấp đôi số
       byte (ngược lại, chuyển sang bf16 giảm một nửa số byte và cũng giúp).

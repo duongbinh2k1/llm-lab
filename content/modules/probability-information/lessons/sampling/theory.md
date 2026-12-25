@@ -38,7 +38,7 @@ $$x = \arg\max_i \,(z_i + g_i), \qquad g_i = -\log(-\log u_i), \quad u_i \sim \t
 
 Các $g_i$ có **phân phối Gumbel**, và xác suất để $z_i + g_i$ là lớn nhất đúng bằng $e^{z_i} / \sum_k e^{z_k}$. Kiểm chứng với logits ứng với $(0{,}5; 0{,}3; 0{,}2)$: một triệu mẫu cho tần suất $(0{,}499; 0{,}301; 0{,}200)$. Ý nghĩa thực tế:
 
-- **Ổn định với mọi logits.** Không có exp, nên logits cỡ 1000 không tràn số (cộng nhiễu trong float32: trong bf16 các số gần 1000 cách nhau 8 đơn vị, lớn hơn hẳn nhiễu Gumbel), và một logit $-\infty$ (token bị che bởi mask) không bao giờ thắng. Cộng một hằng số vào mọi logit không đổi argmax, đúng như nó không đổi softmax.
+- **Ổn định với mọi logits.** Không có exp, nên logits cỡ 1000 không tràn số (cộng nhiễu trong float32: trong bf16 các số gần 1000 cách nhau 4 đơn vị, lớn hơn nhiễu Gumbel thường gặp), và một logit $-\infty$ (token bị che bởi mask) không bao giờ thắng. Cộng một hằng số vào mọi logit không đổi argmax, đúng như nó không đổi softmax.
 - **Song song hoàn toàn**: một phép cộng nhiễu và một argmax, không có tổng tích lũy tuần tự. Nhiều triển khai suy luận lấy mẫu theo cách này.
 - **Gumbel-top-k**: lấy $k$ chỉ số có $z_i + g_i$ lớn nhất cho $k$ mẫu **không hoàn lại**, đúng phân phối của việc rút lần lượt từng token rồi bỏ nó ra.
 - Thay argmax bằng một softmax có nhiệt độ cho **Gumbel-softmax**, một xấp xỉ khả vi của việc lấy mẫu rời rạc, dùng khi cần lan truyền gradient qua một lựa chọn rời rạc.
@@ -104,3 +104,11 @@ Số "ngẫu nhiên" trên máy tính là **giả ngẫu nhiên**: một dãy x�
 Bài tập cài đặt ba bộ lấy mẫu vector hóa: `sample_categorical` bằng nghịch đảo CDF (đúng cả với trọng số chưa chuẩn hóa, token xác suất 0 ở đầu hay cuối, và CDF float32 làm tròn), `gumbel_max` lấy mẫu thẳng từ logits cỡ 1000 và tôn trọng mask $-\infty$, và `speculative_accept` theo quy tắc ở trên. Test kiểm định chi bình phương các tần suất với seed cố định, kiểm tra tỉ lệ chấp nhận bằng $\sum \min(p, q)$ trên các cặp phân phối ngẫu nhiên, và dùng một generator giả trả về đúng 0 để kiểm tra các biên của khoảng $[0, 1)$.
 
 :::exercise samplers
+
+## Tóm tắt
+
+- Sai số Monte Carlo là $\sigma_f/\sqrt{n}$, bất kể số chiều. Muốn chính xác hơn nhiều thì giảm $\sigma_f$, vì thêm mẫu rất đắt.
+- Nghịch đảo CDF cần một số ngẫu nhiên mỗi mẫu. Gumbel-max lấy mẫu thẳng từ logits, không cần softmax, nhưng cần $V$ số.
+- Quy tắc chấp nhận kèm phần dư của speculative decoding giữ đúng phân phối của mô hình lớn. Mô hình nháp càng giống mô hình lớn thì càng nhanh.
+- Importance sampling sửa sai lệch phân phối bằng trọng số $p/q$, nhưng phương sai bùng nổ khi $p$ và $q$ khác nhau nhiều.
+- Seed chưa đủ để tái lập trên GPU. Mục 8.8, bài 1 biến đổi phân phối trước khi lấy mẫu; mục 20.1 dựng cả hệ thống speculative decoding.

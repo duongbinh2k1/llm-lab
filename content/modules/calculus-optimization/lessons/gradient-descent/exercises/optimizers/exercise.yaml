@@ -10,7 +10,7 @@ instructions: |
   - `SGD.step`: momentum kiểu heavy-ball như PyTorch, `v = momentum * v + g`, rồi
     `p -= lr * v`. Với `momentum = 0` đó là gradient descent thường.
   - `AdamW.step`: trung bình động `m` của gradient và `v` của bình phương gradient, hiệu chỉnh
-    độ lệch (bias correction) theo số bước `t`, cập nhật `p -= lr * m̂ / (sqrt(v̂) + eps)`, và weight
+    độ chệch (bias correction) theo số bước `t`, cập nhật `p -= lr * m̂ / (sqrt(v̂) + eps)`, và weight
     decay **tách rời**: nhân `p` với `1 - lr * weight_decay`, không cộng vào gradient.
   - `clip_grad_norm(grads, max_norm)`: chuẩn L2 **toàn cục** của mọi gradient; nếu vượt
     `max_norm` thì nhân **mọi** gradient với cùng một hệ số. Trả về mảng mới và chuẩn trước khi cắt.

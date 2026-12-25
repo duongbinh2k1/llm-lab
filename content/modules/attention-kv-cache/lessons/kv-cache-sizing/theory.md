@@ -80,7 +80,7 @@ Bài tập đầu tiên của bài này là viết hàm đó.
 
 Bộ nhớ GPU được chia cho trọng số, activation tạm thời, và phần còn lại cho KV cache. Ví dụ Llama 3 8B trên một H100 80 GB với vLLM:
 
-- `nvidia-smi` báo khoảng 81 559 MiB, tức gần 79,6 GiB. vLLM mặc định dùng 90%: khoảng 71,7 GiB.
+- `nvidia-smi` báo khoảng 81 559 MiB, tức gần 79,6 GiB. Đặt `gpu_memory_utilization=0.9` thì vLLM được dùng khoảng 71,7 GiB. Giá trị mặc định đổi theo phiên bản: ở vLLM 0.35.0 là 1,0 khi bật extensible KV cache, ngược lại là 0,92.
 - Trọng số BF16: khoảng $16 \times 10^9$ byte $\approx 15$ GiB.
 - Activation, workspace, CUDA graph: vài GiB tới hơn chục GiB, tùy batch tối đa và cấu hình.
 
@@ -155,7 +155,7 @@ $$t \approx \underbrace{a \times \text{số lần gọi model}}_{\text{chi phí 
 
 Cả hai bản đều gọi model $T$ lần. Bản có cache gần như chỉ còn chi phí cố định: gọi hàm Python, tạo mảng nhỏ, khởi động mỗi phép nhân ma trận cỡ $1 \times d$. Bản không cache thì có thêm $c \times (TP + T^2/2)$, nhưng với model nhỏ $c$ rất nhỏ so với $a$. Một lần đo trên model của bài tập cho $a \approx 0{,}35$ ms và $c \approx 0{,}018$ ms: một lượt 160 token tốn khoảng 3,2 ms, chưa tới 10 lần một lượt 1 token, chứ không phải 160 lần. Tỉ lệ đo được vì vậy nằm xa dưới tỉ lệ đếm token.
 
-Trên GPU với model thật, hiện tượng tương tự xảy ra theo cách khác: decode một token bị giới hạn bởi băng thông (đọc trọng số), còn chạy lại $n$ token thì dùng cùng lượng đọc trọng số đó cho $n$ token. Cho tới khi phép tính trở thành nút cổ chai, chạy lại cả chuỗi tốn **gần như cùng thời gian** với chạy một token. Đó là lý do speculative decoding hoạt động: kiểm tra vài token đoán trước tốn gần bằng sinh một token.
+Trên GPU với model thật, hiện tượng tương tự xảy ra theo cách khác: decode một token bị giới hạn bởi băng thông (đọc trọng số), còn chạy lại $n$ token thì dùng cùng lượng đọc trọng số đó cho $n$ token. Cho tới khi phép tính trở thành nút cổ chai, chạy lại cả chuỗi tốn **gần như cùng thời gian** với chạy một token. Đó là lý do speculative decoding hoạt động: kiểm tra vài token đoán trước chỉ đắt hơn sinh một token một ít (mục 17.1, bài 1 đo được thêm gần một phần tư ở batch 8).
 
 Bài học: đếm FLOP hay đếm token cho cận trên của lợi ích, không cho con số thật. Muốn dự đoán đúng phải biết nút cổ chai nằm ở đâu. Mục 14, bài 2 xây chính công cụ đó: roofline.
 

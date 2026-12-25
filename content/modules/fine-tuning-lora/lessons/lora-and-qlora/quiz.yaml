@@ -97,7 +97,7 @@ questions:
     prompt: Sắp xếp các bước của một lần fine-tune bằng QLoRA, từ checkpoint BF16 tới mô hình phục vụ ở BF16.
     items:
       - "Lượng tử hóa trọng số của các lớp tuyến tính trong khối sang NF4 và bỏ bản BF16 khỏi GPU"
-      - "Gắn A (ngẫu nhiên) và B (bằng 0) ở FP32 vào các lớp đó, đóng băng mọi tham số khác"
+      - "Gắn A (ngẫu nhiên) và B (bằng 0) ở FP32 vào các lớp NF4 đó, đóng băng mọi tham số khác"
       - "Mỗi bước: giải lượng tử trọng số khi forward, truyền gradient qua nó tới A và B, cập nhật A và B"
       - "Lưu riêng A, B cùng cấu hình (hạng, α, các lớp đích, mô hình gốc)"
       - "Nạp lại mô hình gốc ở BF16 và gộp adapter vào đó"

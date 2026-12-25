@@ -18,7 +18,7 @@ Một Python "cài" gói bằng cách đặt chúng vào thư mục `site-packag
 
 Không có gì ma thuật. Khi khởi động, Python tìm `pyvenv.cfg` ở thư mục cha của file chạy (`.venv/bin/python` → `.venv/pyvenv.cfg`; nó không lần theo symlink), nên đặt `sys.prefix` thành `.venv` và dùng `site-packages` của `.venv` thay cho của Python gốc. Thư viện chuẩn vẫn lấy từ Python gốc (`sys.base_prefix`). Một cách kiểm tra đang ở trong venv: `sys.prefix != sys.base_prefix`.
 
-`source .venv/bin/activate` cũng không làm gì sâu xa: nó đặt `.venv/bin` lên đầu `PATH` (bài shell), đặt biến `VIRTUAL_ENV` và đổi dấu nhắc. Vì vậy bạn **không cần** activate: `.venv/bin/python train.py` dùng đúng môi trường đó, và đây là cách nên dùng trong script, cron, Containerfile, nơi không có shell tương tác. Ngược lại, activate xong mà gọi một đường dẫn tuyệt đối khác (`/usr/bin/python3`) thì bạn đang ở ngoài venv.
+`source .venv/bin/activate` cũng không làm gì sâu xa: nó đặt `.venv/bin` lên đầu `PATH` (mục 0.1, bài 3), đặt biến `VIRTUAL_ENV` và đổi dấu nhắc. Vì vậy bạn **không cần** activate: `.venv/bin/python train.py` dùng đúng môi trường đó, và đây là cách nên dùng trong script, cron, Containerfile, nơi không có shell tương tác. Ngược lại, activate xong mà gọi một đường dẫn tuyệt đối khác (`/usr/bin/python3`) thì bạn đang ở ngoài venv.
 
 :::question venv-mechanics
 

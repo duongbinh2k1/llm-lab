@@ -144,3 +144,11 @@ Bài tập cài đặt ridge và lasso bằng NumPy:
 Test kiểm tra nghiệm lasso bằng điều kiện tối ưu (không cần đáp án mẫu), so ridge với nghiệm giải trực tiếp, và kiểm rằng trên dữ liệu thưa lasso tìm ra đúng 5 đặc trưng thật trước tiên.
 
 :::exercise ridge-lasso
+
+## Tóm tắt
+
+- Sai số huấn luyện tăng theo $\lambda$ nên không chọn được $\lambda$: quét lưới theo thang log và chọn trên validation. Chuẩn hóa đặc trưng trước, không phạt hệ số chặn.
+- Ridge co mỗi hướng kỳ dị theo $s_j^2/(s_j^2 + \lambda)$: giữ hướng dữ liệu trải rộng, bỏ hướng gần như chỉ có nhiễu. Một SVD cho nghiệm với mọi $\lambda$.
+- Lasso đưa hệ số về đúng 0 và hợp với tín hiệu thưa; tín hiệu dàn trải trên nhiều đặc trưng nhỏ thì ridge thắng. Giữa hai đặc trưng gần trùng, lựa chọn của lasso gần như tùy ý.
+- Với Adam, weight decay phải tách khỏi gradient như AdamW. Dừng sớm là một ridge ngầm.
+- Mục 4.2, bài 1 bàn cách chia dữ liệu để chọn $\lambda$.

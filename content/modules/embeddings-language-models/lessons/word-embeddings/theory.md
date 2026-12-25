@@ -140,3 +140,11 @@ Bài tập cài cả hai họ phương pháp bằng NumPy: ma trận đồng xu�
 Test kiểm tra các hàm đếm và PPMI với bản tính vòng lặp độc lập, gradient với sai phân hữu hạn, sự ổn định với tích vô hướng cỡ ±1 600, và tái hiện kết quả của Levy và Goldberg: chạy gradient descent bằng gradient của bạn trên loss kỳ vọng với $d = V$, ma trận $WC^\top$ phải hội tụ về đúng $\text{PMI} - \log k$.
 
 :::exercise ppmi-and-sgns
+
+## Tóm tắt
+
+- Embedding học từ ngữ cảnh đo khả năng thay thế cho nhau trong câu, không đo đồng nghĩa: "tăng" nằm gần "giảm".
+- PMI so số lần đi cùng nhau với mức độc lập, nên từ phổ biến không còn chi phối. PPMI bỏ giá trị âm vì khó ước lượng tin cậy; SVD cắt ngắn đưa hàng thưa về vector dày.
+- Khi số chiều đủ lớn, nghiệm tối ưu của SGNS là ma trận PMI dịch đi $\log k$. Phần lớn khác biệt giữa word2vec và PPMI-SVD đến từ siêu tham số.
+- Giải analogy phải loại các từ đầu vào khỏi ứng viên; đánh giá embedding bằng tác vụ cuối cùng.
+- Bài 3 học ma trận embedding cùng cả mạng; mục 10.1, bài 1 đánh giá embedding cho tìm kiếm.

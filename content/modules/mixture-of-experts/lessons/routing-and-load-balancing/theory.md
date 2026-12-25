@@ -103,9 +103,7 @@ Với top-2 không có collapse, và ép cân bằng làm MSE tăng: các cụm 
 
 ## Router z-loss
 
-Softmax không đổi khi cộng cùng một hằng số vào mọi logit, nên loss chính không giữ mức tuyệt đối của $z$ lại: logit router có thể trôi tới giá trị rất lớn. Logit lớn làm phép mũ trong BF16 hay FP16 mất chính xác (mục 2.6, bài 3) và làm router nhảy chuyên gia khi logit chỉ đổi chút ít. ST-MoE (Zoph và cộng sự, 2022) thêm
-
-Với $T$ token trong batch,
+Softmax không đổi khi cộng cùng một hằng số vào mọi logit, nên loss chính không giữ mức tuyệt đối của $z$ lại: logit router có thể trôi tới giá trị rất lớn. Logit lớn làm phép mũ trong BF16 hay FP16 mất chính xác (mục 2.6, bài 3) và làm router nhảy chuyên gia khi logit chỉ đổi chút ít. Với $T$ token trong batch, ST-MoE (Zoph và cộng sự, 2022) thêm
 
 $$\mathcal{L}_z = \frac{1}{T} \sum_{t=1}^{T} \Big(\log \sum_{i=1}^{E} e^{z_{t,i}}\Big)^2$$
 
@@ -165,3 +163,11 @@ Bài tập dùng PyTorch trên CPU. `moe.py` có sẵn `Routing`, `MoEOutput`, l
 Test kiểm tra từng kiểu cổng so với bản tham chiếu viết từng token, rằng hai cách softmax cho cùng kết quả và top-1 chuẩn hóa lại cho cổng 1, lớp MoE khớp một vòng lặp từng token kể cả với capacity và shared expert, mỗi chuyên gia chỉ được gọi một lần, các ví dụ capacity của bài, giá trị của loss phụ khi cân bằng (1) và khi collapse ($E$), z-loss khi dịch logit, chiều cập nhật của bias và việc nó cân bằng một router thiên về một chuyên gia, và rằng không hàm nào sửa dữ liệu vào.
 
 :::exercise moe-layer
+
+## Tóm tắt
+
+- Mỗi token đi qua $k$ trong $E$ chuyên gia. Tham số của phần MLP tăng $E$ lần, FLOP mỗi token chỉ tăng theo $k$.
+- Đọc cách tính cổng trong config của checkpoint, đừng đoán theo họ mô hình. Với top-1, giữ nguyên xác suất làm cổng để router còn nhận gradient từ loss chính.
+- Tải không đều tự dồn thêm và có thể dẫn tới expert collapse. Loss phụ kéo tải về đều nhưng cạnh tranh với loss chính; bias của DeepSeek-V3 chỉ tác động lên việc chọn. Hệ số $\alpha$ chỉ có nghĩa cùng định nghĩa của $f_i$.
+- Capacity cho hình dạng tĩnh, đổi lại có token bị bỏ.
+- Bài 2 tính chi phí; mục 23.1, bài 3 đặt chuyên gia lên nhiều GPU.

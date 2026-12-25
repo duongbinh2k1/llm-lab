@@ -174,3 +174,11 @@ Thông lượng nên báo bằng **token mỗi giây** và so với FLOP mỗi g
 Test kiểm tra từng hàm theo quy trình chính xác: cửa sổ so với các lời gọi `torch.randint` tham chiếu, nhóm tham số với embedding dùng chung, các giá trị của lịch learning rate, một bước so với một bước tham chiếu từng bit, cập nhật dùng gradient đã clip, vòng huấn luyện so với vòng tham chiếu và không phụ thuộc bộ sinh toàn cục, và cửa sổ trượt so với một bản tính từng mục tiêu. Cuối cùng, 1 000 bước trên một chuỗi Markov bậc hai sáu token phải đưa bits per token về gần entropy rate tính được chính xác của nguồn, và thấp hơn nhiều entropy khi chỉ biết một token trước.
 
 :::exercise train-small-gpt
+
+## Tóm tắt
+
+- Trước một lần chạy dài, cho mô hình học thuộc một batch: loss phải bắt đầu gần $\ln V$ rồi về gần 0. Phép thử này không nói gì về khái quát.
+- Chọn số bước trên validation. Ở kho này, chạy 2 000 bước làm mô hình 2,4 triệu tham số quá khớp, và thêm tham số mà không thêm dữ liệu giúp rất ít.
+- Đánh giá bằng cửa sổ trượt: cắt khúc rời chấm nhiều token với quá ít ngữ cảnh, đủ để tạo ra một thứ hạng không có thật.
+- Chênh nhỏ hơn dao động giữa các seed (khoảng 0,02 bit) không phải là thứ hạng.
+- Mục 9.1 dùng ước lượng $6ND$ để chia ngân sách compute.

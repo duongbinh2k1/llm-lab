@@ -153,7 +153,7 @@ Trọng số đã huấn luyện có phổ dốc hơn nhiễu, nhưng còn xa h�
 | 192 | 768 | 0,980 | 0,968 | 1,000 |
 | 384 | 1 536 | 1,000 | 1,000 | 1,000 |
 
-Recall đi theo phương sai giữ lại: 128 chiều (một phần ba bộ nhớ) giữ 93 % phương sai và 91 % số láng giềng đúng. Lọc bằng 64 chiều rồi xếp lại 50 ứng viên bằng vector gốc cho recall 0,990 với một phần tư chi phí quét: cùng mẫu "lọc rẻ, xếp lại chính xác" như product quantization ở bài 1. Cùng phép đo trên 100 000 hàng của ma trận embedding token (đã chuẩn hóa về độ dài 1, phổ phẳng) cho kết quả kém hơn nhiều: 128 chiều chỉ giữ 57 % phương sai và recall@10 là 0,517. PCA giảm chiều tốt đúng tới mức phổ của dữ liệu cho phép.
+Recall đi theo phương sai giữ lại: 128 chiều (một phần ba bộ nhớ) giữ 93 % phương sai và 91 % số láng giềng đúng. Lọc bằng 64 chiều rồi xếp lại 50 ứng viên bằng vector gốc cho recall 0,990 với một phần sáu chi phí quét: cùng mẫu "lọc rẻ, xếp lại chính xác" như product quantization ở bài 1. Cùng phép đo trên 100 000 hàng của ma trận embedding token (đã chuẩn hóa về độ dài 1, phổ phẳng) cho kết quả kém hơn nhiều: 128 chiều chỉ giữ 57 % phương sai và recall@10 là 0,517. PCA giảm chiều tốt đúng tới mức phổ của dữ liệu cho phép.
 
 Một số mô hình embedding mới (Matryoshka representation learning, `dimensions` trong API embedding của OpenAI) được huấn luyện để các chiều đầu tự chúng đã là một embedding tốt, nên cắt bớt chiều mà không cần PCA; với mô hình không huấn luyện như vậy, PCA là cách cắt hợp lý, và luôn đo recall trước khi dùng.
 
@@ -172,3 +172,11 @@ Bài tập cài đặt PCA bằng NumPy:
 Test so kết quả với phân tích trị riêng của ma trận hiệp phương sai, kiểm rằng sai số tái tạo đúng bằng năng lượng bị bỏ và không phép chiếu nào cùng cỡ làm tốt hơn, rằng điểm mới dùng trung bình của dữ liệu huấn luyện, và rằng SVD ngẫu nhiên khớp SVD chính xác (sau khi cố định dấu), tốt hơn khi có lặp lũy thừa trên phổ phẳng.
 
 :::exercise pca-svd
+
+## Tóm tắt
+
+- PCA tìm các hướng có phương sai lớn nhất, cũng là không gian con có sai số tái tạo nhỏ nhất. Tính bằng SVD của dữ liệu đã trừ trung bình; điểm mới dùng trung bình của tập huấn luyện, và dấu phải theo một quy ước.
+- Chuẩn hóa khi các cột khác đơn vị. Whitening phóng to cả những thành phần chủ yếu là nhiễu.
+- Phương sai lớn chưa chắc có ích cho nhãn, và một ngoại lai đủ xa quay được thành phần đầu.
+- Phổ dốc thì giảm chiều tốt, phổ phẳng thì không: chọn số chiều bằng recall đo trên dữ liệu của mình.
+- Trọng số MiniLM đã huấn luyện còn xa hạng thấp. LoRA đặt giả thuyết đó lên bản cập nhật (mục 9.2, bài 2).

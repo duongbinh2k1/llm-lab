@@ -183,3 +183,11 @@ Phần cần viết trong `ppo.py`:
 Test kiểm tra điểm không đổi khi đệm thêm, gradient của loss sở thích theo công thức, mô hình phần thưởng khái quát sang cặp mới, rollout so với một vòng lặp từng token, GAE so với tổng kép của định nghĩa với phần đệm chứa số vô nghĩa, bảng bất đối xứng của phép clip, và một lần cập nhật PPO so với bản tham chiếu độc lập. Cuối cùng, trên một bài toán đếm hết được, chính sách sau PPO phải đạt ít nhất ba phần tư quãng đường từ điểm xuất phát tới giá trị tối ưu chính xác, và không bao giờ vượt nó.
 
 :::exercise reward-and-ppo
+
+## Tóm tắt
+
+- Mô hình phần thưởng chỉ học được **hiệu** điểm trong cùng một prompt, và nhiễu của người chấm đặt trần cho độ chính xác.
+- Baseline không phụ thuộc token đang xét thì giữ nguyên kỳ vọng của policy gradient và có thể giảm nhiễu rất nhiều.
+- Tối ưu một phần thưởng học được thì điểm tự chấm vẫn tăng trong khi chất lượng thật có thể giảm: theo dõi thêm KL, độ dài và một thước đo độc lập.
+- Clip của PPO cho phép dùng lại rollout nhiều epoch; giữ chính sách gần $\pi_\text{ref}$ là việc của hạng KL. Ở bước cập nhật đầu tiên mọi $\rho$ phải bằng 1.
+- Bài 3 dùng nghiệm đóng của mục tiêu có hạng KL để bỏ bớt mô hình.

@@ -127,7 +127,7 @@ Hugging Face Transformers có cả hai: `DynamicCache` nối tensor mỗi bướ
 
 Về mặt toán học, decode có cache và decode tính lại từ đầu cho **đúng cùng** một kết quả: phần chứng minh ở trên là chặt chẽ. Về mặt số học thì không hẳn. Bản có cache tính $q \cdot k$ bằng một phép nhân $1 \times d$ với $d \times n$; bản không cache tính cùng tích đó bên trong một phép nhân $n \times d$ với $d \times n$. Thư viện BLAS hay kernel GPU chia khối và cộng dồn theo thứ tự khác nhau tùy hình dạng ma trận, và như mục 2.6, bài 2 đã chỉ ra, phép cộng float không có tính kết hợp. Hai kết quả lệch nhau ở vài bit cuối.
 
-Ở FP64 trong bài tập này, độ lệch cỡ $10^{-15}$, vô hại. Ở BF16 trên GPU, độ lệch lớn hơn nhiều, và thỉnh thoảng đủ để đổi argmax khi hai token có logit gần bằng nhau. Một khi một token khác đi, phần còn lại của câu trả lời rẽ sang hướng khác. Đó chính là việc **thiếu** batch invariance mà module trước đã bàn: cùng prompt, cùng seed, nhưng chạy riêng hay chạy chung batch, có cache hay không, có thể cho văn bản khác nhau. Test kiểm tra cache vì thế so logits với **dung sai**, và so chuỗi token trên một model mà khoảng cách giữa các logit hàng đầu lớn hơn hẳn sai số.
+Ở FP64 trong bài tập này, độ lệch cỡ $10^{-15}$, vô hại. Ở BF16 trên GPU, độ lệch lớn hơn nhiều, và thỉnh thoảng đủ để đổi argmax khi hai token có logit gần bằng nhau. Một khi một token khác đi, phần còn lại của câu trả lời rẽ sang hướng khác. Đó chính là việc **thiếu** batch invariance mà mục 2.6, bài 2 đã bàn: cùng prompt, cùng seed, nhưng chạy riêng hay chạy chung batch, có cache hay không, có thể cho văn bản khác nhau. Test kiểm tra cache vì thế so logits với **dung sai**, và so chuỗi token trên một model mà khoảng cách giữa các logit hàng đầu lớn hơn hẳn sai số.
 
 ## Bài tập
 

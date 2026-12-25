@@ -139,3 +139,11 @@ Engine không broadcast; bài 3 thêm broadcast, nhân ma trận và các phép 
 Test kiểm tra gradient bằng sai phân trung tâm, số byte giữ lại của từng phép toán và của cả đồ thị trước và sau backward, rò rỉ khi cộng dồn loss, và từng kịch bản lỗi in-place của bài.
 
 :::exercise tape-engine
+
+## Tóm tắt
+
+- Tape chỉ ghi những phép toán đã thực sự chạy, và mỗi nút chỉ giữ thứ backward của nó cần. Tổng các saved tensors là activation memory, tỉ lệ với số token trong batch; tham số thì không.
+- Đồ thị sống chừng nào còn tham chiếu tới đầu ra. Giá trị chỉ để ghi log phải đi qua `.item()` hay `.detach()`, và đánh giá phải chạy trong `no_grad`.
+- `.grad` chỉ được điền cho lá có `requires_grad=True`, và cộng dồn qua các lần backward.
+- Sửa in-place một tensor trung gian an toàn khi không nút nào đã giữ tensor đó; bộ đếm phiên bản, chung với mọi view và bản `detach()`, biến gradient sai thành một lỗi.
+- Bài 2 đổi activation memory lấy tính toán bằng gradient checkpointing.

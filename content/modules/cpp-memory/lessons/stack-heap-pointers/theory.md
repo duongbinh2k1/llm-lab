@@ -109,7 +109,7 @@ struct Good { double b; char a; char c; };   // 8 + 1 + 1 + 6 padding = 16 bytes
 
 Padding ở cuối tồn tại để trong một **mảng** `Bad[n]`, phần tử thứ hai cũng được căn lề: kích thước của một struct luôn là bội của căn lề của nó. Sắp các thành viên từ lớn tới nhỏ thường cho kích thước nhỏ nhất; với một triệu bản ghi, 24 so với 16 byte là 8 MB thừa và 50% thêm băng thông bộ nhớ. Đó cũng là lý do định dạng dữ liệu cột (struct of arrays: một mảng `ids`, một mảng `logprobs`) thường thắng mảng các struct khi chỉ đọc vài trường: không có padding, và mỗi lần đọc một trường chỉ kéo vào cache đúng dữ liệu cần (bài mảng và cache).
 
-`alignas(64)` yêu cầu căn lề lớn hơn, ví dụ để một biến đếm của mỗi luồng nằm trên một cache line riêng (tránh false sharing, mục 1.4). Vùng nhớ cho GPU thường được căn 256 byte trở lên để mỗi warp đọc trọn các đoạn bộ nhớ thẳng hàng (coalescing, mục về CUDA) và để các lệnh đọc vector 128 bit (cần căn 16 byte) luôn hợp lệ; `cudaMalloc` bảo đảm 256 byte, còn một allocator tự viết thì phải tự làm.
+`alignas(64)` yêu cầu căn lề lớn hơn, ví dụ để một biến đếm của mỗi luồng nằm trên một cache line riêng (tránh false sharing, mục 1.4). Vùng nhớ cho GPU thường được căn 256 byte trở lên để mỗi warp đọc trọn các đoạn bộ nhớ thẳng hàng (coalescing, mục 13.2, bài 2) và để các lệnh đọc vector 128 bit (cần căn 16 byte) luôn hợp lệ; `cudaMalloc` bảo đảm 256 byte, còn một allocator tự viết thì phải tự làm.
 
 **Căn một địa chỉ.** Đổi con trỏ sang số nguyên bằng `reinterpret_cast<std::uintptr_t>(p)`, rồi làm tròn lên bội của $a$ (một lũy thừa của 2):
 

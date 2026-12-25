@@ -171,3 +171,11 @@ Bài tập cài đặt chính xác các metric của bài bằng NumPy, và test
 - `cost_optimal_threshold` và `pass_at_k`.
 
 :::exercise classification-metrics
+
+## Tóm tắt
+
+- Với lớp hiếm, accuracy chủ yếu đo tỉ lệ lớp, còn AUC che mất precision thấp: báo average precision hay precision ở recall cần thiết. Với nhiều lớp, ghi rõ cách gộp F1.
+- Ngưỡng tối ưu suy ra từ chi phí của hai loại sai, nhưng chỉ đúng khi xác suất được hiệu chuẩn; nếu không thì quét trên validation.
+- ECE phụ thuộc cỡ mẫu và số bin, nên đi kèm Brier hay log loss.
+- pass@k dùng ước lượng không chệch, và sai số chuẩn tính trên các bài, không trên các mẫu.
+- LLM-as-judge là một bộ phân loại có sai số: so với nhãn người bằng kappa và đảo thứ tự khi chấm cặp. Mục 10.2, bài 2 hiệu chỉnh con số của bộ chấm.

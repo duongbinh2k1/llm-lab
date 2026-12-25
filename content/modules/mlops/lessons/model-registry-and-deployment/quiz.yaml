@@ -7,7 +7,7 @@ questions:
     items:
       - "Tải các tệp lên một chỗ mới, rồi so digest của từng tệp"
       - "Ghi phiên bản cùng nguồn gốc vào registry"
-      - "Chạy cổng trên đúng digest đó"
+      - "Lấy digest của phiên bản đó từ registry, rồi chạy cổng trên đúng digest ấy"
       - "Chuyển alias canary, xác nhận mọi instance canary báo đúng digest rồi mới bắt đầu đếm lỗi"
       - "Chuyển alias production khi canary cho kết quả tốt"
       - "Xác nhận mọi instance báo digest mới, chờ bản mới ổn định, rồi mới gỡ bản cũ"

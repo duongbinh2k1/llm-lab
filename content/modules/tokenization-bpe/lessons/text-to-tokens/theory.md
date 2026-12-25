@@ -133,3 +133,11 @@ Bài tập viết phần dưới tầng mô hình của một tokenizer, chỉ d
 Test kiểm tra mã hóa và giải mã khớp codec của Python trên văn bản ngẫu nhiên và trên mọi biên độ dài, từng loại byte lỗi kèm vị trí, mọi điểm cắt của một câu tiếng Việt, các mục đã biết của bảng GPT-2, và so `pretokenize` với một regex tham chiếu dựng bằng `re` trên văn bản Unicode ngẫu nhiên.
 
 :::exercise utf8-and-pretokenize
+
+## Tóm tắt
+
+- Số byte và số code point của một chuỗi khác nhau; cắt chuỗi UTF-8 ở vị trí byte tùy ý có thể cắt đôi một chữ có dấu.
+- Cùng một chữ có nhiều dãy code point. Chuẩn hóa NFC một lần ở biên, giống nhau khi huấn luyện và khi phục vụ; NFKC làm mất thông tin.
+- Đơn vị cơ sở là byte, hay ký tự kèm byte fallback, thì không cần `<unk>`.
+- Từ vựng lớn hơn cho dãy ngắn hơn nhưng làm embedding, LM head và logits lớn theo $V$, và chỉ có ích cho ngôn ngữ mà dữ liệu huấn luyện tokenizer chứa đủ.
+- Bài 2 học cách ghép byte thành token; bài 3 dùng ranh giới ký tự khi stream.
