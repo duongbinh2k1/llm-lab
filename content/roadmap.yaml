@@ -334,7 +334,7 @@ phases:
         tag: CORE
         summary: Để mô hình làm được việc ngoài việc viết chữ, một cách kiểm soát được — lời gọi công cụ là văn bản mô hình viết và chương trình đọc, khuôn dạng trong hai chat template thật, parser chặt, kiểm tra tham số, constrained decoding bảo đảm gì, và loss không tính trên kết quả công cụ, đo trên một GPT nhỏ; rồi vòng lặp agent có ngân sách, quyền, xác nhận, retry với khóa idempotency và kết quả không rõ, lỗi cộng dồn, chi phí của lịch sử, văn bản không tin cậy, và đánh giá bằng trạng thái cuối, pass@k và pass^k.
         topics: [tool calling, function calling, JSON Schema, tool definitions and their token cost, chat template, Qwen2.5 and Llama 3.1 formats, call ids, parallel calls, strict parsing, duplicate keys, argument validation, errors as tool results, constrained decoding guarantees, tool-result loss mask, copying errors, length generalisation, untrusted tool output, Model Context Protocol, agent loop, state machine, stop conditions, budgets, permission allow-list, human confirmation, repeated calls, transient and permanent errors, idempotency key, unknown outcome, exponential backoff, full jitter, timeout, compounding errors, Jensen's inequality, step verification, quadratic history cost, prefix caching, result truncation, history compaction, indirect prompt injection, least privilege, data exfiltration, CaMeL, final-state evaluation, "pass@k", "pass^k", unbiased estimator, clustered intervals, cost per success, τ-bench, ReAct, multi-agent systems, training on trajectories]
-        project: Lớp gọi công cụ render hội thoại thành token với mask chỉ gồm phần mô hình phải học, parser chặt đọc theo token đặc biệt, bộ kiểm tra một tập con của JSON Schema, đúng một kết quả cho mỗi lời gọi và loss có mask; runtime agent sáu bước với mô hình, công cụ, đồng hồ và người xác nhận là tham số, có ngân sách, danh sách cho phép, chặn lần ghi lặp lại, xác nhận sau khi đọc văn bản lạ, retry cùng khóa idempotency và trạng thái `unknown`; ước lượng không chệch của pass@k và pass^k với sai số theo nhiệm vụ, xác suất hoàn thành chuỗi bước có kiểm tra và chi phí mỗi lần thành công.
+        project: Lớp gọi công cụ render hội thoại thành token với mask chỉ gồm phần mô hình phải học, parser chặt đọc theo token đặc biệt, bộ kiểm tra một tập con của JSON Schema, đúng một kết quả cho mỗi lời gọi và loss có mask; runtime agent sáu bước với mô hình, công cụ, đồng hồ và người xác nhận là tham số, có ngân sách, danh sách cho phép, chặn lần ghi lặp lại, xác nhận sau khi đọc văn bản lạ, retry cùng khóa idempotency và trạng thái unknown; ước lượng không chệch của pass@k và pass^k với sai số theo nhiệm vụ, xác suất hoàn thành chuỗi bước có kiểm tra và chi phí mỗi lần thành công.
         module: agents-tools
 
   - id: ai-engineering
@@ -358,6 +358,13 @@ phases:
   - id: gpu-performance
     title: "VI. GPU & Performance"
     sections:
+      - id: computer-architecture
+        title: "13.1 Kiến trúc máy tính cho kỹ sư LLM"
+        tag: CORE
+        summary: Phần máy chủ của một hệ thống LLM — pipeline, phụ thuộc dữ liệu và dự đoán nhánh; địa chỉ ảo, page table, TLB, page fault và huge page; rồi đường đi của dữ liệu từ RAM qua PCIe tới GPU, với NUMA, bộ nhớ pinned, DMA, stream và cách chép batch sau trong lúc GPU tính batch hiện tại.
+        topics: [CPU pipeline, out-of-order execution, branch prediction, store forwarding, virtual memory, page table, TLB, page fault, huge page, NUMA, DMA, pinned memory, PCIe, non-blocking copy, CUDA stream, event, prefetch]
+        project: "Mô phỏng page table bốn tầng với hai cỡ trang và TLB thay thế theo LRU bằng C++; công cụ lập kế hoạch chép giữa RAM và GPU: tốc độ link, khớp chi phí cố định và băng thông, trạm trung chuyển, gộp tensor nhỏ và lịch chép chồng lên phép tính."
+        module: computer-architecture
       - id: gpu-architecture
         title: "13. GPU Architecture"
         tag: CORE

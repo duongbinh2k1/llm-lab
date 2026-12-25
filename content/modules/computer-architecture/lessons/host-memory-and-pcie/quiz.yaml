@@ -1,0 +1,105 @@
+questions:
+  - id: link-line-rate
+    type: numeric
+    prompt: >-
+      Một SSD NVMe nối bằng PCIe thế hệ 5, 4 làn. Tốc độ đường truyền một chiều sau mã hóa 128b/130b là bao nhiêu
+      GB/s? (làm tròn hai chữ số thập phân)
+    answer: 15.75
+    unit: GB/s
+    tolerance_pct: 0.5
+    explanation: >-
+      32 × 4 × 128/130 / 8 = 15,75 GB/s, bằng một link thế hệ 4 có 8 làn: thế hệ sau nhanh gấp đôi trên mỗi làn. Quên
+      mã hóa cho 16; quên chia 8 thì ra Gb/s chứ không phải GB/s.
+
+  - id: read-nvidia-smi
+    type: single
+    prompt: >-
+      Trên một máy khác cũng dùng RTX 5060 Ti, trong lúc đang chép một tensor lớn, nvidia-smi -q báo Device Max 5,
+      Host Max 4, Current 4; Link Width Max 16x, Current 4x. Kết luận nào đúng?
+    options:
+      - "Link chạy ở 7,88 GB/s; 4 làn ít hơn 8 làn mà card này dùng được, nên kiểm tra khe cắm và BIOS"
+      - "Link chạy ở 31,51 GB/s, vì card hỗ trợ tới 16 làn thế hệ 4"
+      - "Link chạy ở 15,75 GB/s, vì card thế hệ 5 bù lại số làn bị thiếu"
+      - "Chưa kết luận được, vì driver luôn hạ số làn khi đang chép"
+    answer: 0
+    explanation: >-
+      Hai dòng Current cho biết link đang dùng: 16 × 4 × 128/130 / 8 = 7,88 GB/s. Máy chủ chỉ có thế hệ 4 nên card thế
+      hệ 5 cũng chạy ở thế hệ 4. Trên RTX 5060 Ti, độ rộng bình thường là 8 làn, nên 4 làn nghĩa là khe cắm hay cấu
+      hình bo mạch đang giới hạn. Việc hạ mức để tiết kiệm điện xảy ra khi GPU rảnh, không phải khi đang chép.
+
+  - id: staging-rate
+    type: numeric
+    prompt: >-
+      CPU chép từ bộ nhớ pageable sang vùng pinned ở 20 GB/s, link chuyển được 12 GB/s. Chỉ có một vùng trung chuyển,
+      nên hai việc không bao giờ chồng nhau. Bỏ qua chi phí cố định, bản chép lớn đạt bao nhiêu GB/s?
+    answer: 7.5
+    unit: GB/s
+    tolerance_pct: 1
+    explanation: >-
+      Mỗi GB tốn 1/20 + 1/12 giây, nên tốc độ là 1 / (1/20 + 1/12) = 7,5 GB/s. Có hai vùng và hai việc chồng nhau hoàn
+      toàn thì tốc độ tới gần min(20, 12) = 12 GB/s. Trung bình cộng 16 GB/s là sai: phải cộng thời gian, không cộng
+      tốc độ.
+
+  - id: transfer-order
+    type: ordering
+    prompt: >-
+      Xếp theo thứ tự các việc xảy ra với một chunk khi chép từ bộ nhớ pageable sang GPU qua một vùng trung chuyển
+      pinned.
+    items:
+      - "Chờ bản chép trước đang dùng vùng trung chuyển này xong"
+      - "CPU đọc chunk từ bộ nhớ pageable, chạm trang nào chưa có khung thì gây page fault"
+      - "CPU đã ghi xong chunk vào vùng pinned"
+      - "Lệnh chép được gửi tới copy engine của GPU"
+      - "Copy engine đọc vùng pinned qua PCIe bằng DMA"
+      - "Copy engine đọc xong chunk, và vùng trung chuyển được dùng lại"
+    explanation: >-
+      Page fault xảy ra khi CPU đọc vùng pageable, nơi kernel xử lý được; copy engine chỉ thấy vùng pinned, nơi không
+      thể có fault. Dùng lại vùng trung chuyển khi copy engine chưa đọc xong thì GPU nhận nhầm dữ liệu của chunk sau;
+      phần non_blocking ở dưới cho thấy lỗi đó.
+
+  - id: pinned-why
+    type: multi
+    prompt: Những phát biểu nào đúng về bộ nhớ pinned?
+    options:
+      - "Copy engine dùng địa chỉ vật lý, nên khung của trang phải đứng yên suốt lúc chép"
+      - "Từ bộ nhớ pageable, dữ liệu phải qua thêm một lần chép vào vùng pinned"
+      - "Gọi x.pin_memory() ngay trước mỗi lần x.to('cuda') làm việc chép nhanh hơn"
+      - "Càng pin nhiều RAM thì máy càng nhanh, vì trang không bao giờ bị đưa ra swap"
+      - "Pin làm tăng tốc độ đường truyền của link PCIe"
+    answer: [0, 1]
+    explanation: >-
+      Hai phát biểu đầu là lý do bộ nhớ pinned tồn tại. Pin một tensor mới 256 MiB tốn 86 ms cho một bản chép khoảng
+      21 ms, nên pin cho một lần dùng thì lỗ. Pin nhiều quá lấy mất RAM mà kernel dùng được cho việc khác. Tốc độ của
+      dây không đổi; pinned chỉ bỏ đi trạm trung chuyển để tới gần tốc độ đó.
+
+  - id: small-copies
+    type: numeric
+    prompt: >-
+      α = 40 µs, băng thông 13 GB/s. Một checkpoint nhỏ có 500 tensor, mỗi tensor 16 384 byte. Chép từng tensor một,
+      chờ từng lần, mất tổng cộng bao nhiêu mili giây?
+    answer: 20.63
+    unit: ms
+    tolerance_pct: 1
+    explanation: >-
+      500 × 40 µs = 20 ms chi phí cố định, cộng 8 192 000 byte / 13 GB/s = 0,63 ms truyền thật. Gộp vào một vùng
+      pinned rồi chép một lần chỉ tốn 0,04 + 0,63 = 0,67 ms, nhanh hơn khoảng 30 lần. CPU còn phải gộp:
+      8 MB ở 5–16 GB/s mất thêm 0,5–1,6 ms, nên tính cả việc đó thì vẫn nhanh hơn 8 lần trở lên.
+
+  - id: non-blocking-bug
+    type: single
+    prompt: >-
+      Vòng lặp nạp dữ liệu dùng một vùng pinned `buf`: đổ batch vào `buf`, gọi `gpu[i].copy_(buf, non_blocking=True)`,
+      rồi quay lại đổ batch kế tiếp. Loss thỉnh thoảng nhảy vọt, không có exception. Cách sửa nào đúng và vẫn cho phép
+      chép chồng lên tính?
+    options:
+      - "Dùng hai vùng pinned thay phiên, và chờ event của bản chép trước trên một vùng trước khi đổ lại vùng đó"
+      - "Dùng hai vùng pinned thay phiên, không cần chờ vì bản chép trước luôn xong khi vùng được dùng lại"
+      - "Bỏ pin buf, giữ non_blocking=True, vì bộ nhớ pageable không có lỗi này"
+      - "Gọi torch.cuda.empty_cache() sau mỗi lần copy_ để driver chờ bản chép xong"
+    answer: 0
+    explanation: >-
+      CPU đang ghi đè vùng mà copy engine chưa đọc xong. Hai vùng tạo ra thời gian để chồng, event bảo đảm không ghi
+      quá sớm; muốn chồng lên tính thì bản chép còn phải nằm ở một stream riêng, như phần sau.
+      Thiếu event thì lỗi chỉ hiếm hơn, và trở lại khi GPU bận. Nguồn pageable thì đúng, nhưng lời gọi chờ
+      trọn bản chép nên không còn gì chồng lên nhau. empty_cache trả khối nhớ thừa cho driver, không phải cách đồng bộ
+      một bản chép.

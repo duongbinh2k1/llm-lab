@@ -1,0 +1,11 @@
+id: host-memory-and-pcie
+title: Bộ nhớ máy chủ và PCIe
+summary: "Chép m byte giữa RAM và GPU mất bao lâu, và điều gì quyết định. Suy ra tốc độ của một link PCIe từ thế hệ và số làn, đọc đúng nvidia-smi; vì sao copy engine cần bộ nhớ pinned, mô hình trạm trung chuyển của bộ nhớ pageable; chi phí cố định của mỗi lần chép và vì sao phải gộp; lỗi của non_blocking; chép trong lúc GPU tính; và NUMA. Các số đo lấy trên một RTX 5060 Ti chạy ở PCIe Gen 4 x8."
+estimated_minutes: 120
+objectives:
+  - Tính tốc độ đường truyền và trần dữ liệu của một link PCIe, và tìm ra link mà một máy thật sự dùng.
+  - Giải thích vì sao DMA cần bộ nhớ pinned, và khi nào pin làm chậm hơn.
+  - Khớp mô hình chi phí cố định cộng băng thông từ số đo, và dùng nó để quyết định gộp hay chép riêng.
+  - Dùng non_blocking mà không đọc hay ghi một vùng đang được chép.
+  - Lập lịch chép trong lúc GPU tính, và tính thời gian GPU phải chờ.
+exercises: [transfer-planner]

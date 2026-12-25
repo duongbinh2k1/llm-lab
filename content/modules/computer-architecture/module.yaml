@@ -1,0 +1,14 @@
+id: computer-architecture
+title: Kiến trúc máy tính cho kỹ sư LLM
+summary: "Phần máy chủ của mọi hệ thống LLM: CPU chồng các lệnh lên nhau ra sao và khi nào phải chờ, địa chỉ ảo được dịch thế nào và giá của việc đó, rồi đường đi của dữ liệu từ RAM qua PCIe tới GPU. Hầu hết các cơ chế có một công thức tính tay được và một phép đo trên máy thật. Hai bài tập: mô phỏng page table với TLB bằng C++, và lập kế hoạch chép giữa RAM và GPU bằng Python."
+section: computer-architecture
+tag: CORE
+estimated_hours: 4
+prerequisites: [linux-shell, complexity-data-structures, cpp-memory, numpy-arrays, pytorch-training]
+lessons: [cpu-pipeline-and-virtual-memory, host-memory-and-pcie]
+milestones:
+  - Viết một page table bốn tầng với hai cỡ trang và một TLB thay thế theo LRU, và dự đoán chính xác số lần trượt, số lần đọc khi walk và số page fault của một mẫu truy cập.
+  - Tính tầm với của TLB và số bảng mà một vùng nhớ cần, và giải thích vì sao huge page giảm cả hai chi phí.
+  - Tính tốc độ một link PCIe từ thế hệ và số làn, và khớp chi phí cố định cùng băng thông từ số đo.
+  - Dự đoán thời gian chép qua trạm trung chuyển, và gộp nhiều tensor nhỏ thành ít bản chép nhất theo thứ tự.
+  - Lập lịch chép dữ liệu của bước sau trong lúc GPU tính bước hiện tại, và tính thời gian GPU phải chờ.

@@ -1,0 +1,11 @@
+id: cpu-pipeline-and-virtual-memory
+title: Pipeline của CPU và bộ nhớ ảo
+summary: "Vì sao cùng số lệnh và số byte mà thời gian khác nhau cả chục lần, khi cache không phải nguyên nhân. Pipeline và out-of-order, cận dưới từ chuỗi phụ thuộc và số đơn vị tính, giá của một lần đoán nhánh sai; rồi địa chỉ ảo, page table bốn tầng, TLB và tầm với của nó, page fault khi chạm lần đầu, huge page, và cùng ý đó trong KV cache chia khối. Hầu hết các cơ chế có một công thức và một phép đo."
+estimated_minutes: 120
+objectives:
+  - Tính cận dưới số chu kỳ của một vòng lặp từ chuỗi phụ thuộc và số đơn vị tính.
+  - Ước lượng chi phí của một nhánh từ tỉ lệ đoán sai, và biết nhánh nào đáng viết lại.
+  - Dịch tay một địa chỉ ảo qua page table bốn tầng, và đếm số bảng một vùng nhớ cần.
+  - Tính tầm với của TLB với trang 4 KiB và 2 MiB, và nhận ra mẫu truy cập làm nó trượt.
+  - Phân biệt TLB trượt, minor fault và major fault, và biết khi nào nên chạm bộ nhớ trước hay dùng huge page.
+exercises: [tlb-simulator]

@@ -1,0 +1,44 @@
+id: tlb-simulator
+title: Page table, TLB và page fault đếm được
+kind: implement
+runner: cpp
+entry: main.cpp
+timeout_s: 60
+flags: ["-fsanitize=address,undefined", -fno-sanitize-recover=all, -fno-omit-frame-pointer, -g]
+files: [mmu.hpp]
+instructions: |
+  `mmu.hpp` mô phỏng việc dịch địa chỉ của một tiến trình x86-64: page table bốn tầng, một TLB, và một `Mmu` cấp trang
+  khi địa chỉ được chạm lần đầu. Không có gì được đo bằng đồng hồ, chỉ đếm. Có sẵn và đúng: các struct, các hằng số,
+  các hàm tạo, `Tlb::set_of`, `Mmu::translate`, `leaf_level` và các hàm đọc. Viết sáu hàm có `TODO`; chú thích trên
+  mỗi hàm là đặc tả đầy đủ.
+
+  - `split(vaddr)`: bốn chỉ số 9 bit (`index[0]` là của bảng gốc) và offset 12 bit. `std::out_of_range` khi
+    `vaddr >= kUserEnd` ($2^{47}$, hết nửa dành cho người dùng).
+  - `PageTable::map(vaddr, paddr, size)`: tạo các bảng còn thiếu rồi ghi trang. Trang 4 KiB là một mục ở tầng 3, trang
+    2 MiB là một mục ở tầng 2. `std::out_of_range` nếu `vaddr` ngoài vùng; `std::invalid_argument` nếu `vaddr` hay
+    `paddr` không là bội của cỡ trang; `std::logic_error` nếu một phần của trang đã được ánh xạ, bằng trang cỡ nào
+    cũng vậy. Lần gọi ném lỗi không được thay đổi gì, kể cả `table_pages()`.
+  - `PageTable::walk(vaddr)`: đi từ gốc xuống. Trả về địa chỉ đầu, địa chỉ vật lý đầu và cỡ của trang, cùng số mục đã
+    đọc: 4 với trang 4 KiB, 3 với trang 2 MiB. Gặp mục trống thì dừng, tính cả mục đó, và `mapping` rỗng. Khung vật lý
+    0 là một khung hợp lệ.
+  - `Tlb::lookup(vaddr)`: tìm trang chứa `vaddr`, ở cả hai cỡ; tìm thấy thì trang đó thành mục mới dùng nhất của set.
+  - `Tlb::insert(mapping)`: thêm vào làm mục mới dùng nhất. Trang đã có trong TLB thì được thay, không lưu hai lần và
+    không đẩy trang khác ra; nếu không và set đã đủ `ways` mục thì bỏ mục lâu nhất chưa dùng.
+  - `Mmu::access(vaddr)`: hỏi TLB; trượt thì walk; chưa có trang thì đếm một page fault, ánh xạ khung kế tiếp (fault
+    thứ k, đếm từ 0, nhận khung k, tức địa chỉ vật lý k × cỡ trang) rồi walk **lần nữa**, như lệnh được chạy lại.
+    `walk_reads` cộng số mục đọc của mọi lần walk. Mỗi lần truy cập là đúng một hit hoặc một miss. Địa chỉ ngoài vùng:
+    `std::out_of_range`, không đếm gì.
+
+  Test và chương trình chạy được biên dịch với AddressSanitizer và UndefinedBehaviorSanitizer; mỗi test chạy trong một
+  tiến trình con riêng. Run đi qua 64 MiB theo hai kiểu, với trang 4 KiB và 2 MiB, rồi in số lần trượt TLB, số mục đã
+  đọc và số page fault.
+hints:
+  - "split: bỏ 12 bit thấp trước, rồi lấy từng 9 bit từ dưới lên bằng % 512 và / 512; bit thấp nhất thuộc index[3]."
+  - "map: đi qua các tầng phía trên tầng lá, tầng nào thiếu bảng thì tạo và tăng tables_. Khi đã phải tạo một bảng thì
+    phía dưới toàn là mục trống, nên mọi xung đột đều lộ ra trước lần tạo đầu tiên."
+  - "walk: với trang 2 MiB, địa chỉ đầu là vaddr - vaddr % bytes(size). Đừng dùng giá trị 0 để báo mục trống;
+    entry.page là một std::optional."
+  - "Tlb: giữ mỗi set theo thứ tự từ lâu nhất tới mới nhất. Dùng một mục nghĩa là xóa nó khỏi chỗ cũ rồi push_back;
+    nạn nhân luôn là phần tử đầu."
+  - "access: lần chạm đầu tiên vào một page table trống đọc 1 mục (thất bại ở gốc) rồi 4 mục (sau khi ánh xạ), tổng
+    cộng 5. Kiểm tra địa chỉ trước khi tăng accesses."

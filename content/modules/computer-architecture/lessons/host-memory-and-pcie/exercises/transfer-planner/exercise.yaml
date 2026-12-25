@@ -1,0 +1,49 @@
+id: transfer-planner
+title: Lập kế hoạch chép giữa RAM và GPU
+kind: implement
+runner: python
+timeout_s: 30
+instructions: |
+  Hoàn thành `transfer.py` bằng thư viện chuẩn và NumPy. Có sẵn và đúng: các hằng số, các dataclass `Link`, `Batch`,
+  `StepTimes` và hàm `main`. Docstring của mỗi hàm là đặc tả đầy đủ. Thời gian tính bằng giây, cỡ bằng byte; không có
+  gì được đo hay chờ thật. Không sửa dữ liệu vào. Mọi trường hợp lỗi là `ValueError`.
+
+  **Đường truyền**
+  - `link_rate(generation, lanes)`: tốc độ đường truyền PCIe 3, 4, 5 sau mã hóa 128b/130b, một chiều, byte/s. Số làn
+    thuộc `LANE_COUNTS`.
+  - `payload_rate(line_rate, payload_bytes, header_bytes)`: phần còn lại cho dữ liệu khi mỗi gói thêm `header_bytes`.
+  - `copy_time(n_bytes, link)`: $\alpha + m/W_\text{link}$; 0 byte tốn 0 giây.
+  - `fit_link(sizes, seconds)`: tìm `Link` làm nhỏ nhất tổng bình phương sai số **tương đối**, với `alpha_s >= 0`.
+    Nghiệm không ràng buộc có `alpha_s` âm thì đáp án là nghiệm tốt nhất với `alpha_s = 0`, không phải chỉ cắt về 0.
+    Lỗi: hai danh sách khác độ dài, giá trị không hữu hạn hay không dương, chưa đủ hai cỡ khác nhau, thời gian không
+    tăng theo cỡ, kể cả khi mọi thời gian bằng nhau (kiểm tra riêng, vì làm tròn có thể cho độ dốc dương rất nhỏ).
+
+  **Trạm trung chuyển**
+  - `staged_copy_time(n_bytes, chunk_bytes, buffers, memcpy_bytes_per_s, link)`: chép bộ nhớ pageable qua một vòng
+    vùng nhớ pinned. Chunk i dùng vùng `i % buffers`. CPU đổ lần lượt từng chunk, và chỉ đổ vào một vùng sau khi đường
+    truyền đã gửi xong nội dung cũ của nó. Đường truyền gửi lần lượt, mỗi chunk sau khi được đổ xong, tốn
+    `copy_time(chunk, link)`. Chunk cuối có thể ngắn hơn. Trả về lúc chunk cuối gửi xong.
+
+  **Gộp tensor**
+  - `pack_tensors(sizes, alignment, capacity)`: giữ thứ tự; tensor kế tiếp bắt đầu ở bội nhỏ nhất của `alignment`
+    không nhỏ hơn chỗ kết thúc của tensor trước; chỉ mở `Batch` mới (từ offset 0) khi tensor vượt quá `capacity`.
+    `n_bytes` là chỗ kết thúc của tensor cuối, không thêm padding. `alignment` không nhất thiết là lũy thừa của 2.
+    Danh sách rỗng cho `[]`.
+
+  **Chép trước**
+  - `prefetch_timeline(copy_s, compute_s, buffers)`: mọi việc bắt đầu sớm nhất có thể. Các lần chép nối tiếp nhau, các
+    lần tính cũng vậy; tính i chờ chép i; chép i chờ tính `i - buffers` xong để dùng lại vùng nhớ của nó.
+  - `gpu_idle(steps)`: thời gian GPU không tính, từ 0 tới khi bước cuối xong.
+
+  Chạy `python transfer.py` để xem link Gen 4 x8 của máy đo, phép khớp từ số đo trong bài, 256 tensor nhỏ gộp thành
+  một lần chép, và 8 bước với một và hai vùng nhớ.
+files: [transfer.py]
+hints:
+  - "fit_link: chia mỗi phương trình alpha + m / W = t cho t thì vế phải thành 1; đó là bình phương tối thiểu thường
+    với hai cột 1/t và m/t. np.linalg.lstsq giải được; chia m cho giá trị lớn nhất trước để hai cột cùng cỡ."
+  - "fit_link, khi alpha âm: với một ẩn b, cực tiểu của tổng (b·x - 1)² là b = sum(x) / sum(x²), với x = m/t."
+  - "staged_copy_time: chỉ cần nhớ ba thứ: lúc CPU rảnh, lúc đường truyền rảnh, và lúc từng vùng pinned rảnh. Mỗi việc
+    bắt đầu ở max của những thứ nó chờ."
+  - "pack_tensors: làm tròn lên bội của a bằng số nguyên là -(-x // a) * a; phép & chỉ đúng với lũy thừa của 2."
+  - "prefetch_timeline: khi i < buffers thì còn vùng nhớ trống, không phải chờ bước nào. Với buffers = 1, mỗi lần chép
+    chờ lần tính ngay trước nó."

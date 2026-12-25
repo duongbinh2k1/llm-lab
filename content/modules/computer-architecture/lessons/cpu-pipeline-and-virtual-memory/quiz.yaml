@@ -1,0 +1,113 @@
+questions:
+  - id: pipeline-cycles
+    type: numeric
+    prompt: >-
+      Một pipeline 14 tầng, mỗi tầng một chu kỳ, mỗi chu kỳ nhận được một lệnh, không lệnh nào phải chờ. Chạy 500 lệnh
+      mất bao nhiêu chu kỳ?
+    answer: 513
+    unit: chu kỳ
+    tolerance_pct: 0
+    explanation: >-
+      Lệnh đầu xong sau 14 chu kỳ, 499 lệnh còn lại mỗi chu kỳ xong một lệnh: 14 + 499 = 513. Trả lời 7 000 là đã chờ
+      mỗi lệnh xong hẳn rồi mới bắt đầu lệnh sau, tức không có pipeline.
+
+  - id: accumulators
+    type: single
+    prompt: >-
+      Một phép cộng có độ trễ 4 chu kỳ khi nối tiếp nhau, CPU có 2 đơn vị cộng. Vòng lặp cộng một mảng dài (nằm trong
+      L1) đang dùng 4 biến cộng dồn. Đổi sang 16 biến thì cận dưới của thời gian thay đổi thế nào?
+    options:
+      - "Giảm còn một nửa: từ 1 chu kỳ mỗi phép xuống 0,5"
+      - "Giảm còn một phần tư: từ 1 chu kỳ mỗi phép xuống 0,25"
+      - "Không đổi, vì 4 biến đã làm đầy cả hai đơn vị cộng"
+      - "Không đổi, vì số phép cộng phải làm vẫn như cũ"
+    answer: 0
+    explanation: >-
+      Cận dưới mỗi phép là max(4/A, 1/2). Với A = 4 nó là 1, do chuỗi phụ thuộc. Với A = 16, chuỗi chỉ đòi 0,25 nhưng
+      hai đơn vị cộng đòi 0,5, nên cận dưới là 0,5. Phương án hai quên giới hạn của số đơn vị. Muốn đầy cả hai đơn vị
+      cần A = 4 × 2 = 8 biến. Số phép không đổi, nhưng thời gian không chỉ phụ thuộc số phép.
+
+  - id: branch-cost
+    type: numeric
+    prompt: >-
+      Vòng lặp trên 2 triệu token có một nhánh đi theo hướng hiếm gặp ở 15 % số token, không theo quy luật nào. Bộ
+      đoán nhánh luôn đoán hướng hay gặp, và mỗi lần sai tốn 8 ns. Việc đoán sai thêm bao nhiêu mili giây vào cả vòng
+      lặp?
+    answer: 2.4
+    unit: ms
+    tolerance_pct: 1
+    explanation: >-
+      Tỉ lệ sai là 15 %, nên có 300 000 lần sai, mỗi lần 8 ns: 2,4 ms, hay trung bình 1,2 ns mỗi token. Hai hướng cân
+      bằng hơn thì chi phí này còn tăng, cao nhất ở 50 %.
+
+  - id: split-address
+    type: matching
+    prompt: >-
+      Địa chỉ ảo 48 bit, page table bốn tầng, trang 4 KiB. Ghép mỗi nhóm bit (đánh số từ 0 ở bit thấp nhất) với việc
+      nó làm.
+    pairs:
+      - left: "Bit 0 đến 11"
+        right: "Vị trí của byte trong trang 4 KiB, giữ nguyên khi dịch"
+      - left: "Bit 12 đến 20"
+        right: "Chọn mục ở tầng cuối, mục ghi khung 4 KiB; với trang 2 MiB thì nhập vào offset"
+      - left: "Bit 21 đến 29"
+        right: "Chọn mục có thể trỏ tới một bảng tầng cuối hoặc thẳng tới một khung 2 MiB"
+      - left: "Bit 39 đến 47"
+        right: "Chọn mục trong bảng gốc, lần đọc đầu tiên của một page walk"
+    explanation: >-
+      Walk đi từ bit cao xuống bit thấp: 39–47, 30–38, 21–29, 12–20, rồi ghép 12 bit offset. Với trang 2 MiB, walk
+      dừng ở mục chọn bởi bit 21–29, và 9 bit kế tiếp cùng 12 bit cuối làm thành offset 21 bit.
+
+  - id: tlb-reach
+    type: numeric
+    prompt: >-
+      Một TLB có 1 536 mục, mỗi mục giữ được một trang 4 KiB hoặc một trang 2 MiB. Khi mọi mục đều là trang 2 MiB, tầm
+      với của nó là bao nhiêu GiB?
+    answer: 3
+    unit: GiB
+    tolerance_pct: 1
+    explanation: >-
+      1 536 × 2 MiB = 3 072 MiB = 3 GiB. Với trang 4 KiB cùng TLB đó chỉ phủ 6 MiB, ít hơn 512 lần. Tầm với nói vùng
+      nhớ nào truy cập được mà không phải walk; nó không nói dữ liệu có nằm trong cache hay không.
+
+  - id: lru-output
+    type: code_output
+    prompt: >-
+      Một TLB hai mục, thay thế theo LRU, được mô phỏng bằng một list từ cũ nhất tới mới nhất. Đoạn code sau in ra gì?
+    code: |
+      def run(pages, entries):
+          tlb, misses = [], 0
+          for page in pages:
+              if page in tlb:
+                  tlb.remove(page)
+              else:
+                  misses += 1
+                  if len(tlb) == entries:
+                      tlb.pop(0)
+              tlb.append(page)
+          return misses, tlb
+
+      print(run([1, 2, 1, 3, 2], 2))
+      print(run([1, 2, 3] * 3, 2))
+      print(run([1, 2, 3] * 3, 3))
+    answers:
+      - "(4, [3, 2])\n(9, [2, 3])\n(3, [1, 2, 3])"
+    explanation: >-
+      Dòng đầu: 1 và 2 trượt, 1 trúng nên thành mới nhất, 3 đẩy 2 ra, rồi 2 lại trượt và đẩy 1. Dòng hai: vòng qua ba
+      trang với hai mục, mỗi trang bị đẩy ra ngay trước khi cần lại, nên trượt cả 9 lần. Thêm đúng một mục thì chỉ còn
+      ba lần trượt đầu tiên.
+
+  - id: fault-or-miss
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "Một lần TLB trượt có thể được phần cứng xử lý xong mà kernel không hề chạy"
+      - "Sau khi malloc 8 GiB thành công, RAM trống của máy giảm ngay 8 GiB"
+      - "Lần ghi đầu tiên vào một trang vừa xin gây một minor fault, dù RAM còn trống nhiều"
+      - "Đổi sang trang 2 MiB thì chạm 1 GiB lần đầu nhanh hơn 512 lần, vì số fault giảm 512 lần"
+      - "Mỗi page fault là dấu hiệu chương trình truy cập một địa chỉ sai"
+    answer: [0, 2]
+    explanation: >-
+      Trên x86-64, phần cứng tự walk khi TLB trượt; kernel chỉ vào cuộc khi walk không thấy trang. malloc cho địa chỉ,
+      khung chỉ được cấp khi chạm. Số fault giảm 512 lần nhưng bài đo được khoảng 3 lần về thời gian, vì vẫn phải xóa
+      1 GiB về 0. Fault ở địa chỉ hợp lệ là cách cấp phát bình thường; chỉ địa chỉ hay quyền sai mới thành SIGSEGV.
