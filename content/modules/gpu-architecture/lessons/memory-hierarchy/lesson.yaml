@@ -1,0 +1,18 @@
+id: memory-hierarchy
+title: Phân cấp bộ nhớ GPU và gộp truy cập
+summary: >-
+  Dữ liệu của một GPU nằm được ở đâu, mỗi nơi nhanh chậm ra sao, và một lần đọc thật sự chuyển bao nhiêu byte. Bốn tầng
+  từ thanh ghi tới bộ nhớ chính, với độ trễ 34 chu kỳ ở shared memory, 44 ở L1, 341 ở L2 và 871 ở bộ nhớ chính, băng
+  thông 2 TB/s ở L2 và 0,43 TB/s ở bộ nhớ chính, đo trên RTX 5060 Ti; băng thông suy ra từ số
+  chân và tốc độ mỗi chân cho HBM3 của H100 và GDDR7, và phần thật sự đạt được; gộp
+  truy cập của một warp thành các giao dịch 32 byte, với băng thông có ích giảm từ 413 xuống 53 GB/s khi bước nhảy đi từ
+  1 lên 8 số FP32; số giao dịch phải đang bay để lấp đầy băng thông; tile trong shared memory; và cách bố trí dữ liệu
+  AoS, SoA và KV cache.
+estimated_minutes: 100
+objectives:
+  - Nêu kích thước, phạm vi và độ trễ của từng tầng bộ nhớ, và đoán dữ liệu của một kernel nằm ở tầng nào.
+  - Tính băng thông bộ nhớ từ độ rộng bus và tốc độ mỗi chân, và biết phần nào của nó đạt được.
+  - Đếm số giao dịch 32 byte của một truy cập và tính hiệu suất theo bước nhảy, căn lề và cách bố trí.
+  - Tính số byte phải đang bay để dùng hết băng thông ở một độ trễ cho trước.
+  - Giải thích vì sao kernel tốt làm việc theo tile và bố trí tensor theo thứ tự đọc.
+exercises: [coalescing-counter]

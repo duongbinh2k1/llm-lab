@@ -1,0 +1,49 @@
+id: caching-allocator
+title: Bộ cấp phát của PyTorch trên một GPU giả
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `caching_allocator.py` bằng thư viện chuẩn. Mô hình có một stream và các tùy chọn mặc định của PyTorch
+  2.16.0. Có sẵn và đúng: các hằng số, `OutOfMemory(segment_bytes, allocated, reserved)`, các frozen dataclass
+  `Allocation`, `Span`, `Segment` (có `size`, `is_idle`), `MemoryStats`; và trong `CachingAllocator`: `__init__`,
+  `segments()`, `stats()` và `malloc` (gọi `_best_fit`, rồi `_reserve` nếu không có chỗ, rồi `_occupy`). Một segment là
+  tuple các `Span` xếp theo `offset`, phủ kín segment; `Span.owner` là `id` của `Allocation` đang giữ nó, hoặc `None`
+  khi trống. Các dataclass là frozen: tạo tuple và segment mới, không sửa cái cũ.
+
+  - `round_size(size)`: bội của 512 nhỏ nhất không nhỏ hơn `size`. `ValueError` khi `size < 1`.
+  - `segment_size(rounded)`: số byte xin từ GPU cho một yêu cầu đã làm tròn: 2 MiB nếu `rounded` không quá 1 MiB; 20 MiB
+    nếu nhỏ hơn 10 MiB; ngược lại là `rounded` làm tròn lên bội của 2 MiB.
+  - `_best_fit(rounded)`: `(id của segment, chỉ số của span)` của span trống nhỏ nhất còn đủ chỗ, hoặc `None`. Yêu cầu
+    không quá 1 MiB chỉ tìm trong segment có `is_small`, yêu cầu lớn hơn chỉ tìm trong các segment còn lại. Bằng nhau
+    thì chọn segment cũ hơn (`id` nhỏ hơn), rồi `offset` nhỏ hơn.
+  - `_reserve(rounded)`: thêm một segment mới gồm một span trống và trả về `id` của nó; `id` tăng dần từ 0
+    (`_next_segment`). Nếu tổng reserved cộng segment mới vượt `_capacity`: tăng `_num_retries`, gọi `empty_cache()`,
+    kiểm tra lại, và nếu vẫn vượt thì ném `OutOfMemory` với allocated và reserved **sau khi** đã dọn. Vừa đúng
+    `_capacity` là được.
+  - `_occupy(segment_id, index, rounded)`: giao span trống đó cho một `Allocation` mới (`id` tăng dần từ 0,
+    `_next_allocation`), ghi vào `_live` và trả về nó. Phần dư được cắt thành một span trống nằm sau, khi nó từ 512 byte
+    trở lên (segment nhỏ) hoặc **lớn hơn** 1 MiB (segment lớn); nếu không cắt, allocation nhận cả span và `size` là kích
+    thước cả span.
+  - `free(allocation)`: trả span lại, gộp với span trống liền kề ở cả hai bên trong cùng segment. Segment vẫn được giữ.
+    `ValueError` nếu `allocation` không còn sống, kể cả khi chỗ của nó đã giao cho một `Allocation` khác, hay khi nó chỉ
+    trùng `id` với một `Allocation` đang sống.
+  - `_merge_free(spans)`: cùng vùng phủ, nhưng không còn hai span trống nào liền nhau.
+  - `empty_cache()`: bỏ mọi segment `is_idle` của cả hai pool, trả về tổng số byte đã bỏ.
+
+  Test chạy lại bốn chuỗi lệnh đã ghi từ PyTorch 2.16.0 thật trên RTX 5060 Ti và so từng bước: allocated, reserved,
+  inactive split, số segment và số lần thử lại, theo đúng thứ tự đó trong thông báo lỗi. Ba chuỗi còn so chỗ đặt, viết
+  là `[a, offset]`: `a` là số thứ tự của yêu cầu đã làm segment đó được xin, `None` là yêu cầu bị OOM.
+
+  Chạy `python caching_allocator.py`: yêu cầu 950 MiB thất bại khi cache còn trống 1 050 MiB.
+files: [caching_allocator.py]
+hints:
+  - "Làm theo thứ tự round_size, segment_size, _reserve, _best_fit, _occupy, _merge_free, free, empty_cache. Sau
+    _occupy, malloc đã chạy được khi chưa có free."
+  - "_best_fit: gom các bộ (kích thước, id segment, chỉ số span) vào một danh sách rồi lấy min(...). Thứ tự so sánh của
+    tuple chính là quy tắc phân xử."
+  - "Hai điều kiện cắt không giống nhau: phần dư >= 512 byte ở segment nhỏ, > 1 MiB ở segment lớn. Dư đúng 1 MiB thì
+    không cắt."
+  - "Thay một span trong tuple: spans[:index] + (span mới, ...) + spans[index + 1:]. dataclasses.replace(segment,
+    spans=...) tạo segment mới."
+  - "free: so self._live.get(allocation.id) với chính allocation, vì hai Allocation ở cùng một chỗ có id khác nhau.
+    _merge_free chạy một lượt từ trái sang và nối vào phần tử cuối của danh sách kết quả."

@@ -1,0 +1,46 @@
+id: coalescing-counter
+title: Bộ đếm giao dịch bộ nhớ của GPU
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `gpu_memory.py` bằng NumPy và thư viện chuẩn. Có sẵn và đúng: các hằng số `WARP_SIZE = 32`,
+  `SEGMENT_BYTES = 32`, dataclass `AccessReport` (có `efficiency`) và hàm phụ `_checked_addresses(addresses,
+  access_bytes, segment_bytes)`. Hàm phụ trả về bản sao `int64` của các địa chỉ, và ném `ValueError` khi kích thước truy
+  cập không phải 1, 2, 4, 8 hay 16, không chia hết `segment_bytes`, hay khi địa chỉ âm, không 1 chiều hoặc không chia
+  hết cho kích thước truy cập. Mọi hàm nhận địa chỉ phải dùng nó. Không sửa dữ liệu vào.
+
+  - `warp_transactions(addresses, access_bytes, active=None, segment_bytes=32)`: số đoạn `segment_bytes` khác nhau mà
+    một lần đọc của **một warp** chạm tới (đoạn `s` gồm các byte từ `s * segment_bytes`). `addresses[i]` là địa chỉ byte
+    của luồng `i`. Luồng có `active[i]` sai không tham gia, nhưng địa chỉ của nó vẫn phải hợp lệ; `None` nghĩa là mọi
+    luồng tham gia. `ValueError` khi `active` không có đúng một cờ cho mỗi luồng.
+  - `coalescing(addresses, access_bytes, warp_size=32, segment_bytes=32)`: chia luồng thành các warp liền nhau (warp
+    cuối có thể thiếu); mỗi warp gộp riêng, hai warp không dùng chung giao dịch. Trả về
+    `AccessReport(transactions, moved_bytes, requested_bytes)`: tổng giao dịch, số đó nhân `segment_bytes`, và tổng qua
+    các warp của số byte **khác nhau** mà warp xin (hai luồng cùng warp đọc một địa chỉ chỉ tính một lần). `ValueError`
+    khi `warp_size < 1`.
+  - `field_addresses(layout, num_records, num_fields, field, field_bytes, base=0)`: mảng `int64` địa chỉ của trường
+    `field` trong bản ghi 0, 1, …, `num_records - 1`. `"aos"`: các trường của một bản ghi nằm liền nhau; `"soa"`: cùng
+    một trường của mọi bản ghi nằm liền nhau, trường 0 trước. `ValueError` khi `num_records < 0`, `field` ngoài
+    `[0, num_fields)`, `field_bytes < 1`, `base < 0` hay `layout` lạ.
+  - `lru_misses(line_ids, capacity_lines)`: số lần trượt của một cache giữ được `capacity_lines` cache line, line nào
+    cũng nằm được ở mọi chỗ, đầy thì đuổi line lâu nhất chưa dùng. `line_ids` có thể là generator. `ValueError` khi
+    `capacity_lines < 1`.
+  - `memory_bandwidth(bus_bits, gbit_per_pin)`: byte/s của một bus `bus_bits` chân dữ liệu, mỗi chân `gbit_per_pin`
+    Gbit/s ($10^9$ bit/s). `ValueError` khi `bus_bits < 1` hay `gbit_per_pin <= 0`.
+  - `transactions_in_flight(bandwidth, latency_s, transaction_bytes=32)`: số giao dịch phải đang bay để giữ `bandwidth`
+    byte/s (float). `ValueError` khi băng thông hay độ trễ không dương, hoặc `transaction_bytes < 1`.
+
+  Chạy `python gpu_memory.py`: bảng theo bước nhảy, AoS so với SoA, một lần quét vừa quá kích thước cache, và băng thông
+  của hai GPU.
+files: [gpu_memory.py]
+hints:
+  - "Đoạn của một địa chỉ là địa chỉ // segment_bytes. Vì địa chỉ chia hết cho kích thước truy cập và kích thước đó chia
+    hết segment_bytes, một truy cập không bao giờ nằm vắt qua hai đoạn."
+  - "warp_transactions: kiểm tra địa chỉ trước, lọc theo active, rồi np.unique(...).size. Mảng rỗng cho 0 mà không cần
+    nhánh riêng."
+  - "coalescing: cắt mảng theo warp_size, gọi warp_transactions cho từng warp rồi cộng. requested_bytes cũng dùng
+    np.unique theo từng warp, nhân access_bytes."
+  - "field_addresses: chỉ số phần tử là record * num_fields + field với AoS và field * num_records + record với SoA; địa
+    chỉ là base + chỉ số * field_bytes."
+  - "lru_misses: OrderedDict với move_to_end khi trúng và popitem(last=False) khi đầy. Đuổi trước khi thêm, và chỉ khi
+    trượt."

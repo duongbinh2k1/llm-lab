@@ -1,0 +1,18 @@
+id: gpu-memory-allocator
+title: "Cấp phát bộ nhớ GPU: caching allocator, phân mảnh và OOM"
+summary: >-
+  Vì sao một tensor 950 MiB không cấp phát được khi cache của PyTorch còn trống hơn 1 GiB. Vì sao PyTorch giữ lại bộ nhớ
+  đã xóa (1,7 µs so với 23 ms cho 1 GiB qua driver, đo trên RTX 5060 Ti); các quy tắc đọc từ mã nguồn PyTorch 2.16.0 rồi
+  kiểm lại trên GPU: làm tròn 512 byte, segment 2 MiB, 20 MiB hay bằng yêu cầu, best fit, cắt và gộp; phân mảnh và một
+  kịch bản OOM đi từng bước tới thông báo lỗi; thứ tự PyTorch thử trước khi báo OOM và vì sao empty_cache gọi lúc đó
+  không giúp gì; bốn cách sửa chạy trên cùng một kịch bản, trong đó có KV cache cấp phát một lần thay vì nối dài mỗi
+  token; và phần bộ nhớ nằm ngoài tầm nhìn của bộ cấp phát. Bài tập viết lại bộ cấp phát và chạy lại từng bước các chuỗi
+  lệnh ghi từ PyTorch thật.
+estimated_minutes: 100
+objectives:
+  - Dự đoán allocated và reserved sau một chuỗi cấp phát và giải phóng từ các quy tắc làm tròn, segment, best fit, cắt
+    và gộp.
+  - Phân biệt allocated, reserved, inactive split và số của nvidia-smi, và đọc được từng con số trong thông báo OOM.
+  - Giải thích một lỗi OOM do phân mảnh và chọn cách sửa theo nguyên nhân.
+  - Tính bộ nhớ đỉnh khi một tensor được nối dài, và giải thích vì sao engine phục vụ cấp phát KV cache một lần.
+exercises: [caching-allocator]

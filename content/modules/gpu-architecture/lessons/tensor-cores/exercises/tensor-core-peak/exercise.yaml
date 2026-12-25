@@ -1,0 +1,38 @@
+id: tensor-core-peak
+title: Đỉnh FLOP/s, TF32 và tile
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `peak_flops.py` bằng NumPy và thư viện chuẩn. Có sẵn và đúng: `Rate(flop_per_clock, clock_hz)` (FLOP một SM
+  làm xong mỗi chu kỳ trên ma trận dense, và xung nhịp mà con số đỉnh giả định), `GpuSpec(name, num_sms, rates,
+  bandwidth)` với `rates` là dict từ tên kiểu dữ liệu tới `Rate`, hai GPU của bài là `H100_SXM` và `RTX_5060_TI`, và hàm
+  phụ `_rate(spec, dtype)` ném `ValueError` khi GPU không có kiểu đó. Không sửa dữ liệu vào.
+
+  - `peak_flops(spec, dtype, clock_hz=None)`: số SM × FLOP mỗi chu kỳ × xung nhịp, FLOP/s. `clock_hz` thay cho xung nhịp
+    của `Rate` khi được truyền vào. `ValueError` khi xung nhịp không dương hay kiểu lạ.
+  - `machine_balance(spec, dtype)`: $R = F/W$, FLOP/byte.
+  - `flop_per_clock(printed_flops, num_sms, clock_hz, with_sparsity=False)`: đi ngược từ con số trên quảng cáo ra FLOP
+    **dense** mỗi chu kỳ mỗi SM. Con số "with sparsity" gấp đôi số dense. `ValueError` khi một trong ba số đầu không
+    dương.
+  - `share_of_peak(flop, seconds, spec, dtype, clock_hz=None)`: FLOP/s đo được chia cho đỉnh, đỉnh tính như ở
+    `peak_flops`. `ValueError` khi `flop < 0` hay `seconds <= 0`.
+  - `round_to_tf32(x)`: mảng `float32` cùng hình, mỗi giá trị FP32 làm tròn về giá trị TF32 gần nhất (10 bit định trị
+    thay vì 23), đúng giữa thì chọn định trị **chẵn**. Vượt giá trị TF32 lớn nhất thì thành vô cực cùng dấu. Số 0 giữ
+    dấu; vô cực và NaN giữ nguyên. Số dưới chuẩn (subnormal) theo cùng quy tắc: bỏ 13 bit cuối.
+  - `matmul_flops(m, k, n)`: `2 * m * k * n`. `ValueError` khi một kích thước nhỏ hơn 1.
+  - `tiled_matmul_flops(m, k, n, tile)`: FLOP khi mỗi chiều được đệm số 0 lên bội của phần tử tương ứng trong `tile`.
+    `ValueError` khi một kích thước ma trận hay tile nhỏ hơn 1.
+
+  Chạy `python peak_flops.py`: bảng đỉnh và $R$ của hai GPU, con số "759 AI TOPS" được giải mã, và phần FLOP thừa của
+  một phép nhân cỡ 4 097.
+files: [peak_flops.py]
+hints:
+  - "Mọi đỉnh trong bài là một phép nhân ba thừa số: 132 × 4 096 × 1,83 GHz = 989,4 TFLOP/s. share_of_peak có thể lớn
+    hơn 1 vì card chạy nhanh hơn xung nhịp ghi trên tờ thông số."
+  - "round_to_tf32: đọc FP32 như số nguyên bằng .view(np.uint32) trên một bản sao. TF32 giữ nguyên dấu và 8 bit số mũ,
+    chỉ bỏ 13 bit cuối của phần định trị."
+  - "Làm tròn về gần nhất, giữa thì về chẵn: cộng 2**12 - 1 và bit thấp nhất được giữ (bit 13, đếm từ 0), rồi xóa
+    13 bit cuối. Phép cộng tự nhớ sang số mũ, kể cả tới vô cực."
+  - "Chỉ làm tròn các giá trị hữu hạn: NaN có định trị khác 0, và cộng thêm có thể biến nó thành số khác. np.where chọn
+    giữa bit đã làm tròn và bit cũ."
+  - "Đệm lên bội của t: -(-n // t) * t."

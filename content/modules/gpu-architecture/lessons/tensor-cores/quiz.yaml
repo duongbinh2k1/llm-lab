@@ -1,0 +1,108 @@
+questions:
+  - id: peak-from-clock
+    type: numeric
+    prompt: >-
+      A100 SXM có 108 SM. Tensor core của nó làm 2 048 FLOP BF16 mỗi chu kỳ mỗi SM (dense) ở xung nhịp 1 410 MHz. Đỉnh
+      BF16 là bao nhiêu TFLOP/s?
+    answer: 312
+    tolerance_pct: 0.5
+    unit: TFLOP/s
+    explanation: >-
+      108 · 2 048 · 1,41 · 10^9 = 3,119 · 10^14, tức 312 TFLOP/s, đúng con số NVIDIA in cho A100. Quảng cáo cũng có con
+      số 624 cho cùng GPU: đó là bản with sparsity.
+
+  - id: sparse-or-dense
+    type: single
+    prompt: >-
+      Một bảng thông số ghi 3 958 TFLOP/s cho FP8 của H100 SXM, kèm chú thích "with sparsity". Bạn chạy một mô hình FP8
+      dense. Đỉnh cần dùng để tính hiệu suất là gì?
+    options:
+      - "1 979 TFLOP/s, vì con số in ra đếm cả các phép nhân với số 0 bị bỏ qua, gấp đôi phép tính thật"
+      - "3 958 TFLOP/s, vì tensor core tự tìm các số 0 trong mọi ma trận trọng số và bỏ qua chúng"
+      - "989,5 TFLOP/s, vì cộng dồn ở FP32 buộc FP8 phải chạy với tốc độ của BF16"
+      - "495 TFLOP/s, vì FP8 được đổi sang TF32 trước khi đi vào tensor core"
+    answer: 0
+    explanation: >-
+      Sparsity cần trọng số theo đúng mẫu 2:4 và phải được bật khi viết kernel; mô hình dense không có nó, nên đỉnh là
+      một nửa con số in ra. Cộng dồn FP32 đã nằm sẵn trong 8 192 FLOP mỗi chu kỳ của FP8: 132 · 8 192 · 1,83 GHz = 1
+      979. Còn 989,5 và 495 là đỉnh của BF16 và TF32.
+
+  - id: rate-by-dtype
+    type: matching
+    prompt: >-
+      Ghép mỗi kiểu với đỉnh dense của nó trên RTX 5060 Ti (36 SM, 2 572 MHz).
+    pairs:
+      - left: "FP32 trên các bộ thường"
+        right: "23,7 TFLOP/s: 256 FLOP mỗi chu kỳ mỗi SM, từ 128 bộ nhân-cộng"
+      - left: "BF16, cộng dồn FP32"
+        right: "47,4 TFLOP/s: 512 FLOP mỗi chu kỳ mỗi SM"
+      - left: "FP8, cộng dồn FP32"
+        right: "94,8 TFLOP/s: 1 024 FLOP mỗi chu kỳ mỗi SM"
+      - left: "FP4 theo quảng cáo, with sparsity"
+        right: "759 nghìn tỉ phép mỗi giây: 8 192 mỗi chu kỳ mỗi SM"
+    explanation: >-
+      Mỗi con số là 36 · 2,572 GHz = 92,6 · 10^9 nhân với FLOP mỗi chu kỳ. Con số cuối gấp 16 lần BF16: hai lần cho FP8,
+      hai lần cho cộng dồn hẹp hơn, hai lần cho FP4 và hai lần cho sparsity. TF32 không có trong danh sách vì trên GPU
+      này nó có cùng đỉnh với FP32.
+
+  - id: tf32-bits
+    type: code_output
+    prompt: >-
+      Hàm sau làm tròn một số về 10 bit định trị; `round` của Python làm tròn về số chẵn khi đúng giữa. Các số được viết
+      theo đơn vị cuối của TF32 trong khoảng [1, 2). Đoạn code in ra gì?
+    code: |
+      UNIT = 2.0 ** -10
+
+      def tf32(x):  # for 1 <= x < 2
+          return round(x / UNIT) * UNIT
+
+      for steps in (1.5, 2.5, 2.75, 3.25):
+          print((tf32(1 + steps * UNIT) - 1) / UNIT)
+    answers:
+      - "2.0\n2.0\n3.0\n3.0"
+    explanation: >-
+      1,5 và 2,5 nằm đúng giữa hai giá trị TF32 nên về số chẵn: cả hai thành 2 (1 024 + 1,5 và 1 024 + 2,5 về 1 026).
+      2,75 và 3,25 về số gần nhất là 3. Phần cứng làm đúng như vậy; cắt bỏ các bit thấp sẽ cho 1, 2, 2, 3.
+
+  - id: tf32-claims
+    type: multi
+    prompt: Những phát biểu nào về TF32 là đúng?
+    options:
+      - "Tensor vẫn chiếm 4 byte mỗi số; việc làm tròn chỉ xảy ra khi số đi vào tensor core"
+      - "Nó có tầm giá trị như FP32 vì giữ nguyên 8 bit số mũ"
+      - "Trên RTX 5060 Ti nó có đỉnh gấp 8 lần FP32, như trên H100"
+      - "PyTorch mặc định dùng nó cho phép nhân ma trận FP32"
+      - "Trong phép nhân 1 024 × 1 024 đo ở bài, sai số của nó nằm giữa FP32 và BF16"
+    answer: [0, 1, 4]
+    explanation: >-
+      TF32 là cách đọc đầu vào, không phải định dạng lưu trữ, nên không tiết kiệm bộ nhớ hay băng thông. Đỉnh TF32 và
+      FP32 của RTX 5060 Ti bằng nhau (23,7 TFLOP/s), và nó vẫn nhanh gấp 1,5 lần khi đo; trên H100 tỉ số đỉnh là 7,4.
+      PyTorch để tắt cho phép nhân ma trận tới khi bạn gọi set_float32_matmul_precision. Sai số đo được là 3,3e-7,
+      2,9e-4 và 2,9e-3.
+
+  - id: tile-padding
+    type: numeric
+    prompt: >-
+      Theo mô hình tile với t = 64 ở cả ba chiều, nhân ma trận (100, 128) với (128, 200) tốn gấp bao nhiêu lần FLOP cần
+      thiết? Hai chữ số thập phân.
+    answer: 1.64
+    tolerance_pct: 0.5
+    unit: lần
+    explanation: >-
+      100 đệm lên 128, 128 giữ nguyên, 200 đệm lên 256: (128 · 128 · 256) / (100 · 128 · 200) = 1,28 · 1 · 1,28 = 1,64.
+      Ở kích thước vài nghìn, cùng phép tính chỉ cho vài phần trăm. Mô hình này không giải thích được việc mất một nửa ở
+      kích thước lẻ.
+
+  - id: machine-balance
+    type: numeric
+    prompt: >-
+      GPU A100 80 GB có F = 312 TFLOP/s (BF16) và W = 2,04 TB/s. Nhân P token với một ma trận trọng số BF16 lớn làm P
+      FLOP cho mỗi byte trọng số đọc vào. Từ khoảng bao nhiêu token thì tensor core, chứ không phải bộ nhớ, giới hạn tốc
+      độ?
+    answer: 153
+    tolerance_pct: 1
+    unit: token
+    explanation: >-
+      R = 312 · 10^12 / (2,04 · 10^12) = 153 FLOP/byte, và cường độ của phép nhân là P FLOP/byte, nên hai thời gian bằng
+      nhau ở P = R = 153. Dưới đó, thêm token gần như miễn phí, như từ 1 lên 64 token trong bảng của RTX 5060 Ti (R =
+      106).

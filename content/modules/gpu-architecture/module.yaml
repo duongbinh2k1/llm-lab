@@ -1,0 +1,23 @@
+id: gpu-architecture
+title: Kiến trúc GPU
+summary: >-
+  Vì sao GPU nhanh, và vì sao kernel của bạn thường không nhanh như nó. SM, warp và luồng: giấu độ trễ bằng hàng chục
+  warp, rẽ nhánh và occupancy, với bảng đo của từng hiện tượng; bốn tầng bộ nhớ từ thanh ghi tới HBM và GDDR, gộp truy
+  cập thành giao dịch 32 byte và số byte phải đang bay; tensor core và đỉnh FLOP/s tính từ số SM và xung nhịp, kèm
+  sparsity, TF32 từng bit, và kích thước ma trận nào thật sự chậm; rồi bộ cấp phát của PyTorch theo mã nguồn 2.16.0:
+  segment, best fit, cắt, gộp, phân mảnh và cách đọc một lỗi OOM. Các con số của H100 lấy từ tài liệu, các con số của
+  RTX 5060 Ti được đo trên máy Lab.
+section: gpu-architecture
+tag: CORE
+estimated_hours: 7
+prerequisites: [cpp-memory, linear-algebra, numerical-computing, pytorch-training, attention-kv-cache,
+pretraining-scaling, computer-architecture]
+lessons: [sms-warps-threads, memory-hierarchy, tensor-cores, gpu-memory-allocator]
+milestones:
+  - Dự đoán chi phí của một nhánh, một vòng lặp và occupancy của một kernel trên H100 và RTX 5060 Ti, và chỉ ra giới hạn
+    nào đang chặn.
+  - Đếm số giao dịch 32 byte của một truy cập bộ nhớ và chọn cách bố trí dữ liệu không bỏ phí băng thông.
+  - Tính đỉnh FLOP/s dense và cân bằng máy của một GPU từ số SM, xung nhịp và băng thông, và giải mã một con số quảng
+    cáo.
+  - Viết lại bộ cấp phát CUDA của PyTorch khớp từng bước với bản thật, và dùng nó để giải thích một lỗi OOM do phân
+    mảnh.

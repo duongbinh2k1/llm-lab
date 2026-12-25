@@ -1,0 +1,47 @@
+id: warp-model
+title: Mô hình chi phí của một SM
+kind: implement
+runner: python
+instructions: |
+  Hoàn thành `warp_model.py` bằng NumPy và thư viện chuẩn. Có sẵn và đúng: `WARP_SIZE = 32`, các dataclass `WarpCost`
+  (có `efficiency`), `Kernel`, `Sm`, `Occupancy`, `Schedule` (có `utilization`) và hàm phụ `_split_into_warps(values,
+  warp_size)`. Hàm phụ này trả về danh sách mảng, mỗi mảng là một warp gồm các luồng liền nhau (warp cuối có thể ngắn
+  hơn), và ném `ValueError` khi dữ liệu không 1 chiều hay `warp_size < 1`. Không sửa dữ liệu vào.
+
+  - `branch_cost(path_of_thread, path_cycles, warp_size=32)`: `path_of_thread[i]` là số thứ tự đường của luồng `i`,
+    `path_cycles[j]` là số chu kỳ của đường `j`. Mỗi warp trả tổng `path_cycles` của các đường **khác nhau** mà luồng
+    của nó đi. Trả về `WarpCost(cycles, lane_cycles, useful)`: `cycles` cộng qua mọi warp; `lane_cycles = cycles *
+    warp_size`, kể cả khi warp cuối thiếu luồng; `useful` là tổng `path_cycles` của từng luồng. Không có luồng nào thì
+    cả ba bằng 0. `ValueError` khi có chu kỳ âm, hay một luồng đi đường không có trong `path_cycles` (kể cả số âm).
+  - `loop_cost(trip_counts, body_cycles, warp_size=32)`: luồng `i` lặp `trip_counts[i]` lượt, mỗi lượt `body_cycles`
+    chu kỳ; một warp chạy số lượt lớn nhất trong các luồng của nó. Trả về `WarpCost` theo cùng quy ước. `ValueError`
+    khi `body_cycles` hay một số lượt âm.
+  - `occupancy(kernel, sm)`: số warp mỗi block là `threads_per_block / 32` làm tròn lên; thanh ghi của một warp là
+    `registers_per_thread * 32` làm tròn lên bội của `sm.register_unit`. Số block là số nhỏ nhất trong bốn giới hạn:
+    `"warps"` (`max_warps`), `"blocks"` (`max_blocks`), `"registers"`, `"shared"` (`shared_bytes`, bỏ qua khi
+    block không dùng shared memory). Thanh ghi chia đều cho `sm.schedulers` nhóm và một warp nằm trọn trong một nhóm:
+    số warp đủ thanh ghi là `sm.schedulers` nhân số warp vừa một nhóm, rồi chia cho số warp mỗi block. Trả về
+    `Occupancy(blocks, warps, limiters)`; `limiters` là tuple tên **mọi** giới hạn bằng số nhỏ nhất, xếp theo bảng chữ
+    cái. Block không vừa SM cho `blocks = warps = 0`.
+  - `warps_to_saturate(latency, issue_per_cycle=1)`: số warp giấu hết độ trễ. `ValueError` khi một tham số nhỏ hơn 1.
+  - `simulate_scheduler(num_warps, latencies)`: một bộ lập lịch, phát tối đa một lệnh mỗi chu kỳ, bắt đầu từ chu kỳ 0.
+    Mọi warp chạy cùng chuỗi `len(latencies)` lệnh. Lệnh `i` phát ở chu kỳ `t` thì xong ở `t + latencies[i]`, và lệnh
+    `i + 1` của warp đó phát được từ chu kỳ ấy. Trong các warp phát được, chọn warp có lần phát gần nhất **xa nhất**;
+    warp chưa phát lần nào được coi là xa nhất; bằng nhau thì chọn số nhỏ hơn. Trả về `Schedule(cycles, issued)`:
+    `cycles` là lúc kết quả cuối cùng xong, `issued` là tổng số lệnh. `ValueError` khi `num_warps < 1`, `latencies` rỗng
+    hay có độ trễ nhỏ hơn 1.
+
+  Chạy `python warp_model.py`: hai cách xếp luồng qua bốn đường, occupancy của kernel trong bài, và phần chu kỳ có phát
+  lệnh khi số warp tăng.
+files: [warp_model.py]
+hints:
+  - "branch_cost: np.unique(warp) cho các đường khác nhau của một warp; dùng nó làm chỉ số vào mảng path_cycles rồi
+    cộng. useful dùng chính warp làm chỉ số, không qua np.unique."
+  - "Chỉ số âm trong NumPy không báo lỗi mà đọc từ cuối mảng, nên phải tự kiểm tra warp.min() < 0. Danh sách luồng rỗng
+    cho danh sách warp rỗng, nên min và max chỉ được gọi trong vòng lặp."
+  - "occupancy: gom bốn giới hạn vào một dict tên -> số block, thêm \"shared\" chỉ khi shared_bytes_per_block > 0, rồi
+    lấy min(...) và mọi tên có giá trị bằng nó."
+  - "Kernel 256 luồng, 40 thanh ghi trên H100: 1 280 thanh ghi mỗi warp, 16 384 // 1 280 = 12 warp mỗi nhóm, 48 warp cả
+    SM, 8 warp mỗi block, nên 6 block."
+  - "simulate_scheduler: giữ cho mỗi warp ba số: ready_at, last_issue (bắt đầu bằng -1) và số lệnh đã phát. Khi không
+    warp nào phát được, nhảy thẳng tới min(ready_at) của các warp chưa xong thay vì tăng từng chu kỳ."

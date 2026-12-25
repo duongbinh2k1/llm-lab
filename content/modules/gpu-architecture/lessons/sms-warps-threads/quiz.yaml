@@ -1,0 +1,97 @@
+questions:
+  - id: warp-count
+    type: numeric
+    prompt: >-
+      Một SM có 4 bộ lập lịch, mỗi bộ phát tối đa một lệnh mỗi chu kỳ. Kernel gồm toàn các phép FP32 phụ thuộc nhau, và
+      giả sử mỗi phép có độ trễ 6 chu kỳ. Cần ít nhất bao nhiêu luồng trên SM đó để không chu kỳ phát nào bỏ trống?
+    answer: 768
+    tolerance_pct: 0
+    unit: luồng
+    explanation: >-
+      Số warp cần = độ trễ × số lệnh phát mỗi chu kỳ = 6 × 4 = 24 warp, và mỗi warp có 32 luồng: 24 × 32 = 768. Trả lời
+      24 là số warp, không phải số luồng; trả lời 192 là quên rằng SM có bốn bộ lập lịch.
+
+  - id: why-many-warps
+    type: single
+    prompt: >-
+      Trên RTX 5060 Ti, chuỗi FMA phụ thuộc chạy với 32 luồng mỗi SM mất 2,456 ms, với 128 luồng mỗi SM mất 2,450 ms. Vì
+      sao gấp bốn số việc mà không chậm hơn?
+    options:
+      - "Vì mỗi warp phải chờ kết quả của phép trước, và các warp thêm vào phát lệnh đúng trong những chu kỳ chờ đó"
+      - "Vì mỗi SM có 128 lane, nên một warp có thể trải ra cả 128 lane khi các lane khác đang rảnh"
+      - "Vì các luồng thêm vào đọc lại kết quả mà warp đầu tiên đã để sẵn trong cache L1 của SM"
+      - "Vì GPU tăng xung nhịp theo số luồng, đủ để bù cho phần việc tăng thêm"
+    answer: 0
+    explanation: >-
+      Một warp luôn có 32 luồng và chỉ phát được một lệnh FMA mỗi khoảng 4 chu kỳ. Trong bảng, 4 warp chia cho 4 nhóm
+      lane, mỗi nhóm một warp, nên vẫn còn chu kỳ trống tới 16 warp. Kernel này không đọc bộ nhớ nên cache không có vai
+      trò gì, và xung nhịp đo được ở hai dòng là như nhau (2 760 MHz).
+
+  - id: divergence-cost
+    type: code_output
+    prompt: >-
+      Đoạn code sau tính số chu kỳ của hai cách xếp cùng 64 luồng lên hai warp. Nó in ra gì?
+    code: |
+      cost = {"a": 10, "b": 50}
+
+      def cycles(paths):
+          warps = [paths[i:i + 32] for i in range(0, len(paths), 32)]
+          return sum(cost[p] for warp in warps for p in set(warp))
+
+      print(cycles(["a", "b"] * 32))
+      print(cycles(["a"] * 32 + ["b"] * 32))
+    answers:
+      - "120\n60"
+    explanation: >-
+      Cách thứ nhất trộn hai đường trong cả hai warp: mỗi warp trả 10 + 50 = 60, tổng 120. Cách thứ hai cho mỗi warp một
+      đường: 10 + 50 = 60. Hai cách có đúng 32 luồng đi mỗi đường, chỉ khác thứ tự, và set(warp) là phép "đường nào có
+      ít nhất một luồng đi".
+
+  - id: loop-divergence
+    type: numeric
+    prompt: >-
+      Trong một warp, 30 luồng lặp 100 lượt và 2 luồng lặp 1 000 lượt. Hiệu suất (phần lane-lượt làm việc có ích) là bao
+      nhiêu phần trăm? Một chữ số thập phân.
+    answer: 15.6
+    tolerance_pct: 1
+    unit: "%"
+    explanation: >-
+      Warp chạy 1 000 lượt, tức 32 × 1 000 = 32 000 lane-lượt. Phần có ích là 30 × 100 + 2 × 1 000 = 5 000. Hiệu suất là
+      5 000 / 32 000 = 15,6 %. Nếu gom được các luồng dài vào chung một warp thì 30 luồng kia chỉ mất 100 lượt.
+
+  - id: occupancy-limiter
+    type: matching
+    prompt: >-
+      Trên một SM của H100 (64 warp, 32 block, 65 536 thanh ghi, 228 KB shared memory), ghép mỗi kernel với giới hạn
+      quyết định số block của nó.
+    pairs:
+      - left: "Block 32 luồng, 16 thanh ghi mỗi luồng, không dùng shared memory"
+        right: "Chỗ cho block: 32 block, mới dùng nửa số chỗ cho warp"
+      - left: "Block 256 luồng, 16 thanh ghi mỗi luồng, không dùng shared memory"
+        right: "Chỗ cho warp: 8 block, đầy 64 warp"
+      - left: "Block 256 luồng, 64 thanh ghi mỗi luồng, 16 KB shared memory"
+        right: "Thanh ghi: 4 block, 32 warp"
+      - left: "Block 256 luồng, 16 thanh ghi mỗi luồng, 100 KB shared memory"
+        right: "Shared memory: 2 block, 16 warp"
+    explanation: >-
+      Kernel 1: 64 / 1 = 64 block theo warp nhưng chỉ có 32 chỗ cho block. Kernel 2: 64 / 8 = 8 theo warp;
+      mỗi warp giữ 32 · 16 = 512 thanh ghi, mỗi nhóm lane chứa 16 384 / 512 = 32 warp, cả SM 128, cho 16 block. Kernel
+      3: 2 048 thanh ghi mỗi warp, 8 warp mỗi nhóm, 32 cả SM, cho 32 / 8 = 4 block, ít hơn 8 theo warp và 14 theo
+      shared memory. Kernel 4: 228 / 100 làm tròn xuống còn 2.
+
+  - id: simt-claims
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "Hai warp khác nhau đi hai đường khác nhau của một `if` thì không warp nào phải trả cho đường của warp kia"
+      - "Occupancy tối đa luôn cho kernel nhanh nhất, nên cần giảm thanh ghi tới khi đạt nó"
+      - "GPU-Util 100 % vẫn có thể đi cùng với chưa tới 10 % FLOP/s đỉnh"
+      - "Khi ghép các request có độ dài đầu ra khác nhau vào một batch cố định, số bước bằng độ dài lớn nhất"
+      - "Đổi từ warp này sang warp khác tốn vài trăm chu kỳ để cất và nạp lại thanh ghi"
+    answer: [0, 2, 3]
+    explanation: >-
+      Rẽ nhánh chỉ tốn trong cùng một warp: ở bảng đo, mỗi warp một đường giữ thời gian gần như phẳng tới 8 đường.
+      GPU-Util chỉ đếm thời gian có kernel đang chạy; một warp mỗi SM đạt 5,9 % đỉnh mà vẫn là bận. Batch cố định chạy
+      theo request dài nhất, như một vòng lặp trong warp. Occupancy chỉ cần đủ giấu độ trễ: từ 16 lên 48 warp, chuỗi FMA
+      chỉ nhanh thêm 4 %. Thanh ghi của mọi warp đang ở trên SM nằm sẵn trong register file, nên đổi warp không phải cất
+      gì.

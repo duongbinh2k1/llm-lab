@@ -1,0 +1,18 @@
+id: tensor-cores
+title: Tensor core và con số FLOP/s
+summary: >-
+  Con số FLOP/s trên tờ thông số đến từ đâu và phép nhân ma trận của bạn chạm được bao nhiêu phần. Tensor core làm gì;
+  đỉnh là số SM nhân FLOP mỗi chu kỳ nhân xung nhịp, với 989 TFLOP/s của H100 và 47,4 của RTX 5060 Ti ở BF16; hai bẫy là
+  with sparsity và kiểu cộng dồn, giải mã được 759 AI TOPS; TF32 bit theo bit, và vì sao nó nhanh gấp 1,5 lần FP32 trên
+  một GPU mà hai đỉnh bằng nhau; kích thước ảnh hưởng ra sao: ma trận nhỏ chỉ đạt vài phần trăm, trong phép nhân lớn,
+  một số lẻ hay một địa chỉ không căn làm mất nửa tốc độ, bội của 256 chỉ lợi 1–2 %, còn d_head nào nhanh thì tùy kernel
+  mà thư viện chọn; gộp gate và up; và cân bằng máy R = F/W.
+estimated_minutes: 100
+objectives:
+  - Tính đỉnh FLOP/s của một GPU cho từng kiểu dữ liệu từ số SM và xung nhịp.
+  - Nhận ra con số with sparsity và con số cộng dồn FP16 trong quảng cáo, và quy chúng về đỉnh dense dùng được.
+  - Mô tả TF32 theo bit, sai số của nó, và khi nào nên bật.
+  - Dự đoán phép nhân ma trận nào chạy xa đỉnh vì kích thước hoặc căn lề, và kiểm tra bằng phép đo thay vì theo quy tắc
+    truyền miệng.
+  - Tính cân bằng máy và dùng nó để biết khi nào một phép nhân bị giới hạn bởi băng thông.
+exercises: [tensor-core-peak]

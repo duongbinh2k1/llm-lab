@@ -1,0 +1,18 @@
+id: sms-warps-threads
+title: SM, warp và luồng
+summary: >-
+  Vì sao một GPU cần hàng chục nghìn luồng để chạy hết sức, và điều gì khiến chúng đứng yên. SM và lane, warp 32 luồng
+  chạy chung một lệnh, block và grid; giấu độ trễ bằng nhiều warp thay vì bằng cache và đoán nhánh, với số warp cần có
+  suy ra từ định luật Little và đo trên RTX 5060 Ti (thời gian không đổi từ 1 tới 8 warp mỗi SM, FLOP/s gần như không
+  tăng sau 16); rẽ nhánh: một warp trả tiền cho mọi đường mà luồng của nó đi và chờ luồng lặp lâu nhất, đo với 1 tới 16
+  đường và với cùng số luồng được xếp lại theo warp; occupancy là số nhỏ nhất trong bốn giới hạn (chỗ cho warp, chỗ cho
+  block, thanh ghi, shared memory), tính tay cho H100 và RTX 5060 Ti, và vì sao occupancy cao không phải mục tiêu; và ba
+  chỗ các ý này xuất hiện trong LLM: batch có độ dài khác nhau, phép toán quá nhỏ, và kernel chờ bộ nhớ.
+estimated_minutes: 100
+objectives:
+  - Mô tả đường đi từ một grid tới block, warp và lane của một SM, và nói thứ gì do phần cứng quyết định.
+  - Suy ra số warp cần để giấu một độ trễ cho trước, và đọc nó ra từ một bảng đo.
+  - Tính chi phí của một nhánh và của một vòng lặp có số lần lặp khác nhau, và giảm chi phí đó bằng cách xếp lại luồng.
+  - Tính occupancy của một kernel từ thanh ghi, shared memory và kích thước block, và chỉ ra mọi giới hạn đang chặn nó.
+  - Nhận ra rẽ nhánh, thiếu song song và chờ bộ nhớ trong các phép toán của một LLM.
+exercises: [warp-model]

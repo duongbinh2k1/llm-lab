@@ -1,0 +1,111 @@
+questions:
+  - id: rounded-size
+    type: numeric
+    prompt: >-
+      Trong một cache rỗng, bạn cấp phát 100 tensor, mỗi tensor 700 byte, và giữ cả 100. `memory_allocated()` báo bao
+      nhiêu KiB?
+    answer: 100
+    tolerance_pct: 0
+    unit: KiB
+    explanation: >-
+      700 byte làm tròn lên 1 024 byte = 1 KiB, nhân 100 được 100 KiB, dù dữ liệu thật chỉ là 68,4 KiB. reserved là 2
+      MiB: cả 100 khối nằm vừa trong một segment của pool nhỏ. Làm tròn xảy ra cho từng tensor, không phải cho tổng.
+
+  - id: segment-size
+    type: code_output
+    prompt: >-
+      Hàm sau viết lại quy tắc kích thước segment của PyTorch 2.16.0, tính bằng MiB. Đoạn code in ra gì?
+    code: |
+      def segment_mib(request_mib):
+          if request_mib <= 1:
+              return 2
+          if request_mib < 10:
+              return 20
+          return -(-request_mib // 2) * 2
+
+      print([segment_mib(n) for n in (1, 2, 9, 10, 11, 950)])
+    answers:
+      - "[2, 20, 20, 10, 12, 950]"
+    explanation: >-
+      1 MiB còn thuộc pool nhỏ nên segment là 2 MiB. 2 và 9 MiB nằm dưới ngưỡng 10 MiB nên cùng nhận segment 20 MiB. Từ
+      10 MiB, segment bằng yêu cầu làm tròn lên bội của 2 MiB: 10, 12 và 950. Yêu cầu 9 MiB vì thế làm reserved tăng gấp
+      đôi yêu cầu 10 MiB.
+
+  - id: split-or-not
+    type: single
+    prompt: >-
+      Một segment 20 MiB đang trống hoàn toàn và là chỗ trống duy nhất. Bạn cấp phát 19 MiB. Sau đó allocated là bao
+      nhiêu và vì sao?
+    options:
+      - "20 MiB, vì phần dư đúng 1 MiB không lớn hơn ngưỡng cắt của pool lớn nên tensor nhận cả khối"
+      - "19 MiB, vì phần dư 1 MiB luôn được cắt ra thành một khối trống để dùng cho yêu cầu sau"
+      - "19 MiB, vì phần dư 1 MiB được chuyển sang pool nhỏ, nơi các yêu cầu tới 1 MiB dùng nó"
+      - "39 MiB, vì yêu cầu trên 10 MiB luôn được cấp một segment riêng vừa với kích thước của nó"
+    answer: 0
+    explanation: >-
+      Pool lớn chỉ cắt khi phần dư lớn hơn 1 MiB; dư đúng 1 MiB thì không cắt, và allocated tính cả khối. Khối không bao
+      giờ đổi pool. Segment mới chỉ được xin khi không có khối trống nào vừa, và ở đây có.
+
+  - id: memory-numbers
+    type: matching
+    prompt: >-
+      Trong kịch bản OOM của bài, ngay trước yêu cầu 950 MiB cuối cùng, ghép mỗi con số với ý nghĩa của nó.
+    pairs:
+      - left: "2 950 MiB"
+        right: "allocated: tổng các khối đang giao cho tensor còn sống"
+      - left: "4 000 MiB"
+        right: "reserved: tổng các segment PyTorch đang giữ của driver"
+      - left: "1 050 MiB"
+        right: "inactive split: chỗ trống trong các segment đã bị cắt"
+      - left: "900 MiB"
+        right: "khối trống lớn nhất, con số quyết định yêu cầu có vừa hay không"
+    explanation: >-
+      Bốn tensor sống là 100 + 3 · 950 = 2 950. Bốn segment 1 000 MiB vẫn được giữ. Chỗ trống 4 000 − 2 950 = 1 050 gồm
+      một khối 900 và ba khối 50 ở bốn segment khác nhau, không gộp được. Ba con số đầu nằm trong memory_stats(); con số
+      thứ tư phải lấy từ memory_snapshot().
+
+  - id: retry-order
+    type: ordering
+    prompt: >-
+      Xếp các việc PyTorch làm cho một yêu cầu không có chỗ trống nào vừa, tới khi báo OOM. Việc đầu tiên ở trên cùng.
+    items:
+      - "Tìm khối trống nhỏ nhất đủ chỗ trong pool của yêu cầu"
+      - "Xin driver một segment mới"
+      - "Tăng num_alloc_retries và trả mọi segment trống hoàn toàn về driver"
+      - "Xin driver segment đó thêm một lần"
+      - "Ném OutOfMemoryError kèm số byte allocated và reserved"
+    explanation: >-
+      Cache luôn được hỏi trước vì nó rẻ nhất. Chỉ khi driver từ chối thì PyTorch mới dọn các segment trống rồi thử lại
+      đúng một lần. Vì bước dọn đã nằm trong quy trình này, gọi empty_cache() ngay trước yêu cầu thất bại không thay đổi
+      kết quả.
+
+  - id: oom-diagnosis
+    type: multi
+    prompt: >-
+      Một dịch vụ báo OOM khi cần 512 MiB: "14.90 GiB is allocated by PyTorch, and 90.00 MiB is reserved by PyTorch but
+      unallocated" trên GPU 16 GiB. Những nhận định nào đúng?
+    options:
+      - "Đây không phải phân mảnh: gom mọi chỗ trống trong cache lại vẫn không đủ 512 MiB"
+      - "Giảm số chuỗi chạy cùng lúc hoặc độ dài tối đa là hướng sửa đúng"
+      - "Bật expandable_segments sẽ sửa được lỗi, vì cache còn 90 MiB chưa dùng"
+      - "Nên kiểm tra xem có tensor nào bị giữ quên làm allocated tăng dần theo thời gian không"
+      - "Gọi empty_cache() trong khối except rồi thử lại là đủ, vì 90 MiB sẽ được trả về driver"
+    answer: [0, 1, 3]
+    explanation: >-
+      Phần trống trong cache (90 MiB) nhỏ hơn nhiều so với yêu cầu, nên bộ nhớ thật sự đầy. Khi đó chỉ có giảm nhu cầu
+      hoặc tìm rò rỉ mới giúp được. expandable_segments và empty_cache chỉ làm cho 90 MiB đó dễ dùng hơn, và PyTorch đã
+      tự trả các segment trống trước khi báo lỗi. Ngoài ra trong khối except, traceback còn giữ các tensor của hàm lỗi.
+
+  - id: growing-cache-peak
+    type: numeric
+    prompt: >-
+      KV cache của một lớp được nối bằng `torch.cat` sau mỗi token, 4 KiB mỗi token. Ở bước đưa cache từ 8 191 lên 8 192
+      token, key và value của token mới đã nằm sẵn trong một tensor 4 KiB. Tính bằng MiB, tại đỉnh của bước đó các
+      tensor này chiếm bao nhiêu?
+    answer: 64
+    tolerance_pct: 0.5
+    unit: MiB
+    explanation: >-
+      Tensor cũ 8 191 · 4 KiB, tensor mới 8 192 · 4 KiB và phần 4 KiB của token mới cùng sống khi sao chép: (8 191 + 8
+      192 + 1) · 4 KiB = 16 384 · 4 KiB = 64 MiB, trong khi cache chỉ cần 32 MiB. Cấp phát trước 32 MiB rồi ghi vào từng
+      vị trí thì đỉnh chỉ hơn 32 MiB đúng 4 KiB.

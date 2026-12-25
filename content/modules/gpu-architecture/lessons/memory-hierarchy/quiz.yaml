@@ -1,0 +1,104 @@
+questions:
+  - id: memory-levels
+    type: matching
+    prompt: >-
+      Trên RTX 5060 Ti (L1 cộng shared memory 128 KB mỗi SM, L2 32 MiB), mọi SM lặp lại nhiều lần trên một vùng dữ liệu.
+      Ghép mỗi trường hợp với nơi phục vụ phần lớn các lần đọc sau lượt đầu.
+    pairs:
+      - left: "Vector ẩn 4 MiB, mọi SM cùng đọc"
+        right: "L2: khoảng 341 chu kỳ, 2 TB/s cho cả chip"
+      - left: "Bảng hệ số 16 KB mà mỗi SM đọc lại liên tục"
+        right: "L1: khoảng 44 chu kỳ, mỗi SM có bản riêng"
+      - left: "Trọng số 8 GB, đọc lần lượt từ đầu tới cuối"
+        right: "Bộ nhớ chính: khoảng 871 chu kỳ, 0,43 TB/s"
+      - left: "Biến cục bộ của một luồng, không bị spill"
+        right: "Thanh ghi: đọc ngay trong lệnh tính"
+    explanation: >-
+      Tầng phục vụ được quyết định bởi số byte khác nhau được chạm tới giữa hai lần dùng lại. 16 KB vừa L1 của từng SM.
+      4 MiB không vừa L1 nhưng vừa L2, mà L2 là chung cho mọi SM. 8 GB đuổi hết mọi thứ trong L2 trước khi quay lại byte
+      đầu.
+
+  - id: bandwidth-from-pins
+    type: numeric
+    prompt: >-
+      Một GPU có bus 256 bit và bộ nhớ GDDR7 chạy 30 Gbit/s mỗi chân. Băng thông đỉnh là bao nhiêu GB/s?
+    answer: 960
+    tolerance_pct: 0.5
+    unit: GB/s
+    explanation: >-
+      256 chân · 30 Gbit/s = 7 680 Gbit/s; chia 8 được 960 GB/s. Trả lời 7 680 là quên đổi bit sang byte. Kỳ vọng thực
+      tế khi đọc là khoảng 95 % của số này, theo phép đo trên RTX 5060 Ti.
+
+  - id: hbm-vs-gddr
+    type: single
+    prompt: >-
+      Mỗi chân HBM3 của H100 chạy 5,24 Gbit/s, còn mỗi chân GDDR7 của RTX 5060 Ti chạy 28 Gbit/s. Vì sao H100 vẫn có
+      băng thông gấp 7,5 lần?
+    options:
+      - "Vì chip nhớ xếp chồng nằm sát GPU cho phép nối 5 120 chân, gấp 40 lần 128 chân của bus kia"
+      - "Vì HBM có độ trễ thấp hơn nhiều, nên mỗi giây hoàn thành được nhiều lần đọc hơn"
+      - "Vì H100 có L2 lớn hơn, và con số băng thông trên tờ thông số đã tính cả phần trúng L2"
+      - "Vì H100 có nhiều SM hơn, và mỗi SM mang theo một phần băng thông bộ nhớ của riêng nó"
+    answer: 0
+    explanation: >-
+      Băng thông = số chân × tốc độ mỗi chân: 40 lần số chân, chia cho 5,34 lần tốc độ mỗi chân, được 7,5 lần. Độ trễ
+      không nằm trong công thức: nó chỉ quyết định cần bao nhiêu yêu cầu đang bay. W là của bộ nhớ chính, không tính
+      cache, và là của cả chip chứ không gắn với SM.
+
+  - id: stride-efficiency
+    type: numeric
+    prompt: >-
+      Tensor BF16 (2 byte) xếp theo hàng, kích thước (n, 4). Một kernel chỉ đọc cột 0: luồng i đọc phần tử (i, 0), cột 0
+      của hàng đầu nằm ở địa chỉ bội của 32. Hiệu suất của việc đọc là bao nhiêu phần trăm?
+    answer: 25
+    tolerance_pct: 0.5
+    unit: "%"
+    explanation: >-
+      Hai địa chỉ liền nhau cách 4 · 2 = 8 byte, nên mỗi đoạn 32 byte chứa 4 phần tử cần đọc: 4 · 2 = 8 byte có ích trên
+      32, tức 25 %. Một warp chạm 32 · 8 / 32 = 8 đoạn, chuyển 256 byte cho 64 byte có ích.
+
+  - id: transaction-count
+    type: code_output
+    prompt: >-
+      Hàm sau đếm số đoạn 32 byte mà một lần đọc FP32 của một warp chạm tới. Đoạn code in ra gì?
+    code: |
+      def transactions(addresses):
+          return len({a // 32 for a in addresses})
+
+      print(transactions([4 * i for i in range(32)]))
+      print(transactions([16 + 4 * i for i in range(32)]))
+      print(transactions([4096 * i for i in range(32)]))
+      print(transactions([64] * 32))
+    answers:
+      - "4\n5\n32\n1"
+    explanation: >-
+      128 byte thẳng hàng nằm trong 4 đoạn. Dời đi 16 byte thì chúng trải từ byte 16 tới 143, chạm các đoạn 0 tới 4:
+      thêm một giao dịch. Cách nhau 4 096 byte thì mỗi luồng một đoạn. Cả warp đọc cùng một địa chỉ thì chỉ một đoạn.
+
+  - id: bytes-in-flight
+    type: numeric
+    prompt: >-
+      H100 có W = 3,35 TB/s. Giả sử một lần đọc bộ nhớ chính mất 400 ns. Cần bao nhiêu MB (10^6 byte) đang bay để giữ
+      được băng thông đó?
+    answer: 1.34
+    tolerance_pct: 1
+    unit: MB
+    explanation: >-
+      3,35 · 10^12 byte/s · 400 · 10^-9 s = 1,34 · 10^6 byte = 1,34 MB, tức khoảng 41 900 giao dịch 32 byte, hay 317 cho
+      mỗi SM trong 132 SM. Kernel không có đủ warp đang chờ đọc thì không chạm được trần băng thông, dù mọi lần đọc đều
+      gộp tốt.
+
+  - id: coalescing-claims
+    type: multi
+    prompt: Những phát biểu nào đúng?
+    options:
+      - "Hai luồng của hai warp khác nhau đọc cùng một địa chỉ vẫn là hai giao dịch"
+      - "Với FP32, tăng bước nhảy từ 8 lên 16 làm số giao dịch của một warp tăng gấp đôi"
+      - "Đọc một trường trong bản ghi 8 trường FP32 xếp kiểu AoS bỏ phí 7/8 số byte được chuyển"
+      - "Trên GPU nên cho mỗi luồng một khúc dài liền nhau của mảng, như khi chia việc cho các lõi CPU"
+      - "Khi bước nhảy lớn, bus bộ nhớ có thể vẫn bận gần hết dù băng thông có ích rất thấp"
+    answer: [0, 2, 4]
+    explanation: >-
+      Gộp chỉ xảy ra trong một warp. Từ bước nhảy 8, mỗi luồng đã chạm một đoạn riêng nên số giao dịch dừng ở 32, không
+      tăng thêm. Khúc dài cho mỗi luồng làm 32 luồng của một warp đứng ở 32 đoạn khác nhau; nên cho warp đọc các phần tử
+      liền nhau. Ở bước nhảy 8, phép đo cho 53,4 GB/s có ích trong khi bus vẫn chuyển hơn 400 GB/s.
