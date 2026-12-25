@@ -62,7 +62,7 @@ Làm theo chặng nhỏ; mỗi chặng kết thúc bằng thứ **chạy đượ
   - `quantization` (21.1, 3 bài): `integer-quantizers`, `gptq-awq`, `kv-cache-quant`.
   - `advanced-serving` (22.1, 4 bài): `kv-transfer`, `disagg-sim`, `multi-lora`, `grammar-masks`.
   - `parallelism` (23.1, 3 bài): `collective-algorithms`, `tensor-parallel-and-zero`, `expert-parallel-moe`, chạy trên một mạng giả lập đếm từng byte.
-- Tiếp theo: 15.1 `cuda-basics`, 15.2 `cuda-optimization` và 16.1 `triton-kernels`, cần một runner `cuda` ở backend ([05](05-execution-security.md), [09](09-extension-guide.md)) trước khi viết bài; rồi 24.1 trở đi theo thứ tự của [11](11-content-plan.md). 8.11 `state-space-models` (OPTIONAL, ADR-018) để lại sau.
+- Tiếp theo: 15.1 `cuda-basics`, 15.2 `cuda-optimization` và 16.1 `triton-kernels`, dùng runner `cuda` đã có ở backend ([05](05-execution-security.md)) và cần GPU rảnh để kiểm bài tập; rồi 24.1 trở đi theo thứ tự của [11](11-content-plan.md). 8.11 `state-space-models` (OPTIONAL, ADR-018) để lại sau.
 
 ## Các chặng
 

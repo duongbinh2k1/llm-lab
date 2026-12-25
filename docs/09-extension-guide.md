@@ -45,12 +45,12 @@ Không sửa: service, router, repository, trang bài học, schema SQLite.
 
 ## 5. Thêm một ngôn ngữ chạy code
 
-Ví dụ: `cuda` (biên dịch bằng `nvcc`).
+Mẫu có sẵn: `cuda` (biên dịch bằng `nvcc`).
 
-1. Tạo `execution/cuda_runner.py`: lớp có `name = "cuda"`, `run()` và `test()` trả `ProcessResult`/`CheckReport` (xem hợp đồng ở [05](05-execution-security.md)). Tái dùng `run_process`.
+1. Tạo `execution/<tên>_runner.py`. Ngôn ngữ biên dịch rồi chạy: lớp con của `CompiledRunner`, chỉ khai báo `name`, cờ, file test mặc định và timeout biên dịch (xem `cuda_runner.py`). Ngôn ngữ khác: lớp có `name`, `run()` và `test()` trả `ProcessResult`/`CheckReport` (xem hợp đồng ở [05](05-execution-security.md)), tái dùng `run_process`.
 2. Đăng ký trong `default_registry()` của `execution/registry.py` (một dòng). Nếu runner cần đường dẫn công cụ (ví dụ `nvcc`), thêm tham số cho `default_registry`, một trường trong `Settings` và truyền nó ở `container.py`.
 3. Nếu cần chạy "scratch" cho ngôn ngữ đó, thêm tên file mặc định vào `_SCRATCH_FILES` của `services/exercises.py`.
-4. Bài tập dùng bằng `runner: cuda` trong `exercise.yaml`.
+4. Bài tập dùng bằng `runner: <tên>` trong `exercise.yaml`; bài cần GPU thêm `requires_gpu: true`.
 5. Đảm bảo công cụ có trong image ([07](07-lab-environment.md)) và `/api/system` báo phiên bản của nó nếu hữu ích.
 6. Test runner (một chương trình nhỏ biên dịch và chạy được, một chương trình lỗi biên dịch cho ra `build_error`).
 

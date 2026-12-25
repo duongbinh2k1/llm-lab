@@ -153,17 +153,18 @@ Cũng với `numeric`: dấu phẩy được hiểu là **dấu thập phân** (
 id: implement-softmax
 title: Cài đặt softmax ổn định
 kind: implement            # implement | debug | benchmark
-runner: python             # python | cpp (xem execution/registry)
+runner: python             # python | cpp | cuda (xem execution/registry)
 instructions: |
   Hoàn thành `softmax(x)` trong `softmax.py`. Phải đúng với đầu vào lớn.
 files: [softmax.py]        # file người học được sửa, tính từ starter/
 entry: softmax.py          # file chạy khi bấm Run (mặc định: files[0])
-test_entry: tests/test_softmax.py   # mặc định: tests/ (python) hoặc tests/test_main.cpp (cpp)
-flags: []                  # cờ biên dịch thêm (cpp)
+test_entry: tests/test_softmax.py   # mặc định: tests/ (python), tests/test_main.cpp (cpp), tests/test_main.cu (cuda)
+flags: []                  # cờ biên dịch thêm (cpp, cuda)
 hints:
   - Trừ max trước khi gọi exp.
   - Kiểm tra tổng bằng 1 trên đầu vào [1000, 1001].
 timeout_s: 20              # tùy chọn, ghi đè mặc định
+requires_gpu: false        # true: verify_content bỏ qua phần chạy trên máy không có GPU (mọi bài cuda)
 ```
 
 ### Ba loại bài tập

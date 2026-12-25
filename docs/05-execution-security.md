@@ -62,16 +62,17 @@ class Runner(Protocol):
 |---|---|---|
 | `python` | `python <entry>` | `python -m pytest -q --junitxml=... <test_entry hoặc tests>`; đọc JUnit XML ra từng test case |
 | `cpp` | `g++ -std=c++20 -O2 -pthread -I. <flags> <entry> -o program` rồi chạy | biên dịch `test_entry` (mặc định `tests/test_main.cpp`), chạy, đọc các dòng `[PASS]`/`[FAIL]` |
+| `cuda` | `nvcc -std=c++20 -O2 -arch=native -I. <flags> <entry> -o program` rồi chạy | như `cpp`, mặc định `tests/test_main.cu` |
 
-Một bài **pass** khi: có ít nhất một test, mọi test pass, tiến trình không timeout. "Không có test nào" là **fail**, để lỗi cú pháp trong file test không bị tính nhầm là pass. Với C++, chương trình test crash hay thoát với mã khác 0 cũng là **fail** (thêm một kết quả `test program exit` báo tín hiệu hay mã thoát), kể cả khi nó đã in vài dòng `[PASS]` trước khi dừng.
+Một bài **pass** khi: có ít nhất một test, mọi test pass, tiến trình không timeout. "Không có test nào" là **fail**, để lỗi cú pháp trong file test không bị tính nhầm là pass. Với C++ và CUDA, chương trình test crash hay thoát với mã khác 0 cũng là **fail** (thêm một kết quả `test program exit` báo tín hiệu hay mã thoát), kể cả khi nó đã in vài dòng `[PASS]` trước khi dừng.
 
-Biên dịch C++ có timeout tối thiểu 30 giây (biên dịch template nặng có thể lâu hơn timeout chạy).
+Biên dịch có timeout tối thiểu, 30 giây với C++ và 60 giây với CUDA (biên dịch template nặng có thể lâu hơn timeout chạy). Hai runner này là lớp con của `CompiledRunner` (`execution/compiled_runner.py`), chỉ khác tên, cờ biên dịch, file test mặc định và timeout đó. Thiếu trình biên dịch là lỗi build nêu tên nó. `-arch=native` sinh mã cho đúng GPU đang có.
 
 ### Hợp đồng với tác giả bài tập
 
 - Test Python dùng `import` trực tiếp file người học (cùng thư mục gốc workspace); đặt `conftest.py` trong `tests/` nếu cần chỉnh `sys.path`.
 - Test C++ dùng `#include "<file>.hpp"` hoặc `.cpp`; `-I.` đã được thêm.
-- Với CUDA/Triton: runner `cuda` (compile bằng `nvcc`) và tận dụng runner `python` cho Triton; thêm runner mới xem [09](09-extension-guide.md).
+- Test CUDA theo đúng hợp đồng của C++, với file `.cu` và `.cuh`; bài phải đặt `requires_gpu: true` (`verify_content` báo lỗi nếu thiếu) để phần chạy được bỏ qua trên máy không có GPU. Mỗi lần gọi CUDA trong test phải kiểm tra mã lỗi: kernel hỏng chỉ báo lỗi ở lần gọi sau. Triton dùng runner `python`, cũng với `requires_gpu: true`.
 - Test hiệu năng đo tỉ lệ với baseline cùng lần chạy; đặt `warmup` rõ ràng.
 - Code người học chạy cùng tiến trình với test, nên code **cố tình gian lận** (ghi đè báo cáo JUnit lúc thoát, tự in `[PASS]`) vẫn làm được. Điều này nằm ngoài phạm vi: người học là chính chủ. Thiết kế chỉ bảo đảm không *file* nào của người học thay được test.
 
