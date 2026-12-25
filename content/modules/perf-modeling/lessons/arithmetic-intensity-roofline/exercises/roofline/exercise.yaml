@@ -1,0 +1,40 @@
+id: roofline
+title: Roofline cho từng phép và cho cả bước
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `roofline.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass `GpuSpec`, `Op`, `OpTime`, `StepBudget`
+  và hàm `_require_positive`. Docstring của mỗi hàm là đặc tả đầy đủ. Thời gian tính bằng giây, tốc độ bằng FLOP/s và
+  byte/s.
+
+  - `matmul_op(name, m, k, n, bytes_per_element)`: `2mkn` FLOP; byte = hai đầu vào đọc một lần cộng đầu ra ghi một
+    lần.
+  - `elementwise_op(name, elements, inputs, flops_per_element, bytes_per_element)`: đọc `inputs` tensor, ghi một
+    tensor cùng cỡ. `flops_per_element = 0` hợp lệ (phép chép), số âm thì `ValueError`.
+  - `intensity(op)`: FLOP/byte; `ValueError` khi phép không chuyển byte nào.
+  - `machine_balance(gpu)` và `attainable_flops(gpu, intensity)`: `R` và mái; cường độ âm thì `ValueError`.
+  - `op_bound(gpu, op)`: thời gian dài hơn giữa tính và chuyển byte, kèm `limit` là `"compute"` hoặc `"memory"`.
+    Bằng nhau thì là `"compute"`.
+  - `step_bound(gpu, ops)`: tổng cận của từng phép. `pooled_bound(gpu, ops)`: cộng mọi FLOP và mọi byte trước, rồi
+    lấy cận. Danh sách rỗng cho 0.
+  - `mfu(model_flops, seconds, gpu, n_gpus)`: `ValueError` khi `seconds` hoặc `n_gpus` không dương, hoặc
+    `model_flops` âm.
+  - `step_budget(gpu, ops, measured_s, step_s)`: bốn phần cộng lại bằng `step_s`: FLOP ở đỉnh; phần cận của các
+    phép vượt quá con số đó; phần thời gian đo vượt quá cận (có thể âm nếu phép đo nhanh hơn cận); phần của bước
+    không có phép nào chạy. Ba trường hợp `ValueError` ghi trong docstring.
+
+  Không hàm nào được sửa đầu vào.
+
+  Chạy `python roofline.py`: cận của bốn phép trên H100 và RTX 5060 Ti.
+files: [roofline.py]
+hints:
+  - >-
+    Mọi hàm về thời gian quy về op_bound. pooled_bound có thể dựng một Op mới từ tổng FLOP và tổng byte rồi gọi lại
+    nó.
+  - "So hai thời gian bằng >= để trường hợp hòa thuộc về compute."
+  - "elementwise_op ghi thêm một tensor ngoài các đầu vào: phép cộng hai tensor chuyển ba tensor."
+  - >-
+    Trong step_budget, tính lần lượt compute, step_bound, tổng đo được, rồi lấy hiệu của từng cặp liền nhau: tổng
+    của bốn phần tự triệt tiêu thành step_s.
+  - "So tập tên của ops với tập khóa của measured_s, và nhớ kiểm tra tên trùng trước khi đổi sang tập."

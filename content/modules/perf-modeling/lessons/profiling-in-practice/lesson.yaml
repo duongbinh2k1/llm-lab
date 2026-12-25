@@ -1,0 +1,14 @@
+id: profiling-in-practice
+title: Profiling trong thực tế
+summary: >-
+  Từ khoảng cách giữa cận và phép đo tới nguyên nhân: công cụ nào chạy được trong container của Lab, ghi và đọc một
+  trace của PyTorch Profiler, tính thời gian GPU rảnh bằng hợp các khoảng, tìm đoạn code CPU để GPU chờ, so kernel
+  với mái, và những con số dễ đọc sai như utilisation 100 %. Trace mẫu là hai bước decode thật: cùng số byte mà một
+  bước dài 44,6 ms, bước kia 27,6 ms.
+estimated_minutes: 110
+objectives:
+  - Ghi trace vài bước đã làm nóng và kiểm tra rằng profiler không làm đổi thời gian đo.
+  - Phân biệt thời gian CPU gửi lệnh với thời gian GPU chạy kernel, và đo đúng một phép bất đồng bộ.
+  - Tính thời gian GPU rảnh từ các khoảng chồng nhau và gán nó cho đoạn code trên CPU.
+  - Tách một bước thành cận, phần kernel chậm hơn cận và phần rảnh, rồi chọn việc cần làm trước.
+exercises: [trace-analysis]

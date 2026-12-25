@@ -1,0 +1,102 @@
+questions:
+  - id: attainable-rate
+    type: numeric
+    prompt: >-
+      H100 có F = 989,5 TFLOP/s ở BF16 và W = 3,35 TB/s. Một kernel có cường độ 20 FLOP/byte. Tốc độ cao nhất nó có
+      thể đạt là bao nhiêu TFLOP/s?
+    answer: 67
+    tolerance_pct: 1
+    unit: TFLOP/s
+    explanation: >-
+      I · W = 20 · 3,35 · 10^12 = 67 TFLOP/s, nhỏ hơn F, nên kernel bị giới hạn bởi băng thông và dùng nhiều nhất
+      6,8 % tensor core. Một GPU có F gấp đôi mà cùng W vẫn cho đúng 67.
+
+  - id: machine-balance
+    type: numeric
+    prompt: >-
+      RTX 5060 Ti đạt tối đa 23,7 TFLOP/s ở FP32, băng thông 448 GB/s. Một phép FP32 cần cường độ ít nhất bao nhiêu
+      FLOP/byte để không bị giới hạn bởi băng thông?
+    answer: 52.9
+    tolerance_pct: 1
+    unit: FLOP/byte
+    explanation: >-
+      R = 23,7 · 10^12 / (448 · 10^9) = 52,9. Con số 106 là của BF16. Điểm gãy ở FP32 thấp hơn, nhưng mỗi phần tử
+      FP32 cũng dài gấp đôi, nên nhân B hàng với trọng số FP32 chỉ có I ≈ B/2 và vẫn cần khoảng 106 hàng.
+
+  - id: matvec-intensity
+    type: numeric
+    prompt: >-
+      Nhân 32 hàng với một trọng số 4 096 × 14 336, mọi tensor ở BF16. Đọc hai đầu vào một lần, ghi đầu ra một lần.
+      Cường độ là bao nhiêu FLOP/byte? Trả lời với một chữ số thập phân.
+    answer: 31.7
+    tolerance_pct: 0.5
+    unit: FLOP/byte
+    explanation: >-
+      FLOP = 2 · 32 · 4 096 · 14 336. Byte = 2 · (32 · 4 096 + 4 096 · 14 336 + 32 · 14 336) = 118,6 triệu. Tỉ số
+      31,7: gần bằng số hàng, vì trọng số chiếm 99 % số byte.
+
+  - id: classify-ops
+    type: matching
+    prompt: "Ghép mỗi phép (BF16) với cường độ gần đúng của nó."
+    pairs:
+      - left: "Cộng hai tensor vào tensor thứ ba"
+        right: "1/6 FLOP/byte"
+      - left: "RMSNorm trên trạng thái ẩn"
+        right: "1 FLOP/byte"
+      - left: "Attention khi decode, 4 query head chung một KV head"
+        right: "4 FLOP/byte"
+      - left: "Nhân 64 hàng với một trọng số lớn"
+        right: "64 FLOP/byte"
+      - left: "Nhân hai ma trận 4 096 × 4 096"
+        right: "1 365 FLOP/byte"
+    explanation: >-
+      Cộng: 1 FLOP cho 6 byte. RMSNorm: khoảng 4 FLOP cho 2 byte đọc và 2 byte ghi. Attention decode: 524 288 FLOP
+      cho 131 072 byte với Llama 3 8B. Nhân B hàng ở BF16: khoảng B. Ma trận vuông: n/3. Trên RTX 5060 Ti (R = 106)
+      chỉ phép cuối cùng bị giới hạn bởi tính toán.
+
+  - id: raise-the-rate
+    type: multi
+    prompt: >-
+      Một lớp tuyến tính BF16 đang chạy với B = 8 hàng trên RTX 5060 Ti, đạt 3,2 TFLOP/s trong khi mái là 3,6. Những
+      thay đổi nào có thể làm nó xử lý nhiều hàng mỗi giây hơn **đáng kể** (từ 1,5 lần trở lên)?
+    options:
+      - "Gom 64 hàng vào một lần nhân"
+      - "Lưu trọng số ở 1 byte mỗi phần tử, với kernel đọc thẳng dạng đó"
+      - "Chuyển sang card có băng thông bộ nhớ gấp đôi"
+      - "Chuyển sang card có tensor core nhanh gấp đôi, cùng bộ nhớ"
+      - "Viết lại kernel để đạt đúng mái"
+    answer: [0, 1, 2]
+    explanation: >-
+      Phép này nằm ở phần dốc, nên chỉ có byte trên mỗi hàng và băng thông là đáng kể. 64 hàng tốn gần cùng thời
+      gian với 8 hàng. Trọng số 1 byte giảm một nửa số byte. Tensor core nhanh hơn không đổi phần dốc. Đạt đúng mái
+      chỉ được thêm 3,6/3,2 = 1,12 lần.
+
+  - id: sum-of-max
+    type: single
+    prompt: >-
+      Một bước gồm phép A (tính 6 ms, bộ nhớ 1 ms) rồi phép B (tính 0 ms, bộ nhớ 5 ms), chạy lần lượt. Cận dưới tốt
+      nhất của bước là bao nhiêu?
+    options:
+      - "11 ms: cộng 6 ms của A với 5 ms của B"
+      - "6 ms: số lớn hơn giữa tổng tính 6 ms và tổng bộ nhớ 6 ms"
+      - "12 ms: cộng cả bốn con số vì mọi việc đều phải làm"
+      - "5 ms: phép B là phép duy nhất bị giới hạn bởi băng thông"
+    answer: 0
+    explanation: >-
+      Mỗi phép không ngắn hơn cận của nó và hai phép không chồng lên nhau, nên bước không ngắn hơn max(6, 1) +
+      max(0, 5) = 11 ms. Cận gộp 6 ms cũng đúng nhưng yếu hơn. 12 ms không phải cận dưới: trong phép A, việc đọc 1
+      ms có thể chạy song song với việc tính.
+
+  - id: mfu-losses
+    type: ordering
+    prompt: >-
+      Trong bước huấn luyện B = 4 của bài (370,5 ms), sắp các nhóm kernel từ tốn nhiều thời gian nhất tới ít nhất.
+    items:
+      - "Nhân ma trận với trọng số"
+      - "Các phép từng phần tử: đổi kiểu, SiLU, norm, loss"
+      - "AdamW"
+      - "Attention"
+    explanation: >-
+      243, 70, 39 và 15 ms. Nhân ma trận đã ở đỉnh nên không phải chỗ mất MFU. Hai nhóm tiếp theo bị giới hạn bởi
+      băng thông và gần như không làm FLOP nào mà MFU đếm. Ở B = 1 thứ tự đổi: AdamW (39 ms, không phụ thuộc B) vượt
+      các phép từng phần tử (24,5 ms).

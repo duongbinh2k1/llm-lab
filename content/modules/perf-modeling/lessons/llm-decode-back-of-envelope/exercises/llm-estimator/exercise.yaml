@@ -1,0 +1,46 @@
+id: llm-estimator
+title: Ước lượng prefill và decode từ config
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `llm_estimator.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass, ba hằng `LLAMA_3_8B`, `H100`,
+  `RTX_5060_TI` và hàm `_require_at_least`. Docstring của mỗi hàm là đặc tả đầy đủ. Thời gian tính bằng giây.
+
+  - `read_params(model)`: số tham số mà mỗi bước đọc. Embedding riêng thì bỏ bảng đầu vào; dùng chung thì bảng đó
+    chính là lớp ra, đọc một lần.
+  - `kv_bytes_per_token(model)`: K và V của một token ở mọi lớp.
+  - `decode_work(model, cached_tokens)`: một token mới cho mỗi chuỗi; chuỗi `i` có `cached_tokens[i]` token trong
+    cache và attention nhìn đúng ngần ấy token. Danh sách rỗng hoặc có số âm thì `ValueError`; 0 hợp lệ.
+  - `prefill_work(model, batch, prompt_tokens)`: cache rỗng, mask nhân quả, logits chỉ ở vị trí cuối của mỗi
+    prompt. Tham số dưới 1 thì `ValueError`.
+  - `step_bound(work, gpu)`: `weight_s` và `attention_s`, mỗi phần là thời gian dài hơn giữa tính và đọc;
+    `total_s` có sẵn là tổng.
+  - `critical_batch(model, gpu)`: batch nhỏ nhất mà phép nhân trọng số tính lâu ít nhất bằng đọc; không bao giờ
+    dưới 1.
+  - `critical_context(model, gpu)`: số token (`float`) mà đọc cache của một chuỗi lâu bằng nhân một token với
+    trọng số ở tốc độ đỉnh.
+  - `decode_rate(model, gpu, batch, cached_tokens)`: số token mỗi giây tối đa của cả batch, mọi chuỗi có
+    `cached_tokens` token trong cache. `ValueError` như `decode_work`, và khi `batch` dưới 1.
+  - `max_sequences(model, gpu, tokens_per_sequence, reserved_bytes)`: số chuỗi có cache vừa bộ nhớ sau **mọi**
+    trọng số và phần dự trữ; 0 nếu không vừa chuỗi nào. `tokens_per_sequence` dưới 1 hoặc `reserved_bytes` âm thì
+    `ValueError`.
+  - `generation_bound(model, gpu, batch, prompt_tokens, output_tokens)`: một prefill cho token đầu tiên, rồi
+    `output_tokens - 1` bước decode. Bước decode đầu tiên thấy `prompt_tokens` token trong cache, mỗi bước thêm
+    một. `tpot_s` là trung bình của các bước decode, `None` khi `output_tokens = 1`. Tham số dưới 1 thì
+    `ValueError`.
+
+  Dùng thông số lấy từ `model` và `gpu`: test có cả mô hình và GPU khác.
+
+  Chạy `python llm_estimator.py`: ngưỡng và cận TTFT, TPOT của ba tải trên H100 và RTX 5060 Ti.
+files: [llm_estimator.py]
+hints:
+  - >-
+    Trong decode, mọi tham số được đọc cũng được nhân: FLOP trọng số là 2 · read_params · B. Trong prefill, lớp ra
+    chỉ nhân với một hàng mỗi prompt, còn phần thân nhân với mọi token.
+  - "FLOP attention dùng heads, byte cache dùng kv_heads. Đổi chỗ hai số này là lỗi thường gặp nhất."
+  - "Tổng 1 + 2 + … + P bằng P(P + 1)/2. Mỗi cặp token tốn 4 · layers · heads · head_dim FLOP."
+  - "critical_batch giải 2B/F ≥ b/W theo B rồi làm tròn lên."
+  - >-
+    generation_bound: dùng lại prefill_work, decode_work và step_bound, cho số token trong cache chạy từ
+    prompt_tokens tới prompt_tokens + output_tokens - 2.

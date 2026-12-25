@@ -1,0 +1,14 @@
+id: llm-decode-back-of-envelope
+title: Ước lượng tốc độ LLM trên giấy
+summary: >-
+  Cận dưới của thời gian prefill và decode từ một file config và hai con số của GPU: đếm đúng FLOP và byte của trọng
+  số, attention và cache, cộng cận của hai phần, batch tới hạn mà token/s ngừng tăng, ngữ cảnh tới hạn mà đọc cache
+  đắt hơn tính token, giới hạn VRAM. So với phép đo trên RTX 5060 Ti: chậm hơn cận 6–31 % trừ quanh điểm gãy, và
+  phép thử với những bước mất gấp đôi thời gian sau khi GPU nghỉ.
+estimated_minutes: 120
+objectives:
+  - Đếm FLOP và byte của một bước prefill và một bước decode, phân biệt ước lượng với cận dưới.
+  - Lập cận dưới của một bước bằng cách cộng phần trọng số và phần attention.
+  - Suy ra batch tới hạn, ngữ cảnh tới hạn và số chuỗi tối đa vừa bộ nhớ, và biết thứ nào chặn trước.
+  - Dự đoán thay đổi nào ở mô hình hoặc GPU giúp prefill, decode một chuỗi, hay decode batch lớn.
+exercises: [llm-estimator]

@@ -1,0 +1,112 @@
+questions:
+  - id: profiling-steps
+    type: ordering
+    prompt: "Một bước decode chậm hơn mong đợi. Sắp các việc theo quy trình của bài."
+    items:
+      - "Tính cận dưới của bước từ config và GPU"
+      - "Đo cả bước nhiều lần, không bật profiler"
+      - "Ghi trace vài bước đã làm nóng"
+      - "Tách thời gian đo thành cận, phần kernel chậm hơn cận và phần GPU rảnh"
+      - "Sửa phần lớn nhất rồi đo lại cả bước"
+    explanation: >-
+      Cận tới trước vì nó quyết định có gì để sửa hay không. Đo khi tắt profiler cho con số phải giảm; trace chỉ
+      dùng để giải thích con số đó. Bắt đầu từ trace dễ dẫn tới việc tối ưu một kernel chiếm 1 % thời gian.
+
+  - id: tool-for-question
+    type: matching
+    prompt: "Ghép mỗi câu hỏi với công cụ phù hợp nhất."
+    pairs:
+      - left: "Phép PyTorch nào đã gọi kernel này?"
+        right: "PyTorch Profiler"
+      - left: "Chương trình C++ dùng CUDA này để GPU rảnh ở đâu?"
+        right: "nsys"
+      - left: "Kernel này đọc bao nhiêu byte từ bộ nhớ GPU?"
+        right: "ncu, trên máy cho phép đọc bộ đếm"
+      - left: "Vòng lặp C++ trên CPU này trượt L1 bao nhiêu lần?"
+        right: "cachegrind"
+    explanation: >-
+      PyTorch Profiler biết tên phép PyTorch; nsys làm việc với mọi chương trình CUDA; bộ đếm phần cứng của một
+      kernel cần ncu, bị từ chối trong Lab; cachegrind mô phỏng cache của CPU nên không cần bộ đếm phần cứng.
+
+  - id: event-kinds
+    type: matching
+    prompt: "Ghép mỗi loại sự kiện trong trace với ý nghĩa độ dài của nó."
+    pairs:
+      - left: "`kernel`"
+        right: "Thời gian GPU chạy phép tính"
+      - left: "`cuda_runtime` với tên `cudaLaunchKernel`"
+        right: "Thời gian CPU xếp một việc vào hàng đợi"
+      - left: "`gpu_memcpy`"
+        right: "Thời gian GPU chuyển dữ liệu"
+      - left: "`user_annotation`"
+        right: "Thời gian CPU ở trong một đoạn code được đặt nhãn"
+    explanation: >-
+      Chỉ kernel, gpu_memcpy và gpu_memset làm GPU bận. Lời gọi gửi kernel và nhãn là thời gian trên CPU; chúng
+      thường kết thúc trước khi việc tương ứng trên GPU chạy xong.
+
+  - id: missing-sync
+    type: multi
+    prompt: |
+      Đoạn code sau in ra 3 ms, trong khi trace cho thấy các kernel của `step()` chạy 25 ms:
+
+      ```python
+      start = time.perf_counter()
+      out = step()
+      print(time.perf_counter() - start)
+      ```
+
+      Những cách nào cho con số đúng về thời gian GPU cần?
+    options:
+      - "Gọi `torch.cuda.synchronize()` trước khi bấm giờ và trước khi dừng"
+      - "Ghi `torch.cuda.Event(enable_timing=True)` ở hai đầu, đồng bộ, rồi lấy `elapsed_time`"
+      - "Chạy đoạn code 100 lần và lấy số nhỏ nhất trong các lần in ra"
+      - "Thay `time.perf_counter()` bằng `time.time()` để lấy giờ của hệ thống"
+      - "Gọi `torch.cuda.synchronize()` một lần, ngay trước dòng `start`"
+    answer: [0, 1]
+    explanation: >-
+      3 ms là thời gian CPU gửi lệnh. Phải chờ GPU xong mới dừng đồng hồ, hoặc để GPU tự ghi giờ bằng Event. Lặp
+      lại, đổi đồng hồ, hay chỉ đồng bộ ở đầu đều vẫn đo thời gian gửi.
+
+  - id: idle-by-hand
+    type: numeric
+    prompt: >-
+      Trong cửa sổ từ 0 tới 30 ms, GPU có các việc: stream 7 chạy [2, 10) và [14, 20); stream 13 chạy [8, 12) và
+      [15, 17). GPU rảnh bao nhiêu mili giây?
+    answer: 14
+    tolerance_pct: 0
+    unit: ms
+    explanation: >-
+      Hợp là [2, 12) và [14, 20), dài 10 + 6 = 16 ms, nên rảnh 14 ms: [0, 2), [12, 14) và [20, 30). Cộng độ dài của
+      bốn việc được 20 ms và cho 10 ms rảnh, sai vì đếm hai lần các đoạn hai stream cùng chạy.
+
+  - id: union-output
+    type: code_output
+    prompt: "Đoạn code gộp các khoảng nhưng quên lấy số lớn hơn của hai điểm cuối. Nó in ra gì?"
+    code: |
+      merged = []
+      for start, end in sorted([(0, 10), (2, 4), (12, 15)]):
+          if merged and start <= merged[-1][1]:
+              merged[-1] = (merged[-1][0], end)
+          else:
+              merged.append((start, end))
+      print(sum(end - start for start, end in merged))
+    answers: ["7"]
+    explanation: >-
+      Khoảng (2, 4) nằm trong (0, 10) và kéo điểm cuối lùi về 4, nên merged = [(0, 4), (12, 15)], tổng 7. Đáp án
+      đúng là 13. Lỗi này báo GPU rảnh nhiều hơn sự thật mỗi khi một kernel ngắn trên stream khác nằm trọn trong một
+      kernel dài.
+
+  - id: utilisation-100
+    type: single
+    prompt: >-
+      `nvidia-smi` báo utilisation 99 % khi decode một chuỗi duy nhất. Kết luận nào đúng?
+    options:
+      - "Gần như lúc nào cũng có kernel đang chạy; các tensor core vẫn có thể gần như không làm gì"
+      - "Tensor core làm việc ở 99 % tốc độ đỉnh, nên muốn nhanh hơn phải mua một GPU mạnh hơn"
+      - "Băng thông bộ nhớ đã dùng 99 %, nên phải quantize trọng số thì mới nhanh hơn được"
+      - "99 % số SM có việc để làm, nên gom thêm chuỗi vào batch sẽ làm mỗi bước chậm đi tương ứng"
+    answer: 0
+    explanation: >-
+      Con số này là phần thời gian có ít nhất một kernel chạy, không nói kernel dùng bao nhiêu SM, tensor core hay
+      băng thông. Bước decode B = 1 trong bài dùng 0,8 % FLOP/s của đỉnh, và gom batch tới vài chục chuỗi gần như
+      không làm phần nhân trọng số dài ra.

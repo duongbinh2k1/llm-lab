@@ -1,0 +1,103 @@
+questions:
+  - id: element-transfers
+    type: numeric
+    prompt: >-
+      Nhân hai ma trận n × n với n = 2 048, chia tile t = 128, ba tile vừa cache. Theo phép đếm của bài (bỏ qua việc
+      nạp và ghi C), có bao nhiêu triệu phần tử phải chuyển vào cache?
+    answer: 134.2
+    tolerance_pct: 1
+    unit: triệu phần tử
+    hint: "Đếm số tích tile rồi nhân với số phần tử mỗi tích phải nạp."
+    explanation: >-
+      Có (2 048 / 128)³ = 4 096 tích tile, mỗi tích nạp một tile của A và một tile của B: 2 · 128² = 32 768 phần tử.
+      Tổng 4 096 · 32 768 = 134 217 728, đúng bằng 2n³/t. Bản i-p-j với B không vừa cache nạp n³ = 8 590 triệu phần
+      tử, nhiều hơn t/2 = 64 lần.
+
+  - id: why-tiling-alone
+    type: single
+    prompt: >-
+      Trong bảng với n = 512, bản giữ tile 4 × 8 và chỉ đóng gói B trượt L1 ít nhất (1,44 triệu so với 8,60 triệu
+      của i-p-j) nhưng chạy chậm gấp 2,4 lần i-p-j. Kết luận nào đúng?
+    options:
+      - "Số lần trượt không phải thứ đang chặn bản này: các lệnh tính của nó chạy ở tốc độ của mã không vector hóa"
+      - "Cachegrind đếm sai, vì chương trình trượt ít cache hơn thì bắt buộc phải chạy nhanh hơn chương trình kia"
+      - "Đóng gói B tốn nhiều thời gian hơn chính phép nhân, vì phải chép lại n³ phần tử của ma trận này"
+      - "Tile 4 × 8 của C quá lớn so với L1 nên mỗi phép cộng dồn đều phải ghi ra L2 trước khi làm tiếp"
+    answer: 0
+    explanation: >-
+      Bản này chạy 7 GFLOP/s, cỡ 1,5 FLOP mỗi chu kỳ. Bản cuối bảng trượt nhiều như nó nhưng nhanh gấp gần 4 lần,
+      nên khác biệt nằm ở lệnh tính. Cache chỉ là một trong các giới hạn. Đóng gói B chỉ chép n² phần tử, và tile 4
+      × 8 là 128 byte.
+
+  - id: padding-output
+    type: code_output
+    prompt: "Đoạn code đóng gói một khối A cỡ 3 × 2 với $m_r = 2$. Nó in ra gì?"
+    code: |
+      a = [[1, 2], [3, 4], [5, 6]]
+      mr, out = 2, []
+      for strip in range(0, len(a), mr):
+          for p in range(2):
+              for i in range(strip, strip + mr):
+                  out.append(a[i][p] if i < len(a) else 0)
+      print(*out)
+    answers: ["1 3 2 4 5 0 6 0"]
+    explanation: >-
+      Trong một dải, các phần tử đi theo cột: cột 0 của hàng 0 và 1 là 1, 3; cột 1 là 2, 4. Dải thứ hai chỉ có hàng
+      2, nên mỗi cột được chêm một số 0: 5, 0 rồi 6, 0. Nếu ghi các số 0 dồn ở cuối (5, 6, 0, 0), micro-kernel sẽ
+      nhân 6 với hàng sai của B.
+
+  - id: packing-reasons
+    type: multi
+    prompt: "Đóng gói khối của A và B đem lại những gì?"
+    options:
+      - "Hai luồng địa chỉ liền mạch cho micro-kernel, đúng thứ tự nó đọc"
+      - "Các cache line trải đều trên mọi set, nên khối không tự đẩy chính nó ra"
+      - "Khối chạm ít trang nhớ hơn, nên TLB phủ được cả khối"
+      - "Ít FLOP hơn, vì các số 0 chêm vào được bỏ qua khi nhân"
+      - "Ít lần đọc A và B từ RAM hơn cận dưới của Hong và Kung"
+    answer: [0, 1, 2]
+    explanation: >-
+      Ba ý đầu là ba lý do của bài. Số 0 chêm vào vẫn được nhân, nên đóng gói làm tăng FLOP một chút ở mép. Cận dưới
+      đúng cho mọi thuật toán làm đủ n³ phép nhân, kể cả thuật toán có đóng gói.
+
+  - id: level-to-parameter
+    type: matching
+    prompt: "Ghép mỗi tham số với tầng bộ nhớ quyết định giới hạn trên của nó."
+    pairs:
+      - left: "$m_r \\times n_r$, cỡ tile của C"
+        right: "Số thanh ghi vector"
+      - left: "$k_c$, độ sâu của một dải B rộng $n_r$ cột"
+        right: "L1"
+      - left: "$m_c$, số hàng của khối A đã đóng gói"
+        right: "L2"
+      - left: "$n_c$, số cột của tấm B đã đóng gói"
+        right: "L3"
+    explanation: >-
+      Tile của C nằm trong thanh ghi suốt micro-kernel. Dải của B được dùng lại cho mọi dải của A nên phải ở L1.
+      Khối của A được đọc lại khi sang dải B kế tiếp, nên chỉ cần ở L2. Tấm của B được dùng lại cho mọi khối của A,
+      nên ở L3; bài tập không chia theo n_c vì n đủ nhỏ.
+
+  - id: block-size-l1
+    type: numeric
+    prompt: >-
+      Một CPU có 32 KB (32 768 byte) L1 dữ liệu. Micro-kernel rộng $n_r$ = 16 cột, kiểu float. Ta để dải của B chiếm
+      không quá nửa L1. $k_c$ lớn nhất là bao nhiêu?
+    answer: 256
+    tolerance_pct: 0
+    explanation: >-
+      Nửa L1 là 16 384 byte. Mỗi bước p của dải cần 16 · 4 = 64 byte, nên k_c ≤ 16 384 / 64 = 256. Nửa còn lại dành
+      cho dải của A đang dùng và tile của C.
+
+  - id: loop-nest-order
+    type: ordering
+    prompt: "Sắp các bước của thuật toán đóng gói từ vòng ngoài cùng vào trong cùng."
+    items:
+      - "Chọn khối k_c hàng của B và đóng gói nó thành các dải"
+      - "Chọn khối m_c hàng của A và đóng gói nó thành các dải"
+      - "Chọn một dải n_r cột của B"
+      - "Chọn một dải m_r hàng của A"
+      - "Lặp k_c bước, cộng dồn vào tile m_r × n_r của C trong thanh ghi"
+    explanation: >-
+      Càng vào trong, dữ liệu được giữ cố định càng nhỏ và càng ở gần: tấm của B ở L3, khối của A ở L2, dải của B ở
+      L1, tile của C trong thanh ghi. Nếu đổi chỗ hai vòng chọn dải, dải của A mới là thứ được dùng lại dày nhất, và
+      nó sẽ phải ở L1.

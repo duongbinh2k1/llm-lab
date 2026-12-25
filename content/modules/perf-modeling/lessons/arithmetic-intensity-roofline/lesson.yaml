@@ -1,0 +1,14 @@
+id: arithmetic-intensity-roofline
+title: Cường độ tính toán và mô hình roofline
+summary: >-
+  Một công thức cho biết một phép toán nhanh nhất là bao nhiêu và thứ gì chặn nó: hai cận FLOP/F và byte/W, cường độ
+  tính toán của các phép trong LLM, roofline của RTX 5060 Ti đo từ B = 1 tới 2 048 hàng, những lý do một kernel nằm
+  dưới mái, vì sao phải cộng cận của từng phép thay vì gộp, và một bước huấn luyện được tách ra để thấy MFU 48–69 %
+  mất vào đâu.
+estimated_minutes: 110
+objectives:
+  - Tính cường độ tính toán của nhân ma trận, phép từng phần tử và attention khi decode.
+  - Xác định một phép bị giới hạn bởi băng thông hay tính toán từ cân bằng máy, và tốc độ cao nhất nó đạt được.
+  - Lập cận dưới cho một chuỗi phép nối tiếp, và giải thích vì sao cộng cận chặt hơn gộp.
+  - Tách một bước đã đo thành phần tính, phần băng thông, phần dưới mái và phần chờ, và giải thích MFU từ đó.
+exercises: [roofline]

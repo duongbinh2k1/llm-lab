@@ -373,10 +373,12 @@ phases:
         project: Mô hình warp với nhánh và occupancy, bộ đếm giao dịch bộ nhớ, máy tính đỉnh FLOP/s từ thông số GPU, và bộ cấp phát CUDA khớp từng bước với PyTorch.
         module: gpu-architecture
       - id: perf-modeling-profiling
-        title: "14. Performance Modeling & Profiling"
+        title: "14. Mô hình hiệu năng và profiling"
         tag: CORE
-        summary: Roofline, cường độ số học, profiling thực hành.
-        topics: [roofline, arithmetic intensity, profiling, PyTorch Profiler, Nsight]
+        summary: Dự đoán một phép tính nhanh nhất là bao nhiêu rồi đo xem còn cách bao xa — nhân ma trận theo tầng bộ nhớ tới micro-kernel có đóng gói; cường độ tính toán và roofline; cận dưới của prefill và decode từ config và hai con số của GPU; ghi và đọc trace để tìm thời gian GPU rảnh.
+        topics: [cache blocking, packing, micro-kernel, I/O lower bound, arithmetic intensity, roofline, MFU, critical batch, critical context, TTFT bound, TPOT bound, PyTorch Profiler, Nsight Systems, Nsight Compute, trace, GPU idle time]
+        project: Nhân ma trận C++ một luồng nhanh hơn ít nhất 1,5 lần so với bản chỉ chia khối; công cụ roofline tách thời gian một bước; bộ ước lượng TTFT, TPOT và số request từ config; bộ phân tích trace tìm khoảng GPU rảnh và nguyên nhân.
+        module: perf-modeling
       - id: cuda
         title: "15. CUDA Programming"
         tag: CORE

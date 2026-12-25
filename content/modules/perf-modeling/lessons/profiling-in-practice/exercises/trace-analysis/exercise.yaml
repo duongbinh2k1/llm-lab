@@ -1,0 +1,46 @@
+id: trace-analysis
+title: Phân tích trace của GPU
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `trace_analysis.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass, các hằng số, `_complete_events`
+  và `_overlap`. Docstring của mỗi hàm là đặc tả đầy đủ. Trace là `dict` với khóa `traceEvents`; chỉ sự kiện có
+  `"ph": "X"` mới có độ dài, và `_complete_events` lọc chúng. Mọi thời gian tính bằng micro giây, một khoảng là cặp
+  `(đầu, cuối)`.
+
+  - `gpu_events(trace)`: các sự kiện có `cat` thuộc `GPU_CATEGORIES`, xếp theo `(start_us, end_us, name)`.
+    `stream` và `correlation` nằm trong `args`.
+  - `merge_intervals(intervals)`: hợp thành các khoảng rời nhau, theo thứ tự; chồng nhau hoặc chạm nhau thì gộp.
+    Khoảng dài 0 bị bỏ. Khoảng có cuối trước đầu thì `ValueError`. Không sửa đầu vào.
+  - `idle_report(events, window)`: GPU bận khi có việc trên bất kỳ stream nào. Việc vượt ra ngoài cửa sổ bị cắt ở
+    mép. `gaps` là các khoảng trống theo thứ tự, kể cả ở đầu và cuối cửa sổ. Cửa sổ không có độ dài dương thì
+    `ValueError`.
+  - `top_kernels(events, k)`: chỉ loại `kernel`. Tổng thời gian giảm dần, bằng nhau thì theo tên. `share` là phần
+    trong thời gian của **mọi** kernel, không phải của `k` kernel trả về. `k < 1` thì `ValueError`.
+  - `annotated_ranges(trace)`: sự kiện `user_annotation`, gom theo nhãn, mỗi nhãn xếp theo giờ, không gộp các
+    khoảng.
+  - `attribute_idle(gaps, ranges)`: với mỗi nhãn, độ dài phần chung giữa các khoảng trống và **hợp** các khoảng
+    của nhãn. Thêm khóa `UNLABELLED` cho phần không nhãn nào phủ. Nhãn lồng nhau đều được tính phần của mình. Có
+    nhãn trùng tên `UNLABELLED` thì `ValueError`.
+  - `queue_delays(trace)`: với mỗi `kernel`, theo thứ tự của `gpu_events`, thời gian từ lúc lời gọi gửi kernel
+    (`LAUNCH_CATEGORIES`, cùng `correlation`) kết thúc tới lúc kernel bắt đầu; âm thì ghi 0. Kernel không có lời
+    gọi trong trace thì bỏ qua.
+
+  Chạy `python trace_analysis.py`: phân tích `decode_trace.json` đi kèm. Bạn có thể ghi trace của mình trong terminal
+  Lab rồi thêm đường dẫn của nó vào cuối lệnh; trace đó cần có ít nhất một nhãn `record_function`.
+files: [trace_analysis.py]
+hints:
+  - >-
+    merge_intervals: sắp trước, rồi so điểm đầu của khoảng mới với điểm cuối của khoảng vừa gộp. Khi gộp, lấy max
+    của hai điểm cuối.
+  - >-
+    idle_report: cắt từng việc theo cửa sổ, gộp, rồi đi qua các khoảng với một biến giữ điểm mà từ đó GPU rảnh. Đừng
+    quên khoảng trống cuối cùng.
+  - >-
+    `_overlap` có sẵn và tự gộp cả hai bên trước khi tính phần chung, nên attribute_idle chỉ cần gọi nó, nhưng nó
+    dùng merge_intervals của bạn: hãy làm hàm đó trước.
+  - >-
+    UNLABELLED là tổng khoảng trống trừ phần chung với hợp của mọi nhãn. Trừ lần lượt từng nhãn sẽ sai khi các nhãn
+    lồng nhau.
+  - "queue_delays: dựng một dict từ correlation tới giờ kết thúc của lời gọi, rồi duyệt gpu_events."

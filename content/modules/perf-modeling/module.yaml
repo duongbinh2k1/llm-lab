@@ -1,0 +1,34 @@
+id: perf-modeling
+title: Mô hình hiệu năng và profiling
+summary: >-
+  Dự đoán một phép tính nhanh nhất là bao nhiêu, rồi đo xem còn cách bao xa. Bài 1: nhân ma trận theo tầng bộ nhớ
+  trên CPU, từ phép đếm trượt cache tới micro-kernel có đóng gói. Bài 2: cường độ tính toán, roofline đo trên GPU
+  của Lab, và vì sao MFU không gần 100 %. Bài 3: cận dưới của prefill và decode từ config và hai con số của GPU,
+  batch tới hạn và ngữ cảnh tới hạn, so với phép đo. Bài 4: ghi và đọc trace, tìm thời gian GPU rảnh và nguyên nhân
+  của nó.
+section: perf-modeling-profiling
+tag: CORE
+estimated_hours: 8
+prerequisites: [
+  complexity-data-structures, linear-algebra, statistics-experiments, attention-kv-cache, pretraining-scaling,
+  computer-architecture, gpu-architecture
+]
+lessons: [
+  memory-hierarchy-and-matmul, arithmetic-intensity-roofline, llm-decode-back-of-envelope, profiling-in-practice
+]
+milestones:
+  - >-
+    Viết phép nhân ma trận C++ một luồng có đóng gói và micro-kernel, nhanh hơn ít nhất 1,5 lần so với bản chỉ chia
+    khối ở n = 1 024.
+  - >-
+    Tính cường độ tính toán của một phép, xác định nó bị giới hạn bởi băng thông hay tính toán, và lập cận dưới cho
+    cả một bước bằng cách cộng cận của từng phép.
+  - >-
+    Tách một bước đã đo thành phần tính ở đỉnh, phần thêm vì băng thông, phần dưới mái và phần chờ, và tính MFU của
+    nó.
+  - >-
+    Từ config của một LLM và thông số của một GPU, tính cận dưới của thời gian tới token đầu tiên và của khoảng cách
+    giữa hai token, batch tới hạn, ngữ cảnh tới hạn và số chuỗi vừa bộ nhớ.
+  - >-
+    Đọc một trace của PyTorch Profiler, tính thời gian GPU rảnh và chỉ ra đoạn code trên CPU đứng sau từng khoảng
+    trống.

@@ -1,0 +1,14 @@
+id: memory-hierarchy-and-matmul
+title: Nhân ma trận theo tầng bộ nhớ
+summary: >-
+  Từ vòng lặp i-p-j của mục 1.1 tới một phép nhân ma trận viết như BLAS: đếm số phần tử đi qua mỗi tầng cache, cận
+  dưới của Hong và Kung, vì sao chỉ chia khối thì nhanh hơn được rất ít, micro-kernel giữ tile của C trong thanh
+  ghi, đóng gói, và cách chọn cỡ khối từ thanh ghi, L1, L2, L3. Số đo trên máy của Lab: nhanh gấp 4,4 lần ở n = 1
+  024 với AVX2.
+estimated_minutes: 130
+objectives:
+  - Đếm số phần tử mỗi thứ tự vòng lặp chuyển qua một tầng cache, và so với cận dưới.
+  - Giải thích vì sao giảm trượt cache có thể không làm chương trình nhanh hơn.
+  - Chọn cỡ micro-kernel từ số thanh ghi và độ trễ của lệnh, cỡ khối từ L1 và L2.
+  - Viết phép nhân ma trận có đóng gói và micro-kernel, đúng với mọi kích thước và nhanh hơn bản chỉ chia khối.
+exercises: [benchmark-blocked-matmul]

@@ -1,0 +1,99 @@
+questions:
+  - id: prefill-seconds
+    type: numeric
+    prompt: >-
+      Prefill một prompt 4 096 token của Llama 3 8B trên H100 (F = 989,5 TFLOP/s). FLOP trọng số: 57,18 · 10^12.
+      Phần attention: L = 32, H = 32, d_head = 128, mask nhân quả. Cận dưới của cả prefill là bao nhiêu mili giây?
+      (Đọc 15,0 GB trọng số mất 4,5 ms.)
+    answer: 62.2
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      Trọng số: max(57,18 · 10^12 / F; 4,5 ms) = 57,8 ms. Attention: 2 · 32 · 32 · 128 · 4 096 · 4 097 = 4,40 ·
+      10^12 FLOP = 4,4 ms. Tổng 62,2 ms. Bỏ attention sẽ hụt 7 %; dùng 2N cho mỗi token sẽ cho 66,5 ms riêng phần
+      trọng số, cao hơn cận đúng.
+
+  - id: decode-bound-5060ti
+    type: numeric
+    prompt: >-
+      Một mô hình có N_body + Vd = 1,5 tỉ tham số BF16 và κ = 100 000 byte mỗi token. Bước decode của 20 chuỗi, mỗi
+      chuỗi 4 000 token, trên RTX 5060 Ti (F = 47,4 TFLOP/s, W = 448 GB/s) không thể ngắn hơn bao nhiêu mili giây?
+    answer: 24.55
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      Trọng số: đọc 3 · 10^9 byte mất 6,70 ms, tính 2 · 1,5 · 10^9 · 20 FLOP mất 1,27 ms, lấy 6,70. Cache: 20 · 4
+      000 · 100 000 = 8 · 10^9 byte mất 17,86 ms. Tổng 24,55 ms. Với 20 chuỗi, phần cache đã gấp gần ba lần phần
+      trọng số.
+
+  - id: critical-batch
+    type: numeric
+    prompt: >-
+      Một GPU có F = 600 TFLOP/s ở BF16 và W = 3 TB/s. Trọng số được lưu ở 1 byte mỗi tham số và phép nhân vẫn chạy
+      ở tốc độ BF16. Batch nhỏ nhất làm phép nhân trọng số bị giới hạn bởi tính toán là bao nhiêu?
+    answer: 100
+    tolerance_pct: 1
+    explanation: >-
+      B* = bF/(2W) = 1 · 600 / (2 · 3) = 100. Mỗi tham số cần 2 FLOP cho mỗi chuỗi và 1 byte cho cả batch; hai thời
+      gian bằng nhau khi 2B/F = 1/W. Với trọng số BF16 con số là 200, bằng R.
+
+  - id: critical-context
+    type: numeric
+    prompt: >-
+      Llama 3 8B trên H100 có n* = 388 token. Thay cache BF16 bằng cache 1 byte mỗi số, và chuyển sang GPU cùng F
+      nhưng băng thông gấp đôi. n* mới là bao nhiêu token?
+    answer: 1552
+    tolerance_pct: 1
+    unit: token
+    explanation: >-
+      n* = 2(N_body + Vd) / (R κ). κ giảm một nửa và R giảm một nửa, nên n* tăng 4 lần: 1 552 (1 550 nếu không làm
+      tròn 388). Ngữ cảnh dài hơn mức này thì đọc cache lại tốn hơn tính token.
+
+  - id: which-limit-first
+    type: single
+    prompt: >-
+      Bạn phục vụ Llama 3 8B BF16 trên H100 với mọi chuỗi 4 096 token. Bộ nhớ chứa được 125 chuỗi. Bạn muốn thêm
+      token/s cho cả batch. Điều nào đúng?
+    options:
+      - "Bộ nhớ hết trước: 125 còn thấp hơn B* = 296, nên giảm κ vừa cho thêm chỗ vừa bớt phần đọc cache"
+      - "Tính toán hết trước: ở 125 chuỗi phép nhân trọng số đã chạy ở F, nên cần một GPU có F lớn hơn"
+      - "Ngữ cảnh 4 096 đã vượt n* = 388, nên từ đây thêm chuỗi vào batch không làm token/s tăng nữa"
+      - "B* giảm theo ngữ cảnh, và ở 4 096 token nó đã xuống dưới 125, nên bộ nhớ không phải vấn đề"
+    answer: 0
+    explanation: >-
+      B* không phụ thuộc ngữ cảnh, và 125 < 296 nên phép nhân trọng số vẫn chờ băng thông: thêm chuỗi vẫn thêm
+      token/s, chỉ là không còn chỗ. Vượt n* nghĩa là ở batch lớn, đọc cache đắt hơn tính token; nó không làm
+      token/s ngừng tăng trước B*.
+
+  - id: what-helps-decode
+    type: multi
+    prompt: >-
+      Một người dùng duy nhất đang decode Llama 3 8B với ngữ cảnh 1 000 token trên H100. Thay đổi nào giảm đáng kể
+      (ít nhất 30 %) cận của thời gian mỗi token?
+    options:
+      - "Quantize trọng số xuống 4 bit"
+      - "Tăng băng thông bộ nhớ gấp đôi"
+      - "Tăng tốc độ tensor core gấp đôi"
+      - "Quantize KV cache xuống 1 byte mỗi số"
+      - "Gom thêm 15 người dùng khác vào cùng batch"
+    answer: [0, 1]
+    explanation: >-
+      Cận là 4,48 ms đọc trọng số cộng 0,04 ms đọc cache. Hai thay đổi đầu giảm phần lớn đó. F không xuất hiện vì B
+      = 1. Cache chỉ chiếm 1 %. Gom batch tăng token/s của cả hệ thống nhưng mỗi người vẫn phải chờ ít nhất bấy
+      nhiêu, thậm chí lâu hơn một chút.
+
+  - id: change-to-effect
+    type: matching
+    prompt: "Ghép mỗi thay đổi với tác động của nó lên các ngưỡng."
+    pairs:
+      - left: "$F$ gấp đôi"
+        right: "B* gấp đôi, n* còn một nửa"
+      - left: "$W$ gấp đôi"
+        right: "B* còn một nửa, n* gấp đôi"
+      - left: "Cache 1 byte thay vì 2 byte mỗi số"
+        right: "B* giữ nguyên, n* gấp đôi"
+      - left: "Trọng số 1 byte thay vì 2 byte"
+        right: "B* còn một nửa, n* giữ nguyên"
+    explanation: >-
+      B* = bF/(2W) chỉ chứa kiểu của trọng số và máy; n* = 2(N_body + Vd)W/(Fκ) chỉ chứa máy, số tham số và cache.
+      Nhanh hơn ở tính toán đẩy cả hai ngưỡng về phía bộ nhớ; bộ nhớ nhanh hơn thì ngược lại.

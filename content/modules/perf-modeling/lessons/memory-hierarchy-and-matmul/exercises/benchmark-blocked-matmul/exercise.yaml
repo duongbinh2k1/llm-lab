@@ -1,0 +1,42 @@
+id: benchmark-blocked-matmul
+title: Nhân ma trận có đóng gói và micro-kernel
+kind: benchmark
+runner: cpp
+entry: main.cpp
+timeout_s: 120
+flags: [-O3, -march=native]
+files: [matmul.hpp]
+instructions: |
+  Viết bốn hàm trong `matmul.hpp`. Ma trận là `float` lưu theo hàng: phần tử `(i, j)` ở vị trí `i * ld + j`, với
+  `ld` là khoảng cách giữa đầu hai hàng liền nhau. Các hằng số `kMR`, `kNR`, `kKC`, `kMC` có sẵn; test đọc chúng,
+  nên giữ nguyên tên và kiểu.
+
+  - `pack_a(a, lda, mc, kc, out)`: chép khối `mc × kc` thành các dải cao `kMR` hàng, dải nọ nối dải kia. Trong một
+    dải, ghi `kMR` số của cột 0, rồi của cột 1, …, tới cột `kc - 1`. Hàng còn thiếu của dải cuối ghi 0. `out` được
+    ghi đúng `ceil(mc / kMR) * kMR * kc` số, không hơn.
+  - `pack_b(b, ldb, kc, nc, out)`: chép khối `kc × nc` thành các dải rộng `kNR` cột. Trong một dải, ghi `kNR` số
+    của hàng 0, rồi hàng 1, …. Cột còn thiếu của dải cuối ghi 0.
+  - `micro_kernel(kc, a, b, c, ldc, mr, nr)`: `a` và `b` là một dải đã đóng gói của A và B, sâu `kc`. **Cộng**
+    tích của chúng vào tile của C bắt đầu ở `c`. Chỉ đọc và ghi `mr` hàng, `nr` cột đầu của tile (`1 ≤ mr ≤ kMR`,
+    `1 ≤ nr ≤ kNR`).
+  - `matmul_blocked(A, B, C, m, k, n)`: `C = A * B` với A cỡ `m × k`, B cỡ `k × n`, C cỡ `m × n`, đều lưu liền
+    nhau. C bị ghi đè hoàn toàn dù trước đó chứa gì; A và B không bị sửa; đúng với mọi `m, k, n ≥ 1`. Hàm này phải
+    dùng ba hàm trên.
+
+  Tốc độ: với `m = k = n = 1024`, nhanh hơn ít nhất **1,5 lần** so với i-p-j chia `p` thành khối 128 (chính là bản
+  khởi đầu), đo trong **cùng một lần chạy**, xen kẽ hai bản, lấy lần nhanh nhất trong 5 lần. Một luồng, không thư
+  viện ngoài, không intrinsics. Bài được biên dịch với `-O3 -march=native`.
+hints:
+  - >-
+    Làm pack_b trước: ba vòng lặp theo thứ tự dải, hàng, cột trong dải, và một con trỏ out chỉ tăng. pack_a giống
+    hệt, nhưng trong dải thì cột ở ngoài, hàng ở trong.
+  - >-
+    Trong micro_kernel, cộng dồn vào một mảng cục bộ `float tile[kMR][kNR] = {}` suốt kc bước, rồi mới cộng mr × nr
+    ô vào C. Cộng thẳng vào C thì đúng nhưng mất phần lớn tốc độ.
+  - >-
+    Luôn tính đủ kMR × kNR ô trong vòng nóng, kể cả ở mép: số 0 chêm vào làm các ô thừa vô hại, và vòng lặp có cỡ cố
+    định thì trình biên dịch mới mở ra được.
+  - >-
+    Dải thứ s của A đã đóng gói bắt đầu ở s * kMR * kc. Dùng kc của khối hiện tại, không phải kKC: khối cuối thường
+    nông hơn.
+  - "Micro-kernel cộng thêm vào C, nên matmul_blocked phải đặt C về 0 một lần, trước vòng ngoài cùng."
