@@ -28,6 +28,7 @@ describe("editorLanguage", () => {
 
   it("falls back to the runner for an unknown extension, then to plain text", () => {
     expect(editorLanguage("config.toml", "python")).toBe("python");
+    expect(editorLanguage("kernel.inc", "cuda")).toBe("cpp");
     expect(editorLanguage("data.csv", "unknown")).toBe("plaintext");
     expect(editorLanguage("a.constructor", "toString")).toBe("plaintext");
   });

@@ -151,7 +151,7 @@ const LANGUAGE_BY_EXTENSION: Readonly<Record<string, string>> = {
 /** Shell start-up files, recognised by their whole name. */
 const SHELL_DOTFILES: ReadonlySet<string> = new Set([".bashrc", ".bash_profile", ".profile", ".zshrc"]);
 /** Fallback per runner (backend execution registry), for files with an extension this table does not know. */
-const LANGUAGE_BY_RUNNER: Readonly<Record<string, string>> = { python: "python", cpp: "cpp" };
+const LANGUAGE_BY_RUNNER: Readonly<Record<string, string>> = { python: "python", cpp: "cpp", cuda: "cpp" };
 
 function lookup(table: Readonly<Record<string, string>>, key: string): string | undefined {
   return Object.hasOwn(table, key) ? table[key] : undefined;
