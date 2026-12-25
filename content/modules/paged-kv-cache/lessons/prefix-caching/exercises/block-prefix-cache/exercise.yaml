@@ -1,0 +1,37 @@
+id: block-prefix-cache
+title: Prefix cache theo khối
+kind: implement
+runner: python
+timeout_s: 30
+instructions: |
+  Hoàn thành `prefix_cache.py`, chỉ dùng thư viện chuẩn. Có sẵn và đúng: các dataclass `Admission` và `_Running`, hàm
+  khởi tạo của `PrefixCache`, `num_free_blocks` và `block_table`. Docstring của mỗi hàm là đặc tả đầy đủ. Không có
+  tensor nào: lớp này chỉ quyết định khối nào thuộc về ai.
+
+  **Tên khối**
+  - `namespace_root(model_digest, adapter, salt)`: SHA-256 của `json.dumps([model_digest, adapter, salt])`.
+  - `block_hashes(tokens, block_size, root)`: tên của mỗi khối đầy là SHA-256 của tên khối trước (hoặc `root`) nối với
+    các token, mỗi token 4 byte little-endian. Khối cuối chưa đầy không có tên.
+
+  **`PrefixCache`**: một khối đang được dùng, hoặc trống mà còn đăng ký, hoặc trống và vô danh.
+  - `cached_prefix(tokens, root)`: số token đầu dùng lại được ngay bây giờ, bội của `block_size` và luôn nhỏ hơn
+    `len(tokens)`. Không đổi gì, kể cả thứ tự đuổi.
+  - `admit(request, tokens, root)`: cấp khối cho cả prompt, khối trúng trước rồi tới khối mới. Trả về `None` và không
+    đổi gì khi không đủ chỗ. Khối trúng đang trống không được tính là chỗ cho khối mới, và không được bị đuổi.
+  - `append(request, tokens)`: thêm chỗ cho token mới, hoặc trả về `False` và không đổi gì.
+  - `commit(request, num_computed)`: K và V của `num_computed` token đầu đã có; đăng ký các khối vừa đầy thêm. Tên đã
+    có chủ thì khối này ở lại vô danh, kể cả khi khối kia bị đuổi sau đó.
+  - `free(request)`: trả khối từ đuôi về đầu. Khối còn đăng ký vào cuối hàng, khối vô danh vào đầu hàng.
+  - `clear()`: quên mọi tiền tố, hoặc trả về `False` và không đổi gì khi còn request đang chạy.
+  - `_find_hits` và `_take` là hai hàm phụ: tìm các khối trúng, và lấy khối ở đầu hàng (xóa tên của nó nếu có).
+
+  Chạy `python prefix_cache.py` để xem các lượt của một agent dùng lại cache của lượt trước.
+files: [prefix_cache.py]
+hints:
+  - "_find_hits: cắt tokens còn len(tokens) - 1 token trước khi băm, thì giới hạn “token cuối luôn phải tính” tự đúng."
+  - "admit: đếm số khối mới cần, và số khối trúng đang có bộ đếm 0. Chỗ thật sự còn là num_free_blocks trừ số thứ hai."
+  - "Rút các khối trúng ra khỏi _free và tăng bộ đếm của chúng trước lần _take đầu tiên."
+  - "_free là OrderedDict: popitem(last=False) lấy đầu hàng, move_to_end(block, last=False) đưa một khối lên đầu hàng."
+  - >-
+    commit: _Running nhớ số token đã tính và tên của khối đầy cuối cùng, nên chỉ cần băm các khối mới, với tên đó làm
+    root.

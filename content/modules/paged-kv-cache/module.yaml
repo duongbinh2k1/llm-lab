@@ -1,0 +1,19 @@
+id: paged-kv-cache
+title: Quản lý KV cache
+summary: >-
+  Bộ nhớ quyết định một engine phục vụ được bao nhiêu request, và module này viết phần quản lý nó. Bài 1 chia KV cache
+  thành khối như hệ điều hành chia trang: bộ cấp phát, đếm tham chiếu, copy-on-write và attention đọc qua bảng khối.
+  Bài 2 giữ khối lại sau khi request xong để request khác dùng, với tên khối là chuỗi hash, thứ tự đuổi đúng và cách
+  ly giữa các tổ chức. Bài 3 đưa khối ra RAM và SSD, và tính khi nào nạp lại nhanh hơn tính lại.
+section: kv-cache-management
+tag: CORE
+estimated_hours: 6
+prerequisites: [complexity-data-structures, cpp-memory, numerical-computing, attention-kv-cache, post-training,
+  agents-tools, computer-architecture, gpu-architecture, perf-modeling, inference-loop]
+lessons: [paged-attention, prefix-caching, kv-offload-and-tiering]
+milestones:
+  - Viết bộ cấp phát khối có đếm tham chiếu và copy-on-write, từ chối trọn gói khi hết khối.
+  - Tính attention từng khối qua bảng khối, khớp với bản liền nhau và không đọc ô chưa ghi.
+  - Viết prefix cache theo chuỗi hash, đuổi đúng thứ tự và không bao giờ cho trúng một khối chưa tính.
+  - Tính băng thông hòa vốn giữa nạp lại và tính lại, và chọn điểm cắt cho một prompt.
+  - Giữ khối qua nhiều tầng, biết ghim và chuyển khối xuống tầng dưới, và xử lý lần nạp thất bại mà không trả lời sai.

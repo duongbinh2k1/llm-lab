@@ -1,0 +1,16 @@
+id: paged-attention
+title: Paged attention
+summary: >-
+  Nhiều chuỗi dài ngắn khác nhau dùng chung một vùng nhớ cho KV cache: ba kiểu lãng phí của vùng liên tục, khối và
+  bảng khối như page table, attention tính từng khối với một mẫu số chung mà không tràn số, phần phí trung bình (s −
+  1)/2 token ở khối cuối và phép mô phỏng kiểm tra nó, giá của việc gom khối đo trên GPU, đếm tham chiếu và
+  copy-on-write cho nhiều câu trả lời từ một prompt, và những gì bộ cấp phát hứa với bộ lập lịch.
+estimated_minutes: 110
+objectives:
+  - Phân biệt giữ chỗ trước, phân mảnh trong và phân mảnh ngoài, và nói khối cố định xóa được kiểu nào.
+  - Tìm vị trí vật lý của một token qua bảng khối, và tính số khối của một ngân sách bộ nhớ.
+  - Chứng minh attention tính được từng khối, và gộp các phần mà không tràn số.
+  - Ước tính phần pool bị phí theo kích thước khối và độ dài chuỗi, và biết khi nào ước tính lạc quan.
+  - Cài đếm tham chiếu và copy-on-write, kể cả sau khi một chuỗi bị cắt lùi.
+  - Giải thích vì sao việc cấp khối phải trọn gói, và vì sao thu hồi phải trả cả chuỗi.
+exercises: [block-manager]

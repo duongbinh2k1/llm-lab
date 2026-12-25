@@ -1,0 +1,15 @@
+id: kv-offload-and-tiering
+title: "Nạp lại hay tính lại: KV cache nhiều tầng"
+summary: >-
+  Khi cache không còn chỗ trên GPU: thời gian nạp lại so với thời gian prefill, băng thông hòa vốn W* và những gì làm
+  nó tăng giảm, đo cả hai đường trên RTX 5060 Ti, điểm cắt tốt nhất giữa phần nạp và phần tính, các tầng RAM và SSD
+  với việc lưu sớm, ghim và chuyển khối xuống tầng dưới, mô phỏng tầng nào đáng thêm, và xử lý khi một lần nạp thất
+  bại.
+estimated_minutes: 120
+objectives:
+  - Suy ra băng thông hòa vốn giữa nạp lại và tính lại, và áp dụng cho một mô hình và một đường truyền.
+  - Giải thích vì sao prompt dài, cache gọn hay mô hình lớn hạ ngưỡng đó.
+  - Tìm điểm cắt tốt nhất giữa phần nạp và phần tính với một hàm chi phí đo được.
+  - Cài một kho nhiều tầng biết ghim, chuyển khối xuống tầng dưới, đuổi đúng thứ tự và chép xong mới ghi tên.
+  - Xử lý một lần nạp thất bại mà không trả lời sai và không rò khối bị ghim.
+exercises: [tiered-kv-cache]

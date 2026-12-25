@@ -1,0 +1,126 @@
+questions:
+  - id: hit-length
+    type: numeric
+    prompt: >-
+      Khối dài 64 token. Request A có prompt 700 token và sinh 200 token rồi kết thúc; token cuối cùng được sinh ra
+      chưa từng chạy qua mô hình. Mọi khối của A còn trong cache. Request B gửi đúng 900 token đó cộng 50 token mới. B
+      phải prefill bao nhiêu token?
+    answer: 54
+    tolerance_pct: 0
+    unit: token
+    explanation: >-
+      Cache của A có K và V của 899 token, tức 14 khối đầy (896 token). B dài 950 nên giới hạn ⌊949/64⌋ = 14 không cắt
+      gì thêm. B tính 950 − 896 = 54 token. Trả lời 50 là quên phần lẻ của khối cuối, 250 là quên rằng câu trả lời
+      cũng nằm trong cache.
+
+  - id: chain-hash-why
+    type: single
+    prompt: >-
+      Một engine đặt tên khối chỉ bằng hash của 64 token trong khối, không có hash của khối trước. Hậu quả nào đúng
+      nhất?
+    options:
+      - "Hai prompt khác phần đầu nhưng có một đoạn giống nhau sẽ dùng chung cache sai, và không lỗi nào được báo"
+      - "Tỉ lệ trúng giảm, vì hai prompt giống hệt nhau từ đầu tới cuối không còn cho cùng tên khối"
+      - "Việc tra cứu chậm đi, vì phải đi từ gốc xuống từng khối thay vì tra thẳng vào bảng"
+      - "Không có hậu quả gì, vì K và V của một khối chỉ phụ thuộc vào các token trong khối đó"
+    answer: 0
+    explanation: >-
+      K và V của một vị trí phụ thuộc mọi token đứng trước, qua các lớp attention. Cùng 64 token sau hai phần đầu khác
+      nhau có cache khác nhau, mà tên lại giống nhau, và hình dạng tensor cũng khớp nên không gì phát hiện. Prompt
+      giống hệt vẫn cho cùng tên, nên tỉ lệ trúng tăng chứ không giảm, chỉ là trúng nhầm. Tra bảng không chậm hơn.
+
+  - id: block-lifecycle
+    type: ordering
+    prompt: >-
+      Theo luật của bài tập (`commit` sau khi tính), xếp các sự kiện trong đời một khối đầy của một system prompt, từ
+      lúc nó trống tới lúc nội dung bị thay.
+    items:
+      - "Khối vô danh được cấp cho request A lúc nhận request, bộ đếm bằng 1"
+      - "Bước prefill của A ghi K và V vào khối"
+      - "Tên của khối được đăng ký trong bảng băm"
+      - "Request B trúng khối, bộ đếm bằng 2"
+      - "A và B kết thúc; khối vào hàng khối trống nhưng vẫn còn đăng ký"
+      - "Một request cần chỗ, khối ở đầu hàng, tên của nó bị xóa và khối được cấp lại"
+    explanation: >-
+      Luật này đăng ký sau khi K và V đã có, nên B không thể đọc rác; vLLM đăng ký sớm hơn được nhờ mọi request trong
+      một bước đi qua từng lớp cùng nhau. Khối trống mà còn đăng ký vẫn dùng lại được cho tới khi bị lấy, nên việc xóa
+      tên đứng cuối chứ không xảy ra lúc A và B kết thúc.
+
+  - id: eviction-order
+    type: code_output
+    prompt: >-
+      Danh sách trống là một hàng đợi, bên trái bị lấy trước. Mỗi request trả các khối của nó từ đuôi về đầu. Đoạn
+      code sau in ra gì?
+    code: |
+      from collections import deque
+
+      free = deque()
+
+      def release(prefix, blocks):
+          for index in reversed(range(blocks)):
+              free.append((prefix, index))
+
+      def reusable(prefix, blocks):
+          count = 0
+          while count < blocks and (prefix, count) in free:
+              count += 1
+          return count
+
+      release("chat", 3)
+      release("agent", 4)
+      for _ in range(4):
+          free.popleft()
+      print(reusable("chat", 3), reusable("agent", 4))
+      print(free[0])
+    answers:
+      - "0 3\n('agent', 2)"
+    explanation: >-
+      Hàng đợi là chat 2, chat 1, chat 0, agent 3, agent 2, agent 1, agent 0. Bốn khối đầu bị lấy: cả ba khối của
+      chat, vì nó được trả trước, rồi khối cuối của agent. Agent còn ba khối đầu liên tiếp nên dùng lại được cả ba.
+      Nếu trả từ đầu về đuôi, khối bị lấy sẽ là agent 0, và ba khối còn lại không dùng được khối nào.
+
+  - id: grpo-blocks
+    type: numeric
+    prompt: >-
+      Bốn câu trả lời, mỗi câu 300 token, cho cùng một prompt 700 token, cùng nằm trong bộ nhớ. Khối dài 64 token,
+      prefix caching bật, prompt đã được tính xong trước khi ba câu sau bắt đầu. Tổng cộng cần bao nhiêu khối?
+    answer: 34
+    tolerance_pct: 0
+    unit: khối
+    explanation: >-
+      ⌊700/64⌋ = 10 khối đầy của prompt dùng chung. Mỗi câu dài 1 000 token, cần ⌈1000/64⌉ = 16 khối, trong đó 6 khối
+      riêng. Tổng 10 + 4 · 6 = 34, so với 64 khi không chia sẻ. Trả lời 31 là quên rằng khối thứ 11, chứa 60 token lẻ
+      của prompt, không đầy nên mỗi câu có bản riêng.
+
+  - id: what-breaks-a-hit
+    type: multi
+    prompt: >-
+      Tỉ lệ trúng của một agent đột ngột rơi từ 90 % xuống gần 0, trong khi pool còn nhiều chỗ. Những thay đổi nào
+      giải thích được?
+    options:
+      - "Thêm thời gian hiện tại vào dòng đầu tiên của system prompt"
+      - "Danh sách công cụ ở đầu prompt được xếp lại ngẫu nhiên ở mỗi lượt"
+      - "Thêm một câu hỏi mới dài hơn vào cuối lịch sử hội thoại"
+      - "Một script mới thêm gọi `reset_prefix_cache` trước mỗi lượt của agent"
+      - "Giới hạn độ dài câu trả lời được tăng gấp đôi"
+    answer: [0, 1, 3]
+    explanation: >-
+      Hai thay đổi đầu nằm ở đầu prompt nên mọi khối sau đó đổi tên. Xóa cache trước mỗi lượt thì tên vẫn đúng nhưng
+      không còn khối nào để trúng. Câu hỏi mới ở cuối là token mới bình thường, phần trước nó vẫn trúng. Câu trả lời
+      dài hơn cần thêm khối nhưng đề bài nói pool còn chỗ, và nó không đổi tiền tố.
+
+  - id: tenant-salt
+    type: single
+    prompt: >-
+      Một dịch vụ phục vụ nhiều công ty trên cùng một cụm GPU, với cùng một system prompt. Cách đặt muối nào hợp lý
+      nhất?
+    options:
+      - "Server gán một muối cho mỗi công ty theo danh tính đã xác thực, và mọi tầng cache dùng tên khối đã có muối"
+      - "Client tự gửi muối trong request, vì chỉ client biết dữ liệu của mình nhạy cảm tới mức nào"
+      - "Mỗi request có một muối ngẫu nhiên, vì cách đó an toàn nhất và không ảnh hưởng tới tốc độ"
+      - "Không cần muối, vì prefix cache chỉ làm lộ thời gian chứ không làm lộ nội dung câu trả lời"
+    answer: 0
+    explanation: >-
+      Ranh giới cache phải trùng ranh giới tin cậy, và do server quyết định. Muối do client tự khai thì ai cũng khai
+      được muối của công ty khác. Muối theo request an toàn nhưng tắt hẳn prefix cache, nên tốc độ mất nhiều. Thời
+      gian cũng là thông tin: nó xác nhận được rằng người khác đã gửi một tiền tố nào đó.

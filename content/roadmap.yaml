@@ -401,10 +401,12 @@ phases:
         project: Mô hình chi phí của một bước khớp từ phép đo, từ chối dữ liệu không đủ hạng; bộ đo độ trễ với phân vị, goodput, tải mở và tải đóng trên đồng hồ mô phỏng.
         module: inference-loop
       - id: kv-cache-management
-        title: "18. KV Cache Management"
+        title: "18.1 Quản lý KV cache"
         tag: CORE
-        summary: Quản lý bộ nhớ KV cache, paged attention, KV cache nhiều tầng.
-        topics: [paged KV cache, memory fragmentation, prefix caching, KV offload]
+        summary: Bộ nhớ quyết định một engine phục vụ được bao nhiêu request — chia KV cache thành khối, đếm tham chiếu và copy-on-write; dùng lại tiền tố bằng chuỗi hash, thứ tự đuổi và cách ly giữa các tổ chức; đưa khối ra RAM và SSD, và khi nào nạp lại nhanh hơn tính lại.
+        topics: [paged attention, block table, reference counting, copy-on-write, internal fragmentation, prefix caching, chained hash, LRU eviction, cache salt, radix tree, KV offload, tiering, break-even bandwidth]
+        project: Bộ quản lý khối có copy-on-write và attention đọc qua bảng khối; prefix cache theo chuỗi hash; KV cache nhiều tầng chọn giữa nạp lại và tính lại.
+        module: paged-kv-cache
       - id: scheduling-batching
         title: "19. Scheduling & Batching"
         tag: CORE

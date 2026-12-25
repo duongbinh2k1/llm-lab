@@ -1,0 +1,16 @@
+id: prefix-caching
+title: Prefix caching
+summary: >-
+  Dùng lại KV cache của phần đầu prompt giữa các request: vì sao chỉ tiền tố mới dùng lại được và token cuối luôn phải
+  tính, tên khối là chuỗi hash, ba trạng thái của một khối, LRU trả từ đuôi về đầu và tỉ lệ trúng theo dung lượng, số
+  token tiết kiệm cho agent, GRPO và system prompt, những thay đổi nhỏ trong prompt làm mất toàn bộ cache, và cách ly
+  các tổ chức bằng muối để đóng kênh phụ thời gian.
+estimated_minutes: 110
+objectives:
+  - Giải thích vì sao KV cache chỉ dùng lại được theo tiền tố, và tính số token trúng theo kích thước khối.
+  - Đặt tên khối bằng chuỗi hash, và nói thứ gì phải nằm trong gốc.
+  - Quản lý khối đang dùng, khối trống còn đăng ký và khối vô danh mà không đuổi nhầm hay đếm thừa chỗ.
+  - Chọn thứ tự đuổi khối và đọc đường tỉ lệ trúng theo dung lượng.
+  - Tính số token prefill và số khối tiết kiệm được cho agent và cho nhiều câu trả lời của một prompt.
+  - Tìm nguyên nhân tỉ lệ trúng thấp trong prompt, và cách ly cache giữa các bên không tin nhau.
+exercises: [block-prefix-cache]

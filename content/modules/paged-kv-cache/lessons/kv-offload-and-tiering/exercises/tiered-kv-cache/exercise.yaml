@@ -1,0 +1,45 @@
+id: tiered-kv-cache
+title: Kế hoạch nạp lại và kho KV nhiều tầng
+kind: implement
+runner: python
+timeout_s: 30
+instructions: |
+  Hoàn thành `tiering.py`, chỉ dùng thư viện chuẩn. Có sẵn và đúng: hằng số `GPU`, các dataclass `Tier`, `PrefillCost`,
+  `RestorePlan`, `Move`, và trong `TieredStore` là hàm khởi tạo, `unpin` và `_level`. Docstring của mỗi hàm là đặc tả
+  đầy đủ.
+
+  **Chi phí**
+  - `prefill_seconds(cost, cached_tokens, new_tokens)`: thời gian một bước tính `new_tokens` sau `cached_tokens` token
+    đã có: phần cố định, phần tuyến tính là số lớn hơn giữa thời gian tính và thời gian đọc trọng số, thời gian đọc
+    cache, và FLOP của attention trên mọi cặp (token mới, token nó thấy). `ValueError` khi `cached_tokens < 0` hay
+    `new_tokens < 1`.
+  - `break_even_bandwidth(recompute_s, num_tokens, kv_bytes_per_token, latency_s)`: băng thông mà nạp lại lâu bằng tính
+    lại; vô cùng khi riêng độ trễ đã không ít hơn thời gian tính lại.
+  - `load_seconds(locations, tiers, block_bytes)`: mỗi tầng được dùng trả độ trễ một lần, cộng số byte chia băng thông.
+    Khối đã ở trên GPU không tốn gì.
+  - `plan_restore(...)`: thử mọi số khối đầu có thể dùng lại, kể cả 0, và chọn tổng nhỏ nhất; hòa thì chọn ít khối hơn.
+    Không dùng khối nào sau một chỗ thiếu, và luôn tính ít nhất token cuối.
+
+  **`TieredStore`**: mỗi khối nằm ở nhiều nhất một tầng; tầng đầy thì đuổi khối lâu không dùng nhất mà không bị ghim.
+  - `locate(keys)`: tên tầng của mỗi khối, hoặc `None`. Không đổi thứ tự đuổi.
+  - `put(keys, copy)`: lưu một tiền tố vào tầng nhanh nhất, từ khối cuối về khối đầu, và trả về số khối mới lưu được.
+    `copy` nhận một `Move` và trả về `False` khi chép hỏng. Một khối chỉ được ghi tên ở tầng mới sau khi chép xong, và
+    trong lúc chép vẫn còn tên ở tầng cũ. Nếu `copy` ném lỗi thì để lỗi đi tiếp, khối đó giữ nguyên chỗ cũ.
+  - `load(keys, read)`: đọc theo thứ tự, dừng ở khối đầu tiên thiếu hoặc đọc hỏng, trả về số khối đã đến. Khối đọc
+    hỏng bị xóa khỏi kho.
+  - `pin(keys)`: giữ các khối tại chỗ, có đếm. Thiếu một khối thì `KeyError` và không ghim khối nào.
+  - `_make_room(level, copy)`: tạo chỗ ở một tầng, đẩy khối bị đuổi xuống tầng dưới nếu được, không thì bỏ nó.
+    Khối vừa xuống được coi là khối mới dùng nhất của tầng dưới.
+
+  Chạy `python tiering.py` để xem điểm cắt cho ba độ dài prompt và ba tốc độ tầng.
+files: [tiering.py]
+hints:
+  - >-
+    Số cặp attention: token thứ i thấy i token, kể cả nó. Từ cached + 1 tới cached + new, tổng là hiệu của hai số dạng
+    m(m + 1)/2.
+  - >-
+    plan_restore: tối đa (prompt_tokens - 1) // block_size khối, dừng ở None đầu tiên. min(..., key=...) trả về phần
+    tử đầu tiên khi hòa.
+  - "_make_room gọi chính nó cho tầng dưới. Chỉ thêm tên ở tầng dưới sau khi copy trả về True, rồi mới xóa ở tầng này."
+  - "Đi từ khối cuối về khối đầu thì move_to_end tự làm cho khối đầu là khối mới dùng nhất."
+  - "pin: kiểm tra mọi khối trước, tăng bộ đếm sau, trong hai vòng lặp riêng."

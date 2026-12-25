@@ -1,0 +1,48 @@
+id: block-manager
+title: Bộ cấp phát khối và attention qua bảng khối
+kind: implement
+runner: python
+timeout_s: 30
+instructions: |
+  Hoàn thành `paged_cache.py`, dùng NumPy và thư viện chuẩn. Có sẵn và đúng: `OutOfBlocks`, `BlockCopy`,
+  `PartialAttention`, `apply_copies` (chép khối trong pool) và các phép `num_free_blocks`, `num_tokens`, `block_table`,
+  `ref_count`, `_take`, `_release` của `BlockManager`. Docstring của mỗi hàm là đặc tả đầy đủ.
+
+  **`BlockManager`**: chỉ làm sổ sách, không biết tới tensor.
+  - `blocks_needed(sequence, new_tokens)`: số khối mà `append` sẽ lấy, kể cả khối cho copy-on-write. Thêm 0 token thì
+    không cần gì.
+  - `append(sequence, new_tokens)`: lấy đủ khối hoặc ném `OutOfBlocks` và không đổi gì. Khối cuối còn chỗ và đang dùng
+    chung thì đổi bảng sang khối mới, giảm bộ đếm của khối cũ và trả về lần chép. Nơi gọi phải chép xong trước khi ghi
+    token hay gọi phép khác.
+  - `fork(parent, child)`: `child` dùng chung mọi khối của `parent`. Không chép gì.
+  - `truncate(sequence, num_tokens)`: bỏ các token cuối, trả các khối không còn token nào.
+  - `free(sequence)`: trả mọi khối và quên chuỗi. Khối chỉ trống khi không bảng nào còn chứa nó.
+  - `_must_copy_last(sequence)`: khối cuối có còn chỗ và đang dùng chung hay không, tính từ độ dài và bộ đếm **hiện
+    tại**.
+
+  **Attention.** Pool có hình dạng `(số khối, block_size, heads, head_dim)`; query là `(heads, queries, head_dim)`.
+  - `write_kv(pool, table, start, values)`: ghi các token bắt đầu từ vị trí `start` của chuỗi qua bảng khối. Vị trí nằm
+    ngoài bảng là `ValueError`, và khi đó pool không đổi.
+  - `attend_block(query, keys, values, visible)`: phần đóng góp của một khối, gồm điểm lớn nhất, tổng trọng số và tổng
+    value có trọng số, cả hai chia cho $e^{top}$. `visible[q, t]` cho biết query `q` có thấy token `t` hay không; một
+    query không thấy token nào có `top = -inf` và hai tổng bằng 0.
+  - `merge_partials(first, second)`: gộp hai phần, kể cả khi một hoặc cả hai rỗng, không cảnh báo và không NaN.
+  - `paged_attention(query, key_pool, value_pool, table, num_tokens)`: attention nhân quả của các token cuối, từng khối
+    một. Kết quả không phụ thuộc vào ô nào từ vị trí `num_tokens` trở đi.
+
+  Chạy `python paged_cache.py` để xem hai câu trả lời tách ra từ một prompt.
+files: [paged_cache.py]
+hints:
+  - >-
+    blocks_needed: số khối của độ dài mới (làm tròn lên) trừ số khối trong bảng, cộng 1 nếu _must_copy_last và có
+    token mới.
+  - "append: gọi blocks_needed và so với num_free_blocks trước khi sửa bất cứ thứ gì. Mọi thay đổi nằm sau chỗ đó."
+  - >-
+    Khối cuối còn chỗ khi độ dài không chia hết cho block_size. Đừng nhớ khối nào từng đầy: truncate làm nó còn chỗ
+    trở lại.
+  - >-
+    attend_block: đặt điểm của token không thấy bằng -np.inf, lấy max theo trục token, và thay -inf bằng 0 trước khi
+    trừ. np.exp(-np.inf) là 0 và không có cảnh báo.
+  - >-
+    merge_partials: reference = max của hai top, thay -inf bằng 0; hệ số của mỗi phần là exp(top của nó - reference).
+    Phần rỗng có hệ số 0.

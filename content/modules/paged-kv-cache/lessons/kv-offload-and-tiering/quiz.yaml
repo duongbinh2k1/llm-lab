@@ -1,0 +1,120 @@
+questions:
+  - id: reload-time
+    type: numeric
+    prompt: >-
+      KV cache của một tiền tố 4 096 token của Llama 3 8B (131 072 byte mỗi token) nằm trong bộ nhớ pinned. Đường lên
+      GPU đạt 13,5 GB/s, độ trễ 40 µs cho một lần chép. Nạp lại mất bao nhiêu mili giây? (làm tròn một chữ số thập
+      phân)
+    answer: 39.8
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      4 096 · 131 072 = 536 870 912 byte, chia cho 13,5 · 10⁹ được 39,77 ms, cộng 0,04 ms. Độ trễ không đáng kể khi
+      chép một lần. Nếu chép riêng K và V của từng khối ở từng lớp thì có 64 · 32 · 2 = 4 096 lần chép, và 40 µs mỗi
+      lần là 164 ms.
+
+  - id: break-even-bandwidth
+    type: numeric
+    prompt: >-
+      Một mô hình 14 tỉ tham số có cache 196 608 byte mỗi token. GPU đạt 500 TFLOP/s, hiệu suất tính khi prefill
+      0,6. Bỏ qua attention và các phần cố định, băng thông hòa vốn một chiều là bao nhiêu GB/s? (làm tròn một chữ số
+      thập phân)
+    answer: 2.1
+    tolerance_pct: 2
+    unit: GB/s
+    explanation: >-
+      GPU prefill 0,6 · 500 · 10¹² / (2 · 14 · 10⁹) = 10 714 token mỗi giây, tức sản xuất 10 714 · 196 608 = 2,1 · 10⁹
+      byte cache mỗi giây. Trả lời 4,2 là quên hệ số 2 trong 2N; 3,5 là quên hiệu suất. Độ dài tiền tố không xuất hiện
+      vì cả hai vế đều tỉ lệ với nó.
+
+  - id: restore-cut
+    type: code_output
+    prompt: >-
+      Mỗi khối dài 100 token. Một bước chạy tốn thời gian cố định cho 250 token đầu, sau đó tăng theo số token. Đoạn
+      code sau in ra gì?
+    code: |
+      def step(new_tokens):
+          return max(5.0, new_tokens * 0.02)
+
+      def best(prompt, load_per_block):
+          plans = []
+          for k in range((prompt - 1) // 100 + 1):
+              total = k * load_per_block + step(prompt - 100 * k)
+              plans.append((total, k))
+          return min(plans)
+
+      print(best(800, 0.5))
+      print(best(800, 2.5))
+      print(best(200, 0.5))
+    answers:
+      - "(8.0, 6)\n(16.0, 0)\n(5.0, 0)"
+    explanation: >-
+      Tính một khối tốn 2,0. Với giá nạp 0,5, mỗi khối nạp thêm lợi 1,5 cho tới khi phần còn lại xuống dưới 250 token:
+      k = 5 còn 300 token (6,0), k = 6 còn 200 token (5,0), nên k = 6 cho 3,0 + 5,0 = 8,0 còn k = 7 cho 8,5. Với giá
+      nạp 2,5 thì tính lại rẻ hơn, k = 0 và 16,0. Prompt 200 token nằm trong phần cố định, nạp gì cũng chỉ tốn thêm.
+
+  - id: why-prefix-only
+    type: single
+    prompt: >-
+      Khối 0, 1, 2, 4 và 5 của một prompt có trong RAM, khối 3 đã bị đuổi. Vì sao engine chỉ nạp ba khối đầu?
+    options:
+      - "Engine theo dõi mỗi request bằng số token đầu đã có, nên phần sau lỗ hổng phải tính lại dù nội dung còn đúng"
+      - "Khối 4 và 5 chứa giá trị sai, vì chúng được tính khi khối 3 còn trong bộ nhớ"
+      - "Khối 4 và 5 không có tên trong bảng, vì tên của chúng bị xóa cùng lúc với khối 3"
+      - "Nạp khối 4 và 5 luôn chậm hơn tính lại, vì chúng nằm sau một khối bị thiếu"
+    answer: 0
+    explanation: >-
+      Tên của khối 4 bao gồm mọi token trước nó nên nội dung vẫn đúng. Có thể tính riêng khối 3 rồi dùng khối 4 và 5,
+      nhưng engine phải hỗ trợ một bước prefill gồm nhiều khúc rời. Bộ đếm "đã có bao nhiêu token đầu" đơn giản hơn
+      nhiều. Tên các khối độc lập trong bảng, và tốc độ nạp không phụ thuộc vào hàng xóm. Đuổi từ đuôi về đầu làm lỗ
+      hổng ít xảy ra.
+
+  - id: demotion-order
+    type: ordering
+    prompt: >-
+      RAM đã đầy và một khối mới cần được lưu từ GPU. Xếp các bước để bảng không bao giờ chỉ tới một khối chưa có nội
+      dung.
+    items:
+      - "Chọn khối lâu không dùng nhất trong RAM mà không bị ghim"
+      - "Tìm chỗ trong SSD cho khối vừa chọn, bỏ một khối cũ ở đó nếu cần"
+      - "Chép khối được chọn từ RAM sang SSD và chờ chép xong"
+      - "Ghi tên khối đó ở SSD và xóa nó khỏi RAM"
+      - "Chép khối mới từ GPU vào chỗ vừa trống trong RAM và chờ chép xong"
+      - "Ghi tên khối mới ở RAM"
+    explanation: >-
+      Ở mỗi tầng, chép xong rồi mới ghi tên. Ghi tên trước thì một request khác có thể lập kế hoạch với khối chưa đến,
+      hoặc đọc phần cũ khi lần chép thất bại. Khối bị ghim đang được đọc nên không được chọn, và phải biết SSD còn chỗ
+      trước khi bắt đầu chép.
+
+  - id: reload-or-recompute
+    type: matching
+    prompt: >-
+      Với Llama 3 8B và H100 của bài (hằng số giả định), ghép mỗi tình huống với cách xử lý nhanh nhất.
+    pairs:
+      - left: "Tiền tố 32 768 token nằm trong RAM, qua PCIe 54 GB/s"
+        right: "Nạp gần hết, chỉ tính phần đuôi"
+      - left: "Prompt 256 token, tiền tố nằm trong RAM"
+        right: "Tính hết trong bước bắt buộc phải chạy"
+      - left: "Tiền tố 8 192 token ở một tầng chỉ đạt 2 GB/s"
+        right: "Tính hết, vì đường truyền chậm hơn tốc độ GPU sản xuất cache"
+      - left: "Khối thứ 50 trong 128 khối không đọc được giữa lúc nạp"
+        right: "Giữ các khối đã đến trước nó và tính phần sau"
+    explanation: >-
+      RAM nhanh gấp nhiều lần băng thông hòa vốn 5,7 GB/s, nên tiền tố dài được nạp. Prompt 256 token chưa tới điểm
+      gãy, khoảng 258 token, nên tính cả prompt không lâu hơn bước bắt buộc. 2 GB/s thấp hơn ngưỡng, khoảng 5,0 GB/s ở
+      8 192 token. Khối hỏng cắt tiền tố dùng được ở ngay trước nó; token là bản gốc nên phần sau luôn tính lại được.
+
+  - id: failed-load
+    type: multi
+    prompt: Một lần nạp cache từ SSD thất bại ở giữa. Những cách xử lý nào đúng?
+    options:
+      - "Đặt số token có sẵn bằng phần liên tục đã đến, rồi prefill phần còn lại"
+      - "Xóa tên của khối hỏng khỏi tầng SSD để request sau không lập kế hoạch với nó"
+      - "Điền số 0 vào các ô chưa đến và chạy tiếp, vì attention tự giảm trọng số của chúng"
+      - "Bỏ ghim các khối của lần nạp, kể cả trên đường xử lý lỗi"
+      - "So tên khối để biết byte đọc được có bị hỏng không, vì tên là một hash"
+    answer: [0, 1, 3]
+    explanation: >-
+      Token gốc luôn còn nên cắt về phần đã đến là an toàn; tên hỏng phải bị xóa; ghim bị quên làm tầng RAM đầy các
+      khối không ai đuổi được. Key bằng 0 cho điểm bằng 0 chứ không phải âm vô cùng, nên các ô đó vẫn nhận trọng số và
+      làm sai kết quả mà không báo lỗi. Tên là hash của token, không phải của byte K và V, nên phải có checksum riêng.

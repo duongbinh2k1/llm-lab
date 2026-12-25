@@ -1,0 +1,133 @@
+questions:
+  - id: waste-kinds
+    type: matching
+    prompt: >-
+      Ghép mỗi tình huống với kiểu lãng phí của nó.
+    pairs:
+      - left: "Request được cấp 8 192 ô, đang ở token 500 và sẽ dừng ở 700: các ô 501 tới 700"
+        right: "Giữ chỗ trước"
+      - left: "Request được cấp 8 192 ô và dừng hẳn ở token 700: các ô 701 tới 8 192"
+        right: "Phân mảnh trong"
+      - left: "Còn 6 000 ô trống nhưng chia làm ba lỗ, một request cần 3 000 ô liền nhau phải chờ"
+        right: "Phân mảnh ngoài"
+    explanation: >-
+      Giữ chỗ trước là chỗ sẽ dùng nhưng chưa dùng; phân mảnh trong là chỗ đã cấp mà không bao giờ dùng. Cả hai nằm
+      trong vùng đã cấp. Phân mảnh ngoài nằm ở phần chưa cấp: tổng đủ nhưng không liền nhau.
+
+  - id: block-address
+    type: numeric
+    prompt: >-
+      Khối dài 16 token. Bảng khối của một chuỗi là [5, 0, 12, 7]. Xem cả pool như một dãy ô liên tiếp đếm từ 0, khối
+      0 chiếm các ô 0 tới 15. Token ở vị trí 37 (đếm từ 0) nằm ở ô số mấy của pool?
+    answer: 197
+    tolerance_pct: 0
+    explanation: >-
+      37 = 2 · 16 + 5, nên token nằm ở khối logic 2, ô 5. Bảng cho khối vật lý 12, và 12 · 16 + 5 = 197. Trả lời 37 là
+      quên dịch qua bảng; 12 · 16 = 192 là quên phần dư; dùng phần tử thứ hai của bảng (khối 0) là đếm khối logic từ
+      1.
+
+  - id: split-softmax
+    type: single
+    prompt: >-
+      Attention của một query phải đọc cache nằm ở nhiều khối. Cách nào cho đúng kết quả như khi cache liền nhau, với
+      mọi giá trị của điểm?
+    options:
+      - "Cộng dồn tổng trọng số và tổng value có trọng số qua các khối, đưa chúng về cùng một hệ số, rồi chia một lần"
+      - "Lấy softmax trong từng khối, rồi trung bình các kết quả theo số token của mỗi khối"
+      - "Lấy softmax trong từng khối với điểm lớn nhất của khối đó, rồi cộng các kết quả lại"
+      - "Chép các khối vào một vùng liền nhau trước, vì softmax chỉ định nghĩa được trên vùng liền nhau"
+    answer: 0
+    explanation: >-
+      Tử và mẫu của attention đều là tổng theo vị trí nên chia nhóm được, nhưng mẫu số phải là của cả chuỗi. Trung
+      bình theo số token bỏ qua việc một khối có thể mang gần hết trọng số: ví dụ trong bài cho 8, còn cách đó cho (2
+      · 2 + 10) / 3 = 4,7. Trừ điểm lớn nhất của từng khối mà không nhân bù lại thì mỗi khối có một thang riêng. Chép
+      vào vùng liền nhau cho kết quả đúng nhưng tốn chỗ và băng thông, và lý do nêu ra là sai.
+
+  - id: block-size-waste
+    type: numeric
+    prompt: >-
+      Các chuỗi đang chạy dài trung bình 200 token, số dư theo kích thước khối phân phối đều. Khối dài 64 token và
+      pool đã đầy. Theo công thức của bài, bao nhiêu phần trăm số ô của pool chứa token thật? (làm tròn một chữ số
+      thập phân)
+    answer: 86.4
+    tolerance_pct: 0.3
+    unit: "%"
+    explanation: >-
+      Mỗi chuỗi phí trung bình (64 − 1)/2 = 31,5 ô, nên độ lấp đầy là 200 / (200 + 31,5) = 86,4 %. Với chuỗi dài 1 400
+      token cùng kích thước khối, con số là 97,8 %: phần phí tính trên mỗi chuỗi không đổi, nên chuỗi càng ngắn càng
+      chịu tỉ lệ lớn.
+
+  - id: fork-refcounts
+    type: code_output
+    prompt: >-
+      Mỗi khối dài 4 token. Hàm `write` ghi thêm một token cho một chuỗi. Đoạn code sau in ra gì?
+    code: |
+      SIZE = 4
+      refs = [0] * 6
+      tables, length = {}, {}
+
+      def take():
+          block = refs.index(0)
+          refs[block] = 1
+          return block
+
+      def write(seq):
+          table = tables[seq]
+          if length[seq] % SIZE == 0:
+              table.append(take())
+          elif refs[table[-1]] > 1:
+              refs[table[-1]] -= 1
+              table[-1] = take()
+          length[seq] += 1
+
+      tables["a"], length["a"] = [], 0
+      for _ in range(6):
+          write("a")
+      for child in "bc":
+          tables[child], length[child] = list(tables["a"]), length["a"]
+          for block in tables["a"]:
+              refs[block] += 1
+      for seq in "abc":
+          write(seq)
+      print(tables["a"], tables["b"], tables["c"])
+      print(refs)
+    answers:
+      - "[0, 2] [0, 3] [0, 1]\n[3, 1, 1, 1, 0, 0]"
+    explanation: >-
+      Sau sáu token, a giữ khối 0 (đầy) và khối 1 (còn hai ô). Hai lần fork đưa bộ đếm của cả hai lên 3. a ghi trước:
+      khối 1 đang dùng chung nên a chuyển sang khối 2, bộ đếm của khối 1 còn 2. b ghi: vẫn dùng chung, sang khối 3, bộ
+      đếm còn 1. c ghi: nó là chủ duy nhất của khối 1 nên ghi tại chỗ. Ba chuỗi, hai lần chép, và khối 0 vẫn chung cho
+      cả ba.
+
+  - id: cow-steps
+    type: ordering
+    prompt: >-
+      Một chuỗi sắp ghi token vào khối cuối còn chỗ, và khối đó có bộ đếm tham chiếu bằng 2. Bộ cấp phát chỉ làm sổ
+      sách và trả về lần chép phải làm; nơi gọi giữ pool. Xếp các việc theo đúng thứ tự của bài.
+    items:
+      - "Bộ cấp phát kiểm tra còn khối trống; nếu không thì báo hết khối và không đổi gì"
+      - "Bộ cấp phát lấy một khối trống, đặt bộ đếm của nó bằng 1"
+      - "Bộ cấp phát cho bảng của chuỗi trỏ tới khối vừa lấy, giảm bộ đếm của khối cũ và trả về lần chép"
+      - "Nơi gọi chép K và V của khối cũ sang khối mới, ở mọi lớp"
+      - "Nơi gọi ghi token mới vào khối mới"
+    explanation: >-
+      Kiểm tra đứng đầu để thất bại không để lại trạng thái dở dang. Bảng chỉ trỏ tới khối mới được sau khi đã lấy nó,
+      và nơi gọi chỉ biết phải chép gì sau khi nhận kết quả. Ghi token đứng cuối: ghi trước khi chép thì lần chép sẽ
+      đè lên nó. Từ lúc bộ đếm giảm tới lúc chép xong, không được gọi phép nào khác của bộ cấp phát, vì khối cũ có thể
+      về trống và bị ghi đè.
+
+  - id: allocator-contract
+    type: multi
+    prompt: Những phát biểu nào đúng về bộ cấp phát khối và bộ lập lịch?
+    options:
+      - "`append` phải lấy đủ khối hoặc không lấy khối nào, để hai chuỗi không cùng giữ một phần rồi chờ nhau"
+      - "`blocks_needed` phải tính cả khối dùng cho copy-on-write, dù số token chưa vượt qua ranh giới khối"
+      - "Tám chuỗi dùng chung một tiền tố thì mỗi bước decode chỉ đọc tiền tố đó từ bộ nhớ một lần"
+      - "Sau `truncate`, một chuỗi có thể ghi ngay vào khối cuối, vì khối đó từng đầy nên an toàn"
+      - "Thu hồi một chuỗi thì chỉ cần lấy vài khối cuối của nó, phần còn lại giúp nó chạy tiếp chậm hơn"
+    answer: [0, 1]
+    explanation: >-
+      Lấy từng phần gây deadlock, và quên bản chép làm bộ lập lịch tưởng đủ khối rồi thất bại giữa bước. Dùng chung
+      khối tiết kiệm chỗ, nhưng attention tính cho từng chuỗi nên vẫn đọc tám lần. Sau khi cắt lùi, khối cuối có thể
+      vẫn dùng chung, và ghi vào nó sẽ sửa token của chuỗi khác. Bước decode đọc mọi token cũ, nên thiếu một khối là
+      chuỗi không chạy được bước nào.
