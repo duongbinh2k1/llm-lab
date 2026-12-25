@@ -1,0 +1,110 @@
+questions:
+  - id: affine-by-hand
+    type: numeric
+    prompt: >-
+      Một nhóm giá trị nằm trong đoạn từ −0,8 đến 2,2 và được quantize bất đối xứng 4 bit (mã 0–15). Giá trị 1,13 trở
+      thành bao nhiêu sau khi quantize rồi đổi ngược về số thực?
+    answer: 1.2
+    tolerance_pct: 0.5
+    explanation: >-
+      Δ = (2,2 − (−0,8)) / 15 = 0,2 và z = round(0,8 / 0,2) = 4. Mã của 1,13 là round(5,65) + 4 = 6 + 4 = 10; đổi
+      ngược là (10 − 4) · 0,2 = 1,2. Sai số 0,07 nhỏ hơn nửa bước (0,1). Quên trừ z khi đổi ngược thì được 2,0; chia
+      cho 16 thay vì 15 thì mức cao nhất không còn chạm 2,2.
+
+  - id: zero-exact
+    type: single
+    prompt: >-
+      Vì sao lưới bất đối xứng chọn điểm không z là một số nguyên nằm trong khoảng mã, thay vì lưu thẳng min của dữ
+      liệu?
+    options:
+      - "Để số 0 có đúng một mã và đổi ngược lại đúng bằng 0"
+      - "Để mọi giá trị trong khoảng có sai số nhỏ hơn một phần tư bước"
+      - "Để bước Δ luôn là một lũy thừa của 2, phần cứng chia nhanh hơn"
+      - "Để lưới có thêm một mức so với lưới đối xứng cùng số bit"
+    answer: 0
+    explanation: >-
+      Với x = 0 thì q = z, và (z − z) · Δ = 0 đúng tuyệt đối. Padding, đầu ra của ReLU và những trọng số đã bị cắt về
+      0 đều dựa vào điều này: nếu 0 đổi thành 0,03 thì mỗi vị trí padding góp một chút vào tổng. Sai số tối đa vẫn là
+      nửa bước, Δ là một số thực bất kỳ, và số mức chỉ phụ thuộc số bit.
+
+  - id: effective-bits
+    type: numeric
+    prompt: >-
+      Trọng số 4 bit bất đối xứng, mỗi nhóm 64 trọng số liền nhau có một bước Δ FP16 và một điểm không 4 bit. Mỗi
+      trọng số thật sự tốn bao nhiêu bit? Ghi đủ bốn chữ số thập phân.
+    answer: 4.3125
+    tolerance_pct: 0.1
+    unit: bit
+    explanation: >-
+      4 bit cho mã, cộng (16 + 4) / 64 = 0,3125 bit cho phần dùng chung của nhóm. So hai cách quantize mà bỏ qua phần
+      này là so không công bằng: nhóm 8 có vẻ tốt hơn hẳn, nhưng tốn 4 + 20/8 = 6,5 bit.
+
+  - id: int-matmul-steps
+    type: ordering
+    prompt: >-
+      Sắp xếp các bước của một lớp W8A8 lúc phục vụ, activation bất đối xứng theo token, trọng số đối xứng theo hàng,
+      từ khi có activation BF16.
+    items:
+      - "Tìm min và max của từng token để có bước và điểm không của nó"
+      - "Đổi activation thành mã 8 bit"
+      - "Nhân mã activation với mã trọng số, cộng dồn ở INT32"
+      - "Trừ khỏi tổng vừa có: điểm không của token nhân với tổng hàng của mã trọng số"
+      - "Nhân với bước của token và bước của hàng trọng số để ra BF16"
+    explanation: >-
+      Mã phải có trước phép nhân, và min, max phải có trước mã. Số hạng của điểm không chỉ cần tổng hàng của trọng số,
+      tính một lần khi nạp mô hình, nên phép trừ là một phép tính nhỏ sau phép nhân lớn. Nhân với hai bước đứng cuối
+      vì cả hai không phụ thuộc chỉ số đang được cộng.
+
+  - id: granularity-match
+    type: matching
+    prompt: Nối mỗi cách chia bước với hệ quả của nó trong tích Y = X Wᵀ.
+    pairs:
+      - left: "Một bước cho cả ma trận activation"
+        right: "Rẻ nhất, nhưng một token lớn làm thô mọi token khác"
+      - left: "Một bước cho mỗi token của activation"
+        right: "Rút được ra ngoài tổng, nhưng không cô lập được một chiều đầu vào lớn"
+      - left: "Một bước cho mỗi chiều đầu vào của activation"
+        right: "Cô lập được chiều lớn, nhưng nằm trong tổng nên phá phép nhân số nguyên"
+      - left: "Một bước cho mỗi nhóm 128 trọng số"
+        right: "Hợp với trọng số được đổi về BF16 trước khi nhân"
+    explanation: >-
+      Tổng chạy theo chiều đầu vào j. Bước nào không phụ thuộc j thì nhân sau khi cộng xong; bước phụ thuộc j phải
+      nhân vào từng số hạng. Vì thế W8A8 chỉ dùng bước theo token và theo hàng của trọng số, đúng hai cách không cô
+      lập được một chiều đầu vào ngoại lai. Weight-only đổi trọng số về BF16 trước, nên nhóm nào cũng dùng được.
+
+  - id: batch-and-bytes
+    type: multi
+    prompt: >-
+      Llama 3 8B trên H100, ngữ cảnh 8 192 token, trọng số từ BF16 xuống INT4 nhóm 128 (weight-only), KV cache vẫn
+      BF16. Những phát biểu nào đúng?
+    options:
+      - "Ở batch 1, cận dưới của bước decode giảm gần ba lần"
+      - "Ở batch 32, cận dưới giảm khoảng một phần năm, vì phần lớn byte là KV cache"
+      - "Số FLOP của mỗi token giảm bốn lần"
+      - "Prefill một prompt dài nhanh lên gần bốn lần"
+      - "Phần tuyến tính chuyển sang giới hạn bởi tính toán ở batch nhỏ hơn trước"
+    answer: [0, 1, 4]
+    explanation: >-
+      Batch 1: 4,80 xuống 1,71 ms. Batch 32: 14,7 xuống 11,6 ms, vì 34 GB cache không đổi. Trọng số được đổi về BF16
+      rồi mới nhân nên FLOP giữ nguyên, còn thêm việc đổi; prefill dài vốn giới hạn bởi tính toán nên không được lợi.
+      Byte giảm mà FLOP không giảm thì điểm gãy tụt từ 295 xuống khoảng 92 token mỗi bước.
+
+  - id: outlier-levels
+    type: code_output
+    prompt: >-
+      Một token có bốn chiều; chiều cuối là ngoại lai. Đoạn sau quantize nó đối xứng 8 bit, một lần trong trạng thái
+      gốc và một lần sau khi tách chiều cuối ra. Nó in ra gì?
+    code: |
+      def codes(values):
+          step = max(abs(v) for v in values) / 127
+          return [round(v / step) for v in values]
+
+      token = [0.5, -0.24, 0.04, 63.5]
+      print(codes(token))
+      print(codes(token[:3]))
+    answers:
+      - "[1, 0, 0, 127]\n[127, -61, 10]"
+    explanation: >-
+      Trong trạng thái gốc bước là 63,5 / 127 = 0,5: ba chiều đầu chỉ còn các mã 1, 0, 0, tức −0,24 và 0,04 biến mất.
+      Tách chiều cuối ra, bước là 0,5 / 127 = 0,0039, và −0,24 thành round(−60,96) = −61, 0,04 thành round(10,16) =
+      10. Đó là lý do LLM.int8() nhân riêng chiều ngoại lai ở FP16.

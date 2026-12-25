@@ -422,10 +422,12 @@ phases:
         project: Vòng lặp speculative decoding với KV cache của hai mô hình, đúng phân phối trên mọi văn bản ngắn; bộ chạy đồ thị gộp kernel và phục vụ mọi cỡ batch bằng vài graph ghi sẵn.
         module: inference-optimizations
       - id: quantization
-        title: "21. Quantization"
+        title: "21.1 Quantization"
         tag: CORE
-        summary: Lượng tử hóa trọng số và activation.
-        topics: [INT8, INT4, FP8]
+        summary: Lưu trọng số, activation và KV cache bằng ít bit hơn, và biết sai số đi đâu — lưới số nguyên, phép nhân INT8, chiều ngoại lai với LLM.int8() và SmoothQuant; GPTQ suy ra từng dòng và AWQ, dữ liệu hiệu chỉnh; quantize key theo kênh, value theo token.
+        topics: [INT8, INT4, symmetric and asymmetric grids, group size, weight-only, W8A8, activation outliers, LLM.int8(), SmoothQuant, optimal brain surgeon, GPTQ, AWQ, calibration data, KV cache quantization, KIVI]
+        project: Bộ quantize INT8/INT4 với phép nhân ma trận số nguyên; GPTQ và phép tìm thang của AWQ; KV cache ghi dần có nhóm đóng và cửa sổ nguyên vẹn, đếm từng byte.
+        module: quantization
       - id: advanced-serving
         title: "22. Advanced Serving"
         tag: PRACTICE

@@ -1,0 +1,48 @@
+id: integer-quantizers
+title: Lưới số nguyên, phép nhân INT8 và chiều ngoại lai
+kind: implement
+runner: python
+timeout_s: 30
+instructions: |
+  Hoàn thành `intquant.py` bằng NumPy. Có sẵn và đúng: dataclass `Grid`, các hằng số, `_nonzero` (bước 0 thành 1),
+  `as_finite` và `as_layer` (đổi sang float64 và kiểm tra dữ liệu vào). Docstring của mỗi hàm là đặc tả đầy đủ. Không
+  sửa dữ liệu vào. Một lớp tính `y = x @ weight.T`, với `x` là `(tokens, d_in)` và `weight` là `(d_out, d_in)`.
+
+  **Lưới**
+  - `fit_grid(x, bits, symmetric, axis)`: một bước cho mọi giá trị dọc theo `axis` (giữ chiều đó với kích thước 1),
+    hay cho cả mảng khi `axis` là `None`. Đối xứng: mã từ `-m` đến `m` với `m = 2**(bits-1) - 1`, điểm không 0. Bất
+    đối xứng: mã từ 0 đến `2**bits - 1`, khoảng giá trị được nới để chứa 0, điểm không là số nguyên. Lát toàn số 0 có
+    bước 1. `ValueError` khi `bits` ngoài 2–8, `x` rỗng hay có giá trị không hữu hạn.
+  - `quantize(x, grid)`: mã `int32`, cắt vào `[qmin, qmax]`. `dequantize(codes, grid)`: chiều ngược, float64.
+
+  **Trọng số theo nhóm**
+  - `round_groups(weight, bits, group_size, symmetric)`: một lưới cho mỗi `group_size` đầu vào liền nhau của mỗi
+    hàng; trả về trọng số đã quantize và đổi ngược. `ValueError` khi `weight` không phải ma trận hay `group_size`
+    không chia hết `d_in`.
+  - `bits_per_weight(bits, group_size, symmetric, scale_bits)`: mã, cộng một bước và (chỉ khi bất đối xứng) một điểm
+    không `bits` bit cho mỗi nhóm.
+
+  **Phép nhân số nguyên**
+  - `code_matmul(x_codes, x_zero_point, weight_codes)`: `(x_codes - x_zero_point) @ weight_codes.T` ở `int32`, tính
+    bằng tích của hai ma trận mã trừ điểm không nhân tổng hàng của mã trọng số. Mã vào có thể là `uint8` hay `int8`.
+    `ValueError` khi một phần tử của tích hai ma trận mã, hay của kết quả, không vừa `int32`.
+  - `int8_matmul(x, weight)`: mã đối xứng 8 bit, một bước cho mỗi token và một bước cho mỗi hàng trọng số.
+
+  **Chiều ngoại lai**
+  - `outlier_columns(x, threshold)`: các cột có ít nhất một `|x| > threshold`.
+  - `split_matmul(x, weight, threshold)`: cột ngoại lai nhân bằng số thực, phần còn lại qua `int8_matmul`; bước của cả
+    `x` lẫn `weight` không thấy các cột đó. Không có cột nào hay mọi cột đều ngoại lai vẫn phải đúng.
+  - `smoothing_factors(x_absmax, w_absmax, strength)`: hệ số của SmoothQuant cho mỗi chiều đầu vào; 1 khi một trong
+    hai giá trị lớn nhất bằng 0.
+
+  Chạy `python intquant.py`: in sai số tương đối của INT8 thường và của phép tách trên một lớp có một chiều ngoại lai.
+files: [intquant.py]
+hints:
+  - "keepdims=True giữ shape để scale và zero_point tự broadcast với x; axis=None với keepdims cho shape (1, 1) khi x
+    là ma trận."
+  - "Bất đối xứng: low = min(x.min, 0) và high = max(x.max, 0). Nhờ đó -low/scale nằm trong [0, m] và số 0 rơi đúng
+    vào một mã."
+  - "round_groups: reshape thành (d_out, số nhóm, group_size) rồi dùng lại fit_grid với axis=-1."
+  - "code_matmul: đổi cả hai ma trận sang int64 trước khi nhân, kiểm tra độ lớn, rồi mới về int32. Tích của hai mảng
+    int8 trong NumPy vẫn là int8 và tràn không báo."
+  - "split_matmul: np.delete(..., outliers, axis=1) cho cả x lẫn weight, để không bước nào nhìn thấy cột ngoại lai."

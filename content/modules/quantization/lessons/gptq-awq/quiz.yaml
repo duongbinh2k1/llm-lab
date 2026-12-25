@@ -1,0 +1,105 @@
+questions:
+  - id: output-not-weight
+    type: numeric
+    prompt: >-
+      Hai đầu vào có ma trận Gram H với đường chéo bằng 1 và phần tử ngoài đường chéo bằng 0,8. Một cách làm tròn gây
+      sai số trọng số δ = (0,3; −0,2). Sai số bình phương trung bình của đầu ra là bao nhiêu?
+    answer: 0.034
+    tolerance_pct: 1
+    explanation: >-
+      δᵀHδ = 0,09 + 0,04 + 2 · 0,8 · 0,3 · (−0,2) = 0,13 − 0,096 = 0,034. Nếu hai sai số cùng dấu, (0,3; 0,2), kết quả
+      là 0,226, gấp gần bảy lần, dù độ dài của δ không đổi. Nhìn riêng trọng số thì hai cách làm tròn đó ngang nhau.
+
+  - id: obs-update
+    type: numeric
+    prompt: >-
+      Nghịch đảo của H có đường chéo (2; 2) và phần tử ngoài đường chéo −1. Trọng số là (0,8; 0,5), lưới gồm các số
+      nguyên. Sau khi ép trọng số thứ nhất về 1 theo optimal brain surgeon, trọng số thứ hai bằng bao nhiêu?
+    answer: 0.4
+    tolerance_pct: 1
+    explanation: >-
+      e = 0,8 − 1 = −0,2. Trọng số thứ hai đổi −e / 2 · (−1) = 0,1 · (−1) = −0,1, thành 0,4. Hai đầu vào tương quan
+      dương, trọng số thứ nhất tăng thì trọng số thứ hai giảm để bù. Dấu ngược lại (0,6) sẽ làm sai số của đầu ra lớn
+      hơn cả khi không sửa gì.
+
+  - id: gptq-steps
+    type: ordering
+    prompt: Sắp xếp các bước của GPTQ cho một lớp, với lưới theo nhóm.
+    items:
+      - "Chạy dữ liệu hiệu chỉnh qua mô hình và cộng dồn H của lớp"
+      - "Cộng damping vào đường chéo, nghịch đảo H và phân tích Cholesky"
+      - "Khi tới một nhóm, chọn lưới của nó từ trọng số đã được các cột trước bù"
+      - "Làm tròn một cột của nhóm về mức gần nhất"
+      - "Trừ phần bù khỏi mọi cột đứng sau, rồi sang cột kế tiếp"
+    explanation: >-
+      H chỉ phụ thuộc đầu vào nên tính xong trước, và một phân tích Cholesky phục vụ mọi hàng, mọi cột. Lưới của một
+      nhóm được chọn khi nhóm bắt đầu, vì các trọng số trong đó đã bị những cột trước dịch đi; chọn từ trọng số gốc
+      thì khoảng của lưới không còn khớp. Phần bù cần sai số làm tròn, nên đứng sau phép làm tròn.
+
+  - id: when-gptq-helps
+    type: single
+    prompt: >-
+      Giả sử biết chính xác H của từng lớp dưới đây, không phải ước lượng từ một mẫu token. Với lớp nào GPTQ cho đúng
+      kết quả của làm tròn gần nhất?
+    options:
+      - "Lớp mà tích của hai đầu vào khác nhau có trung bình bằng 0, độ lớn các đầu vào rất khác nhau"
+      - "Lớp có các đầu vào tương quan mạnh, độ lớn bằng nhau"
+      - "Lớp có vài đầu vào là tổ hợp tuyến tính của các đầu vào khác"
+      - "Lớp có số đầu ra nhỏ hơn nhiều so với số đầu vào"
+    answer: 0
+    explanation: >-
+      Khi đó H là ma trận chéo, U cũng chéo, và không cột nào được sửa. Với H ước lượng từ mẫu hữu hạn, các phần tử
+      ngoài đường chéo không đúng bằng 0, nên GPTQ sửa theo nhiễu và thua một chút (1 % trong bảng của bài). Độ lớn
+      khác nhau không giúp gì cho GPTQ; đó là việc của AWQ. Tương quan mạnh hay phụ thuộc tuyến tính là lúc GPTQ lợi
+      nhất, vì cột sau bù được gần hết. Số đầu ra không ảnh hưởng, vì mỗi đầu ra là một bài toán riêng với cùng H.
+
+  - id: awq-scale-tradeoff
+    type: single
+    prompt: >-
+      Trong một nhóm trọng số, cột có activation lớn nhất đang có |w| lớn nhất bằng 0,2, còn cả nhóm có |w| lớn nhất
+      bằng 0,6. AWQ nhân riêng cột đó với c. Điều gì xảy ra khi tăng c từ 1?
+    options:
+      - "Tới c = 3 bước của nhóm chưa đổi nên sai số giảm; vượt quá 3 thì bước tăng và các cột khác trả giá"
+      - "Bước của nhóm tăng ngay từ c lớn hơn 1, nên sai số chỉ giảm nếu nhóm rất nhỏ"
+      - "Sai số giảm mãi theo 1/c, vì phép chia ngược lại sau khi làm tròn không có sai số"
+      - "Sai số không đổi, vì nhân rồi chia cho cùng một số là phép đồng nhất"
+    answer: 0
+    explanation: >-
+      0,2 · 3 = 0,6: tới đó giá trị lớn nhất của nhóm, và Δ, giữ nguyên, trong khi sai số của cột được chia cho c. Quá
+      ngưỡng này Δ tăng tỉ lệ với c, cột đó không được lợi thêm còn mọi cột khác thô đi. Phép nhân rồi chia chỉ là
+      đồng nhất khi không có phép làm tròn ở giữa.
+
+  - id: method-traits
+    type: matching
+    prompt: Nối mỗi phương pháp với điều nó cần hoặc nó làm.
+    pairs:
+      - left: "Làm tròn gần nhất"
+        right: "Không cần biết gì về đầu vào của lớp"
+      - left: "GPTQ"
+        right: "Dùng toàn bộ tương quan của đầu vào để bù sai số sang cột sau"
+      - left: "AWQ"
+        right: "Dùng độ lớn trung bình của từng chiều để nhân thang trước khi làm tròn"
+      - left: "SmoothQuant"
+        right: "Dời độ khó của activation sang trọng số để cả hai cùng xuống INT8"
+    explanation: >-
+      GPTQ và AWQ đều chỉ quantize trọng số; activation ở lại BF16. AWQ và SmoothQuant cùng dùng một phép nhân theo
+      chiều đầu vào nhưng với mục đích khác nhau. GPTQ biết nhiều nhất về đầu vào, nên cũng nhạy nhất khi dữ liệu hiệu
+      chỉnh không giống dữ liệu thật.
+
+  - id: calibration-shift
+    type: multi
+    prompt: >-
+      Một mô hình được GPTQ 3 bit, hiệu chỉnh bằng mã nguồn, rồi dùng cho văn bản tiếng Việt. Những phát biểu nào phù
+      hợp với phép đo và lý thuyết của bài?
+    options:
+      - "Mức lợi so với làm tròn thường giảm mạnh, vì tương quan của đầu vào đã khác"
+      - "Sai số dự đoán của GPTQ trên dữ liệu hiệu chỉnh vẫn nhỏ, nên không báo trước vấn đề này"
+      - "Tăng số token mã nguồn lên mười lần sẽ sửa được"
+      - "Nên so lại với làm tròn thường và AWQ trên văn bản đúng miền"
+      - "Số byte và tốc độ lúc phục vụ cũng thay đổi theo dữ liệu hiệu chỉnh"
+    answer: [0, 1, 3]
+    explanation: >-
+      Trên mô hình của bài, mức giảm loss rút từ khoảng một nửa còn khoảng một phần năm. Sai số dự đoán tính dưới H
+      của dữ liệu hiệu chỉnh nên không thấy miền khác. Thêm token cùng miền chỉ làm H của mã nguồn chính xác hơn,
+      không biến nó thành H của tiếng Việt. Mã trọng số khác giá trị nhưng cùng định dạng, nên byte và tốc độ không
+      đổi.

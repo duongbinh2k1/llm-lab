@@ -1,0 +1,11 @@
+id: gptq-awq
+title: "GPTQ và AWQ: làm tròn trọng số theo đầu ra"
+summary: "Vì sao sai số cần giảm là δᵀHδ của đầu ra chứ không phải của trọng số; một bước optimal brain surgeon suy ra từng dòng bằng nhân tử Lagrange và vì sao bước sau dùng lại được công thức đó; từ OBQ tới GPTQ qua một thứ tự chung và phân tích Cholesky, damping, đầu vào chết, lưới theo nhóm; công thức đoán trước GPTQ được lợi bao nhiêu, kiểm tra trên lớp tổng hợp và bằng cách thử hết; AWQ và đánh đổi của phép nhân thang; đo cả hai trên một GPT nhỏ với dữ liệu hiệu chỉnh đúng và sai miền, với chiều ngoại lai dựng nhân tạo, tách riêng với bằng chứng của bài báo trên mô hình lớn."
+estimated_minutes: 130
+objectives:
+  - Viết sai số đầu ra của một lớp qua ma trận Gram của đầu vào và cho ví dụ làm tròn sai hướng lại tốt hơn.
+  - Suy ra một bước optimal brain surgeon và giải thích vì sao các chi phí cộng dồn chính xác.
+  - Cài GPTQ từ phân tích Cholesky của nghịch đảo H, với damping, đầu vào chết và lưới theo nhóm.
+  - Đoán trước GPTQ có lợi hay không từ tương quan của đầu vào, và AWQ có lợi hay không từ độ lớn các chiều.
+  - Chọn dữ liệu hiệu chỉnh và so một phương pháp với làm tròn thường ở cùng số bit thật.
+exercises: [gptq-awq]

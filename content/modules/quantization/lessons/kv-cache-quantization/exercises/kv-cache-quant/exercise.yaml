@@ -1,0 +1,48 @@
+id: kv-cache-quant
+title: KV cache quantize với nhóm đóng và cửa sổ nguyên vẹn
+kind: implement
+runner: python
+timeout_s: 30
+instructions: |
+  Hoàn thành `kvquant.py` bằng NumPy. Có sẵn và đúng: các hằng số, dataclass `Quantized` và `CacheShape`, cùng
+  `__init__`, `num_tokens` và `num_bytes` của `QuantizedKVCache`. Docstring của mỗi hàm là đặc tả đầy đủ. Không sửa dữ
+  liệu vào. Key và value có shape `(heads, tokens, head_dim)`.
+
+  **Lưới theo nhóm**
+  - `quantize_groups(x, bits, group, axis)`: mỗi `group` phần tử liền nhau dọc theo `axis` dùng chung `offset = min`
+    và `scale = (max - min) / (2**bits - 1)`; nhóm hằng có `scale` 1. `axis = TOKEN_AXIS` là chia theo kênh (gom các
+    token), `axis = CHANNEL_AXIS` là chia theo token (gom các kênh). `codes` giữ shape của `x`; `scale` và `offset` có
+    chiều `axis` bằng số nhóm, giữ ở float64 (chỉ phép đếm byte tính chúng là FP16). Các trường hợp `ValueError` ghi
+    trong docstring.
+  - `dequantize(quantized)`: chiều ngược, float64.
+
+  **Sai số qua attention**
+  - `attention(query, keys, values)`: một bước decode, trả về đầu ra và trọng số softmax. Điểm rất lớn không được gây
+    tràn số.
+  - `output_errors(query, keys, values, new_keys, new_values)`: sai số tương đối của đầu ra khi chỉ thay key, rồi khi
+    chỉ thay value.
+
+  **Đếm**
+  - `closed_tokens(tokens, group, exact_window)`: số token đã quantize, là bội lớn nhất của `group` còn để lại ít nhất
+    `exact_window` token nguyên vẹn.
+  - `sequence_bytes(shape, tokens, bits, group, exact_window, float_bytes)`: byte của một chuỗi, mã xếp khít; mỗi
+    `group` số đã quantize có thêm một `scale` và một `offset` FP16.
+  - `max_sequences(budget_bytes, ...)`: số chuỗi vừa ngân sách.
+
+  **Cache ghi dần**
+  - `append(keys, values)`: thêm một hay nhiều token, rồi đóng các nhóm cũ nhất tới khi đúng
+    `closed_tokens(num_tokens)` token đã quantize; key gom theo `TOKEN_AXIS`, value theo `CHANNEL_AXIS`. Mỗi nhóm đóng
+    là một cặp `(key, value)` trong `self.closed` và không bao giờ đổi. Shape sai hay số không hữu hạn thì
+    `ValueError` và cache giữ nguyên.
+  - `materialize()`: key và value của mọi token, cũ trước mới sau.
+
+  Chạy `python kvquant.py`: in kích thước cache của Llama 3 8B ở 8 192 token với 2, 4 và 8 bit.
+files: [kvquant.py]
+hints:
+  - "quantize_groups: reshape chiều axis thành (số nhóm, group), rồi min và max dọc theo axis + 1 với keepdims=True."
+  - "dequantize: np.repeat(scale, group, axis=axis) đưa scale về đúng shape của codes."
+  - "attention: trừ điểm lớn nhất của mỗi head trước np.exp."
+  - "append: kiểm tra hết trước khi gán vào self; nối token mới vào phần nguyên vẹn, rồi số token cần đóng là
+    closed_tokens của độ dài phần đó, vì các nhóm trước đã đóng đủ."
+  - "Đóng từng khối group token một, đừng quantize cả khúc bằng một bước: kết quả phải giống như khi token tới từng
+    cái."

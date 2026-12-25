@@ -1,0 +1,11 @@
+id: int8-int4-basics
+title: "Quantization số nguyên: INT8 và INT4"
+summary: "Lưới số nguyên cách đều đối xứng và bất đối xứng, vì sao số 0 phải chính xác, sai số Δ²/12 suy ra từng bước; những số nào dùng chung một bước và số bit thật khi tính cả bước, đo trên một GPT nhỏ với ba seed; phép nhân ma trận số nguyên với điểm không và cộng dồn INT32, vì sao bước được theo token và theo hàng trọng số mà không theo chiều đầu vào; weight-only so với W8A8 và cận dưới của một bước decode ở batch 1 và 32; chiều ngoại lai dựng nhân tạo mà không đổi hàm, rồi hai cách chữa: tách ra như LLM.int8() và dời sang trọng số như SmoothQuant."
+estimated_minutes: 110
+objectives:
+  - Quantize một dãy số bằng lưới đối xứng và bất đối xứng, và nói sai số tối đa cùng phương sai của nó.
+  - Chọn những số dùng chung một bước và đếm số bit thật của mỗi trọng số, kể cả bước và điểm không.
+  - Khai triển phép nhân ma trận số nguyên có điểm không và giải thích bước nào rút được ra ngoài tổng.
+  - Tính trọng số INT4 làm cận dưới của một bước decode giảm bao nhiêu ở batch nhỏ và batch lớn.
+  - Nhận ra chiều ngoại lai của activation và chữa bằng phép tách của LLM.int8() hay phép dời của SmoothQuant.
+exercises: [integer-quantizers]

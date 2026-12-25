@@ -1,0 +1,46 @@
+id: gptq-awq
+title: Optimal brain surgeon, GPTQ và phép tìm thang của AWQ
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `calibrated.py` bằng PyTorch (CPU, float64). Có sẵn và đúng: các dataclass `RowGrid`, `GPTQResult`,
+  `AWQResult` và `check_groups` (kiểm tra trọng số, số bit và kích thước nhóm). Docstring của mỗi hàm là đặc tả đầy đủ.
+  Không sửa dữ liệu vào. Một lớp tính `y = x @ weight.T`, với `x` là `(tokens, d_in)` và `weight` là `(d_out, d_in)`.
+
+  **Đo sai số**
+  - `gram_matrix(batches)`: trung bình của `x x^T` trên **mọi token** của mọi batch; các batch có thể dài ngắn khác
+    nhau và chỉ được duyệt một lần. `ValueError` khi không có token nào.
+  - `output_error(weight, quantized, gram)`: sai số bình phương của đầu ra, cộng qua các đầu ra, trung bình theo
+    token.
+
+  **Lưới**
+  - `fit_row_grid(weight, bits)`: một lưới bất đối xứng cho mỗi hàng, như bài 1 (khoảng giá trị chứa 0, hàng toàn 0 có
+    bước 1). `round_to_grid(values, grid)`: mức gần nhất, mã cắt vào `[0, qmax]`.
+  - `round_groups(weight, bits, group_size)`: làm tròn thường với một lưới cho mỗi `group_size` cột liền nhau của mỗi
+    hàng.
+
+  **GPTQ**
+  - `obs_step(weights, hessian_inv, index, target)`: đặt `weights[index]` đúng bằng `target` và dịch các trọng số khác
+    để `delta^T H delta` tăng ít nhất. Trả về trọng số mới và phần tăng đó.
+  - `gptq(weight, gram, bits, group_size, damping)`: theo ba bước trong docstring. Đầu vào có đường chéo bằng 0 thì
+    trọng số thành 0. Damping nhân với trung bình đường chéo của `gram` **ban đầu**, trong đó đầu vào chết góp
+    số 0. Lưới của mỗi nhóm lấy từ trọng số **hiện tại** khi nhóm bắt đầu. `predicted_error` là tổng
+    `(e / U[j, j]) ** 2` qua mọi hàng và cột.
+
+  **AWQ**
+  - `awq_search(weight, inputs, bits, group_size, n_grid)`: thử `r = 0, 1/n_grid, ...`, thang `m ** r` với `m` là
+    trung bình `|x|` của từng chiều (chiều luôn bằng 0 có thang 1), giữ `r` có sai số đầu ra nhỏ nhất, bằng nhau thì
+    lấy `r` nhỏ hơn. `quantized` đã chia lại cho thang.
+
+  Chạy `python calibrated.py`: in sai số đầu ra của ba cách trên một lớp có đầu vào tương quan 0,9.
+files: [calibrated.py]
+hints:
+  - "output_error: ((delta @ gram) * delta).sum(), không cần giữ lại đầu vào."
+  - "obs_step: gap = weights[index] - target; trừ gap / hessian_inv[index, index] nhân cột index của hessian_inv. Gán
+    lại updated[index] = target để không còn sai số dấu phẩy động."
+  - "gptq: U = torch.linalg.cholesky(torch.linalg.inv(H), upper=True). Hàng j của U cho cả U[j, j] lẫn hệ số của mọi
+    cột sau, nên không cần cập nhật H^-1 trong vòng lặp."
+  - "Cột j sửa mọi cột đứng sau, kể cả cột của nhóm kế tiếp; đó là lý do lưới của nhóm sau phải chọn muộn."
+  - "awq_search: round_groups(weight * c, ...) / c rồi output_error với weight gốc. So sánh bằng < để số mũ nhỏ hơn
+    thắng khi bằng nhau."

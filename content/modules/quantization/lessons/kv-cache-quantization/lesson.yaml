@@ -1,0 +1,12 @@
+id: kv-cache-quantization
+title: Quantize KV cache
+summary: "Cache được ghi trong lúc phục vụ nên lưới phải tính ngay từ vài token: sai số của key đi qua softmax và bị khuếch đại theo hàm mũ, sai số của value được lấy trung bình; key theo kênh và value theo token của KIVI, đo lại trên một GPT nhỏ, nơi value cho kết quả ngược, rồi kiểm tra điều kiện của lời giải thích trên dữ liệu tổng hợp; RoPE làm nhòe kênh; nhóm đóng và cửa sổ nguyên vẹn, vì sao quantize lại với ranh giới khác làm sai số chồng lên; từng byte của cache 2, 4 bit và FP8 với Llama 3 8B, cận dưới của bước decode, số chuỗi vừa bộ nhớ, và quan hệ với khối cache cùng chia sẻ tiền tố."
+estimated_minutes: 120
+objectives:
+  - Suy ra giới hạn e^(±2ε) của trọng số attention khi các điểm đổi tối đa ε, và phương sai của đầu ra khi value có
+    sai số.
+  - Giải thích vì sao key nên chia theo kênh, và khi nào value chia theo kênh thì hỏng.
+  - Cài một KV cache ghi dần với nhóm đóng và cửa sổ nguyên vẹn, không phụ thuộc cách token được thêm vào.
+  - Đếm số byte thật của cache đã quantize, số chuỗi vừa bộ nhớ và cận dưới của một bước decode.
+  - Chọn giữa quantize trọng số và quantize cache theo batch và ngữ cảnh, và nói phép đo nào bắt được cache hỏng.
+exercises: [kv-cache-quant]

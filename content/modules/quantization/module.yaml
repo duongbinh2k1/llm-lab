@@ -1,0 +1,13 @@
+id: quantization
+title: Quantization
+summary: "Lưu trọng số, activation và KV cache bằng ít bit hơn, và biết sai số đi đâu. Bài 1: lưới số nguyên, sai số Δ²/12, những số nào dùng chung một bước và số bit thật, phép nhân INT8, weight-only so với W8A8, chiều ngoại lai với LLM.int8() và SmoothQuant. Bài 2: làm tròn theo đầu ra của lớp, optimal brain surgeon suy ra từng dòng, GPTQ qua phân tích Cholesky, AWQ, dữ liệu hiệu chỉnh đúng và sai miền. Bài 3: KV cache, key theo kênh và value theo token, điều kiện để điều đó đúng, nhóm đóng với cửa sổ nguyên vẹn, từng byte và cận dưới của bước decode. Mọi mức loss được đo trên một GPT nhỏ với ba seed, tách riêng với số liệu của các bài báo trên mô hình lớn."
+section: quantization
+tag: CORE
+estimated_hours: 6
+prerequisites: [linear-algebra, numerical-computing, linear-models, unsupervised-learning, positional-encoding-rope, attention-kv-cache, mini-gpt, fine-tuning-lora, post-training, mlops, gpu-architecture, perf-modeling, inference-loop, paged-kv-cache]
+lessons: [int8-int4-basics, gptq-awq, kv-cache-quantization]
+milestones:
+  - Viết lưới số nguyên đối xứng và bất đối xứng theo ma trận, hàng hay nhóm, đếm số bit thật, và nhân hai ma trận mã 8 bit ra INT32, báo lỗi thay vì tràn.
+  - Chữa một lớp có chiều ngoại lai bằng phép tách của LLM.int8() và phép dời của SmoothQuant, với sai số đầu ra đo trước và sau.
+  - Viết GPTQ từ một bước optimal brain surgeon, kiểm tra với bản nghịch đảo H ở từng bước, và viết phép tìm thang của AWQ không bao giờ tệ hơn làm tròn thường trên dữ liệu hiệu chỉnh.
+  - Viết KV cache ghi dần có nhóm đóng và cửa sổ nguyên vẹn, cho cùng kết quả dù token được thêm lẻ hay thêm từng khúc, và đếm từng byte của nó.

@@ -1,0 +1,106 @@
+questions:
+  - id: softmax-bound
+    type: single
+    prompt: >-
+      Quantize key làm mỗi điểm attention (trước softmax) đổi tối đa 0,1. Trọng số attention của một token có thể đổi
+      nhiều nhất khoảng bao nhiêu?
+    options:
+      - "Khoảng 22 %, vì cả tử số lẫn mẫu số của softmax cùng đổi"
+      - "Khoảng 10 %, vì trọng số tỉ lệ thuận với điểm"
+      - "Khoảng 10,5 %, vì chỉ tử số đổi còn mẫu số là hằng số"
+      - "Không giới hạn được, vì softmax là hàm mũ"
+    answer: 0
+    explanation: >-
+      Giới hạn là hệ số e^(2ε) = e^0,2 ≈ 1,22: tử số tăng tối đa e^0,1 và mẫu số giảm tối đa e^0,1. Hàm mũ khuếch đại
+      sai số nhưng vẫn có giới hạn khi ε có giới hạn. Nếu mọi điểm cùng đổi đúng 0,1 theo một hướng thì trọng số không
+      đổi.
+
+  - id: which-axis
+    type: matching
+    prompt: Nối mỗi tình huống với cách chia nhóm chịu đựng được nó, hoặc với hệ quả của nó.
+    pairs:
+      - left: "Một kênh cố định của K lớn gấp 50 lần các kênh khác"
+        right: "Chia theo kênh cô lập được nó"
+      - left: "Một token có value lớn gấp 50 lần các token khác"
+        right: "Chia theo token cô lập được nó"
+      - left: "Mọi điểm attention cùng tăng một lượng"
+        right: "Đầu ra không đổi, chia thế nào cũng được"
+      - left: "Token được chú ý nhiều nhất có value rất nhỏ"
+        right: "Chia value theo kênh làm hỏng đầu ra nặng nhất"
+    explanation: >-
+      Giá trị lớn chỉ làm thô những số dùng chung bước với nó, nên hãy gom theo hướng mà nó nằm một mình. Trường hợp
+      cuối là điều kiện khiến value theo kênh hỏng: token nhỏ nhận bước của token lớn cùng nhóm, rồi sai số đó được
+      nhân với trọng số attention lớn. Softmax không thấy một hằng số cộng vào mọi điểm.
+
+  - id: closed-groups
+    type: code_output
+    prompt: Cache dùng nhóm 32 token và cửa sổ nguyên vẹn 128 token. Đoạn sau in ra số token đã quantize. Nó in ra gì?
+    code: |
+      def closed(tokens, group=32, window=128):
+          return max(tokens - window, 0) // group * group
+
+      print([closed(n) for n in (128, 159, 160, 250)])
+    answers:
+      - "[0, 0, 32, 96]"
+    explanation: >-
+      Ở 159 token mới dư 31, chưa đủ một nhóm. Ở 160 thì nhóm đầu tiên được đóng. Ở 250 dư 122, tức ba nhóm đủ là 96
+      token, và cửa sổ đang giữ 154 token. Cửa sổ luôn dài từ 128 tới 159 token một khi chuỗi đã đủ dài.
+
+  - id: streaming-steps
+    type: ordering
+    prompt: >-
+      Sắp xếp các việc của một cache có nhóm đóng khi một token mới tới và làm phần chưa quantize đủ thêm một nhóm.
+    items:
+      - "Nối key và value của token mới vào cửa sổ nguyên vẹn"
+      - "Tách G token cũ nhất ra khỏi cửa sổ"
+      - "Tính min, max của từng nhóm trong G token đó để có bước và điểm gốc"
+      - "Ghi mã, bước và điểm gốc thành một nhóm đóng"
+      - "Mọi lần đọc sau đổi ngược nhóm đó và không bao giờ sửa nó"
+    explanation: >-
+      Token mới luôn vào cửa sổ trước, nên nó được đọc nguyên vẹn khi còn mới. Bước theo kênh cần đủ G token mới tính
+      được, vì vậy phép tính min, max đứng sau khi tách nhóm. Nhóm đã ghi thì đứng yên; tính lại bước cho token cũ mỗi
+      khi có token mới là cách làm sai số chồng lên nhau.
+
+  - id: kv-effective-bits
+    type: numeric
+    prompt: >-
+      Cache 4 bit, mỗi nhóm 64 số có một bước FP16 và một điểm gốc FP16. Bỏ qua cửa sổ nguyên vẹn, cache này nhỏ hơn
+      cache BF16 bao nhiêu lần? Ghi hai chữ số thập phân.
+    answer: 3.56
+    tolerance_pct: 0.5
+    unit: lần
+    explanation: >-
+      Mỗi số tốn 4 + 32/64 = 4,5 bit, và 16 / 4,5 = 3,56. Tính 16 / 4 = 4 là quên phần dùng chung của nhóm. Có cửa sổ
+      128 token thì con số còn thấp hơn, nhất là với chuỗi ngắn.
+
+  - id: what-to-quantize
+    type: single
+    prompt: >-
+      Llama 3 8B trên H100 phục vụ 32 chuỗi, mỗi chuỗi 8 192 token, mọi thứ đang ở BF16. Chỉ được đổi một thứ. Đổi gì
+      làm cận dưới của bước decode giảm nhiều nhất?
+    options:
+      - "KV cache xuống FP8, vì khoảng 34 GB cache lớn hơn 15 GB trọng số"
+      - "Trọng số xuống INT4, vì trọng số giảm gần bốn lần còn cache FP8 chỉ giảm hai lần"
+      - "Trọng số xuống INT4, vì trọng số được đọc ở mọi bước còn cache thì không"
+      - "Đổi thứ nào cũng như nhau, vì cận dưới do số FLOP quyết định"
+    answer: 0
+    explanation: >-
+      Cache FP8 bớt khoảng 17 GB phải đọc, trọng số INT4 bớt khoảng 10 GB: 14,74 ms xuống 9,61 so với 11,64. Tỉ lệ nén
+      không quyết định, số byte bớt được mới quyết định. Cache cũng được đọc toàn bộ ở mỗi bước. Ở batch 1 kết luận
+      đảo lại, vì khi đó cache chỉ khoảng 1 GB.
+
+  - id: small-model-limits
+    type: multi
+    prompt: >-
+      Mô hình nhỏ của bài cho loss tăng chỉ 0,001 bit với cache 2 bit và cửa sổ 128 token. Những kết luận nào hợp lý?
+    options:
+      - "Cửa sổ nguyên vẹn giúp được, vì nhiều attention rơi vào token gần"
+      - "Cache 2 bit an toàn cho hỏi đáp trên tài liệu 100 000 token"
+      - "Cần thêm bài kiểm tra có câu trả lời nằm xa hơn cửa sổ"
+      - "Value nên chia theo kênh ở mọi mô hình, vì ở đây nó tốt hơn"
+      - "Cửa sổ 128 đã phủ nửa ngữ cảnh 256, nên phép đo này dễ hơn thực tế"
+    answer: [0, 2, 4]
+    explanation: >-
+      Với ngữ cảnh 256, phần lớn thứ mô hình cần nằm trong cửa sổ, nên phép đo không nói gì về việc nhớ xa. Kết quả
+      value theo kênh của mô hình nhỏ đi cùng độ lớn value gần đều giữa các token; ở các mô hình lớn mà KIVI và
+      KVQuant đo, value theo kênh làm hỏng mô hình.
