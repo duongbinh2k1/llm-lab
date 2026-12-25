@@ -1,0 +1,117 @@
+questions:
+  - id: two-choice-tail
+    type: numeric
+    prompt: >-
+      Cụm rất lớn chạy ở tải 0,8. Mỗi request chọn máy ngắn hơn trong hai máy rút ngẫu nhiên. Theo mô hình của bài, bao
+      nhiêu phần trăm số máy có từ 4 request trở lên?
+    answer: 3.52
+    tolerance_pct: 2
+    unit: "%"
+    explanation: >-
+      Số mũ là 1 + 2 + 4 + 8 = 15, nên tỉ lệ là 0,8^15 = 3,52 %. Gửi ngẫu nhiên cho 0,8^4 = 41 %. Mỗi bậc hàng đợi gấp
+      đôi số mũ, vì muốn một hàng dài thêm thì cả hai máy rút được đều phải đã dài.
+
+  - id: herd-trace
+    type: code_output
+    prompt: >-
+      Bốn máy, báo cáo tải chỉ mới một lần. Hai cách chọn cùng nhận 6 request, mỗi request nặng 10. Chương trình in ra
+      gì?
+    code: |
+      report = [30, 10, 25, 40]
+
+      def send(count_own):
+          own, picks = [0, 0, 0, 0], []
+          for _ in range(6):
+              seen = [report[m] + (own[m] if count_own else 0) for m in range(4)]
+              best = seen.index(min(seen))
+              own[best] += 10
+              picks.append(best)
+          return picks
+
+      print(send(False))
+      print(send(True))
+    answers:
+      - |
+        [1, 1, 1, 1, 1, 1]
+        [1, 1, 2, 0, 1, 2]
+    explanation: >-
+      Không tự đếm thì máy 1 luôn trông ngắn nhất và nhận cả sáu. Tự đếm: máy 1 lên 20, rồi 30; máy 2 (25) lên 35; lúc
+      này máy 0 và 1 cùng 30, index lấy máy 0, lên 40; rồi máy 1 lên 40; cuối cùng máy 2 đang 35 là nhỏ nhất. Không tự
+      đếm được thì đừng chọn máy ngắn nhất: với máy như nhau và cụm còn dư sức, gửi ngẫu nhiên hay lần lượt đều hơn,
+      kể cả hơn hai lựa chọn khi số liệu cũ.
+
+  - id: prefix-owner
+    type: single
+    prompt: >-
+      Cụm tám máy dùng rendezvous hashing cho tiền tố. Một máy bị rút ra. Điều gì xảy ra với các tiền tố?
+    options:
+      - "Phần lớn tiền tố đổi máy, vì số máy trong phép hash đã thay đổi"
+      - "Chỉ các tiền tố của máy đó đổi chỗ, và chúng rải ra bảy máy còn lại"
+      - "Chỉ các tiền tố của máy đó đổi chỗ, và tất cả dồn về một máy kế bên"
+      - "Không tiền tố nào đổi máy cho tới khi router nhận báo cáo cache mới"
+    answer: 1
+    explanation: >-
+      Máy thắng của mỗi tiền tố là máy có hash lớn nhất. Bỏ một máy không thắng thì người thắng vẫn vậy. Với tiền tố mà
+      máy bị rút từng thắng, máy đứng nhì lên thay, và máy đứng nhì khác nhau theo từng tiền tố. Dồn hết sang máy kế bên
+      là chuyện của vòng hash không có điểm ảo.
+
+  - id: detection-time
+    type: numeric
+    prompt: >-
+      Router kiểm tra mỗi 5 giây, chờ tối đa 2 giây, loại máy sau 3 lần hỏng liên tiếp, và không dùng tín hiệu nào khác.
+      Một máy chết ngay sau một lần kiểm tra tốt, trong khi vẫn được gửi 20 request/s. Bao nhiêu request rơi vào máy
+      chết trước khi nó bị loại?
+    answer: 340
+    tolerance_pct: 1
+    unit: request
+    explanation: >-
+      Ba lần hỏng được gửi ở giây 5, 10 và 15; lần cuối hết giờ ở giây 17. 17 · 20 = 340 request. Rút nhịp kiểm tra còn
+      2 giây thì còn 160 request, nhưng máy bận dễ bị loại nhầm hơn. Đếm cả lỗi của request thật thì vài request đầu
+      tiên đã đủ.
+
+  - id: retry-storm
+    type: single
+    prompt: >-
+      Cụm chạy ở 60 % sức. Client gửi tối đa 2 lần, không ngân sách, máy không biết client đã bỏ cuộc. Một đợt tải ngắn
+      làm mọi request quá hạn, rồi tải trở về như cũ. Điều gì đúng?
+    options:
+      - "Cụm tự hồi phục, vì tải thật chỉ bằng 60 % sức cụm"
+      - "Cụm tự hồi phục, vì hai lần gửi còn ít hơn ba lần trong bài"
+      - "Cụm có thể kẹt mãi, vì tải gửi đi lúc hỏng là 120 % sức cụm"
+      - "Cụm có thể kẹt mãi, vì mọi hàng đợi dài đều không bao giờ rút"
+    answer: 2
+    explanation: >-
+      Khi mọi lần gửi đều hỏng, tải là 2 · 0,6 = 1,2 sức cụm, nên hàng đợi không rút và mọi lần vẫn hỏng. Với ngân sách
+      10 %, tải tối đa là 0,66: hàng đợi rút dần và cụm trở lại. Hàng đợi dài tự nó vẫn rút được khi tải vào nhỏ hơn
+      sức làm.
+
+  - id: hedge-choice
+    type: multi
+    prompt: >-
+      Bạn định bật hedging cho token đầu tiên. Những điều nào là lý do để **không** bật, hoặc phải chỉnh trước?
+    options:
+      - "Cụm đang chạy quanh 85 % sức vào giờ cao điểm"
+      - "Đuôi độ trễ đến từ những lần một máy đứng chừng một giây"
+      - "Hạn gửi bản thứ hai đang đặt ở trung vị của TTFT"
+      - "Máy không hủy được bản còn chờ khi bản kia đã xong"
+      - "Tải trung bình của cụm là 40 %, hạn gửi đặt ở p95"
+    answer: [0, 2, 3]
+    explanation: >-
+      Tải cao, hạn quá sớm và không hủy được bản thua đều đẩy tải thêm lên tới mức tự nuôi mình. Đứng máy ngẫu nhiên là
+      đúng loại đuôi mà hedging chữa, và tải 40 % với hạn p95 là hoàn cảnh nó hợp nhất.
+
+  - id: drain-order
+    type: ordering
+    prompt: >-
+      Xếp các bước thay phiên bản engine trên một máy mà không cắt ngang câu trả lời nào, bước đầu tiên ở trên cùng.
+    items:
+      - "Router đánh dấu máy là đang rút và thôi gửi request mới tới nó"
+      - "Request cuối cùng đang chạy trên máy sinh xong token cuối"
+      - "Dừng tiến trình engine cũ"
+      - "Khởi động engine mới và nạp trọng số"
+      - "Máy qua được nhiều lần kiểm tra liên tiếp"
+      - "Router gửi request trở lại cho máy"
+    explanation: >-
+      Còn nhận request mới thì không có request nào là cuối cùng. Dừng trước khi request cuối xong là cắt ngang nó.
+      Engine cũ phải trả bộ nhớ GPU thì engine mới mới nạp được trọng số. Kiểm tra chỉ có nghĩa khi trọng số đã nạp, và
+      gửi request trước khi kiểm tra đạt là đánh cược.

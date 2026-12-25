@@ -1,0 +1,112 @@
+questions:
+  - id: pause-schedule
+    type: code_output
+    prompt: >-
+      Kho dưới đây kiểm tra fencing token. Mỗi phần tử của writes là một phép ghi theo đúng thứ tự tới kho. Chương trình
+      in ra gì?
+    code: |
+      highest, value, accepted = 0, None, []
+      writes = [(33, "a"), (34, "b"), (33, "c"), (34, "d"), (36, "e"), (35, "f")]
+      for token, new in writes:
+          if token >= highest:
+              highest, value = token, new
+              accepted.append(new)
+      print("".join(accepted), value)
+    answers:
+      - "abde e"
+    explanation: >-
+      "c" mang token 33 sau khi kho đã nhận 34 nên bị từ chối: đó là người giữ cũ vừa tỉnh dậy. "d" cùng token 34 được
+      nhận, vì một người giữ có quyền ghi nhiều lần. "f" mang token 35, lớn hơn lần nhận đầu nhưng nhỏ hơn 36, nên cũng
+      bị từ chối. Kho không cần biết ai còn sống hay lease nào còn hạn;
+      nó chỉ không được quên số lớn nhất, kể cả khi dừng rồi quay lại.
+
+  - id: stale-read
+    type: single
+    prompt: >-
+      Năm bản sao, mỗi phép ghi chờ 3 máy và mỗi phép đọc hỏi 3 máy, lấy giá trị có phiên bản lớn nhất. Một phép ghi
+      đang dở: mới tới 1 máy. Điều gì đúng?
+    options:
+      - "Mọi phép đọc lúc này thấy giá trị cũ, vì phép ghi chưa đủ đa số"
+      - "Có thể một phép đọc thấy giá trị mới, còn phép đọc bắt đầu sau nó thấy giá trị cũ"
+      - "Mọi phép đọc lúc này thấy giá trị mới, vì hai đa số luôn chung một máy"
+      - "Phép đọc bị chặn cho tới khi phép ghi tới đủ ba máy hoặc bị hủy"
+    answer: 1
+    explanation: >-
+      Phép đọc trúng máy đã nhận thì thấy giá trị mới; phép đọc sau đó hỏi ba máy khác thì thấy giá trị cũ. Tính chất
+      giao nhau chỉ hứa cho phép ghi đã xong ở đa số. Đây là vi phạm linearizability, dù cả đọc lẫn ghi đều dùng đa số.
+
+  - id: command-path
+    type: ordering
+    prompt: >-
+      Xếp đường đi của một lệnh trong Raft khi mọi thứ suôn sẻ, việc đầu tiên ở trên cùng.
+    items:
+      - "Leader thêm lệnh vào nhật ký của mình, kèm nhiệm kỳ hiện tại"
+      - "Follower nhận yêu cầu và so mục ngay trước với nhật ký của nó"
+      - "Follower ghi mục mới xuống đĩa"
+      - "Leader nhận câu trả lời thành công và đếm đủ đa số"
+      - "Leader áp dụng lệnh vào máy trạng thái"
+      - "Client nhận được kết quả"
+    explanation: >-
+      Follower phải so trước khi ghi, nếu không tính chất khớp mất. Nó phải ghi đĩa trước khi trả lời, nếu không máy
+      được đếm có thể quên mục ấy sau khi dừng. Leader chỉ áp dụng khi mục đã chốt, và kết quả gửi client sinh ra từ
+      chính phép áp dụng đó.
+
+  - id: figure-eight
+    type: single
+    prompt: >-
+      Lấy bước c của bảng, và giả sử S1 còn chép được mục nhiệm kỳ 4 sang S2 nhưng chưa sang S3, rồi dừng. Nhật ký: S1
+      và S2 là [1 2 4], S3 là [1 2], S4 là [1], S5 là [1 3]. Điều gì đúng?
+    options:
+      - "Vị trí 2 đã an toàn, vì mục ấy nằm trên ba trong năm máy"
+      - "Vị trí 2 đã an toàn, vì mục nhiệm kỳ 4 đứng sau nó trên hai máy"
+      - "S5 không thể thắng nữa, vì S2 sẽ từ chối bỏ phiếu cho nó"
+      - "S5 vẫn có thể thắng nhờ S3 và S4, rồi ghi đè vị trí 2 trên S3"
+    answer: 3
+    explanation: >-
+      S2 đúng là từ chối S5, nhưng S5 chỉ cần ba phiếu: của mình, S3 và S4. S3 có mục cuối nhiệm kỳ 2, cũ hơn nhiệm kỳ
+      3, nên phải bầu. Chỉ khi mục nhiệm kỳ 4 nằm trên đa số thì S5 mới hết đường, và đó chính là lúc luật cho chốt.
+
+  - id: rule-roles
+    type: matching
+    prompt: Nối mỗi lỗi cài đặt với hậu quả có thể xảy ra.
+    pairs:
+      - left: "Máy trả lời phiếu thuận rồi mới ghi phiếu xuống đĩa"
+        right: "Hai máy cùng tin mình là leader của nhiệm kỳ 7"
+      - left: "Bầu cho bất cứ ai hỏi trước, không xem nhật ký"
+        right: "Máy vừa quay lại với nhật ký thiếu thắng và xóa mục đã chốt"
+      - left: "Follower nhận mục mới dù thiếu mục ngay trước"
+        right: "Hai máy giống nhau ở vị trí 9 nhưng khác nhau ở vị trí 8"
+      - left: "Follower xóa mọi thứ sau mục ngay trước ở mỗi yêu cầu"
+        right: "Một yêu cầu cũ tới muộn làm mất mục follower đã xác nhận"
+    explanation: >-
+      Phiếu bị quên thì bỏ được hai lần, và hai đa số không còn nhân chứng. Không so nhật ký thì leader mới có thể thiếu
+      mục đã chốt. Thiếu phép kiểm tra mục ngay trước thì tính chất khớp mất. Xóa khi không mâu thuẫn thì leader đã đếm
+      một bản sao không còn tồn tại.
+
+  - id: commit-rate
+    type: numeric
+    prompt: >-
+      Cụm năm máy. Leader ghi đĩa mất 2 ms, song song với việc gửi. Lượt đi về tới bốn follower là 0,4; 0,6; 3 và 40 ms;
+      mỗi follower ghi đĩa mất 2 ms trước khi trả lời. Từ lúc nhận lệnh, bao lâu thì leader chốt được?
+    answer: 2.6
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      Đa số là 3 máy: leader và hai follower nhanh nhất. Chúng trả lời sau 2,4 và 2,6 ms, còn leader ghi xong ở 2 ms,
+      nên mục được chốt ở 2,6 ms. Hai máy chậm không ảnh hưởng, kể cả máy ở xa 40 ms; đó là một lợi ích khác của đa số
+      so với chờ tất cả.
+
+  - id: needs-consensus
+    type: multi
+    prompt: >-
+      Trong một cụm phục vụ LLM, những quyết định nào nên đi qua kho đồng thuận?
+    options:
+      - "Tiến trình nào được quyền thêm và tắt máy"
+      - "Request này đi tới máy nào trong mười hai máy"
+      - "Bản mô hình mà mọi máy phải nạp khi khởi động"
+      - "Máy nào đang giữ tiền tố của một system prompt"
+      - "Mỗi máy đang có bao nhiêu request chờ"
+    answer: [0, 2]
+    explanation: >-
+      Hai điều được chọn đổi hiếm, và hai câu trả lời khác nhau cùng lúc gây hỏng thật. Chọn máy cho request xảy ra
+      hàng trăm lần mỗi giây; chỗ của tiền tố và độ dài hàng đợi đổi liên tục, và nếu cũ thì chỉ mất chút tốc độ.

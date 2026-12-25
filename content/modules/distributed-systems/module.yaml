@@ -1,0 +1,21 @@
+id: distributed-systems
+title: "Hệ phân tán cho cụm phục vụ"
+summary: >-
+  Nhiều máy, tin nhắn có thể mất, và không ai biết máy kia đã chết hay chỉ chậm. Bài 1: khóa có hạn giờ hỏng ở đâu và
+  fencing token chữa thế nào, đa số, linearizability, rồi Raft với lịch làm luật ngây thơ mất dữ liệu và chứng minh từng
+  bước; trạng thái nào của cụm phục vụ thật sự cần đồng thuận. Bài 2: chọn máy bằng số liệu đã cũ, tiền tố và cân bằng,
+  phát hiện máy hỏng, ngân sách thử lại, hedging, từ chối sớm và rút máy. Mỗi luật được mô phỏng cạnh luật nó thay thế.
+section: distributed-systems
+tag: CORE
+estimated_hours: 4
+prerequisites:
+  [agents-tools, data-engineering, mlops, perf-modeling, inference-loop, continuous-batching, advanced-serving,
+   mini-engine]
+lessons: [consistency-and-consensus, load-balancing-and-routing]
+milestones:
+  - Viết phần bầu cử và chép nhật ký của Raft, giữ an toàn dưới hàng trăm lịch ngẫu nhiên với tin mất, lặp, đảo và máy
+    dừng.
+  - Viết luật chốt của Raft và cho thấy nó không chốt mục cũ trong lịch hình 8 của bài báo.
+  - Đặt một lease lên nhật ký chung, lấy vị trí nhật ký làm fencing token, và để kho từ chối người giữ cũ.
+  - Viết router ước lượng tải từ báo cáo cũ cộng phần tự gửi, và chọn máy theo tổng token phải chờ.
+  - Viết phép kiểm tra sức khỏe biết nghi ngờ chính nó, ngân sách thử lại, từ chối theo hạn chót và rút máy.

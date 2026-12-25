@@ -1,0 +1,50 @@
+id: raft-log
+title: Lõi của Raft và một lease có token
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `raft.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass, `RaftNode.__init__`, `restart`, `receive`,
+  `heartbeat`, `propose`, `_holds`, `replay`, `deliver`, `main`. Docstring của mỗi hàm là đặc tả đầy đủ. Vị trí trong
+  nhật ký đếm từ 1; vị trí 0 là chỗ trước mục đầu tiên. Mỗi hàm xử lý tin nhắn trả về danh sách `Envelope` cần gửi,
+  rỗng khi không gửi gì.
+
+  **Bầu cử**
+  - `majority(cluster_size)`, `log_is_current(...)`: so nhiệm kỳ của mục cuối trước, bằng nhau thì so độ dài.
+  - `observe_term(term)`: thấy nhiệm kỳ lớn hơn thì theo nó, thành follower và chưa bỏ phiếu. Hàm này đã được `receive`
+    gọi trước mọi tin nhắn.
+  - `start_election()`: sang nhiệm kỳ kế tiếp, tự bầu mình (bỏ các phiếu cũ), hỏi mọi máy khác. Leader không làm gì.
+  - `on_vote_request(request)`: một phiếu mỗi nhiệm kỳ, chỉ cho nhật ký đủ mới; lá phiếu đã bỏ cho chính người
+    hỏi thì không cản. Từ chối thì lá phiếu vẫn còn.
+  - `on_vote_reply(reply)`: chỉ đếm phiếu thuận của lần ứng cử hiện tại, mỗi máy một lần. Đủ đa số thì thành leader,
+    đặt `next_index` ngay sau nhật ký của mình và `match_index` bằng 0, rồi gửi heartbeat.
+
+  **Chép và chốt**
+  - `append_for(peer)`: nhiều nhất `max_entries` mục, từ `next_index[peer]`.
+  - `on_append_request(request)`: từ chối nhiệm kỳ cũ, hoặc khi không có đúng mục ngay trước; `index` của lời từ chối là
+    `prev_index`. Yêu cầu cùng nhiệm kỳ luôn đến từ leader của nhiệm kỳ ấy, nên ứng viên trở về làm follower, kể cả khi
+    từ chối. Chỉ xóa mục khi nó mâu thuẫn. `commit_index` tăng tới `leader_commit` nhưng không vượt vị trí cuối mà
+    yêu cầu này xác nhận, và không giảm.
+  - `on_append_reply(reply)`: thành công thì `match_index` và `next_index` chỉ tăng, xét chốt, và gửi tiếp nếu máy kia
+    còn thiếu. Từ chối ở vị trí không lớn hơn `match_index` là tin cũ, bỏ qua; ngược lại lùi `next_index` và gửi lại.
+  - `advance_commit()`: vị trí lớn nhất nằm trên đa số, kể cả leader, và mang nhiệm kỳ hiện tại.
+
+  **Lease và kho**
+  - `apply_lease(state, index, command)`: token là vị trí của lệnh. `clock_s` chỉ đi tới. Lease hết hạn khi `clock_s`
+    bằng `expires_s`.
+  - `FencedStore.write(token, value)`: từ chối token nhỏ hơn token lớn nhất đã nhận. Kho thật phải ghi token ấy xuống
+    đĩa cùng dữ liệu; ở đây cả hai nằm trong bộ nhớ.
+
+  Chạy `python raft.py`: A giữ token rồi ngủ, leader đổi, B lấy lease, A tỉnh dậy và bị kho từ chối.
+files: [raft.py]
+hints:
+  - "on_append_request: viết các lời từ chối trước rồi mới tới phần chép. Một ứng viên nhận yêu cầu cùng nhiệm kỳ cũng
+    phải trở về làm follower, kể cả khi từ chối vì thiếu mục ngay trước."
+  - "Chép mục: đi từng mục cùng vị trí của nó. Đã có mục cùng nhiệm kỳ ở đó thì bỏ qua; có mục khác nhiệm kỳ thì cắt
+    nhật ký từ đó; rồi mới thêm. Đừng cắt sẵn tới prev_index: một tin cũ, ngắn hơn, sẽ xóa mục đã xác nhận."
+  - "Vị trí cuối được xác nhận là prev_index + len(entries), không phải độ dài nhật ký. Phần dư của follower có thể đến
+    từ một leader cũ."
+  - "advance_commit: duyệt vị trí từ cuối về commit_index + 1, đếm match_index đủ lớn cộng một cho chính leader, và bỏ
+    qua mục có nhiệm kỳ khác nhiệm kỳ hiện tại."
+  - "apply_lease: import replace từ dataclasses, tạo trạng thái có clock_s mới trước, rồi xét lệnh trên trạng thái ấy.
+    Khi bị từ chối, trả về chính trạng thái đó."

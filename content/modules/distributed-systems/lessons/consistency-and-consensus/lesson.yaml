@@ -1,0 +1,15 @@
+id: consistency-and-consensus
+title: Đồng thuận giữa những máy có thể im lặng
+summary: >-
+  Nhiều máy cùng muốn ghi một con trỏ, và không máy nào biết máy khác đã chết hay chỉ chậm. Bài đi từ khóa có hạn giờ
+  hỏng theo một lịch cụ thể, tới fencing token, đa số, linearizability, rồi Raft: bầu cử, chép nhật ký, luật chốt, kèm
+  lịch làm luật ngây thơ mất dữ liệu và chứng minh từng bước vì sao luật đúng là đủ. Cuối bài: trạng thái nào của một
+  cụm phục vụ thật sự cần đồng thuận.
+estimated_minutes: 130
+objectives:
+  - Dựng một lịch chạy trong đó khóa có hạn giờ để hai người cùng ghi, và chữa nó bằng fencing token.
+  - Chứng minh hai đa số luôn chung một máy, và chỉ ra lịch đọc ghi theo đa số vẫn vi phạm linearizability.
+  - Theo dõi tay lịch của hình 8 trong bài báo Raft, và nói vì sao mục cũ không được chốt bằng cách đếm.
+  - Dựng lại chứng minh rằng mọi leader sau này đều có các mục đã chốt, và nói mỗi bước dùng luật nào.
+  - Quyết định trạng thái nào của cụm phục vụ cần đồng thuận và trạng thái nào được phép cũ.
+exercises: [raft-log]

@@ -1,0 +1,17 @@
+id: load-balancing-and-routing
+title: Chia tải bằng số liệu đã cũ
+summary: >-
+  Router chọn máy từ những con số mô tả quá khứ. Bài suy ra vì sao so hai máy ngẫu nhiên gần như đủ khi số liệu mới, vì
+  sao gửi tới máy ngắn nhất theo báo cáo cũ còn tệ hơn gửi ngẫu nhiên, khi nào hai lựa chọn cũng thua ngẫu nhiên, và
+  cách router tự sửa số liệu bằng những gì nó vừa gửi. Rồi tới lúc có máy hỏng: phát hiện mất bao lâu, vì sao thử lại có
+  thể giữ cụm quá tải mãi, khi nào nên gửi hai nơi, từ chối sớm và rút máy đúng thứ tự. Mỗi luật được mô phỏng cạnh luật
+  nó thay thế.
+estimated_minutes: 125
+objectives:
+  - Suy ra đuôi hàng đợi khi mỗi request chọn máy ngắn hơn trong hai máy rút ngẫu nhiên.
+  - Giải thích hiệu ứng bầy đàn, sửa số liệu cũ bằng những request vừa gửi, và nói khi nào luật không cần số liệu vẫn
+    thắng.
+  - Tính thời gian phát hiện máy chết, và nói khi nào đáng đánh cược rằng phép kiểm tra sai.
+  - Tính tải do thử lại, chỉ ra khi nào quá tải tự nuôi mình, và chặn nó bằng ngân sách.
+  - Rút một máy khỏi cụm mà không cắt ngang câu trả lời đang chạy.
+exercises: [router]

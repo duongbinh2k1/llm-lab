@@ -1,0 +1,50 @@
+id: router
+title: Router nhìn bằng số liệu cũ
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `router.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass, mọi `__init__`, `spread`, `main`. Docstring
+  của mỗi hàm là đặc tả đầy đủ. Mọi thời điểm là tham số; không hàm nào được đọc đồng hồ.
+
+  **Hai lựa chọn**
+  - `queue_tail(load, choices, length)`: tải mũ `1 + d + ... + d^(length-1)`; độ dài 0 cho 1. `ValueError` khi tham số
+    sai.
+  - `two_choices(machines, load, rng)`: rút hai máy khác nhau bằng `rng.sample`, trả về máy ít tải hơn; hòa thì máy rút
+    trước. Một máy thì trả về luôn, không rút.
+
+  **`LoadView`**
+  - `on_report(machine, report)`: chỉ nhận báo cáo mới hơn báo cáo đang có; bỏ mọi lần gửi có `at_s <= taken_s`
+    (cả hai theo đồng hồ của router).
+  - `waiting_tokens(machine)`: số trong báo cáo cộng phần đã gửi sau đó.
+  - `uncached_tokens(machine, request)`: trừ `prefix_tokens` khi báo cáo có tiền tố ấy, hoặc đã gửi tiền tố ấy sau báo
+    cáo. Tiền tố rỗng nghĩa là không có gì chung.
+  - `on_send(machine, request, now_s)`: ghi số token chưa có trong cache **trước** khi gửi.
+  - `cheapest(machines, request)`: token chờ cộng token chưa có nhỏ nhất; hòa thì ít token chờ hơn, rồi số nhỏ hơn.
+
+  **`Health` và `RetryBudget`**
+  - `on_result(machine, ok)`: `fail_after` lần hỏng liên tiếp thì xuống, `rise_after` lần tốt liên tiếp thì lên. Kết quả
+    hợp với trạng thái hiện tại xóa chuỗi đếm.
+  - `usable(pool)`: các máy đang lên; nếu chúng ít hơn `min_share` của `pool`, hoặc không có máy nào, thì cả `pool`
+    (mở khi nghi ngờ).
+  - `on_first_attempt()`, `try_retry()`: nộp `ratio`, không quá `cap`; rút 1 khi còn đủ.
+
+  **`Router`**
+  - `pick(request, now_s, tried)`: bỏ máy đang rút, lấy `usable` của phần còn lại, rồi bỏ máy đã thử. Trả về máy rẻ
+    nhất, hoặc `None` khi không còn máy hay không kịp hạn chót. Đúng bằng hạn là kịp. Không thay đổi gì.
+  - `route(request, now_s)`: chọn máy; có máy thì nộp quỹ, ghi vào `view` và `in_flight`. Bị từ chối thì không nộp.
+  - `on_done(request_id)`, `on_failure(request_id, now_s, tokens_delivered)`: báo kết quả cho `health`. Thử lại chỉ khi
+    client chưa nhận token nào, còn máy chưa thử kịp hạn, và quỹ còn. Quỹ chỉ bị trừ khi thật sự gửi.
+  - `drain(machine, now_s)`, `may_stop(machine, now_s)`: dừng được khi máy không còn request nào, hoặc đã qua `grace_s`.
+
+  Chạy `python router.py`: 200 request giữa hai báo cáo, chia theo ba luật.
+files: [router.py]
+hints:
+  - "on_send: gọi uncached_tokens trước khi thêm bản ghi mới. Thêm trước thì chính request này làm tiền tố của nó
+    trông như đã có trong cache."
+  - "on_result: so ok với việc máy đang xuống hay không. Kết quả đi ngược trạng thái thì tăng chuỗi đếm, còn lại đặt
+    về 0. Đổi trạng thái xong cũng đặt về 0."
+  - "usable: tính tỉ lệ trên pool được đưa vào. Đúng bằng min_share vẫn là đủ."
+  - "pick: thứ tự ba bước lọc có nghĩa. Bỏ máy đã thử trước khi gọi usable làm tỉ lệ máy khỏe bị tính trên một nhóm
+    nhỏ hơn, và router mở khi không cần."
+  - "on_failure: lấy chuyến bay ra khỏi in_flight ngay đầu hàm. Gọi try_retry sau cùng, khi đã chắc có máy để gửi."

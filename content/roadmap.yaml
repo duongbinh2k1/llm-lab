@@ -459,10 +459,12 @@ phases:
     title: "VIII. Distributed & Production"
     sections:
       - id: distributed-systems
-        title: "26. Distributed Systems"
+        title: "26.1 Hệ phân tán"
         tag: CORE
-        summary: Nền tảng hệ phân tán.
-        topics: [consensus, fault tolerance]
+        summary: Nhiều máy, tin nhắn có thể mất, và im lặng không nói máy kia chết hay chậm — khóa có hạn giờ và fencing token, đa số, linearizability, Raft với chứng minh từng bước và lịch làm luật chốt ngây thơ mất dữ liệu; rồi router chọn máy bằng số liệu đã cũ, ngân sách thử lại, hedging, từ chối sớm và rút máy.
+        topics: [failure models, leases, fencing tokens, quorums, linearizability, replicated state machine, Raft, leader completeness, power of two choices, stale load, rendezvous hashing, health checks, retry budgets, metastable failure, hedging, load shedding, draining]
+        project: Lõi Raft (bầu cử, chép nhật ký, luật chốt) thử dưới hàng trăm lịch ngẫu nhiên, với một lease và kho kiểm tra token đặt lên trên; router tự sửa báo cáo tải cũ, có kiểm tra sức khỏe, ngân sách thử lại và rút máy.
+        module: distributed-systems
       - id: production
         title: "27. Production"
         tag: PRACTICE
