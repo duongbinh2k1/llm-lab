@@ -178,8 +178,12 @@ cmd_logs() { need "$ENGINE"; engine logs "$@" "$NAME"; }
 
 cmd_test() {
   build_target test "$TEST_IMAGE"
-  # No bind mounts: the suite uses its own temp dirs and copies of the fixture tree.
-  engine run --rm --init "$TEST_IMAGE"
+  # No bind mounts: the suite uses its own temp dirs and copies of the fixture tree. The GPU is for the CUDA
+  # runner tests, which skip themselves without one (LAB_GPU_DEVICE=none).
+  local args=(--rm --init) gpu
+  gpu="$(gpu_args)"
+  if [ -n "$gpu" ]; then args+=("$gpu"); fi
+  engine run "${args[@]}" "$TEST_IMAGE"
 }
 
 cmd_reset_data() {
