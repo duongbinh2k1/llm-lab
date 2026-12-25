@@ -62,7 +62,12 @@ Làm theo chặng nhỏ; mỗi chặng kết thúc bằng thứ **chạy đượ
   - `quantization` (21.1, 3 bài): `integer-quantizers`, `gptq-awq`, `kv-cache-quant`.
   - `advanced-serving` (22.1, 4 bài): `kv-transfer`, `disagg-sim`, `multi-lora`, `grammar-masks`.
   - `parallelism` (23.1, 3 bài): `collective-algorithms`, `tensor-parallel-and-zero`, `expert-parallel-moe`, chạy trên một mạng giả lập đếm từng byte.
-- Tiếp theo: 15.1 `cuda-basics`, 15.2 `cuda-optimization` và 16.1 `triton-kernels`, dùng runner `cuda` đã có ở backend ([05](05-execution-security.md)) và cần GPU rảnh để kiểm bài tập; rồi 24.1 trở đi theo thứ tự của [11](11-content-plan.md). 8.11 `state-space-models` (OPTIONAL, ADR-018) để lại sau.
+- **Bốn module 25.1–30: xong.** Viết song song như nhóm trước; mỗi module qua ba reviewer (nội dung, code, giọng văn), một reviewer đọc lại sau khi sửa, và review chéo với cả khóa. Bài tập chạy trên cả macOS và Linux x86.
+  - `mini-engine` (25.1, 2 bài): `engine-core` (runner giả, sáu loại tải ngẫu nhiên, bất biến kiểm tra sau mỗi bước), `batched-engine` (PyTorch, KV cache chia khối, cùng token với từng request chạy một mình ở FP64).
+  - `distributed-systems` (26.1, 2 bài): `raft-log` (bầu cử, chép nhật ký, luật chốt dưới lịch ngẫu nhiên, một lease có fencing token), `router` (báo cáo tải cũ, sức khỏe, ngân sách thử lại, rút máy).
+  - `production-llm` (27.1, 2 bài): `slo-monitor`, `capacity-planner`.
+  - `research-practice` (28-30, 3 bài): `claim-checker`, `reproduction-verdict`, `failure-reducer`; số đo từ 194 lần huấn luyện nhỏ và từ các bản NumPy thật.
+- Tiếp theo: 15.1 `cuda-basics`, 15.2 `cuda-optimization` và 16.1 `triton-kernels`, dùng runner `cuda` đã có ở backend ([05](05-execution-security.md)) và cần GPU rảnh để kiểm bài tập; rồi 31 `capstone`. 24.1 `alternative-hardware` và 8.11 `state-space-models` (OPTIONAL, ADR-018) để lại sau.
 
 ## Các chặng
 

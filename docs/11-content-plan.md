@@ -161,10 +161,10 @@ Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục
 | 22.1 | `advanced-serving` | (đã xong) interconnects-and-kv-transfer (NVLink, NVSwitch, InfiniBand và RDMA, topology, thời gian chuyển KV; nền của collectives ở mục 23.1; gửi trọng số mới từ bộ huấn luyện RL sang engine), disaggregated-prefill-decode, multi-lora-serving (chọn adapter theo request, nhiều adapter trong một batch; công thức LoRA, gộp và sai số làm tròn đã có ở mục 9.2, bài 2: chỉ nhắc lại), structured-output (phía serving: grammar engine, chi phí mask trong batch; thuật toán mask ở mục 8.8, bài 2, ràng buộc bảo đảm gì cho lời gọi công cụ ở mục 10.3, bài 1: chỉ nhắc lại) | python |
 | 23.1 | `parallelism` | (đã xong) collectives, data-tensor-pipeline (gồm chia trạng thái huấn luyện bằng ZeRO và FSDP; 16 byte mỗi tham số đã có ở mục 9.1, bài 2: chỉ nhắc lại), expert-parallelism (all-to-all dispatch và combine, chồng giao tiếp lên tính toán, giới hạn số node mỗi token, cân bằng tải giữa các GPU; lớp MoE, routing, capacity và chi phí tham số/byte đã có ở mục 8.10: chỉ nhắc lại) | python |
 | 24.1 | `alternative-hardware` (OPTIONAL) | tpu-and-accelerators | python |
-| 25.1 | `mini-engine` | engine-architecture, building-the-engine | python |
-| 26.1 | `distributed-systems` | consistency-and-consensus (nhiều máy cùng ghi một con trỏ: khóa có hạn, fencing; hứa ở mục 11.1, bài 2; so sánh rồi thay trong một registry đã có ở mục 12.1, bài 2: chỉ nhắc lại), load-balancing-and-routing | python |
-| 27.1 | `production-llm` | observability-and-slos (canary, rollback và drift đã có ở mục 12.1, bài 2: chỉ nhắc lại), cost-and-capacity | python |
-| 28-30 | `research-practice` | reading-papers, reproducing-results, contributing-to-open-source | python |
+| 25.1 | `mini-engine` | (đã xong) engine-architecture (chủ của mỗi mảnh trạng thái, một bước, hủy, bất biến, kênh ra, hàng đợi có trần), building-the-engine (mô hình PyTorch trên KV cache chia khối, chứng minh tương đương với chạy một mình) | python |
+| 26.1 | `distributed-systems` | (đã xong) consistency-and-consensus (nhiều máy cùng ghi một con trỏ: khóa có hạn, fencing; hứa ở mục 11.1, bài 2; so sánh rồi thay trong một registry đã có ở mục 12.1, bài 2: chỉ nhắc lại), load-balancing-and-routing | python |
+| 27.1 | `production-llm` | (đã xong) observability-and-slos (canary, rollback và drift đã có ở mục 12.1, bài 2: chỉ nhắc lại), cost-and-capacity | python |
+| 28-30 | `research-practice` | (đã xong; một section trong lộ trình, như 8.3-8.6) reading-papers, reproducing-results (gồm cách chọn một hướng nghiên cứu của mục 29), contributing-to-open-source | python |
 | 31 | `capstone` | (project) | python |
 
 Các module 15-16 và phần đo thật của 13-25 cần GPU: chỉ viết sau khi C0 qua nghiệm thu GPU trên máy thật.
