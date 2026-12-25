@@ -1,0 +1,15 @@
+id: multi-lora-serving
+title: "Nhiều adapter LoRA trong một batch"
+summary: >-
+  Phục vụ hàng trăm bản tinh chỉnh bằng một bản mô hình gốc. Khi nào gộp adapter vào trọng số và khi nào giữ riêng; phép
+  tính một batch mà mỗi hàng có adapter của nó, bằng vòng lặp và bằng các tensor xếp chồng, đo trên RTX 5060 Ti; vì sao
+  FLOP gần như không đổi còn byte tăng theo số adapter khác nhau; cache adapter với các slot bị ghim và luật bỏ qua thay
+  vì chặn; và vì sao danh tính của adapter phải nằm trong khóa của prefix cache.
+estimated_minutes: 100
+objectives:
+  - Tính kích thước một adapter và số byte mà k adapter khác nhau thêm vào một bước decode.
+  - Viết phép tính một batch nhiều adapter mà không lặp theo adapter, với rank khác nhau và hàng không dùng adapter.
+  - Giải thích số đo của vòng lặp, của tensor xếp chồng, và cái giá của max_lora_rank đặt quá lớn.
+  - Quản lý slot adapter bằng LRU có ghim, và giải thích vì sao tỉ lệ trúng cache cao có thể đi cùng hàng đợi dài.
+  - Chọn khóa prefix cache đúng khi mỗi request có adapter riêng.
+exercises: [multi-lora]

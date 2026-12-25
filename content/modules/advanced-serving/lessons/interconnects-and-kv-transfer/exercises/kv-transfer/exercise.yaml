@@ -1,0 +1,48 @@
+id: kv-transfer
+title: Thời gian chuyển KV cache, tranh chấp liên kết và gửi theo từng lớp
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `interconnect.py` bằng thư viện chuẩn. Mọi thời gian là số **tính ra**, không có gì được đo hay ngủ. Băng
+  thông là byte/s một chiều, thời gian là giây. Có sẵn và đúng: `Flow` và ba hàm `_check_link`, `_check_routes`,
+  `_check_layers` báo `ValueError`; hãy gọi chúng ở đầu các hàm mà docstring nêu.
+
+  - `transfer_time(total_bytes, bandwidth, latency_s, messages=1)`: `messages * latency_s + total_bytes / bandwidth`,
+    các message gửi lần lượt. `ValueError` khi `total_bytes < 0` hoặc `messages < 1`. Gửi 0 byte vẫn tốn `latency_s`.
+  - `max_min_rates(routes, capacities)`: tốc độ max-min của từng đường, theo đúng thứ tự đưa vào, bằng cách rót dần.
+    Trong mỗi vòng, phần chia của một liên kết là **phần còn lại** của nó chia cho số luồng **chưa cố định** đi qua nó;
+    liên kết có phần chia nhỏ nhất đầy trước, và mọi luồng chưa cố định qua nó nhận tốc độ đó. Hai liên kết đầy cùng lúc
+    thì xử lý cái nào trước cũng ra cùng kết quả. Không có đường nào thì trả về `()`.
+  - `finish_times(flows, capacities, latency_s=0.0)`: thời điểm byte cuối của mỗi luồng **tới nơi**. Một sự kiện là lúc
+    một luồng bắt đầu hoặc gửi xong; giữa hai sự kiện tốc độ của các luồng đang chạy là `max_min_rates` của chính chúng.
+    `latency_s` cộng một lần vào lúc tới, và không chiếm băng thông. Luồng 0 byte tới ở `start_s + latency_s` và không
+    lấy phần của ai. Các luồng không được sắp theo `start_s`, và có thể có khoảng không luồng nào chạy. `ValueError` khi
+    kích thước, `start_s` hay `latency_s` âm.
+  - `layerwise_finish(compute_s, layer_bytes, bandwidth, latency_s=0.0)`: thời điểm cache của lớp cuối tới nơi, tính từ
+    lúc prefill bắt đầu. Prefill không bao giờ chờ mạng. Message của lớp l chiếm liên kết `latency_s + layer_bytes[l] /
+    bandwidth` giây, và bắt đầu khi lớp l đã tính xong **và** message trước đã tới.
+  - `bandwidth_for_delay(compute_s, layer_bytes, latency_s, max_delay_s)`: băng thông nhỏ nhất để
+    `layerwise_finish(...) <= sum(compute_s) + max_delay_s`. Trả về `0.0` khi không có byte nào phải gửi và các độ trễ
+    vừa trong giới hạn, `math.inf` khi băng thông nào cũng không đủ. Test chấp nhận sai số tương đối 1e-9, nên hãy dùng
+    công thức thay vì dò. `ValueError` khi `latency_s` hoặc `max_delay_s` âm.
+
+  Không hàm nào được sửa đầu vào. Kết quả số thực được so với sai số nhỏ, nên thứ tự cộng không quan trọng.
+
+  Chạy `python interconnect.py`: prompt 2 000 token của Llama 3 8B rời một H100 giả định qua InfiniBand, gửi sau và gửi
+  theo lớp, rồi hai máy prefill cùng gửi vào một máy decode.
+files: [interconnect.py]
+hints:
+  - >-
+    max_min_rates: giữ một bản sao `left = dict(capacities)`. Sau khi cố định một luồng, trừ tốc độ của nó khỏi MỌI liên
+    kết trên đường của nó, không chỉ liên kết vừa đầy.
+  - >-
+    finish_times: bước nhảy là số nhỏ hơn giữa thời gian để luồng sớm nhất gửi xong và khoảng cách tới lần bắt đầu kế
+    tiếp. Vì làm tròn, phần còn lại có thể là 1e-9 byte thay vì 0: coi luồng là xong khi phần còn lại không vượt rate *
+    step quá một sai số tương đối nhỏ.
+  - >-
+    layerwise_finish cần hai biến: lúc lớp hiện tại tính xong, và lúc liên kết rảnh. Message bắt đầu ở max của hai số
+    đó.
+  - >-
+    bandwidth_for_delay: message cuối tới ở max theo l của (lúc lớp l tính xong + thời gian gửi các lớp l..L liền nhau).
+    Bắt mỗi số trong max không vượt giới hạn sẽ cho một điều kiện dạng W >= byte / thời gian còn lại.

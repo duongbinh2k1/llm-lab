@@ -429,10 +429,12 @@ phases:
         project: Bộ quantize INT8/INT4 với phép nhân ma trận số nguyên; GPTQ và phép tìm thang của AWQ; KV cache ghi dần có nhóm đóng và cửa sổ nguyên vẹn, đếm từng byte.
         module: quantization
       - id: advanced-serving
-        title: "22. Advanced Serving"
-        tag: PRACTICE
-        summary: Kiến trúc serving nâng cao và interconnect giữa các GPU.
-        topics: [interconnects, RDMA, disaggregated serving, routing, multi-LoRA, structured output]
+        title: "22.1 Phục vụ nâng cao"
+        tag: CORE
+        summary: Khi một engine trên một GPU không còn đủ — KV cache và trọng số đi giữa các GPU mất bao lâu; khi nào nên tách prefill và decode, so trên cùng số GPU; nhiều adapter LoRA trong một batch; và ràng buộc đầu ra theo grammar mà không bắt GPU chờ.
+        topics: [NVLink, NVSwitch, InfiniBand, RDMA, max-min fairness, layer-wise KV transfer, weight sync, disaggregated prefill and decode, multi-LoRA batching, adapter slots, structured output, pushdown automaton, grammar mask cache]
+        project: Mô phỏng chuyển KV cache qua liên kết có tranh chấp; so engine dùng chung với hệ thống tách pha; batch nhiều adapter có slot LRU; bộ dựng mask cho grammar lồng nhau.
+        module: advanced-serving
       - id: parallelism
         title: "23. Parallelism"
         tag: CORE

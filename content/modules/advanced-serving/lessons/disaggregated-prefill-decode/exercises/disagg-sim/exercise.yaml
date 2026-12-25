@@ -1,0 +1,53 @@
+id: disagg-sim
+title: Mô phỏng engine dùng chung và hệ thống tách prefill, decode
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `disagg.py` bằng thư viện chuẩn. Đây là mô phỏng: thời gian là số tính ra từ hàm chi phí `step_cost(số
+  token prompt được tính, số chuỗi đang decode, số token cache phải đọc)`. Có sẵn và đúng: các dataclass, `Mixed`,
+  `LinearCost`, `_check_requests`. Docstring của mỗi hàm là đặc tả đầy đủ; phần dưới tóm tắt các luật dễ sai.
+
+  - `plan_prefill(waiting, running, token_budget, max_running)`: các cặp (job, số token) cho bước tới. Mỗi chuỗi đang
+    decode lấy trước một token của ngân sách; prompt lấy phần còn lại theo thứ tự tới. Dừng ở job đầu tiên không nhận
+    được token nào, không còn gì để prefill, hoặc làm tổng số chuỗi vượt `max_running`. Không ai phía sau được vượt lên.
+    Không sửa gì.
+  - `run_engine(jobs, step_cost, token_budget, max_running)`: thời điểm của từng token, cho từng job. Job tới giữa một
+    bước thì chờ bước đó xong; job tới **đúng** lúc bước kết thúc thì vào bước kế tiếp. Prompt vừa xong sinh token đầu ở
+    cuối bước đó và decode từ bước sau. Job có `to_prefill == 0` (cache đã chuyển tới) chỉ chờ một chỗ trong
+    `max_running`, và không sinh token khi vào. Token cache phải đọc gồm cache của các chuỗi đang decode **và** phần đã
+    có của các prompt trong kế hoạch. Đồng hồ không bao giờ chạy lùi. `ValueError` trừ khi
+    `1 <= max_running <= token_budget`.
+  - `summarize(request, token_times)`: `Result(ttft_s, tpot_s, first_gap_s)`; hai trường sau là `None` khi chỉ có một
+    token. `ValueError` khi số thời điểm khác `output_tokens`.
+  - `simulate_shared(requests, step_cost, engines, token_budget, max_running)`: request i vào engine `i % engines`.
+  - `transfer_ends(ready_s, prompt_tokens, link)`: lúc mỗi cache tới nơi, trên một liên kết gửi lần lượt.
+  - `simulate_separate(requests, step_cost, prefill_engines, decode_engines, link, prefill_budget, max_running)`:
+    request i vào máy prefill `i % prefill_engines`, máy đó sinh token đầu. Request chỉ có một token đầu ra dừng ở đó và
+    **không** dùng liên kết. Các request còn lại, xếp theo lúc cache tới nơi (bằng nhau thì i nhỏ trước), được chia lần
+    lượt cho các máy decode. Máy prefill chạy `run_engine` với ngân sách và trần đều là `prefill_budget`; máy decode với
+    cả hai đều là `max_running`. Kết quả theo thứ tự của `requests`.
+  - `attainment(results, slo)`: tỉ lệ request đạt cả hai giới hạn; bằng giới hạn là đạt, `tpot_s` là `None` là đạt phần
+    TPOT. `ValueError` khi không có kết quả nào.
+  - `max_rate(attained, rates, target)`: tốc độ cao nhất mà nó **và mọi tốc độ thấp hơn** đạt `target`; `None` khi tốc
+    độ đầu đã trượt (như ở mục 17.1, bài 2). Không gọi `attained` sau lần trượt đầu tiên.
+
+  Hai hàm mô phỏng báo `ValueError` khi `_check_requests` báo, hoặc khi thiếu máy. Không hàm nào sửa đầu vào.
+
+  Chạy `python disagg.py`: bốn H100 giả định, engine chung với hai ngân sách và một hệ thống 2P + 2D.
+files: [disagg.py]
+hints:
+  - >-
+    run_engine: giữ ba tập: job chưa tới, job đang chờ, job đang chạy. Mỗi vòng lặp là một bước: nhận job tới, đưa job
+    không cần prefill vào chỗ trống, lập kế hoạch, cộng thời gian, rồi cập nhật.
+  - "Tính số token cache phải đọc TRƯỚC khi cập nhật: ở bước này mỗi chuỗi đọc phần cache nó có lúc bước bắt đầu."
+  - >-
+    Khi không còn ai chờ hay chạy, now = max(now, lúc job kế tiếp tới). Thiếu max thì đồng hồ có thể lùi lại, vì job kế
+    tiếp có thể đã tới trong bước vừa rồi.
+  - >-
+    simulate_separate: chạy từng máy prefill với to_generate = 1, tính lúc cache tới nơi, gom mọi cặp (lúc tới, i), sắp
+    xếp, rồi cắt [k::decode_engines] cho máy decode k. Job ở đó có to_prefill = 0, cached = prompt_tokens, to_generate =
+    output_tokens - 1.
+  - >-
+    Nếu chi phí của máy decode sai một chút, kiểm tra cached: cache tới nơi có đúng prompt_tokens token, và tăng một sau
+    mỗi bước.

@@ -1,0 +1,30 @@
+id: advanced-serving
+title: "Phục vụ nâng cao: nhiều GPU, nhiều adapter, đầu ra có cấu trúc"
+summary: >-
+  Bốn kỹ thuật xuất hiện khi một engine trên một GPU không còn đủ. KV cache và trọng số đi giữa các GPU mất bao lâu, và
+  khi nào giấu được khoảng thời gian đó sau phép tính. Khi nào nên cho prefill và decode mỗi pha một nhóm GPU, so sánh
+  công bằng trên cùng số GPU: ở giới hạn TPOT lỏng thì tách không thắng, ở giới hạn chặt thì tùy giá của bước trộn. Hàng
+  trăm adapter LoRA dùng chung một mô hình gốc trong cùng một batch. Và ràng buộc đầu ra theo grammar mà không bắt GPU
+  chờ. Mọi con số về H100 là mô phỏng với hằng số nêu rõ, được lặp lại trên một khoảng hằng số; phép tính nhiều adapter
+  đo trên RTX 5060 Ti.
+section: advanced-serving
+tag: CORE
+estimated_hours: 7
+prerequisites:
+  - sampling-decoding
+  - fine-tuning-lora
+  - post-training
+  - agents-tools
+  - computer-architecture
+  - perf-modeling
+  - inference-loop
+  - paged-kv-cache
+  - continuous-batching
+  - inference-optimizations
+lessons: [interconnects-and-kv-transfer, disaggregated-prefill-decode, multi-lora-serving, structured-output]
+milestones:
+  - Tính thời gian chuyển KV cache qua nhiều liên kết có tranh chấp, và băng thông cần để giấu nó khi gửi theo từng lớp.
+  - Mô phỏng engine dùng chung và hệ thống tách prefill, decode trên cùng số GPU, và so bằng tốc độ tối đa đạt SLO.
+  - Viết phép tính một batch nhiều adapter LoRA không lặp theo adapter, với rank khác nhau và slot dùng lại an toàn.
+  - Quản lý slot adapter bằng LRU có ghim, và nhận request mà không để một adapter hiếm chặn cả hàng đợi.
+  - Dựng mask cho grammar lồng nhau từ phần tính trước theo đỉnh ngăn xếp, và cache grammar theo byte.

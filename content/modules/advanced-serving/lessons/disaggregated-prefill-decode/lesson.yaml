@@ -1,0 +1,18 @@
+id: disaggregated-prefill-decode
+title: "Tách prefill và decode: khi nào đáng"
+summary: >-
+  Cho prefill và decode mỗi pha một nhóm GPU riêng thì được gì và mất gì. Đường đi của một request qua hai nhóm và chỗ
+  thời gian chuyển KV cache hiện ra; tỉ lệ GPU giữa hai pha; một mô phỏng công bằng trên cùng số GPU, mỗi bên đều được
+  chỉnh, cho ba cách tính chi phí của bước trộn, có và không có phụ phí đo trên RTX 5060 Ti cho những khúc prompt có
+  cache phía trước; kết luận nào đứng với mọi cách tính, kết luận nào còn mở; khi nào tách không đáng; và chuyện gì xảy
+  ra với KV cache khi một bên hỏng giữa chừng.
+estimated_minutes: 105
+objectives:
+  - >-
+    Vẽ đường đi của một request khi hai pha tách rời, và chỉ ra thời gian chuyển cache hiện ở TTFT hay ở khoảng cách đầu
+    tiên.
+  - Tính tỉ lệ GPU cho hai pha từ công suất của mỗi pha.
+  - So sánh hai cách phục vụ trên cùng số GPU, với mỗi bên được chỉnh, bằng tốc độ tối đa đạt SLO.
+  - Giải thích vì sao kết luận phụ thuộc vào chi phí của bước trộn, và số đo ủng hộ cách tính nào.
+  - Nêu bốn trường hợp tách prefill không đáng, và cách một request hồi phục khi mất KV cache.
+exercises: [disagg-sim]

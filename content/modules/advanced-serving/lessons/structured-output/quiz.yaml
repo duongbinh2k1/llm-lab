@@ -1,0 +1,107 @@
+questions:
+  - id: mask-bytes
+    type: numeric
+    prompt: >-
+      Từ vựng có 50 257 token. Batch có 48 hàng, mỗi hàng một bitmask gói trong các từ 32 bit. Cả batch tốn bao nhiêu
+      byte mask mỗi bước? (Nhập số không có dấu phân cách.)
+    answer: 301632
+    tolerance_pct: 0.01
+    unit: byte
+    explanation: >-
+      50 257 / 32 = 1 570,5, làm tròn lên 1 571 từ, tức 6 284 byte một hàng; nhân 48 được 301 632. Làm tròn xuống thì 17
+      token cuối không có bit nào, và đó thường là chỗ của các token đặc biệt.
+
+  - id: bitmask-print
+    type: code_output
+    prompt: >-
+      Đoạn code gói các token được phép vào hai từ 32 bit rồi hỏi về ba token. Nó in ra gì?
+    code: |
+      allowed = [0, 3, 33, 63]
+      words = [0, 0]
+      for i in allowed:
+          words[i // 32] |= 1 << (i % 32)
+      print(words[0])
+      print([words[i // 32] >> (i % 32) & 1 for i in (1, 33, 62)])
+    answers:
+      - "9\n[0, 1, 0]"
+    explanation: >-
+      Token 0 và 3 nằm ở từ đầu, bit 0 và bit 3: 1 + 8 = 9. Token 33 là bit 1 của từ thứ hai và được phép; 1 và 62 thì
+      không. Nếu một bên đếm bit từ cao xuống còn bên kia từ thấp lên thì không có lỗi nào được báo, chỉ có token sai
+      được cho qua.
+
+  - id: depends-why
+    type: single
+    prompt: >-
+      Vì sao một token "được phép" khi chỉ biết đỉnh ngăn xếp thì chắc chắn được phép với mọi thứ nằm bên dưới?
+    options:
+      - "Vì token đó đã được kiểm tra với mọi ngăn xếp tới một độ sâu đủ lớn"
+      - "Vì các bước đi của automaton khi đọc nó chưa bao giờ nhìn tới phần bên dưới"
+      - "Vì token đó không chứa dấu đóng nào"
+      - "Vì grammar cho phép lồng nhau tùy ý, nên thứ bên dưới không quan trọng"
+    answer: 1
+    explanation: >-
+      Automaton chỉ đọc đỉnh. Đọc hết token mà phần biết chưa cạn thì mọi bước giống hệt trên ngăn xếp thật. Token có
+      dấu đóng vẫn có thể được phép, như "[]" khi đang chờ một giá trị: nó đóng đúng thứ nó vừa mở. Không cần thử theo
+      độ sâu, và thử tới một độ sâu cũng không phải là chứng minh.
+
+  - id: token-class
+    type: matching
+    prompt: >-
+      Trong ngôn ngữ của bài (chuỗi chữ và danh sách lồng nhau), đỉnh ngăn xếp là F, tức ngay sau một dấu [ vừa mở. Phân
+      loại từng token.
+    pairs:
+      - left: "],"
+        right: "Còn tùy: danh sách đã đóng mà còn một dấu phẩy"
+      - left: '"a"]'
+        right: "Được phép: mở và đóng trong đúng danh sách này"
+      - left: ",["
+        right: "Bị cấm ngay ở ký tự đầu"
+      - left: "[a"
+        right: "Bị cấm ở ký tự thứ hai"
+    explanation: >-
+      Sau "]" thì F đã bị lấy ra; dấu phẩy chỉ hợp lệ nếu bên dưới là C. Với '"a"]', F thành C với Q ở trên, chuỗi đóng,
+      rồi C đóng: hết token đúng lúc phần biết cạn, nên không cần xem bên dưới. Danh sách không được bắt đầu bằng dấu
+      phẩy, và sau "[" thì chữ phải nằm trong ngoặc kép.
+
+  - id: step-order
+    type: ordering
+    prompt: >-
+      Một bước sinh có ràng buộc, với mask dựng chồng lên forward. Xếp theo thứ tự thời gian, việc đầu tiên ở trên cùng.
+    items:
+      - "Token của bước trước về tới CPU, và trạng thái grammar đi qua nó ngay"
+      - "GPU nhận lệnh chạy forward, CPU không chờ"
+      - "CPU dựng mask cho mọi hàng có ràng buộc"
+      - "Logit đã có, mask được áp vào"
+      - "Lấy mẫu token mới"
+    explanation: >-
+      Mask chỉ cần trạng thái sau token trước, và token đó đã về trước khi forward bắt đầu. Vì thế CPU dựng nó trong
+      lúc GPU chạy. Đảo việc thứ hai và thứ ba thành "dựng mask rồi mới phát forward" vẫn cho kết quả đúng, chỉ là GPU ngồi chờ trọn thời
+      gian dựng mask ở mỗi bước.
+
+  - id: serial-overlap
+    type: numeric
+    prompt: >-
+      Forward mất 12 ms, lấy mẫu 1 ms. Batch có 80 hàng có ràng buộc, mỗi mask mất 0,2 ms, dựng nối tiếp trên một luồng
+      nhưng chồng lên forward. Một bước dài bao nhiêu mili giây?
+    answer: 17
+    tolerance_pct: 0.5
+    unit: ms
+    explanation: >-
+      Dựng mask mất 80 · 0,2 = 16 ms, dài hơn forward, nên bước là max(12, 16) + 1 = 17 ms. Không chồng thì là 29 ms. Ở
+      đây mask đã thành chỗ hẹp: từ hàng thứ 61 trở đi là GPU phải chờ. Hai luồng đưa nó về 8 ms, và bước còn 13 ms.
+
+  - id: cache-identity
+    type: multi
+    prompt: >-
+      Hai request nào **được** dùng chung một mục trong cache grammar đã biên dịch?
+    options:
+      - "Cùng lược đồ, cùng mô hình, đang ở hai vị trí khác nhau trong đầu ra"
+      - "Cùng lược đồ, hai mô hình khác tokenizer trên cùng server"
+      - "Cùng lược đồ, một request dùng adapter LoRA còn request kia thì không"
+      - "Cùng lược đồ, một request cho phép khoảng trắng tự do còn request kia thì không"
+      - "Cùng lược đồ, khác temperature"
+    answer: [0, 2, 4]
+    explanation: >-
+      Bảng biên dịch chỉ phụ thuộc grammar, tokenizer và các tùy chọn của bộ biên dịch. Vị trí hiện tại là trạng thái
+      riêng của từng request, không nằm trong bảng. LoRA đổi trọng số chứ không đổi tokenizer, và temperature là việc
+      của bộ lấy mẫu. Khác tokenizer thì bit thứ i chỉ một token khác; khoảng trắng tự do là một grammar khác.

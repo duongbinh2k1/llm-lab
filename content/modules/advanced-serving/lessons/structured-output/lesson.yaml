@@ -1,0 +1,17 @@
+id: structured-output
+title: "Structured output trong một batch"
+summary: >-
+  Buộc đầu ra theo một grammar mà không bắt cả batch trả giá. Ba chi phí của ràng buộc: biên dịch grammar, dựng mask cho
+  mỗi hàng mỗi bước, và áp mask trên GPU; vì sao grammar lồng nhau làm bảng trạng thái phình vô hạn, và cách phân loại
+  token chỉ bằng đỉnh ngăn xếp để gần như mọi thứ được tính trước; bitmask; dựng mask song song với forward; hàng đợi và
+  cache của việc biên dịch; và cách ghép với speculative decoding.
+estimated_minutes: 100
+objectives:
+  - Tách ba chi phí của structured output, và nói mỗi chi phí rơi vào request nào.
+  - >-
+    Phân loại một token thành được phép, bị cấm hay còn tùy, chỉ từ đỉnh ngăn xếp, và chứng minh hai loại đầu là an
+    toàn.
+  - Đọc và ghi một hàng bitmask 32 bit, kể cả hàng không có ràng buộc và hàng đã xong.
+  - Tính thời gian một bước khi mask dựng nối tiếp, song song giữa các hàng, và chồng lên forward.
+  - Thiết kế cache grammar với khóa đúng, giới hạn byte và cách xử lý grammar hỏng.
+exercises: [grammar-masks]

@@ -1,0 +1,104 @@
+questions:
+  - id: adapter-bytes
+    type: numeric
+    prompt: >-
+      Một adapter rank 8 chỉ gắn vào Q và V của Llama 3 8B: Q cỡ 4 096 × 4 096, V cỡ 1 024 × 4 096, 32 khối, BF16. Nó
+      nặng bao nhiêu MB (1 MB = 10^6 byte)?
+    answer: 6.8157
+    tolerance_pct: 1
+    unit: MB
+    explanation: >-
+      Mỗi khối: 8 · (8 192 + 5 120) = 106 496 tham số. Nhân 32 khối và 2 byte: 6 815 744 byte, khoảng 6,8 MB. Nhân
+      d_in · d_out thay vì cộng là tính cho cả ma trận trọng số, lớn hơn hàng trăm lần.
+
+  - id: merge-or-not
+    type: matching
+    prompt: Nối mỗi tình huống với cách phục vụ hợp lý nhất.
+    pairs:
+      - left: "Một adapter duy nhất, nhận mọi lưu lượng"
+        right: "Gộp vào trọng số rồi phục vụ như mô hình thường"
+      - left: "300 adapter, mỗi adapter vài request mỗi phút"
+        right: "Một bản gốc, giữ A và B riêng, chọn theo hàng"
+      - left: "Một adapter nhận 90 % lưu lượng, 50 adapter chia phần còn lại, có nhiều GPU"
+        right: "Một nhóm máy đã gộp, một nhóm multi-LoRA"
+      - left: "Chạy đánh giá offline lần lượt cho 5 adapter, mỗi cái hàng giờ"
+        right: "Gộp từng cái từ bản gốc chưa gộp, chạy xong mới đổi"
+    explanation: >-
+      Gộp không tốn gì lúc chạy nhưng khóa cả GPU vào một adapter, nên nó hợp khi một adapter đủ việc cho một GPU. Giữ
+      riêng hợp khi không adapter nào đủ. Khi đổi, luôn gộp lại từ bản gốc: gộp rồi tách ở BF16 không trả về đúng trọng
+      số cũ.
+
+  - id: distinct-bytes
+    type: numeric
+    prompt: >-
+      Mỗi adapter nặng 100 MB. Một batch decode có 40 request: 25 request dùng adapter A, 10 dùng B, 3 dùng C, 2 không
+      dùng adapter. Với một kernel đọc tại chỗ và không độn, bước decode đọc thêm bao nhiêu MB trọng số vì adapter?
+    answer: 300
+    tolerance_pct: 1
+    unit: MB
+    explanation: >-
+      Ba adapter khác nhau, mỗi cái đọc một lần: 300 MB. 25 request của A chia nhau cùng một lần đọc, như cả batch chia
+      nhau trọng số gốc. 3 800 MB là số byte của cách gom chép A và B cho từng hàng.
+
+  - id: pinned-evict
+    type: code_output
+    prompt: >-
+      Hai slot adapter, đuổi LRU trong số adapter không còn ai dùng. "+x" là một request của adapter x bắt đầu chạy,
+      "-x" là một request của x kết thúc. Đoạn code in ra gì?
+    code: |
+      slots, users, log = [], {}, []          # slots: least recently used first
+      for op, name in ["+a", "+b", "-a", "+c", "+a", "-b", "+a"]:
+          if op == "-":
+              users[name] -= 1
+              slots.remove(name); slots.append(name)
+              continue
+          if name not in slots:
+              if len(slots) == 2:
+                  idle = [n for n in slots if users[n] == 0]
+                  if not idle:
+                      log.append(name + " waits")
+                      continue
+                  slots.remove(idle[0])
+              slots.append(name)
+              log.append(name + " loads")
+          users[name] = users.get(name, 0) + 1
+      print(log)
+    answers:
+      - "['a loads', 'b loads', 'c loads', 'a waits', 'a loads']"
+    explanation: >-
+      a và b được nạp. a xong nên hết ghim, và c lấy chỗ của a. Khi a quay lại, b và c đều đang chạy: a phải chờ. b
+      xong, nên lần thử sau a lấy chỗ của b và phải nạp lại. Không có ghim thì a đã đuổi b giữa chừng, và b cần nạp lại
+      ngay bước kế tiếp.
+
+  - id: skip-or-block
+    type: single
+    prompt: >-
+      Bộ lập lịch bỏ qua request không có slot adapter. Dashboard cho thấy tỉ lệ trúng cache adapter là 92 %, GPU dùng
+      40 %, và vài khách than phiền phải chờ cả phút. Cách hiểu nào hợp lý nhất?
+    options:
+      - "Cache tốt; các khách đó có prompt dài nên chờ prefill"
+      - "Quá ít slot: chỉ adapter đã nằm trên GPU được nhận, adapter hiếm chờ mãi"
+      - "Quá nhiều slot: adapter chiếm bộ nhớ của KV cache"
+      - "PCIe quá chậm để nạp adapter trong một bước"
+    answer: 1
+    explanation: >-
+      GPU rảnh hơn nửa mà vẫn có hàng đợi nghĩa là nghẽn ở chỗ khác: ở slot. Tỉ lệ trúng cao là hệ quả của việc chỉ nhận
+      request có sẵn adapter. Nếu thiếu bộ nhớ hay PCIe chậm thì tỉ lệ trúng cao không đi cùng thời gian chờ cả phút của
+      riêng vài khách. Tăng số slot, và đặt hạn kiên nhẫn cho request bị bỏ qua.
+
+  - id: cache-key
+    type: multi
+    prompt: >-
+      Khóa của prefix cache gồm token, tên adapter và đường dẫn adapter. Những việc nào có thể làm một request nhận KV
+      cache **sai**?
+    options:
+      - "Nạp trọng số mới đè lên cùng tên và cùng đường dẫn, không xóa prefix cache"
+      - "Hai request cùng adapter có chung phần đầu prompt"
+      - "Đổi hệ số s của adapter trong tệp cấu hình rồi nạp lại dưới tên cũ, không xóa prefix cache"
+      - "Đuổi một adapter khỏi slot rồi nạp lại đúng tệp cũ"
+      - "Một request không dùng adapter có cùng prompt với request dùng adapter"
+    answer: [0, 2]
+    explanation: >-
+      K và V phụ thuộc vào mọi thứ quyết định phép tính: A, B và cả s. Đổi một trong số đó dưới tên cũ thì khóa không
+      đổi mà cache đã sai. Cùng adapter và cùng tiền tố thì dùng chung là đúng. Slot nào không quan trọng, chỉ nội dung
+      quan trọng. Request không dùng adapter có khóa khác vì thiếu tên.

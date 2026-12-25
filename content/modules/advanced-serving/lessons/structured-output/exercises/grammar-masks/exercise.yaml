@@ -1,0 +1,46 @@
+id: grammar-masks
+title: Mask cho grammar lồng nhau, trong một batch
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `grammar_masks.py` bằng NumPy. Có sẵn và đúng: `Pda`, `Vocabulary`, `Outcome`, `Entry`, `nested_lists`,
+  `mask_words`. Ngăn xếp là một tuple, đáy ở đầu và **đỉnh ở cuối**.
+
+  - `advance(pda, stack, text)`: ngăn xếp mới sau khi đọc `text`, hoặc `None` khi có ký tự không đi được. Ngăn xếp rỗng
+    nghĩa là văn bản đã xong: mọi ký tự thêm đều hỏng. Không sửa `stack`.
+  - `classify(pda, top, token)`: chỉ biết đỉnh. `DEPENDS` khi phần biết đã bị lấy ra hết mà token **còn ký tự**; hết
+    token đúng lúc đó là `ACCEPT`.
+  - `pack_bits(token_ids, vocab_size)`: hàng `uint32` dài `mask_words(vocab_size)`; token i là bit `i % 32`, tính từ bit
+    thấp nhất, của từ `i // 32`.
+  - `build_entry(pda, top, vocab)`: phân loại cả từ vựng. Token đặc biệt (văn bản rỗng) không vào nhóm nào.
+  - `fill_row(pda, stack, entries, vocab, row)`: ghi mask vào `row` **tại chỗ**, dù trước đó `row` chứa gì. Token đã
+    được `entries` quyết định thì lấy từ đó, không đi lại; chỉ các token `depends` mới chạy trên ngăn xếp thật. Ngăn xếp
+    rỗng: chỉ `eos_id` được phép. Ngăn xếp khác rỗng: không token đặc biệt nào được phép. Trả về số token đã phải chạy.
+  - `batch_masks(pda, stacks, entries, vocab)`: mảng `uint32` cỡ (batch, số từ). `None` là hàng không ràng buộc: mọi
+    token được phép.
+  - `apply_masks(logits, rows)`: bản sao của `logits` với `-inf` ở token bị cấm; nên làm bằng phép toán trên mảng.
+  - `CompileCache.get(key, compile_grammar)`: trả về mục có sẵn (và tính là vừa dùng), nếu không thì biên dịch **một**
+    lần. Mục lớn hơn cả giới hạn thì trả về mà không cất và không đuổi ai. Nếu không, đuổi mục lâu nhất chưa dùng tới
+    khi vừa; vừa khít giới hạn là được. `used_bytes` luôn là tổng kích thước đang cất. Biên dịch báo lỗi thì để lỗi đi
+    ra, cache giữ nguyên, và lần gọi sau biên dịch lại.
+  - `fill_time(row_s, workers)`: mỗi hàng theo thứ tự được giao cho luồng rảnh sớm nhất; trả về lúc luồng cuối xong.
+    `ValueError` khi `workers < 1`.
+  - `step_time(forward_s, fill_s, sample_s, overlap)`: lấy mẫu cần cả logit lẫn mask.
+
+  Chạy `python grammar_masks.py`: mỗi đỉnh ngăn xếp tự quyết định được bao nhiêu token, và những token được phép sau vài
+  đoạn văn bản.
+files: [grammar_masks.py]
+hints:
+  - "advance: với mỗi ký tự, tra pda.moves[(stack[-1], ký tự)]; ngăn xếp mới là stack[:-1] + các trạng thái thay thế."
+  - >-
+    classify là advance bắt đầu từ (top,), khác ở một chỗ: gặp ngăn xếp rỗng khi còn ký tự thì trả về DEPENDS thay vì
+    hỏng.
+  - >-
+    fill_row: tính hàng mới từ entry.accepted | pack_bits(...) rồi gán row[:] = ... . Dùng |= lên row cũ sẽ giữ lại mask
+    của bước trước.
+  - >-
+    apply_masks: ids = np.arange(V); rows[:, ids // 32] cho từ của mỗi token; dịch phải ids % 32 (ép về uint32) rồi & 1.
+  - >-
+    CompileCache: gọi compile_grammar trước khi đổi bất cứ thứ gì. OrderedDict với move_to_end và popitem(last=False) là
+    đủ.

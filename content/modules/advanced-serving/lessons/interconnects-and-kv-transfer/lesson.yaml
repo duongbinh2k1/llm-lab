@@ -1,0 +1,16 @@
+id: interconnects-and-kv-transfer
+title: "Kết nối giữa các GPU và thời gian chuyển KV cache"
+summary: >-
+  Một KV cache mất bao lâu để đi từ GPU này sang GPU khác, và khi nào không ai phải chờ khoảng thời gian đó. NVLink,
+  NVSwitch, InfiniBand, RDMA và GPUDirect RDMA, với mọi con số quy về byte/s một chiều; mô hình α + m/W_link, đối chiếu
+  với số đo đã công bố trên ConnectX-7; đường đi qua nhiều liên kết và cách nhiều luồng chia nhau một liên kết
+  (max-min); gửi cache theo từng lớp trong khi prefill còn chạy, với công thức phần trễ còn lại và băng thông cần để
+  giấu nó; và gửi trọng số mới từ bộ huấn luyện RL sang nhiều engine mà không để lại cache của trọng số cũ.
+estimated_minutes: 100
+objectives:
+  - Đọc một con số băng thông trên datasheet và quy nó về byte/s một chiều.
+  - Tính thời gian chuyển KV cache bằng α + m/W_link, và biết khi nào số message mới là phần đắt.
+  - Tìm liên kết hẹp nhất của một đường đi, và chia băng thông cho nhiều luồng theo max-min.
+  - Suy ra phần trễ còn lại khi gửi theo từng lớp, và băng thông cần để giấu việc chuyển.
+  - Ước lượng một lần đồng bộ trọng số sang nhiều engine, và nêu thứ tự các bước để không trộn hai phiên bản.
+exercises: [kv-transfer]

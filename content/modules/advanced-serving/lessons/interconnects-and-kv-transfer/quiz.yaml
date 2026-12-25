@@ -1,0 +1,114 @@
+questions:
+  - id: link-direction
+    type: numeric
+    prompt: >-
+      Datasheet của một GPU ghi "NVLink: 600 GB/s", và tài liệu kiến trúc cho biết GPU đó có 12 liên kết, mỗi liên kết
+      25 GB/s mỗi chiều. Gửi 30 GB trọng số từ một GPU này sang một GPU khác qua NVSwitch, bỏ qua độ trễ, mất bao
+      nhiêu mili giây?
+    answer: 100
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      12 · 25 = 300 GB/s mỗi chiều; 600 là hai chiều cộng lại. Dữ liệu chỉ đi một chiều nên t = 30 / 300 = 0,1 s = 100
+      ms. Dùng thẳng con số 600 cho 50 ms, sai đúng hai lần, và đó là lỗi hay gặp nhất khi đọc băng thông NVLink.
+
+  - id: path-match
+    type: matching
+    prompt: Nối mỗi tình huống với đường dữ liệu đi.
+    pairs:
+      - left: "Hai GPU trong cùng server tám H100"
+        right: "NVLink qua NVSwitch"
+      - left: "Hai GPU ở hai server, card mạng đọc thẳng bộ nhớ GPU"
+        right: "PCIe, rồi InfiniBand, với GPUDirect RDMA"
+      - left: "Hai GPU ở hai server, GPU và card mạng không nói chuyện trực tiếp được"
+        right: "PCIe, rồi InfiniBand, dừng ở RAM của máy chủ tại mỗi đầu"
+      - left: "GPU của người học và RAM của máy đó"
+        right: "Chỉ PCIe"
+    explanation: >-
+      NVLink chỉ có trong phạm vi các GPU cùng bo hay cùng miền NVLink; ra khỏi server là mạng. GPUDirect RDMA không bỏ
+      PCIe, vì card mạng vẫn cắm vào PCIe; nó bỏ chặng ghé RAM. Thiếu nó thì mỗi đầu có thêm một lần chép.
+
+  - id: transfer-time
+    type: numeric
+    prompt: >-
+      Một liên kết có α = 10 µs và 50 GB/s một chiều. Gửi tổng cộng 4 MB (4 000 000 byte), chia thành 100 message gửi
+      lần lượt, message sau chờ message trước tới nơi. Mất bao nhiêu micro giây?
+    answer: 1080
+    tolerance_pct: 1
+    unit: µs
+    explanation: >-
+      100 · 10 = 1 000 µs cho α và 4 000 000 / 50e9 = 80 µs cho các byte: 1 080 µs. Gửi một message duy nhất chỉ mất 90
+      µs. Mỗi message 40 KB nằm xa dưới α · W_link = 500 KB, nên thời gian gần như chỉ là số message nhân α.
+
+  - id: max-min-rates
+    type: code_output
+    prompt: >-
+      Đoạn code chia băng thông (GB/s) theo max-min cho ba luồng: P1→D1, P2→D1, P2→D2. Card mạng của P1 chỉ còn 10. Nó
+      in ra gì?
+    code: |
+      left = {"P1.out": 10, "P2.out": 50, "D1.in": 50, "D2.in": 50}
+      flows = [("P1.out", "D1.in"), ("P2.out", "D1.in"), ("P2.out", "D2.in")]
+      rate = {}
+      while len(rate) < len(flows):
+          share = {}
+          for link in left:
+              n = sum(link in f for i, f in enumerate(flows) if i not in rate)
+              if n:
+                  share[link] = left[link] // n
+          tight = min(share, key=share.get)
+          for i, f in enumerate(flows):
+              if tight in f and i not in rate:
+                  rate[i] = share[tight]
+                  for link in f:
+                      left[link] -= share[tight]
+      print([rate[i] for i in range(3)], left["D1.in"])
+    answers:
+      - "[10, 25, 25] 15"
+    explanation: >-
+      Lượt đầu: phần chia là P1.out 10, P2.out 25, D1.in 25, D2.in 50, nên P1.out đầy trước và luồng đầu được 10. Lượt
+      hai: P2.out còn hai luồng, 25 mỗi luồng; D1.in còn 40 cho một luồng. P2.out đầy, hai luồng còn lại được 25.
+      Cổng vào của D1 còn thừa 15: không ai dùng được nó, vì cả hai luồng tới D1 đều bị chặn ở phía gửi.
+
+  - id: layerwise-visible
+    type: numeric
+    prompt: >-
+      Mô hình có 32 lớp, mỗi lớp prefill mất 1 ms, và gửi cache của một lớp mất 1,5 ms (kể cả α). Gửi theo từng lớp trên
+      một liên kết. Cache tới đủ muộn hơn lúc prefill xong bao nhiêu mili giây?
+    answer: 17
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      1,5 > 1 nên liên kết không bao giờ rảnh sau message đầu: message đầu bắt đầu ở 1 ms, 32 message liền nhau xong ở
+      1 + 48 = 49 ms, còn prefill xong ở 32 ms. Phần trễ là 17 ms, theo công thức 32 · 1,5 − 31 · 1. Trả lời 1,5 ms là
+      dùng công thức của trường hợp liên kết đủ nhanh. Gửi sau prefill thì trễ 48 ms.
+
+  - id: when-hidden
+    type: multi
+    prompt: >-
+      Llama 3 8B gửi cache theo từng lớp, và băng thông mạng đang chỉ nhỉnh hơn W* một chút. Những thay đổi nào có thể
+      làm việc chuyển **không còn** được phép tính che hết?
+    options:
+      - "Prefill chạy trên một GPU có F lớn gấp ba"
+      - "Hai máy prefill cùng gửi vào một cổng của máy decode"
+      - "Prompt dài gấp mười"
+      - "Cache lưu bằng 1 byte mỗi phần tử thay vì 2"
+      - "Đổi sang một mô hình cùng N, cùng số lớp và head_dim nhưng có số KV head gấp bốn"
+    answer: [0, 1, 4]
+    explanation: >-
+      W* = κ η_F F / 2N là tốc độ prefill sinh ra cache. F gấp ba hay κ gấp bốn (thêm KV head) nâng W*; hai luồng chung
+      một cổng thì mỗi luồng chỉ còn một nửa băng thông. Prompt dài hơn không nâng W*: byte và phép tính cùng tăng theo
+      P, và attention còn làm mỗi token đắt hơn. Lưu 1 byte làm κ giảm một nửa.
+
+  - id: weight-sync-order
+    type: ordering
+    prompt: >-
+      Xếp các bước đưa trọng số mới sang một engine đang phục vụ, theo thứ tự an toàn, bước đầu tiên ở trên cùng.
+    items:
+      - "Dừng engine giữa hai bước, hủy request đang chạy, xóa KV cache và prefix cache"
+      - "Nhận mọi tensor của trọng số mới, ghi thẳng lên trọng số cũ"
+      - "Xác nhận đã nhận đủ và ghi phiên bản mới"
+      - "Cho engine sinh tiếp"
+    explanation: >-
+      Dừng trước, vì một forward đọc trọng số đang bị ghi đè trộn hai mô hình. Cache cũ bỏ luôn ở bước này; muộn nhất là
+      trước khi có token nào được sinh bằng trọng số mới. Phiên bản chỉ được ghi khi đã nhận đủ: nếu lần gửi hỏng giữa
+      chừng, engine phải ở trạng thái "chưa có mô hình", không phải "đang ở bản mới". Chạy tiếp là bước cuối.

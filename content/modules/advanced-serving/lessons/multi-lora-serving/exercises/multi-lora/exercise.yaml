@@ -1,0 +1,47 @@
+id: multi-lora
+title: Một batch nhiều adapter LoRA, và cache quyết định ai có slot
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `multi_lora.py` bằng PyTorch trên CPU. Một hàng của `x` là một request. Có sẵn và đúng: `Adapter`, `Lease`,
+  hàm khởi tạo của `AdapterSlots` và `AdapterCache`, `slot_of`.
+
+  - `adapter_bytes(layer_shapes, rank, bytes_per_value=2)`: số byte của adapter trên các lớp cỡ `(d_out, d_in)`.
+    `ValueError` khi `rank < 1`.
+  - `AdapterSlots.load(slot, adapter)`: A vào `rank` hàng đầu của `a[slot]`, `scale * B` vào `rank` cột đầu của
+    `b[slot]`, phần còn lại **bằng 0**, kể cả khi slot vừa chứa adapter rank lớn hơn. Ghi tại chỗ: không cấp tensor mới
+    cho `a`, `b`. `ValueError`, với slot còn nguyên như cũ, khi slot không tồn tại (kể cả số âm), khi cỡ của A và B
+    không khớp với lớp hoặc với nhau, hoặc khi rank vượt `max_rank`. Không sửa `adapter`.
+  - `loop_forward(x, weight, slots, slot_ids)`: mỗi adapter khác nhau hai phép nhân nhỏ trên các hàng của nó (test đếm
+    số phép nhân ma trận).
+  - `batched_forward(x, weight, slots, slot_ids)`: cùng kết quả, với **số phép toán tensor không đổi** dù có bao nhiêu
+    hàng và adapter (test đếm số lời gọi). Ở cả hai hàm, hàng có `slot_ids` bằng `NO_ADAPTER` (−1) chỉ nhận x_i W^T, và
+    `x`, `slot_ids` không bị sửa.
+  - `AdapterCache.acquire(name)`: thêm một request đang chạy dùng adapter này. Đã có trong slot thì giữ slot. Chưa có
+    thì lấy slot trống **nhỏ nhất**; hết slot trống thì lấy slot của adapter không còn ai dùng và lâu nhất chưa dùng.
+    Trả về `Lease(slot, must_load, evicted)`. Mọi slot đều bị adapter khác ghim thì trả về `None` và không đổi gì.
+  - `AdapterCache.release(name)`: một request kết thúc. Adapter vẫn nằm trong slot, và **lúc này** được tính là vừa
+    dùng. `ValueError` khi không có ai đang dùng nó.
+  - `admit(waiting, running, max_adapters, free_places)`: chỉ số của các request được vào batch, theo thứ tự tới, tối đa
+    `free_places`. Tổng số adapter khác nhau, gồm cả của `running` và của request vừa nhận, không vượt `max_adapters`.
+    `free_places` âm (giới hạn vừa bị hạ) thì không nhận ai.
+    Request vượt giới hạn bị **bỏ qua**, những request sau nó vẫn được xét. `None` là request không dùng adapter: nó
+    không tốn adapter nào nhưng vẫn tốn một chỗ.
+
+  Chạy `python multi_lora.py`: kích thước adapter của Llama 3 8B, và chênh lệch giữa hai cách tính trên một batch trộn.
+files: [multi_lora.py]
+hints:
+  - >-
+    load: kiểm tra mọi thứ trước khi ghi. Sau đó xóa cả a[slot] và b[slot] về 0 bằng zero_(), rồi mới gán phần của
+    adapter.
+  - "batched_forward: slots.a[slot_ids] có cỡ (batch, max_rank, d_in). Hai lần einsum: 'bi,bri->br' rồi 'br,bor->bo'."
+  - >-
+    Chỉ số -1 lấy slot cuối cùng chứ không báo lỗi. Đưa nó về một chỉ số hợp lệ (clamp), rồi che kết quả của các hàng đó
+    bằng torch.where.
+  - >-
+    AdapterCache: OrderedDict giữ thứ tự; release gọi move_to_end. Khi đuổi, duyệt từ đầu và lấy tên đầu tiên có số
+    người dùng bằng 0.
+  - >-
+    admit: giữ một set các adapter đang hoạt động, bắt đầu từ running (bỏ None), và thêm vào nó mỗi khi nhận một
+    request.

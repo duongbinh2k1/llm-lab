@@ -1,0 +1,109 @@
+questions:
+  - id: request-path
+    type: ordering
+    prompt: >-
+      Máy prefill P và máy decode D tách rời, D tự đọc cache từ P. Xếp các bước của một request, bước đầu tiên ở trên
+      cùng.
+    items:
+      - "P tính prompt và giữ lại các khối KV cache"
+      - "Router gửi cho D request kèm chỗ tìm các khối"
+      - "D cấp khối trống cho request"
+      - "D đọc các khối từ bộ nhớ của P"
+      - "D báo đã đọc xong, P thả các khối"
+      - "P cấp lại chính các khối đó cho một prompt khác"
+    explanation: >-
+      D phải có chỗ trước khi đọc, vì phép đọc ghi thẳng vào các khối đó. P chỉ được thả khối sau khi D báo đã đọc xong:
+      thả sớm hơn thì khối có thể được cấp cho prompt khác trong lúc D còn đang đọc. Khoảng từ bước đầu tới bước thả là
+      thời gian bộ nhớ của P bị giam mà không sinh ra gì.
+
+  - id: where-transfer-lands
+    type: single
+    prompt: >-
+      Trong một hệ thống tách, P sinh token đầu và gửi ngay cho người dùng. Chuyển cache mất 80 ms vì mạng chậm. Đầu ra
+      dài 200 token. Chỉ số nào tố cáo việc này rõ nhất?
+    options:
+      - "TTFT, vì cache phải tới D trước khi có token nào"
+      - "Khoảng cách giữa token thứ nhất và thứ hai"
+      - "TPOT, vì nó gồm mọi khoảng cách sau token đầu"
+      - "Thông lượng của máy P, vì P phải chờ gửi xong mới nhận prompt mới"
+    answer: 1
+    explanation: >-
+      Token đầu đã tới người dùng trước khi chuyển, nên TTFT không đổi. TPOT có chứa 80 ms nhưng chia cho 199, còn 0,4
+      ms. Khoảng cách đầu tiên chứa trọn 80 ms. P gửi trong lúc tính prompt khác. Nếu token đầu do D gửi thì câu trả lời
+      là TTFT.
+
+  - id: ratio
+    type: numeric
+    prompt: >-
+      Ở tải của bạn, một GPU prefill chịu được 12 request/s và một GPU decode chịu được 6 request/s trong giới hạn độ
+      trễ. Có 8 GPU. Với cách chia tốt nhất, cả hệ thống chịu được tối đa bao nhiêu request/s? (Bỏ qua hàng đợi.)
+    answer: 30
+    tolerance_pct: 0.1
+    unit: request/s
+    explanation: >-
+      3P + 5D cho min(36, 30) = 30; 2P + 6D cho min(24, 36) = 24. Tỉ lệ lý tưởng là 1 : 2, tức 2,67 và 5,33 GPU, cho 32
+      request/s; 8 không chia hết cho 3 nên mất 2 request/s. Engine dùng chung không có phần mất này.
+
+  - id: mixed-step
+    type: numeric
+    prompt: >-
+      Theo cách "khúc cộng thêm", mỗi token prompt thêm 0,023 ms vào bước chứa nó. Một prompt 1 280 token tới, và engine
+      chia nó thành 10 khúc 128 token, trộn với các chuỗi đang decode. Một chuỗi decode suốt thời gian đó bị chậm **tổng
+      cộng** bao nhiêu mili giây vì prompt này?
+    answer: 29.4
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      1 280 · 0,023 = 29,44 ms, dù chia thành mấy khúc: 10 lần 2,94 ms thay vì một lần 29,44. Chia nhỏ làm khoảng cách
+      dài nhất ngắn đi, nhưng tổng, và do đó TPOT, không đổi. Theo cách "một lượt" thì khúc nhỏ không thêm gì, và chia
+      nhỏ mới cứu được cả TPOT. Khi giới hạn TPOT chặt, khác biệt này quyết định việc tách có đáng hay không.
+
+  - id: fair-baseline
+    type: multi
+    prompt: >-
+      Một báo cáo nội bộ viết: "Tách prefill phục vụ được gấp đôi request so với engine chung." Những điều nào, nếu
+      đúng, làm kết luận đó **không** đứng vững?
+    options:
+      - "Engine chung chạy với ngân sách mặc định, không ai thử giá trị khác"
+      - "Hệ thống tách dùng 6 GPU, engine chung dùng 4"
+      - "Cả hai bên nhận cùng một chuỗi request, cùng thời điểm tới"
+      - "Tốc độ được đọc ở mức mà 90 % request đạt cả hai giới hạn"
+      - "Bên tách báo TTFT của token do P gửi, còn thực tế token đó bị bỏ và D sinh lại"
+    answer: [0, 1, 4]
+    explanation: >-
+      Mỗi bên phải được chỉnh, và số GPU phải bằng nhau. TTFT phải đo ở token mà người dùng thật sự nhận: nếu token của
+      P bị bỏ thì TTFT thật gồm cả việc chuyển và lần chờ ở D. Cùng chuỗi request và cùng một tiêu chí đạt SLO là điều
+      một so sánh tốt cần có.
+
+  - id: goodput-vs-throughput
+    type: matching
+    prompt: Nối mỗi tình huống với lựa chọn hợp lý nhất.
+    pairs:
+      - left: "Tóm tắt hàng triệu tài liệu qua đêm, không ai chờ"
+        right: "Engine chung, ngân sách lớn"
+      - left: "TPOT phải dưới 12 ms, đo thấy khúc 128 token làm bước dài thêm một nửa, có 16 GPU"
+        right: "Tách, chỉnh tỉ lệ P : D"
+      - left: "TPOT phải dưới 12 ms, đo thấy khúc 128 token gần như miễn phí, kể cả khúc sau của prompt dài"
+        right: "Engine chung, ngân sách nhỏ đã chỉnh"
+      - left: "Prompt gần như luôn trúng prefix cache"
+        right: "Engine chung, và giữ cho prefix cache còn chỗ"
+    explanation: >-
+      Không có giới hạn độ trễ thì tách không giúp gì cho thông lượng. Với giới hạn chặt, phép đo của bước trộn quyết
+      định: khúc đắt thì đưa nó đi máy khác, khúc rẻ thì để nó dùng phần sức tính mà decode bỏ phí. Khi prefix cache đã
+      làm gần hết việc của prefill thì máy P không có việc.
+
+  - id: lease-expiry
+    type: single
+    prompt: >-
+      D đọc cache của một request bằng RDMA một phía. Lease của các khối ở P đã hết từ một giây trước, và P đã cấp chúng
+      cho prompt khác. Không có kiểm tra nào thêm. Chuyện gì xảy ra?
+    options:
+      - "Phép đọc báo lỗi vì vùng nhớ không còn thuộc request này"
+      - "D nhận các khối toàn số 0 và sinh ra token rác"
+      - "Phép đọc thành công, và D trả lời dựa trên cache của một request khác"
+      - "P phát hiện phép đọc và gửi lại cache đúng"
+    answer: 2
+    explanation: >-
+      Bộ nhớ của P được đăng ký một lần cho cả vùng KV cache, nên địa chỉ vẫn hợp lệ, và chương trình ở P không tham gia
+      vào phép đọc một phía. D nhận byte của người khác, trông hoàn toàn bình thường: vừa sai vừa lộ dữ liệu. Vì vậy D
+      phải kiểm tra hạn trước khi đọc, và coi "sắp hết hạn" là "không có cache".
