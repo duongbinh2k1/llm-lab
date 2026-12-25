@@ -42,9 +42,9 @@ export function filterPhases(roadmap: RoadmapView, filter: RoadmapFilter): Phase
     .filter((phase) => phase.sections.length > 0);
 }
 
-/** "2.6 Numerical Computing" or "0. Tooling" -> number and name; a title without a number keeps it whole. */
+/** "2.6 Numerical", "0. Tooling" or "8.3-8.6 Attention" -> number and name; a title without a number stays whole. */
 export function splitSectionTitle(title: string): { number: string | null; name: string } {
-  const match = /^(\d+(?:\.\d+)*)\.?\s+(.+)$/.exec(title);
+  const match = /^(\d+(?:\.\d+)*(?:-\d+(?:\.\d+)*)?)\.?\s+(.+)$/.exec(title);
   return match?.[1] && match[2] ? { number: match[1], name: match[2] } : { number: null, name: title };
 }
 

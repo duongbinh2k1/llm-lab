@@ -37,6 +37,8 @@ describe("roadmap filters", () => {
     ["0. Tooling & Environment", "0", "Tooling & Environment"],
     ["2.6 Numerical Computing", "2.6", "Numerical Computing"],
     ["10. RAG & Agents", "10", "RAG & Agents"],
+    ["8.3-8.6 Attention & KV Cache", "8.3-8.6", "Attention & KV Cache"],
+    ["28-30 Research", "28-30", "Research"],
     ["Capstone", null, "Capstone"],
   ])("splits %s", (title, number, name) => {
     expect(splitSectionTitle(title)).toEqual({ number, name });
