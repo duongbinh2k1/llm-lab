@@ -1,0 +1,108 @@
+questions:
+  - id: levels
+    type: matching
+    prompt: Nối mỗi thí nghiệm với điều mà một lần thất bại của nó cho biết.
+    pairs:
+      - left: "Cùng code, cùng dữ liệu, cùng seed, cùng máy"
+        right: "Pipeline hỏng hoặc không tất định"
+      - left: "Code của ta viết theo mô tả của bài báo, seed mới"
+        right: "Kết quả dựa vào một chi tiết chưa viết ra hoặc một seed may mắn"
+      - left: "Mô hình nhỏ hơn nhiều, dữ liệu và tác vụ khác"
+        right: "Phát biểu không mang sang được điều kiện mới"
+    explanation: >-
+      Mỗi mức chỉ bác được điều nó thay đổi. Chạy lại không đổi gì nên chỉ kiểm tra chính pipeline. Dựng lại đổi code và
+      seed, nên thất bại chỉ vào phần bài báo chưa đặc tả hoặc vào may rủi. Mở rộng đổi điều kiện, nên một thất bại
+      không cho biết bài báo sai ở điều kiện của nó.
+
+  - id: one-seed-fixed
+    type: single
+    prompt: >-
+      Ba thành phần độ lệch chuẩn của FFN ReLU là 0,0046 (khởi tạo), 0,0016 (thứ tự) và 0,0053 (phần dư). Mười lần chạy
+      dùng cùng seed khởi tạo và mười seed thứ tự khác nhau. Độ lệch chuẩn thật của trung bình mười lần chạy đó gần nhất
+      với số nào?
+    options:
+      - "0,0049"
+      - "0,0023"
+      - "0,0018"
+      - "0,0072"
+    answer: 0
+    explanation: >-
+      Seed khởi tạo được dùng bởi cả mười lần chạy nên giữ trọn phương sai của nó; hai phần kia chia cho 10: căn của
+      0,0046 bình phương cộng (0,0016 bình phương + 0,0053 bình phương) / 10 là 0,0049. 0,0023 là kết quả với mười cặp
+      seed mới. 0,0018 là sai số chuẩn mà mười lần chạy đó tự cho thấy: chúng cùng một phần khởi tạo nên không để lộ
+      nhiễu của nó. 0,0072 là độ lệch chuẩn của một lần chạy.
+
+  - id: pilot-runs
+    type: numeric
+    prompt: >-
+      Một lần chạy thử 4 seed cho độ lệch chuẩn của các hiệu là 0,012. Chặn trên 80 % của độ lệch chuẩn thật là bao
+      nhiêu? Ghi bốn chữ số thập phân.
+    answer: 0.0207
+    tolerance_abs: 0.0002
+    tolerance_pct: 0
+    explanation: >-
+      Với 4 lần chạy, hệ số là căn của 3 chia phân vị 20 % của phân phối chi bình phương 3 bậc tự do (1,005), tức 1,73.
+      0,012 nhân 1,73 bằng 0,0207. Dùng 0,0207 thay cho 0,012, số seed cần với hiệu mong đợi 0,03 và biên 0,01 tăng từ 5
+      lên 11. Tin con số 0,012 của bốn lần chạy thì kế hoạch có thể thiếu hơn một nửa số seed.
+
+  - id: verdict
+    type: single
+    prompt: >-
+      Biên đặt trước là 0,022. Mười lăm seed cho hiệu trung bình 0,0225 với khoảng 95 % từ 0,015 tới 0,030. Phán quyết
+      là gì?
+    options:
+      - "Chưa kết luận"
+      - "Được ủng hộ"
+      - "Quá nhỏ"
+      - "Bị bác"
+    answer: 0
+    explanation: >-
+      Phán quyết đọc cả khoảng, không đọc điểm giữa. Đầu dưới 0,015 dưới biên nên chưa được ủng hộ; đầu trên 0,030 trên
+      biên nên chưa thể nói hiệu quá nhỏ; đầu dưới trên 0 nên không bị bác. Khoảng chứa biên: chưa kết luận. Thêm seed
+      lúc này là nhìn trộm; muốn biết thêm phải lên một kế hoạch mới.
+
+  - id: report-order
+    type: ordering
+    prompt: Xếp các việc của một lần tái lập theo đúng thứ tự. Việc đầu tiên ở trên cùng.
+    items:
+      - "Viết phát biểu và biên, suy từ bài báo"
+      - "Chạy thử vài seed, rồi tính số seed từ chặn trên của độ lệch chuẩn và phần hiệu vượt biên"
+      - "Chạy đúng số seed đó trên các seed chưa dùng"
+      - "Tính khoảng của hiệu và phán quyết theo luật đã viết"
+      - "Chạy các phân tích phụ, gọi rõ là phụ"
+    explanation: >-
+      Số seed cần biết biên, vì chỉ phần hiệu vượt biên được tính; biên đặt sau lần chạy thử thì có thể bị chọn theo nó.
+      Thí nghiệm của bài đã ghi biên sau các lần chạy chỉnh, nên báo cáo ghi điều đó là một chỗ làm khác kế hoạch và cho
+      thấy phán quyết giữ nguyên với mọi biên tới 0,059. Phải có số seed mới chạy được đúng số đó, và phải có các lần
+      chạy mới tính được khoảng. Phân tích phụ đứng sau phán quyết chính, vì làm trước thì có thể đổi vai trò chính và
+      phụ sau khi thấy cả hai kết quả.
+
+  - id: question-cost
+    type: numeric
+    prompt: >-
+      Một câu hỏi về kiến trúc ở 350 triệu tham số, 7 tỉ token mỗi lần chạy, 10 seed mỗi nhánh, hai nhánh. Trên H100
+      (989,5 TFLOP/s BF16) với MFU 40 % (giả định), cả thí nghiệm tốn bao nhiêu GPU-giờ? Làm tròn tới một chữ số thập
+      phân.
+    answer: 206.3
+    tolerance_abs: 0.5
+    tolerance_pct: 0
+    explanation: >-
+      C = 6ND = 6 x 3,5 x 10^8 x 7 x 10^9 = 1,47 x 10^19 FLOP mỗi lần chạy. Một lần chạy mất C / (989,5 x 10^12 x 0,4 x
+      3 600) = 10,32 GPU-giờ, và 20 lần chạy mất 206,3 GPU-giờ. Giá tiền là tham số nhân thêm, không phải một hằng số
+      của phép tính.
+
+  - id: track
+    type: multi
+    prompt: Những thí nghiệm nào có luật kết luận và luật dừng viết được trước khi chạy?
+    options:
+      - "Đổi một thành phần của block ở cùng số tham số, chỉnh learning rate cho cả hai nhánh, biên đặt trước"
+      - "So hai luật của bộ lập lịch trên một mô phỏng tất định ở cùng tải, đại lượng là độ trễ p99"
+      - "Chạy một seed cho mỗi biến thể trong hai mươi biến thể, rồi báo cáo biến thể có loss thấp nhất"
+      - "Huấn luyện thêm seed cho tới khi khoảng tin cậy không còn chứa 0, rồi dừng và báo cáo"
+      - "Tính số câu cần để thấy một hiệu cho trước trên benchmark, trước khi chạy đánh giá nào"
+    answer: [0, 1, 4]
+    explanation: >-
+      Ba lựa chọn đúng cố định trước đại lượng, điều kiện và số lần đo, nên kết quả nào cũng đọc được và chi phí biết
+      trước. Báo cáo biến thể tốt nhất trong hai mươi lần chạy một seed là lời nguyền người thắng: con số đó lạc quan
+      ngay cả khi không biến thể nào tốt hơn. Chạy tới khi có ý nghĩa là nhìn trộm, và tỉ lệ dương tính giả không còn là
+      5 %.

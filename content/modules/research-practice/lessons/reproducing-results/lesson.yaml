@@ -1,0 +1,17 @@
+id: reproducing-results
+title: "Tái lập kết quả: bao nhiêu lần chạy thì được kết luận"
+summary: >-
+  Ba mức tái lập, gọi theo thứ được giữ nguyên; khoảng Welch dựng lại từ trung bình, độ lệch chuẩn và số lần chạy đã in;
+  biên và kế hoạch viết trước các lần chạy để kết luận, và phán quyết đứng vững tới biên nào khi biên được ghi sau khi
+  đã thấy dữ liệu; chỉnh learning rate cho từng nhánh; tách nhiễu của seed khởi tạo và seed thứ tự trên một lưới và vì
+  sao cố định một seed làm khoảng tin cậy hẹp giả; chặn trên của độ lệch chuẩn từ vài lần chạy thử và số seed cần thiết;
+  bốn phán quyết; báo cáo; và cách tính chi phí để chọn một câu hỏi nghiên cứu. Đo trên 194 lần huấn luyện một GPT theo
+  byte: SwiGLU so với FFN ReLU ở cùng số tham số, và hai nhánh ReGLU, FFN Swish chạy sau kết quả chính.
+estimated_minutes: 120
+objectives:
+  - Phân biệt chạy lại, dựng lại và mở rộng theo thứ được giữ nguyên, và nói một lần thất bại ở mỗi mức cho biết gì.
+  - Dựng khoảng Welch từ số liệu tóm tắt của một bài báo và đọc nó trước khi chạy gì.
+  - Tách phương sai của lưới seed khởi tạo nhân seed thứ tự, và tính phương sai của trung bình khi cố định một seed.
+  - Tính số seed cần thiết từ chặn trên của độ lệch chuẩn, phần hiệu vượt biên, mức tin cậy và power.
+  - Phán quyết từ cả khoảng tin cậy so với 0 và với biên, và ước lượng chi phí của một câu hỏi nghiên cứu.
+exercises: [reproduction-verdict]

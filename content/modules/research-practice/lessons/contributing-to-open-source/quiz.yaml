@@ -1,0 +1,131 @@
+questions:
+  - id: asymmetry
+    type: single
+    prompt: >-
+      Ở 100 000 dòng, bản A đạt cả 100 lần thử, bản B lỗi 1 lần trong 100. Phép kiểm tra kết quả là đúng. Kết luận
+      nào được phép viết?
+    options:
+      - "B chắc chắn có lỗi; A vẫn có thể lỗi với tỉ lệ tới khoảng 3 %, nên chưa phân biệt được hai bản"
+      - "A không có lỗi và B có lỗi, vì 100 lần thử là đủ nhiều để thấy mọi lỗi"
+      - "Chưa nói được gì về B, vì một lần lỗi trong 100 lần thử có thể chỉ là ngẫu nhiên"
+      - "A tốt hơn B một cách có ý nghĩa thống kê, vì 0 so với 1 trên cùng 100 lần thử"
+    answer: 0
+    explanation: >-
+      Một kết quả sai đã xảy ra là bằng chứng rằng B có lỗi, dù hiếm. 100 lần đạt chỉ loại được tỉ lệ lớn hơn 1 - 0,05
+      mũ 1/100, khoảng 3 %, nên A có thể có cùng lỗi với tỉ lệ nhỏ như B: với tỉ lệ 2 %, cả 100 lần đều đạt với xác
+      suất 0,98 mũ 100 = 13 %. 0 so với 1 trên 100 không phải một khác biệt có ý nghĩa; muốn phân biệt hai bản thì
+      phải tăng tỉ lệ lỗi trước, và đo nó trong cùng điều kiện.
+
+  - id: repeats
+    type: numeric
+    prompt: >-
+      Một lần thử của bản hỏng lỗi với xác suất 0,15. Cần ít nhất bao nhiêu lần thử để xác suất bỏ sót một bản hỏng
+      không quá 1 %?
+    answer: 29
+    tolerance_abs: 0
+    tolerance_pct: 0
+    explanation: >-
+      Cần 0,85 mũ r không quá 0,01, tức r ít nhất ln 0,01 / ln 0,85 = 28,34, làm tròn lên 29. Kiểm tra: 0,85 mũ 28 =
+      0,0106 vẫn trên 1 %, còn 0,85 mũ 29 = 0,0090.
+
+  - id: ddmin-trace
+    type: code_output
+    prompt: >-
+      Bản ddmin rút gọn dưới đây không nhớ các ứng viên đã thử và không thử dãy ban đầu. Lỗi xảy ra khi có cả 2 và 4.
+      Đoạn code in ra gì?
+    code: |
+      def ddmin(items, fails):
+          current, n = list(items), 2
+          while len(current) >= 2:
+              cut = [len(current) * i // n for i in range(n + 1)]
+              pieces = [current[a:b] for a, b in zip(cut, cut[1:])]
+              rest = [[x for x in current if x not in p] for p in pieces]
+              found = next((c for c in pieces + rest if fails(c)), None)
+              if found is not None:
+                  n = 2 if found in pieces else max(n - 1, 2)
+                  current = found
+              elif n < len(current):
+                  n = min(2 * n, len(current))
+              else:
+                  break
+          return current
+
+
+      calls = 0
+
+
+      def fails(candidate):
+          global calls
+          calls += 1
+          return 2 in candidate and 4 in candidate
+
+
+      print(ddmin([1, 2, 3, 4], fails), calls)
+    answers:
+      - "[2, 4] 18"
+    explanation: >-
+      Với hai mảnh, [1, 2], [3, 4] và hai phần bù của chúng (chính là hai mảnh đó) đều đạt: 4 lần. Bốn mảnh đơn đạt,
+      và phần bù [2, 3, 4] lỗi: thêm 5 lần. Với ba mảnh của [2, 3, 4]: ba mảnh đơn đạt, [3, 4] đạt, [2, 4] lỗi: thêm 5.
+      Với [2, 4] chia đôi: hai mảnh và hai phần bù đều đạt, thêm 4, rồi dừng. Tổng 18 lần, trong đó 6 lần là thử lại
+      một ứng viên đã thử; bản của bài tập nhớ ứng viên nên không tốn 6 lần đó.
+
+  - id: bisect-flaky
+    type: numeric
+    prompt: >-
+      Tìm phiên bản đầu tiên hỏng trong 100 phiên bản. Một lần thử của bản hỏng lỗi với xác suất 0,5, và cả cuộc tìm
+      được phép sai với xác suất 0,1. Một phiên bản phải đạt bao nhiêu lần thử mới được gọi là tốt?
+    answer: 7
+    tolerance_abs: 0
+    tolerance_pct: 0
+    explanation: >-
+      Tìm nhị phân trên 100 phiên bản cần tối đa ceil(log2 99) = 7 bước, cộng hai lần kiểm tra hai đầu: 9 lần kiểm tra.
+      Theo cận hợp, mỗi lần được sai 0,1 / 9 = 0,0111. 0,5 mũ r không quá 0,0111 cần r ít nhất 6,49, tức 7.
+      Chỉ chọn r cho một bước, với 0,1, thì 4 lần là đủ và cả cuộc tìm có thể sai tới 9 x 0,0625.
+
+  - id: issue-parts
+    type: multi
+    prompt: Những thứ nào nên có trong issue báo một lỗi chập chờn?
+    options:
+      - "Script nhỏ nhất còn lỗi"
+      - "Số lần lỗi trên số lần thử, và một lần thử gồm những gì"
+      - "Phiên bản cuối cùng còn tốt và phiên bản đầu tiên hỏng"
+      - "Toàn bộ log của mọi lần chạy, để người sửa tự tìm"
+      - "Nguyên nhân mà mình đoán, viết như một điều đã biết"
+      - "Hệ điều hành, kiến trúc CPU và phiên bản của các thư viện liên quan"
+    answer: [0, 1, 2, 5]
+    explanation: >-
+      Script nhỏ, tỉ lệ kèm cách đo, cặp phiên bản tốt và hỏng, và môi trường là những gì người sửa cần để tái hiện
+      và khoanh vùng. Log dài thay cho script bắt người đọc làm phần việc của người báo. Một phỏng đoán thì được
+      phép, nhưng phải gọi là phỏng đoán; viết như sự thật thì có thể dẫn cả cuộc điều tra đi sai hướng.
+
+  - id: dco-cla
+    type: matching
+    prompt: Nối mỗi mô tả với cơ chế tương ứng.
+    pairs:
+      - left: "Một dòng chữ ký trong mỗi commit, cam kết mình có quyền nộp code"
+        right: "DCO"
+      - left: "Một thỏa thuận riêng ký một lần với tổ chức đứng sau dự án"
+        right: "CLA"
+      - left: "Đóng góp được hiểu là nằm dưới chính giấy phép, trừ khi người gửi nói khác"
+        right: "Apache-2.0, điều 5"
+      - left: "Lệnh thêm dòng chữ ký đó khi tạo commit"
+        right: "git commit -s"
+    explanation: >-
+      DCO là bốn cam kết, chấp nhận bằng dòng Signed-off-by mà git commit -s thêm vào. CLA là văn bản riêng và có thể
+      trao nhiều quyền hơn. Điều 5 của Apache-2.0 áp dụng khi không có thỏa thuận riêng, và nhường cho thỏa thuận đó
+      khi có.
+
+  - id: pr-order
+    type: ordering
+    prompt: Xếp các bước đi từ một lỗi chập chờn tới một pull request. Bước đầu tiên ở trên cùng.
+    items:
+      - "Đo tỉ lệ lỗi của script gốc"
+      - "Đổi kích thước và số luồng để tăng tỉ lệ lỗi, so với số đo đầu"
+      - "Thu nhỏ script bằng ddmin, số lần thử mỗi ứng viên tính từ tỉ lệ mới"
+      - "Chạy script đã thu nhỏ trên các phiên bản để tìm phiên bản đầu tiên hỏng"
+      - "Viết issue kèm script đã thu nhỏ, tỉ lệ lỗi và phiên bản đầu tiên hỏng"
+      - "Mở pull request dẫn tới issue đó, kèm test lỗi trước bản sửa với xác suất đã tính"
+    explanation: >-
+      Mỗi bước dùng kết quả của bước trước: muốn biết một điều kiện có làm lỗi thường hơn không thì phải có tỉ lệ ban
+      đầu; số lần thử của ddmin tính từ tỉ lệ đã tăng; tìm phiên bản chạy script đã thu nhỏ; issue chứa script và
+      phiên bản đó; và pull request dẫn tới issue, với xác suất phát hiện tính từ tỉ lệ lỗi của script đã thu nhỏ.

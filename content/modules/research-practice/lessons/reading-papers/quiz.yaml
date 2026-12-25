@@ -1,0 +1,118 @@
+questions:
+  - id: claim-parts
+    type: matching
+    prompt: >-
+      Một bài báo (giả định) viết: "Trên 8 GPU H100, với batch 1, phương pháp của chúng tôi giảm thời gian mỗi token 1,8
+      lần so với vLLM, xem Bảng 3." Nối mỗi phần của bảng phát biểu với đoạn tương ứng.
+    pairs:
+      - left: "Nói gì"
+        right: "Giảm 1,8 lần"
+      - left: "So với gì"
+        right: "vLLM"
+      - left: "Đại lượng và đơn vị"
+        right: "Thời gian mỗi token"
+      - left: "Điều kiện"
+        right: "8 GPU H100, batch 1"
+      - left: "Bằng chứng"
+        right: "Bảng 3"
+    explanation: >-
+      Mỗi phần trả lời một câu hỏi khác nhau khi kiểm tra: "1,8 lần" là con số phải tìm lại trong bảng, "vLLM" là
+      baseline mà ta phải biết cấu hình, đơn vị cho biết tỉ số được tính trên đại lượng nào, điều kiện giới hạn phạm vi
+      của phát biểu (batch 1 không nói gì về một server nhiều request), và bằng chứng là chỗ để đối chiếu.
+
+  - id: ratio-interval
+    type: numeric
+    prompt: >-
+      Một bảng (giả định) in baseline 23,4 ms, phương pháp mới 9,1 ms và mức tăng tốc 2,60×. Mức tăng tốc lớn nhất mà
+      hai thời gian in ra cho phép là bao nhiêu? Ghi bốn chữ số thập phân.
+    answer: 2.5912
+    tolerance_abs: 0.0001
+    tolerance_pct: 0
+    explanation: >-
+      23,4 là khoảng [23,35; 23,45] và 9,1 là [9,05; 9,15]. Tỉ số lớn nhất là 23,45 / 9,05 = 2,5912, nhỏ nhất là 23,35 /
+      9,15 = 2,5519. Số in 2,60 là khoảng [2,595; 2,605], không chạm [2,5519; 2,5912]: nếu mức tăng tốc là tỉ số của hai
+      thời gian, ba ô này mâu thuẫn, dù 9,1 chỉ có hai chữ số và trông rất thô.
+
+  - id: odd-cell
+    type: single
+    prompt: >-
+      Nếu mức tăng tốc là tỉ số của hai thời gian, ô 7,52 ms của SpS trên XSum với nucleus không khớp với ô tăng tốc
+      1,92×, còn ba ước lượng khác (từ ô tăng tốc, từ thời gian 128 token ở Hình 1, từ thời gian và số token mỗi vòng)
+      đều quanh 7,3–7,4 ms. Kết luận nào được phép viết?
+    options:
+      - "Ô 7,52 ms không khớp với mọi ước lượng khác; bài báo không cho biết vì sao"
+      - "Ô 7,52 ms là lỗi chép, và giá trị đúng là 7,37 ms như đọc từ Hình 1"
+      - "Ô 1,92× là ô sai, vì mức tăng tốc là con số suy ra còn thời gian là con số đo"
+      - "Không kết luận được gì, vì hai số đọc từ hình có sai số đọc lớn hơn 0,1 ms"
+    answer: 0
+    explanation: >-
+      Bỏ ô 7,52 thì ba ước lượng còn lại có điểm chung, bỏ ô nào khác thì không, nên 7,52 là ô đáng ngờ. Nhưng đối chiếu
+      chỉ khoanh vùng: nó không cho biết nguyên nhân, và số đọc từ hình không đủ chính xác để thay vào. Sai số đọc đã
+      được tính vào khoảng của từng ước lượng, và ngay cả các khoảng rộng đó cũng không chạm 7,52. Ba ước lượng kia cũng
+      có thể cùng đến từ một lần chạy, nên chúng khoanh vùng chứ không bỏ phiếu.
+
+  - id: grim-count
+    type: multi
+    prompt: >-
+      Những tỉ lệ nào, in với một chữ số thập phân, có thể là số bài đạt trên đúng 164 bài?
+    options:
+      - "45,1 %"
+      - "46,5 %"
+      - "47,0 %"
+      - "33,3 %"
+      - "62,8 %"
+    answer: [0, 2, 4]
+    explanation: >-
+      Một tỉ lệ in ra là khoảng nửa đơn vị: 45,1 % chứa 74/164 = 45,12 %, 47,0 % chứa 77/164 = 46,951 %, 62,8 % chứa
+      103/164 = 62,80 %. Hai số kia rơi vào khe giữa hai phân số liên tiếp: 76/164 = 46,34 % và 77/164 = 46,95 % đều
+      ngoài [46,45; 46,55]; 54/164 = 32,93 % và 55/164 = 33,54 % đều ngoài [33,25; 33,35]. Các bước cách nhau 0,61 điểm,
+      nên chỉ khoảng 16 % số tỉ lệ một chữ số thập phân qua được phép thử này.
+
+  - id: denominator
+    type: single
+    prompt: >-
+      Hai phương pháp đạt 45,1 % và 47,0 % trên cùng một tập. Bài báo không nói mẫu số. Phát biểu nào đúng?
+    options:
+      - "Trên 164 bài, p của McNemar luôn trên 0,05; trên 16 400 mẫu độc lập, hiệu vượt 3 lần sai số chuẩn"
+      - "Trên 164 bài, hiệu có ý nghĩa thống kê; trên 16 400 mẫu, các mẫu cùng bài tương quan nên hiệu là nhiễu"
+      - "Mẫu số không quan trọng, vì McNemar chỉ dùng các bài bất đồng chứ không dùng tổng số bài của tập"
+      - "Cả hai cách đọc đều cho p dưới 0,05, vì hiệu 1,9 điểm lớn hơn nhiều so với sai số làm tròn 0,05 điểm"
+    answer: 0
+    explanation: >-
+      Với 74 và 77 trên 164 bài, số bài bất đồng không được in, nhưng mọi mức chồng lấn cho p từ 0,25 tới 0,871. Với 16
+      400 mẫu, nếu hai phương pháp cùng phân phối thì sai số chuẩn của hiệu không quá 0,55 điểm, và hiệu ít nhất 1,80
+      điểm cho p khoảng 0,001. Tổng số bài quyết định số bài bất đồng có thể có, nên nó không thể bỏ qua. Bằng chứng
+      trong bài (độ hạt, nhãn "100 Shot", số mẫu đúng bằng 164 × 100) nghiêng về cách đọc 164 bài, tức pass@100.
+
+  - id: ablation-pair
+    type: single
+    prompt: >-
+      Trong Bảng 1 của bài báo về biến thể GLU, cặp nào đo riêng tác dụng của việc đổi ReLU thành Swish khi lớp FFN đã
+      có cổng?
+    options:
+      - "ReGLU và SwiGLU"
+      - "FFN ReLU và SwiGLU"
+      - "FFN Swish và SwiGLU"
+      - "FFN ReLU và FFN Swish"
+    answer: 0
+    explanation: >-
+      ReGLU và SwiGLU đều có cổng và chỉ khác hàm kích hoạt: 1,953 so với 1,944, tác dụng 0,009. FFN ReLU và SwiGLU khác
+      cả cổng lẫn hàm kích hoạt. FFN Swish và SwiGLU đo tác dụng của cổng. FFN ReLU và FFN Swish đo đúng việc đổi hàm
+      kích hoạt nhưng khi không có cổng, và cho 0,003, khác 0,009.
+
+  - id: spec-gaps
+    type: multi
+    prompt: >-
+      Lập bảng đặc tả để tái lập Bảng 1 của bài speculative sampling. Những chi tiết nào thuộc cột "thiếu", tức bài báo
+      không nói?
+    options:
+      - "Tỉ lệ HumanEval được tính trên 164 bài hay trên 16 400 mẫu"
+      - "Số byte của mỗi tham số khi đọc trọng số"
+      - "Thời gian mỗi token được lấy trung bình qua vòng, qua chuỗi hay qua token"
+      - "Số bản nháp K và batch size"
+      - "Số và loại chip dùng cho mô hình đích"
+    answer: [0, 1, 2]
+    explanation: >-
+      Chú thích của Bảng 1 ghi batch 1 và K = 4, và bài báo nói mô hình chạy trên 16 TPU v4. Ba chi tiết đầu không có
+      trong bài: mẫu số của tỉ lệ đổi kết luận về chất lượng, số byte mỗi tham số đổi cận dưới thời gian, và cách lấy
+      trung bình đổi chính con số ms mỗi token khi các vòng cho số token khác nhau.

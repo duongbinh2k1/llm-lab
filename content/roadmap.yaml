@@ -477,18 +477,12 @@ phases:
     title: "IX. Research"
     sections:
       - id: research-methodology
-        title: "28. Research Methodology"
+        title: "28-30 Nghiên cứu và mã nguồn mở"
         tag: PRACTICE
-        summary: Đọc paper, thiết kế thí nghiệm, tái lập kết quả.
-        topics: [reading papers, experiments, reproducibility]
-      - id: optional-tracks
-        title: "29. Optional Research Tracks"
-        tag: OPTIONAL
-        summary: Các nhánh nghiên cứu tùy chọn.
-      - id: open-source
-        title: "30. Open Source Contribution"
-        tag: PRACTICE
-        summary: Đóng góp vào dự án mã nguồn mở.
+        summary: Đọc một bài báo bằng con số — mỗi số in ra là một khoảng, các ô kiểm tra lẫn nhau, mẫu số đằng sau mỗi tỉ lệ, ablation khác nhau một yếu tố; tái lập với biên và kế hoạch viết trước các lần chạy để kết luận, nhiễu của seed, số seed cần thiết và phán quyết, rồi chọn một hướng nghiên cứu bằng chi phí của nó; đi từ một lỗi chập chờn trên máy mình tới một bản sửa được merge.
+        topics: [reading papers, claim table, rounding intervals, granularity checks, ablation, reproducibility, Welch interval, variance components, sample size, research tracks, flaky failures, delta debugging, bisect, DCO, CLA, pull requests]
+        project: Bộ kiểm tra con số của bài báo bằng phân số chính xác; kế hoạch và phán quyết tái lập SwiGLU trên 194 lần huấn luyện; ddmin và tìm nhị phân cho lỗi chập chờn, thử trên numpy#29391.
+        module: research-practice
 
   - id: capstone
     title: "X. Capstone"

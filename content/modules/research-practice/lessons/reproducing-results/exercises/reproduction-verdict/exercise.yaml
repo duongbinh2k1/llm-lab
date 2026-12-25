@@ -1,0 +1,45 @@
+id: reproduction-verdict
+title: Lên kế hoạch và phán quyết một lần tái lập
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `reproduction.py` bằng NumPy và SciPy (`scipy.stats`). Mọi điểm số là loss: **thấp là tốt**, và mức cải
+  thiện luôn là loss của baseline trừ loss của phương pháp. Có sẵn và đúng: `Verdict`, các dataclass,
+  `_check_fraction`, `_check_spread`. Docstring của mỗi hàm là đặc tả đầy đủ.
+
+  **Đọc bằng chứng đã công bố**
+  - `welch_interval(baseline, method, level)`: khoảng tin cậy Welch từ (trung bình, độ lệch chuẩn mẫu, số lần chạy)
+    của hai nhánh. Một nhánh được phép có độ lệch chuẩn 0, cả hai thì không.
+
+  **Hiểu nhiễu**
+  - `variance_components(scores)`: tách phương sai của lưới `scores[i, j]` (trọng số khởi tạo i, thứ tự dữ liệu j)
+    thành ba phần. Phần âm được thay bằng 0. Lưới có ô không hữu hạn: `ValueError`.
+  - `variance_of_mean(components, runs)`: phương sai của trung bình một danh sách cặp (seed khởi tạo, seed thứ tự).
+    Hai lần chạy dùng chung một seed thì dùng chung phần nhiễu của seed đó.
+
+  **Lên kế hoạch**
+  - `sd_upper_bound(sd, runs, confidence)`: chặn trên của độ lệch chuẩn thật, từ một lần chạy thử ít seed.
+  - `runs_needed(improvement, margin, sd, limit, level, power)`: số seed nhỏ nhất, từ 2 tới `limit`; `None` khi
+    `limit` không đủ, `ValueError` khi mức cải thiện mong đợi không vượt biên.
+
+  **Phán quyết**
+  - `paired_interval(baseline, method, level)`: khoảng t của hiệu theo từng seed. Ghép theo khóa, không theo vị trí.
+  - `judge(estimate, margin)`: bốn phán quyết, xét theo thứ tự ghi trong docstring.
+  - `evaluate(plan, baseline, method)`: loss NaN hay vô hạn là lần chạy hỏng. Có lần chạy hỏng thì phán quyết là
+    `INCONCLUSIVE`, không có ước lượng, và mọi seed hỏng được liệt kê một lần, tăng dần. Hai nhánh khác seed hay số
+    seed khác kế hoạch: `ValueError`, kể cả khi có lần chạy hỏng.
+
+  Không hàm nào được sửa đối số. Chạy `python reproduction.py`: khoảng của kết quả đã công bố trong bài, rồi số seed
+  cần thiết khi tin độ lệch chuẩn của lần chạy thử và khi dùng chặn trên của nó.
+files: [reproduction.py]
+hints:
+  - "welch_interval: tính v = sd^2 / n cho từng nhánh trước, rồi dùng lại hai số đó cho cả sai số chuẩn lẫn bậc tự do.
+    stats.t.ppf nhận bậc tự do không nguyên."
+  - "variance_components: phần dư là scores - trung bình hàng - trung bình cột + trung bình chung, với rows[:, None] và
+    columns[None, :]. Trung bình hàng lấy qua các cột, nên MS_init nhân với số cột."
+  - "variance_of_mean: Counter trên danh sách seed khởi tạo cho số lần mỗi seed được dùng. Chia cho số lần chạy, bình
+    phương, cộng lại. Làm y hệt cho seed thứ tự và cho cả cặp."
+  - "sd_upper_bound: chặn trên của sigma dùng phân vị thấp của chi bình phương, vì nó nằm ở mẫu số. Kiểm tra: 4 lần chạy
+    và confidence 0,8 cho hệ số khoảng 1,73."
+  - "evaluate: kiểm tra seed và số lần chạy trước, rồi tìm seed hỏng ở cả hai nhánh, cuối cùng mới tính khoảng."

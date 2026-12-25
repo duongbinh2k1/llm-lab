@@ -1,0 +1,16 @@
+id: reading-papers
+title: "Đọc bài báo: số liệu có ủng hộ phát biểu không"
+summary: >-
+  Tách một phát biểu thành năm phần; coi mỗi con số in ra là một khoảng và kiểm tra các con số suy ra từ nhau bằng phân
+  số chính xác, nói rõ giả định về cách chúng được tính; đối chiếu nhiều ước lượng của cùng một đại lượng để khoanh ô
+  lạc; tìm mẫu số đằng sau một tỉ lệ, xem hai cách đọc dẫn tới hai kết luận ngược nhau, rồi theo bằng chứng mà chọn; đặt
+  thời gian cạnh cận dưới do băng thông; chỉ đọc những cặp ablation khác nhau đúng một yếu tố; và kết thúc bằng bảng
+  cho, thiếu, quyết. Làm trọn trên Bảng 1 của speculative sampling với Chinchilla 70B và Bảng 1 của các biến thể GLU.
+estimated_minutes: 110
+objectives:
+  - Tách một phát biểu thành nói gì, so với gì, đại lượng và đơn vị, điều kiện, bằng chứng.
+  - Tìm những ô mâu thuẫn trong một bảng bằng khoảng làm tròn của từng con số in ra.
+  - Khoanh ô đáng ngờ bằng nhiều ước lượng của cùng một đại lượng, và nói rõ điều đó không cho biết nguyên nhân.
+  - Tìm các số đếm có thể đằng sau một tỉ lệ phần trăm, và dải p-value của McNemar mà hai tổng số cho phép.
+  - Tách tác dụng của từng yếu tố trong một bảng ablation, và lập bảng cho, thiếu, quyết trước khi tái lập.
+exercises: [claim-checker]

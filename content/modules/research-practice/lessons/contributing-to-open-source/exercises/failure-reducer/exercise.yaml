@@ -1,0 +1,44 @@
+id: failure-reducer
+title: Thu nhỏ và khoanh vùng một lỗi chập chờn
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `failure_reducer.py` bằng thư viện chuẩn. Chương trình cần gỡ lỗi là một hàm truyền vào; test dùng bản
+  giả có xác suất lỗi biết trước. Có sẵn và đúng: `Outcome`, `Trial`, `BisectResult`, `_check_probability`, `_split`.
+  Docstring của mỗi hàm là đặc tả đầy đủ.
+
+  **Bao nhiêu lần chạy**
+  - `repeats_needed(failure_rate, miss)`: số lần chạy nhỏ nhất để một lỗi có thật bị bỏ sót với xác suất không quá
+    `miss`. Tỉ lệ lỗi 1 cần một lần.
+  - `highest_hidden_rate(passes, miss)`: tỉ lệ lỗi lớn nhất còn có thể ẩn sau `passes` lần đạt liên tiếp. Không có
+    lần đạt nào thì là 1.
+
+  **Ba kết quả**
+  - `classify(run, is_same_failure)`: trả về bình thường là PASS, dù giá trị là gì; đúng lỗi đang tìm là FAIL; lỗi
+    khác là UNRESOLVED. `KeyboardInterrupt` phải đi qua.
+  - `repeated(trial, repeats)`: dừng ở FAIL đầu tiên. Không có FAIL mà có UNRESOLVED thì là UNRESOLVED.
+
+  **Thu nhỏ**
+  - `ddmin(items, trial)`: chia đôi, thử từng mảnh, rồi từng phần bù, rồi tăng gấp đôi số mảnh, theo đúng thứ tự
+    trong docstring. Kết quả vẫn FAIL, giữ thứ tự, và bỏ thêm bất kỳ một phần tử nào thì không còn FAIL. Không thử
+    lại một tập vị trí đã thử; hai phần tử bằng nhau ở hai vị trí là hai phần tử khác nhau.
+
+  **Khoanh vùng**
+  - `bisect_flaky(versions, fails_once, failure_rate, error)`: kiểm tra hai đầu trước, rồi tìm nhị phân. Một lần lỗi
+    đủ để gọi một phiên bản là hỏng; gọi là tốt thì cần đủ số lần đạt, sao cho xác suất sai của **cả cuộc tìm** không
+    quá `error`. `ValueError` khi có ít hơn hai phiên bản, hay khi không có 0 < `failure_rate` <= 1 và
+    0 < `error` < 1.
+
+  Chạy `python failure_reducer.py`: 1 000 lần `bisect_flaky` trên một lịch sử giả lập 34 bản build mà bản hỏng lỗi
+  30 % số lần thử, khi tin tỉ lệ lỗi là 1 hay 0,9 (quá cao, nên chỉ thử 1 hay 3 lần) và khi dùng đúng 0,3.
+files: [failure_reducer.py]
+hints:
+  - "repeats_needed: giải (1 - q)^r <= miss theo r. Logarit của số nhỏ hơn 1 là số âm, nên chia hai số âm rồi làm tròn
+    lên. math.log1p(-q) chính xác hơn khi q nhỏ."
+  - "classify và repeated trả về một hàm. Với repeated, kiểm tra repeats ngay khi được gọi, trước khi tạo hàm trong."
+  - "ddmin: giữ bộ chỉ số vị trí thay vì chính các phần tử, và một set các bộ chỉ số đã thử. Chỉ đổi sang phần tử thật
+    khi gọi trial."
+  - "ddmin: sau khi một mảnh FAIL, quay lại 2 mảnh; sau khi một phần bù FAIL, còn n - 1 mảnh nhưng không dưới 2. Với 2
+    mảnh, phần bù của mảnh này là mảnh kia, nên set lo việc không thử lại."
+  - "bisect_flaky: có tối đa ceil(log2(n - 1)) bước cộng hai đầu, mỗi lần kiểm tra được phép sai error / (số bước + 2)."

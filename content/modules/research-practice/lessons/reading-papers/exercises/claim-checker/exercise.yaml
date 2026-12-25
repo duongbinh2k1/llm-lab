@@ -1,0 +1,46 @@
+id: claim-checker
+title: Bộ kiểm tra những con số in trong bài báo
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `claim_checker.py` bằng thư viện chuẩn. Mọi phép tính dùng `Fraction`, không dùng số thực dấu phẩy động:
+  câu hỏi là một con số in ra **có thể** đúng hay không, nên mép của khoảng phải chính xác. Có sẵn và đúng: các
+  dataclass, `exact`, `PRINTED_NUMBER`. Docstring của mỗi hàm là đặc tả đầy đủ.
+
+  **Con số in ra**
+  - `printed_interval(text)`: khoảng nửa đơn vị quanh chữ số cuối, gồm cả hai đầu. `"7.00"` và `"7"` là hai khoảng
+    khác nhau. Chuỗi không phải một số thập phân trọn vẹn: `ValueError`.
+  - `quotient(numerator, denominator)`: khoảng nhỏ nhất chứa mọi thương. Tử số được phép âm hay chứa 0; mẫu số phải
+    dương hẳn.
+  - `common_part(intervals)`: phần chung, hoặc `None`. Hai khoảng chỉ chạm nhau thì có chung một giá trị.
+
+  **Đối chiếu**
+  - `contradicted_speedups(baseline_time, rows)`: tên các dòng mà không cách làm tròn nào cứu được, khi đọc mức
+    tăng tốc là thời gian baseline chia thời gian của dòng.
+  - `suspects(estimates)`: nhiều ước lượng của **một** đại lượng, ước lượng nào có thể sai? Không mâu thuẫn thì danh
+    sách rỗng; bỏ một cái mà phần còn lại khớp nhau thì cái đó đáng ngờ; bỏ cái nào cũng không đủ thì tất cả đều
+    đáng ngờ.
+
+  **Đằng sau tỉ lệ phần trăm**
+  - `possible_counts(percent, total)`: mọi số câu đúng có thể in ra thành tỉ lệ đó.
+  - `mcnemar_p(only_a, only_b)`: kiểm định McNemar chính xác, hai phía, không quá 1.
+  - `paired_p_range(correct_a, correct_b, total)`: p-value nhỏ nhất và lớn nhất trên mọi mức chồng lấn mà hai tổng số
+    cho phép.
+
+  **Ablation**
+  - `isolated_effects(arms, factor, before, after)`: chỉ so hai nhánh khác nhau đúng một yếu tố. Hiệu là một khoảng,
+    vì cả hai điểm đều đã làm tròn.
+
+  Không hàm nào được sửa đối số. Chạy `python claim_checker.py`: kiểm tra Bảng 1 của arXiv 2302.01318v1 như trong bài.
+files: [claim_checker.py]
+hints:
+  - "printed_interval: Fraction(text) đọc chính xác một chuỗi thập phân. Số chữ số sau dấu chấm nằm trong chuỗi, không
+    nằm trong giá trị, nên đếm trên text."
+  - "quotient: khi tử số có thể âm, đầu nhỏ nhất không luôn là low / high. Tính cả bốn thương ở các đầu rồi
+    lấy min và max."
+  - "suspects: gọi common_part cho cả tập trước. Nếu không có phần chung, lần lượt bỏ từng tên và gọi lại."
+  - "paired_p_range: gọi m là số câu chỉ A đúng, thì số câu chỉ B đúng là m - correct_a + correct_b. Tìm khoảng của m
+    sao cho mọi ô của bảng 2 x 2 không âm."
+  - "isolated_effects: frozenset(settings.items()) làm khóa của dict được. Khóa của nhánh đối chiếu là settings với
+    factor đổi sang after."

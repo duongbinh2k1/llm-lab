@@ -1,0 +1,27 @@
+id: research-practice
+title: "Nghiên cứu và mã nguồn mở: đọc, tái lập, đóng góp"
+summary: >-
+  Ba kỹ năng của người làm nghiên cứu hệ thống LLM, mỗi kỹ năng là một quy trình có số. Bài 1: đọc một bài báo bằng cách
+  coi mỗi con số in ra là một khoảng, đối chiếu các ô với nhau, tìm mẫu số đằng sau một tỉ lệ, đặt thời gian cạnh cận
+  dưới và chỉ đọc những cặp ablation khác nhau một yếu tố, trên speculative sampling và các biến thể GLU. Bài 2: tái lập
+  SwiGLU trên một GPT nhỏ với biên và kế hoạch viết trước các lần chạy để kết luận, tách nhiễu của seed, tính số seed và
+  phán quyết; cùng phép tính để chọn một câu hỏi nghiên cứu. Bài 3: đi từ một lỗi chập chờn thật của NumPy tới bản sửa
+  của nó: tỉ lệ lỗi, ddmin, tìm nhị phân với phép thử chập chờn, issue, giấy phép và pull request.
+section: research-methodology
+tag: PRACTICE
+estimated_hours: 6
+prerequisites: [
+  git-internals, probability-information, statistics-experiments, model-evaluation, neural-networks,
+  pretraining-scaling, mlops, retrieval, perf-modeling, inference-optimizations
+]
+lessons: [reading-papers, reproducing-results, contributing-to-open-source]
+milestones:
+  - Tìm các ô mâu thuẫn và ô đáng ngờ trong bảng của một bài báo bằng khoảng làm tròn với phân số chính xác.
+  - Tìm các số đếm đằng sau một tỉ lệ phần trăm, dải p-value của McNemar mà hai tổng cho phép, và các tác dụng cô lập
+    được trong một bảng ablation.
+  - Dựng khoảng Welch từ số liệu đã in, tách phương sai của seed khởi tạo và seed thứ tự, và tính số seed từ chặn trên
+    của độ lệch chuẩn.
+  - Phán quyết một lần tái lập từ cả khoảng tin cậy so với biên đặt trước, với lần chạy hỏng được báo ra chứ không bị
+    bỏ.
+  - Tính số lần thử cho một lỗi chập chờn, thu nhỏ trường hợp lỗi bằng ddmin với ba kết quả, và tìm phiên bản đầu tiên
+    hỏng với sai số cho cả cuộc tìm.

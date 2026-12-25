@@ -1,0 +1,16 @@
+id: contributing-to-open-source
+title: "Đóng góp cho mã nguồn mở: từ một lỗi chập chờn tới một bản sửa"
+summary: >-
+  Một lỗi chập chờn là một tỉ lệ, và lần lỗi là bằng chứng còn lần đạt thì không; tăng tỉ lệ lỗi trước mọi việc khác; số
+  lần thử cần thiết và quy tắc ba; ddmin với ba kết quả, 1-tối thiểu, và vì sao nó vẫn đúng khi lỗi chập chờn; tìm nhị
+  phân trên các phiên bản với số lần thử chọn cho cả cuộc tìm; issue, giấy phép, DCO và CLA; một pull request đọc được
+  và test lỗi trước, đạt sau. Làm trọn trên numpy#29391, phép nhân ma trận sai khi chạy nhiều luồng, đo lại trên năm
+  phiên bản NumPy.
+estimated_minutes: 110
+objectives:
+  - Đo một lỗi chập chờn bằng tỉ lệ, và nói một chuỗi lần đạt loại được những tỉ lệ nào.
+  - Tính số lần thử cần thiết cho một tỉ lệ lỗi, và giải thích vì sao phải tăng tỉ lệ trước khi thu nhỏ hay khoanh vùng.
+  - Thu nhỏ một trường hợp lỗi bằng ddmin với ba kết quả, và tìm phiên bản đầu tiên hỏng với sai số cho cả cuộc tìm.
+  - Viết một issue có script nhỏ nhất còn lỗi, tỉ lệ lỗi, cặp phiên bản và môi trường.
+  - Phân biệt DCO, CLA và điều khoản đóng góp của giấy phép, và chuẩn bị một pull request có test lỗi trước, đạt sau.
+exercises: [failure-reducer]
