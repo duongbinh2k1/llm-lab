@@ -1,0 +1,11 @@
+id: fairness-and-slo-scheduling
+title: Công bằng, hạn chót và chọn máy
+summary: "Khi máy hết sức, luật xếp hàng quyết định ai phải chịu. Đếm dịch vụ bằng token để một khách gửi nhiều không chiếm hàng đợi của người khác, và chứng minh từng bước vì sao chênh lệch bị chặn; người đứng đầu chắn đường và hạn kiên nhẫn; độ ưu tiên trong vLLM; EDF tối ưu khi nào và sụp khi nào; chọn máy theo tiền tố đã có trong cache. Mỗi luật được mô phỏng cạnh luật nó thay thế, kể cả chỗ nó không thắng."
+estimated_minutes: 120
+objectives:
+  - Theo dõi tay các bộ đếm của Virtual Token Counter, kể cả phép nâng khi một tenant quay lại.
+  - Chứng minh chênh lệch dịch vụ giữa hai tenant luôn có việc chờ bị chặn, và nói rõ các giả thiết cần thiết.
+  - Giải thích head-of-line blocking và chọn hạn kiên nhẫn để bớt tắc mà không bỏ đói.
+  - Chứng minh EDF tối ưu bằng cách đổi chỗ, và chỉ ra vì sao phải bỏ request vô vọng khi quá tải.
+  - Chọn máy cho một request từ số token đang chờ và số token chưa có trong cache.
+exercises: [fair-scheduler]

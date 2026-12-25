@@ -1,0 +1,11 @@
+id: static-vs-continuous
+title: Batch cố định và batch liên tục
+summary: "Batch cố định chạy tới hết câu trả lời dài nhất, nên phần lớn chỗ trong batch có thể đang sinh token không ai cần: dẫn ra tỉ lệ ô có ích và vì sao nó chỉ phụ thuộc độ tản của độ dài. Batch liên tục chọn lại danh sách request ở mỗi bước; muốn vậy phải bỏ tensor chữ nhật và xếp token của mọi chuỗi thành một hàng. Hai cách được so bằng mô phỏng ở bốn mức tải: thông lượng, TTFT, và khoảng lặng giữa hai token mà batch liên tục phải trả."
+estimated_minutes: 100
+objectives:
+  - Dẫn ra tỉ lệ ô có ích của batch cố định và tính nó cho một phân phối độ dài cho trước.
+  - Mô phỏng tay batch liên tục từng bước, và nói một request mới phải chờ điều gì trong mỗi cách gom.
+  - Xếp token của các chuỗi đang prefill và đang decode thành một hàng không đệm, với vị trí và mốc ranh giới đúng.
+  - Tính thời gian một bước trộn từ số token đi qua trọng số và số token đọc từ cache.
+  - Chỉ ra khi nào batch cố định là đủ, và vì sao một benchmark có độ dài bằng nhau che mất khác biệt.
+exercises: [batching-simulator]

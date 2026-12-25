@@ -1,0 +1,47 @@
+id: fair-scheduler
+title: Bốn luật cho hàng đợi đầy
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `fairness.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass, `QueuePolicy`, `FirstComeFirstServed`,
+  `VirtualTokenCounter.__init__`, `serve`, `main`. Docstring của mỗi hàm là đặc tả đầy đủ. Không hàm nào được sửa danh
+  sách đầu vào.
+
+  **`VirtualTokenCounter`**: `counters` là bộ đếm của mọi tenant từng gặp; `queues` chỉ chứa tenant đang có request chờ;
+  `last_to_leave` là tenant có hàng rỗng đi gần đây nhất.
+  - `on_arrival(request)`: tenant chưa có gì chờ thì được nâng trước (tenant mới bắt đầu từ 0): lên ít nhất bằng bộ đếm
+    nhỏ nhất trong các tenant đang chờ; nếu không ai chờ thì ít nhất bằng bộ đếm hiện tại của `last_to_leave`, khi đã
+    có. Bộ đếm không bao giờ giảm. Tenant đang chờ sẵn không được nâng. Rồi thêm request vào cuối hàng của tenant.
+  - `next_request()`: request cũ nhất của tenant đang chờ có bộ đếm nhỏ nhất. Hòa thì lấy request có `(arrival_s,
+    request_id)` nhỏ hơn. Không ai chờ: `None`. Không thay đổi gì.
+  - `on_admit(request)`: bỏ request khỏi hàng, cộng `input_weight * prompt_tokens`. Hàng của tenant rỗng thì xóa nó khỏi
+    `queues` và ghi vào `last_to_leave`. `ValueError` khi request không đứng đầu hàng của tenant;
+    khi đó không có gì thay đổi.
+  - `on_output(tenant, tokens)`: cộng `output_weight * tokens`, kể cả khi tenant không còn gì chờ.
+
+  **Các hàm**
+  - `largest_service_gap(service_a, service_b)`: hai dãy là tổng dịch vụ đã nhận tới các thời điểm giống nhau. Trả về
+    chênh lệch lớn nhất, về giá trị tuyệt đối, giữa phần hai bên nhận thêm trên mọi quãng con. `ValueError` khi độ dài
+    khác nhau hoặc bằng 0.
+  - `first_that_fits(waiting, free_tokens, now_s, patience_s)`: request đầu tiên có `total_tokens <= free_tokens`. Khi
+    người đứng đầu đã chờ ít nhất `patience_s` giây, chỉ nó mới được vào. Không ai vào được: `None`.
+  - `next_by_deadline(waiting, now_s, prefill_s)`: bỏ request có `now_s + prefill_s(request) > deadline_s`, giữ thứ tự
+    của `waiting` trong `dropped`; trong số còn lại chọn `(deadline_s, arrival_s, request_id)` nhỏ nhất.
+  - `route(queued_tokens, uncached_tokens)`: `queued_tokens` là số token còn phải prefill đang chờ ở mỗi máy (phần đã
+    có trong cache không tính), `uncached_tokens` là phần của prompt này chưa có trong cache của máy đó. Trả về chỉ số
+    máy có tổng nhỏ nhất; hòa thì máy có ít token chờ hơn, rồi chỉ số nhỏ hơn. `ValueError` khi hai dãy khác độ dài,
+    rỗng, hoặc có số âm.
+
+  Chạy `python fairness.py`: một khách chạy hàng loạt và một khách chat, dưới FCFS và VTC.
+files: [fairness.py]
+hints:
+  - "on_arrival: tính bộ đếm mới bằng max với giá trị hiện tại, và chỉ khi tenant chưa có trong queues. Tính min
+    trước khi thêm chính tenant đó vào queues."
+  - "next_request: lấy phần tử đầu của mỗi hàng rồi gọi min với khóa ba phần. Tham số default=None lo trường hợp rỗng."
+  - "largest_service_gap: đặt D(t) = A(t) - B(t). Chênh lệch trên quãng [t1, t2] là D(t2) - D(t1), nên giá trị tuyệt
+    đối lớn nhất là max(D) - min(D)."
+  - "next_by_deadline: một request không có hạn có deadline_s bằng vô hạn; phép so sánh vẫn đúng mà không cần xử lý
+    riêng."
+  - "Test cận dịch vụ không đạt: kiểm tra xem bạn có tính tiền prompt đúng một lần lúc nhận, và có tính tiền token
+    sinh ra của những request đang chạy khi tenant không còn gì chờ không."

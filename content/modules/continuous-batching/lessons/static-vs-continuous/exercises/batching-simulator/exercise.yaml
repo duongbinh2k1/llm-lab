@@ -1,0 +1,51 @@
+id: batching-simulator
+title: Mô phỏng batch cố định và batch liên tục
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `batching.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass, `arrival_order`, `build_trace`, `main`.
+  Docstring của mỗi hàm là đặc tả đầy đủ. Không hàm nào được sửa đầu vào.
+
+  `step_cost(weight_tokens, cached_tokens)` trả về số giây của một bước. Hãy gọi nó theo vị trí, đúng thứ tự đó, đúng
+  một lần cho mỗi bước.
+
+  **Hai hàm nhỏ**
+  - `batch_efficiency(output_tokens, batch_size)`: cắt danh sách thành các nhóm liên tiếp, nhóm cuối có thể nhỏ hơn.
+    Trả về tổng số token chia cho tổng số ô, với mỗi nhóm có (số hàng) · (câu dài nhất) ô. `ValueError` khi danh sách
+    rỗng, có độ dài dưới 1, hay `batch_size < 1`.
+  - `flatten_step(sequences)`: xếp token mới của mọi chuỗi liền nhau theo thứ tự đã cho. Chuỗi có `c` token trong cache
+    và `m` token mới chiếm các vị trí `c` tới `c + m - 1`. `offsets` bắt đầu bằng 0 và dài hơn số chuỗi một phần tử;
+    `logit_indices` là chỉ số token mới cuối cùng của mỗi chuỗi. `ValueError` khi một chuỗi không có token mới hoặc có
+    `cached_tokens` âm. Không có chuỗi nào thì `offsets` là `(0,)`, ba tuple kia rỗng.
+
+  **Batch cố định**
+  - `run_static_batch(batch, start_s, step_cost)`: nhóm `b` hàng, prompt dài nhất `P`, câu trả lời dài nhất `T` chạy
+    đúng `T` bước. Bước 0 là prefill: `b * P` token qua trọng số, không đọc cache. Bước `j >= 1`: `b` token qua trọng
+    số, đọc `b * (P + j - 1)` token. Hàng đã xong vẫn tính đủ. `request_ids` chỉ gồm các request nhận token ở bước đó.
+  - `simulate_static(requests, max_batch, step_cost)`: mỗi khi engine rảnh, lấy tối đa `max_batch` request đầu tiên
+    trong số đã đến (`arrival_s <= now`), không chờ cho đầy nhóm.
+
+  **Batch liên tục**
+  - `simulate_continuous(requests, max_batch, step_cost)`: trước mỗi bước, request đã đến được vào theo thứ tự đến,
+    chừng nào số đang chạy còn dưới `max_batch`. Request vừa vào đưa cả prompt qua trọng số; request đã có `g` token đưa
+    1 token và đọc `prompt_tokens + g - 1` token. Mỗi request đang chạy nhận một token ở cuối bước, và rời đi ngay sau
+    token cuối. `request_ids` theo thứ tự vào.
+
+  Ở cả hai bộ mô phỏng: request đến đúng lúc một bước vừa hết thì vào kịp bước sau; request đến cùng lúc xếp theo
+  `request_id`; khi không có việc gì, đồng hồ nhảy tới lần đến kế tiếp; không có request nào thì kết quả rỗng.
+  `ValueError` khi `max_batch < 1` hay trùng id (`arrival_order` đã kiểm tra).
+
+  Chạy `python batching.py`: sáu request, ba chỗ, hai cách gom cạnh nhau.
+files: [batching.py]
+hints:
+  - "batch_efficiency: đi từng nhóm bằng range(0, len(output_tokens), batch_size). Nhóm cuối dùng len(batch), không
+    dùng batch_size."
+  - "flatten_step: offsets chính là độ dài của token_ids sau khi thêm từng chuỗi. Từ đó, logit_indices là
+    offsets[1:] trừ đi 1."
+  - "run_static_batch: số bước và độ dài prompt là hai phép max trên cả nhóm; dùng chúng cho mọi hàng, kể cả hàng đã
+    xong. Chỉ request_ids mới lọc theo output_tokens."
+  - "simulate_static: đẩy đồng hồ tới lần đến đầu tiên trước, rồi mới lọc các request đã đến trong
+    pending[:max_batch]. Làm ngược lại thì nhóm có thể rỗng."
+  - "simulate_continuous: giữ số token đã sinh của mỗi request trong một dict. Bằng 0 nghĩa là bước này là prefill
+    của nó. Lọc danh sách running sau khi đã ghi bước."

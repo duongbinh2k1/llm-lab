@@ -1,0 +1,114 @@
+questions:
+  - id: stall-length
+    type: numeric
+    prompt: >-
+      GPU đạt thực tế 640 TFLOP/s, mô hình có 8 tỉ tham số. Trong một bước có 20 chuỗi decode cùng một prompt 5 000
+      token chưa cắt. t₀ là 2 ms và đọc cache mất 2 ms. Theo mô hình một bước, bước này dài bao nhiêu mili giây?
+    answer: 129.5
+    tolerance_pct: 2
+    unit: ms
+    explanation: >-
+      5 020 token đi qua trọng số, mỗi token 2 · 8·10⁹ phép tính: 80,3·10¹² / 640·10¹² = 125,5 ms, lớn hơn nhiều thời
+      gian đọc trọng số nên phần tuyến tính bị giới hạn bởi tính toán. Cộng t₀ và phần cache là 129,5 ms. Cả 20 người
+      đang đọc chờ trọn khoảng đó cho một token.
+
+  - id: free-tokens
+    type: numeric
+    prompt: >-
+      Một GPU có R = 200 FLOP/byte, trọng số ở BF16, η_F = η_W. Đang có 48 chuỗi decode, mỗi chuỗi 4 000 token trong
+      cache. Mô hình một bước dự đoán thêm được bao nhiêu token prefill trước khi phần tuyến tính bắt đầu dài ra?
+    answer: 152
+    tolerance_pct: 1
+    unit: token
+    explanation: >-
+      Hai vế của phép max bằng nhau ở x* = R = 200 token, trừ 48 token của các chuỗi decode còn 152. Độ dài cache không
+      có vai trò: đọc cache là phép toán khác và cộng thêm vào bước. Đây là dự đoán; đo thật thì token trong vùng này
+      rẻ hơn token của một prefill riêng nếu là khúc đầu của prompt, nhưng không miễn phí.
+
+  - id: decode-first
+    type: ordering
+    prompt: >-
+      Xếp thứ tự tiêu ngân sách token của một bước theo luật của Sarathi-Serve. Bên được phần trước tiên ở trên cùng.
+    items:
+      - "Chuỗi đã prefill xong, đang chờ token kế tiếp"
+      - "Tài liệu dài đã prefill được một nửa từ các bước trước"
+      - "Câu hỏi ngắn đứng đầu hàng đợi"
+      - "Câu hỏi ngắn đứng thứ hai trong hàng đợi"
+    explanation: >-
+      Token decode rẻ và có người đang nhìn, nên đi trước. Prompt dở dang đã giữ bộ nhớ, làm xong nó sớm thì bộ nhớ đó
+      mới có ích. Hệ quả là câu hỏi ngắn phải chờ tài liệu, dù nó chỉ cần vài chục token.
+
+  - id: plan-one-step
+    type: code_output
+    prompt: >-
+      Bộ lập lịch dưới đây có 3 chuỗi decode, và danh sách các prompt xếp sẵn theo thứ tự ưu tiên cùng số token chưa
+      prefill. Chương trình in ra gì?
+    code: |
+      budget, decoding = 64, 3
+      prompts = [("doc", 90), ("a", 20), ("b", 30)]
+      while prompts:
+          left, plan = budget - decoding, []
+          for name, remaining in prompts:
+              size = min(remaining, left)
+              if size > 0:
+                  plan.append((name, size))
+                  left -= size
+          print(plan)
+          taken = dict(plan)
+          decoding += sum(taken.get(name, 0) == n for name, n in prompts)
+          prompts = [(name, n - taken.get(name, 0)) for name, n in prompts if n > taken.get(name, 0)]
+    answers:
+      - |
+        [('doc', 61)]
+        [('doc', 29), ('a', 20), ('b', 12)]
+        [('b', 18)]
+    explanation: >-
+      Bước đầu còn 64 - 3 = 61 token, doc lấy hết. Bước hai doc cần nốt 29, a vừa trọn 20, b chỉ được 12. Bước ba có 5
+      chuỗi decode (3 cũ, thêm doc và a), b làm nốt 18 token trong 59 token còn lại. Ở mỗi bước nhiều nhất một prompt
+      bị bỏ dở.
+
+  - id: chunk-reread
+    type: numeric
+    prompt: >-
+      Prompt 4 096 token được prefill theo khúc 512. Cộng lại, các khúc phải đọc từ cache bao nhiêu token mà prefill
+      trọn một lần không phải đọc?
+    answer: 14336
+    tolerance_pct: 1
+    unit: token
+    explanation: >-
+      Có 8 khúc; khúc thứ j đọc (j - 1) · 512 token. Tổng 512 · (0 + 1 + ... + 7) = 512 · 28 = 14 336. Công thức gần
+      đúng P²/(2c) cho 16 384, cao hơn vì bỏ qua số hạng -1. Gấp đôi prompt thì con số này tăng hơn bốn lần.
+
+  - id: budget-tradeoff
+    type: matching
+    prompt: >-
+      Bạn đổi ngân sách token của một engine đang theo kịp tải. Nối mỗi thay đổi với điều nhiều khả năng quan sát được.
+    pairs:
+      - left: "Từ không giới hạn xuống 8 192, vài phần nghìn bước có prompt rất dài"
+        right: "ITL dài nhất giảm nhưng ITL p99 có thể tăng"
+      - left: "Từ 8 192 xuống 2 048"
+        right: "ITL p99 giảm rõ, TTFT gần như không đổi"
+      - left: "Từ 512 xuống sát mức vừa đủ theo kịp prompt"
+        right: "TTFT tăng vọt, ITL p99 chỉ giảm chút ít"
+      - left: "Xuống dưới mức cần để theo kịp prompt"
+        right: "Hàng đợi dài ra mãi chừng nào tải còn giữ nguyên"
+    explanation: >-
+      Chia một khoảng lặng cực dài thành nhiều khoảng lặng dài làm chúng đủ nhiều để lọt vào 1 %. Ở giữa là vùng có
+      lợi rõ. Gần mức vừa đủ, bước ngắn lại rất ít vì phần đọc trọng số và cache vẫn còn đó, trong khi mỗi prompt cần
+      nhiều bước hơn hẳn.
+
+  - id: too-small-budget
+    type: single
+    prompt: >-
+      Ngân sách là 160 token, trung bình 40 chuỗi đang decode, mỗi bước 10 ms. Request đưa vào tổng cộng 15 000 token
+      prompt mỗi giây. Điều gì xảy ra?
+    options:
+      - "Engine theo kịp, vì 160 token mỗi bước là 16 000 token mỗi giây"
+      - "ITL tăng dần, vì mỗi bước phải chở thêm prompt đang chờ"
+      - "Hàng đợi dài ra mãi, vì mỗi bước chỉ còn 120 token cho prefill"
+      - "Chuỗi decode bị bỏ đói, vì prompt chiếm hết ngân sách trước"
+    answer: 2
+    explanation: >-
+      Decode lấy phần trước nên còn 120 token mỗi bước, tức 12 000 token mỗi giây, ít hơn 15 000. Quên trừ phần decode
+      là lý do câu đầu trông đúng. ITL không tăng vì ngân sách chặn độ dài bước, và chính vì thế một bảng theo dõi chỉ
+      có ITL sẽ không báo động.

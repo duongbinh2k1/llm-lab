@@ -1,0 +1,116 @@
+questions:
+  - id: blocks-needed
+    type: numeric
+    prompt: >-
+      Một request có prompt 1 000 token và max_tokens 512. Mỗi khối chứa 16 token. Trong trường hợp xấu nhất, cache của
+      nó cần bao nhiêu khối?
+    answer: 95
+    tolerance_pct: 0.5
+    unit: khối
+    explanation: >-
+      Token sinh ra cuối cùng không bao giờ được đưa lại vào mô hình, nên cache chứa nhiều nhất 1 000 + 512 - 1 = 1 511
+      token. 1 511 / 16 = 94,4, làm tròn lên thành 95. Lúc mới vào, prompt chỉ cần 63 khối; 32 khối còn lại chỉ
+      cần tới nếu câu trả lời thật sự dài tới mức tối đa.
+
+  - id: reserve-or-grow
+    type: single
+    prompt: >-
+      Người dùng của bạn đặt max_tokens 4 096 cho mọi request, nhưng câu trả lời thường dài khoảng 200 token. Engine
+      hiện giữ chỗ trước theo max_tokens. Chuyển sang nhận lạc quan sẽ làm gì?
+    options:
+      - "Nhiều chuỗi chạy cùng lúc hơn, và có thể phải thu hồi khi bộ nhớ đầy"
+      - "Số chuỗi như cũ, nhưng không còn nguy cơ hết bộ nhớ giữa chừng"
+      - "Nhiều chuỗi chạy cùng lúc hơn, và câu trả lời bị cắt khi bộ nhớ đầy"
+      - "Không đổi gì, vì vLLM luôn cấp phát theo khối dù nhận theo cách nào"
+    answer: 0
+    explanation: >-
+      Giữ chỗ trước dành bộ nhớ cho gần 3 900 token không bao giờ được sinh ra. Cấp dần cho phép chạy nhiều chuỗi
+      hơn hẳn. Cái giá là tổng nhu cầu có thể vượt bộ nhớ; khi đó một chuỗi bị dừng và chạy tiếp sau, câu trả lời của
+      nó không bị cắt. Cấp phát theo khối là điều kiện để cấp dần, không quyết định luật nhận.
+
+  - id: progress-guarantee
+    type: single
+    prompt: >-
+      Luật thu hồi người vào sau cùng bảo đảm mọi request rồi cũng xong. Bỏ điều kiện nào thì lời bảo đảm này sai?
+    options:
+      - "Bộ lập lịch biết trước độ dài thật của mỗi câu trả lời"
+      - "Số chuỗi đang chạy không vượt quá `max_num_seqs`"
+      - "Nạn nhân nhận lại đúng những khối nó từng giữ"
+      - "Mỗi request, khi chạy một mình, vừa với toàn bộ bộ nhớ"
+    answer: 3
+    explanation: >-
+      Ở mỗi bước, request cũ nhất có thể lấy khối của mọi người khác. Nó chỉ kẹt khi cả bộ nhớ cũng không đủ cho nó;
+      vì thế engine phải từ chối request như vậy ngay khi tới. Lập luận không dùng tới trần số chuỗi, không cần biết
+      khối nào là của ai, và không cần biết trước độ dài câu trả lời.
+
+  - id: victim-trace
+    type: code_output
+    prompt: >-
+      `running` xếp từ cũ tới mới, mỗi phần tử là tên và số khối đang giữ; `needs` là số khối mỗi chuỗi cần thêm ở bước
+      này. Chương trình in ra gì?
+    code: |
+      free, running, waiting = 1, [("A", 3), ("B", 2), ("C", 2), ("D", 1)], ["E"]
+      needs = {"A": 1, "B": 2, "C": 0, "D": 1}
+      index = 0
+      while index < len(running):
+          name, blocks = running[index]
+          if needs[name] <= free:
+              free -= needs[name]
+              index += 1
+          else:
+              victim, held = running.pop()
+              free += held
+              waiting.insert(0, victim)
+      print([name for name, _ in running], waiting, free)
+    answers:
+      - |
+        ['A', 'B'] ['C', 'D', 'E'] 1
+    explanation: >-
+      A lấy khối trống cuối cùng. B cần 2: thu hồi D được 1 khối, chưa đủ, thu hồi tiếp C được 2 khối nữa. B lấy 2, còn
+      1. C được đặt trước D nên hàng đợi giữ đúng thứ tự đến. C không thiếu khối nào mà vẫn bị thu hồi, vì nó vào sau B.
+
+  - id: recompute-or-swap
+    type: numeric
+    prompt: >-
+      Một mô hình 32 tỉ tham số có KV cache 160 000 byte mỗi token. GPU đạt thực tế 640 TFLOP/s, đường truyền tới RAM
+      40 GB/s mỗi chiều. Với mỗi token của chuỗi bị thu hồi, tính lại tốn gấp bao nhiêu lần chép ra rồi chép về?
+    answer: 12.5
+    tolerance_pct: 2
+    unit: lần
+    explanation: >-
+      Tính lại: 2 · 32·10⁹ / 640·10¹² = 100 µs. Chép hai lượt: 2 · 160 000 / 40·10⁹ = 8 µs. Tỉ lệ 12,5. Quên lượt thứ
+      hai sẽ ra 25. Độ dài chuỗi không có trong phép tính vì cả hai chi phí đều tỉ lệ với nó
+      (bỏ qua FLOP của attention).
+
+  - id: what-user-sees
+    type: multi
+    prompt: >-
+      Một chuỗi đang trả lời ở token thứ 150 thì bị thu hồi, chờ 3 giây rồi được tính lại và chạy tới token thứ 400.
+      Những câu nào đúng?
+    options:
+      - "Một khoảng cách giữa hai token của nó dài hơn 3 giây"
+      - "TTFT của nó tăng thêm hơn 3 giây"
+      - "TPOT của nó tăng khoảng 8 ms"
+      - "150 token đã gửi bị sinh lại và gửi lại"
+      - "Độ trễ toàn phần của nó tăng hơn 3 giây"
+    answer: [0, 2, 4]
+    explanation: >-
+      Token đã gửi được đưa lại qua trọng số để dựng cache, không được sinh hay gửi lần nữa. Token đầu tiên đã tới từ
+      trước nên TTFT không đổi. 3 giây chia cho 399 khoảng cách chỉ là 7,5 ms, nên TPOT trông gần bình thường dù người
+      đọc thấy chữ đứng yên 3 giây: phải nhìn ITL dài nhất hay p99.
+
+  - id: preemption-order
+    type: ordering
+    prompt: >-
+      Bộ lập lịch của vLLM vào một bước khi bộ nhớ vừa hết. Xếp các việc theo thứ tự xảy ra, từ bước này tới lúc nạn
+      nhân chạy lại. Việc đầu tiên ở trên cùng.
+    items:
+      - "Duyệt các chuỗi đang chạy, chuỗi cũ nhất trước"
+      - "Thấy một chuỗi cần thêm khối mà không còn khối trống"
+      - "Giải phóng mọi khối của chuỗi vào sau cùng, đặt nó vào đầu hàng đợi"
+      - "Chạy bước này cho những chuỗi còn lại, không nhận ai mới"
+      - "Ở một bước sau, đủ khối cho prompt cùng các token đã sinh của nạn nhân"
+      - "Prefill lại toàn bộ các token ấy trong lúc các chuỗi khác decode"
+    explanation: >-
+      Chuỗi đang chạy luôn được xét trước hàng đợi, nên người mới không lấy mất khối của người cũ. Trong bước có thu hồi
+      không ai được nhận. Nạn nhân đứng đầu hàng đợi, và khi quay lại nó cần chỗ cho cả prompt lẫn những gì đã viết.

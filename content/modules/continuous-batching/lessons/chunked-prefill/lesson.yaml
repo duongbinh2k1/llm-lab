@@ -1,0 +1,11 @@
+id: chunked-prefill
+title: Prefill theo khúc
+summary: "Một prompt 8 000 token trong một bước làm mọi người đang đọc câu trả lời đứng lại gần hai trăm mili giây. Cắt prefill thành khúc mà không đổi kết quả; ngân sách token cho mỗi bước và thứ tự tiêu nó; chọn ngân sách từ một mục tiêu ITL; giá phải trả ở TTFT và ở phần cache đọc lại. Mô hình dự đoán bước decode còn thừa sức tính, số đo cho thấy phần đó chỉ rẻ hơn chứ không miễn phí, nên mọi lời khuyên được thử với cả những công thức bi quan hơn."
+estimated_minutes: 110
+objectives:
+  - Tính khoảng lặng mà một prompt dài gây ra cho các chuỗi đang decode.
+  - Viết mask và vị trí đúng cho một khúc prefill khi cache đã có sẵn một phần.
+  - Dẫn ra số token prefill mà mô hình một bước coi là miễn phí, và nói số đo khác dự đoán ở đâu.
+  - Lập kế hoạch một bước theo ngân sách token, và tìm ngân sách lớn nhất giữ được một mục tiêu ITL.
+  - Kiểm tra một ngân sách có đủ để prefill theo kịp tải không, và nói ai trả giá khi nó quá nhỏ.
+exercises: [token-budget-planner]

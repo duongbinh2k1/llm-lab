@@ -1,0 +1,11 @@
+id: schedulers-and-preemption
+title: Nhận request và thu hồi
+summary: "KV cache lớn thêm ở mỗi bước và không ai biết câu trả lời dài bao nhiêu. Giữ chỗ theo max_tokens hay nhận lạc quan rồi thu hồi khi hết khối; vì sao thu hồi người vào sau cùng bảo đảm hệ thống không kẹt; tính lại hay swap, so trên từng token; người dùng thấy gì; và khi nào chừa vài phần trăm khối trống xóa gần hết thu hồi. Mọi luật được so trong cùng một mô phỏng, rồi đối chiếu với bộ lập lịch của vLLM 0.35.0."
+estimated_minutes: 110
+objectives:
+  - Tính số khối một request cần lúc vào và trong trường hợp xấu nhất.
+  - So sánh giữ chỗ trước với nhận lạc quan, và nói mỗi cách trả giá ở đâu.
+  - Mô phỏng tay một bước có thu hồi, và chứng minh request cũ nhất luôn tiến lên.
+  - Quyết định tính lại hay swap từ số tham số, kích thước cache mỗi token và băng thông đường truyền.
+  - Nhận ra dấu vết của thu hồi trong ITL, và chọn mức khối chừa lại.
+exercises: [preemptive-scheduler]

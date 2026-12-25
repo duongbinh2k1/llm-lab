@@ -1,0 +1,100 @@
+questions:
+  - id: why-early-finish
+    type: single
+    prompt: >-
+      Một engine dùng batch cố định được sửa để gửi ngay câu trả lời nào xong trước, thay vì đợi cả nhóm. Hàng đợi vẫn
+      luôn đầy. Điều gì thay đổi?
+    options:
+      - "Thông lượng tăng vì hàng đã xong không còn tốn phép tính"
+      - "Độ trễ của request ngắn giảm, thông lượng gần như giữ nguyên"
+      - "TTFT của request trong hàng đợi giảm vì chúng vào chỗ trống sớm hơn"
+      - "Không gì thay đổi, vì tensor vẫn có cùng số hàng ở mỗi bước"
+    answer: 1
+    explanation: >-
+      Gửi sớm chỉ sửa độ trễ của chính request đã xong. Hàng của nó vẫn nằm trong tensor tới hết câu dài nhất, nên số
+      bước và công việc mỗi bước không đổi, và request đang chờ vẫn vào ở cùng một thời điểm. Đáp án cuối bỏ quên
+      người dùng của câu trả lời ngắn.
+
+  - id: seat-efficiency
+    type: numeric
+    prompt: >-
+      Một batch cố định có bốn request với câu trả lời dài 20, 60, 100 và 300 token. Bao nhiêu phần trăm ô (hàng, bước)
+      sinh ra token có người cần?
+    answer: 40
+    tolerance_pct: 1
+    unit: "%"
+    explanation: >-
+      Token có ích: 20 + 60 + 100 + 300 = 480. Nhóm chạy 300 bước với bốn hàng, tức 1 200 ô. 480 / 1 200 = 40 %. Bỏ
+      riêng câu 300 token đi thì ba câu còn lại đạt 180 / 300 = 60 %: một câu dài kéo cả nhóm xuống.
+
+  - id: iteration-trace
+    type: code_output
+    prompt: >-
+      Bộ lập lịch dưới đây có hai chỗ. Mỗi phần tử là tên request và số token nó sẽ sinh. Mỗi dòng in ra là các request
+      chạy trong một bước. Chương trình in ra gì?
+    code: |
+      from collections import deque
+
+      waiting = deque([("A", 3), ("B", 1), ("C", 4), ("D", 2)])
+      running = []
+      while waiting or running:
+          while waiting and len(running) < 2:
+              running.append(waiting.popleft())
+          print("".join(name for name, _ in running))
+          running = [(name, left - 1) for name, left in running if left > 1]
+    answers:
+      - |
+        AB
+        AC
+        AC
+        CD
+        CD
+    explanation: >-
+      B xong sau bước 1 nên C vào ở bước 2; A xong sau bước 3 nên D vào ở bước 4. Tổng cộng 10 token trong 5 bước, không
+      ô nào trống. Batch cố định cần 3 bước cho nhóm A, B rồi 4 bước cho nhóm C, D, tức 7 bước.
+
+  - id: selective-batching
+    type: matching
+    prompt: Nối mỗi phần của mô hình với điều nó cần biết khi token của nhiều chuỗi được xếp thành một hàng dài.
+    pairs:
+      - left: "Lớp tuyến tính và MLP"
+        right: "Không cần gì ngoài vector của từng token"
+      - left: "RoPE"
+        right: "Vị trí của token trong chuỗi của chính nó"
+      - left: "Attention"
+        right: "Mốc ranh giới chuỗi và nơi chứa cache của từng chuỗi"
+      - left: "Phép nhân ra logit"
+        right: "Chỉ số token mới cuối cùng của mỗi chuỗi"
+    explanation: >-
+      Lớp tuyến tính áp cùng một ma trận lên mọi token, nên gom tùy ý được. RoPE dùng nhầm vị trí trong hàng dài thay
+      cho vị trí trong chuỗi sẽ cho kết quả sai mà không báo lỗi. Logit chỉ cần ở token cuối của mỗi chuỗi, vì với
+      các token đứng trước, token kế tiếp đã có sẵn trong prompt.
+
+  - id: ttft-static
+    type: numeric
+    prompt: >-
+      Engine dùng batch cố định. Một nhóm vừa bắt đầu: prefill của nó mất 0,05 s và cho token đầu tiên, câu trả lời dài
+      nhất có 801 token, mỗi bước decode mất 15 ms. Request của bạn đến 2 s sau khi nhóm bắt đầu và được vào nhóm kế
+      tiếp, có prefill cũng mất 0,05 s. TTFT của bạn là bao nhiêu giây?
+    answer: 10.1
+    tolerance_pct: 1
+    unit: s
+    explanation: >-
+      Nhóm đang chạy cần 0,05 + 800 · 0,015 = 12,05 s. Bạn đến ở giây thứ 2 nên chờ 10,05 s, cộng 0,05 s prefill của
+      nhóm mình là 10,1 s. Với batch liên tục và còn chỗ, bạn chờ nhiều nhất 15 ms cho bước đang chạy, rồi tới bước có
+      prefill của mình: dưới 0,1 s.
+
+  - id: when-static-is-fine
+    type: multi
+    prompt: Với tải nào thì batch cố định gần như không lãng phí chỗ so với batch liên tục?
+    options:
+      - "Tính embedding cho 10 triệu đoạn văn, đã xếp các đoạn dài gần nhau vào một nhóm"
+      - "Phân loại bình luận bằng đúng một token nhãn, prompt dài gần bằng nhau"
+      - "Chạy ngoại tuyến 50 000 bài toán với suy luận từng bước, đã sắp theo độ dài đề bài"
+      - "Chatbot có mọi câu trả lời bị giới hạn ở tối đa 2 000 token"
+      - "Benchmark có mọi prompt dài bằng nhau, ép mọi câu trả lời dài đúng 256 token, các request đến cùng lúc"
+    answer: [0, 1, 4]
+    explanation: >-
+      Ba tải này có mọi hàng xong cùng lúc, nên E[T] bằng E[max T]. Sắp theo độ dài đề không làm độ dài lời giải bằng
+      nhau. Giới hạn 2 000 token chỉ chặn câu dài nhất; câu trả lời vẫn tản từ vài chục tới 2 000 token. Tải cuối là
+      lý do một benchmark như vậy không cho thấy lợi ích của batch liên tục.

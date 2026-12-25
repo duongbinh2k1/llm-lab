@@ -1,0 +1,115 @@
+questions:
+  - id: counter-lift
+    type: single
+    prompt: >-
+      Một bản cài đặt VTC quên bước nâng bộ đếm. Tenant A đã chạy đều suốt đêm, tenant B lần đầu gửi một loạt lớn vào
+      buổi sáng. Điều gì xảy ra?
+    options:
+      - "A và B được chia đều ngay, vì bộ đếm chỉ so trong cùng một bước"
+      - "B phải chờ rất lâu, vì tenant mới luôn đứng sau tenant cũ"
+      - "A bị gạt sang một bên cho tới khi B dùng nhiều bằng cả đêm của A"
+      - "Cả hai vẫn được phục vụ đúng, chỉ có thông lượng chung giảm"
+    answer: 2
+    explanation: >-
+      Bộ đếm của B bằng 0, của A rất lớn, nên B thắng mọi lần chọn cho tới khi đuổi kịp. A bị phạt vì đã dùng máy lúc
+      không ai cần. Nâng bộ đếm của B lên mức nhỏ nhất trong hàng đợi làm hai bên chia đều từ lúc B tới.
+
+  - id: vtc-trace
+    type: code_output
+    prompt: >-
+      Mỗi phần tử là số token prompt và số token câu trả lời của một request. Một request chạy xong mới tới request kế
+      tiếp; w_in = 1, w_out = 2. Chương trình in ra gì?
+    code: |
+      queues = {"a": [(100, 50), (100, 50)], "b": [(100, 10), (100, 10), (100, 10)]}
+      counters = {"a": 0, "b": 0}
+      order = []
+      while queues:
+          tenant = min(queues, key=lambda name: (counters[name], name))
+          prompt, output = queues[tenant].pop(0)
+          counters[tenant] += prompt + 2 * output
+          order.append(tenant)
+          if not queues[tenant]:
+              del queues[tenant]
+      print("".join(order), counters)
+    answers:
+      - |
+        abbab {'a': 400, 'b': 360}
+    explanation: >-
+      Hòa ở 0 thì a đi trước và lên 200. b chạy hai lần, tới 120 rồi 240. Bây giờ a nhỏ hơn (200) nên chạy lần nữa, lên
+      400, rồi b chạy nốt. b được ba request trong khi a được hai, vì request của b rẻ hơn: luật chia dịch vụ, không
+      chia số request.
+
+  - id: service-bound
+    type: numeric
+    prompt: >-
+      Engine giữ chỗ tối đa 32 768 token cho các request đang chạy, không thu hồi, w_in = 1, w_out = 2. Hai tenant cùng
+      luôn có request chờ suốt một giờ. Theo chứng minh của bài, dịch vụ hai bên nhận trong giờ đó chênh nhau nhiều
+      nhất bao nhiêu đơn vị?
+    answer: 131072
+    tolerance_pct: 1
+    unit: đơn vị dịch vụ
+    explanation: >-
+      U = 2 · 32 768 = 65 536 chặn chênh lệch hai bộ đếm ở mọi lúc. Dịch vụ trong một quãng là hiệu của bộ đếm ở hai
+      đầu, nên chênh lệch không quá 2U = 131 072. Một giờ hay một ngày cũng vậy: độ dài quãng không có trong cận.
+
+  - id: priority-vllm
+    type: single
+    prompt: >-
+      Bạn bật policy priority trong vLLM 0.35.0. Mọi chỗ chạy đã kín bởi request thường, bộ nhớ vẫn đủ cho chúng. Một
+      request có độ ưu tiên cao nhất vừa đến. Điều gì xảy ra với nó?
+    options:
+      - "Nó thay ngay chuỗi có độ ưu tiên thấp nhất, chuỗi ấy về hàng đợi"
+      - "Nó đứng đầu hàng đợi và chờ tới khi một chuỗi đang chạy rời đi"
+      - "Nó xếp sau những request thường đã đến trước nó trong hàng đợi"
+      - "Nó được chạy riêng một bước rồi trả chỗ lại cho các chuỗi khác"
+    answer: 1
+    explanation: >-
+      Độ ưu tiên quyết định thứ tự trong hàng đợi và chọn nạn nhân khi một chuỗi đang chạy thiếu khối. Request mới đến
+      không gây thu hồi. Muốn nó vào nhanh, phải chừa chỗ từ trước.
+
+  - id: edf-overload
+    type: multi
+    prompt: >-
+      Hệ thống nhận tải cao gấp rưỡi sức máy trong mười phút, mỗi request có hạn chót cho token đầu tiên. Những câu nào
+      đúng?
+    options:
+      - "EDF không bỏ request có thể dành phần lớn thời gian cho những request đã trễ"
+      - "EDF vẫn giữ được nhiều hạn nhất có thể, vì nó đã được chứng minh là tối ưu"
+      - "Bỏ request chắc chắn trễ có thể giúp nhiều request khác kịp hạn"
+      - "Request bị bỏ sớm phải tính là thất bại khi báo tỉ lệ đạt SLO"
+      - "Bỏ request chỉ có ích khi đi kèm EDF, với FCFS thì không"
+    answer: [0, 2, 3]
+    explanation: >-
+      Định lý chỉ nói về trường hợp có một thứ tự giữ được mọi hạn; khi quá tải thì không có thứ tự nào như vậy. Trong
+      bảng của bài, chỉ thêm việc bỏ đã đưa FCFS từ 19 % lên 79 % ở 20 request/s. Không đếm request bị bỏ thì một hệ
+      thống từ chối gần hết khách vẫn báo được 100 %.
+
+  - id: route-cost
+    type: numeric
+    prompt: >-
+      Prompt dài 5 000 token. Máy A có 4 200 token đầu trong cache và đang có 3 500 token chờ tính. Máy B có 1 000
+      token đầu và 600 token chờ. Máy C không có gì trong cache và 0 token chờ. Chi phí nhỏ nhất theo công thức của
+      bài là bao nhiêu token?
+    answer: 4300
+    tolerance_pct: 1
+    unit: token
+    explanation: >-
+      A: 3 500 + 800 = 4 300. B: 600 + 4 000 = 4 600. C: 0 + 5 000 = 5 000. Chọn A dù nó có hàng đợi dài nhất. Nếu hàng
+      đợi của A dài thêm hơn 300 token thì B thắng.
+
+  - id: policy-goal
+    type: matching
+    prompt: Nối mỗi than phiền với luật nhắm đúng vào nó.
+    pairs:
+      - left: "Một khách chạy việc hàng loạt làm mọi khách khác chờ nửa phút"
+        right: "Virtual Token Counter"
+      - left: "Bộ nhớ còn 40 % trống mà câu hỏi ngắn vẫn đứng sau một tài liệu rất dài"
+        right: "Cho vượt người đứng đầu, có hạn kiên nhẫn"
+      - left: "Lúc cao điểm máy bận suốt nhưng gần như không ai nhận token đầu đúng hẹn"
+        right: "Bỏ request chắc chắn trễ"
+      - left: "Bốn máy cùng prefill đi prefill lại một system prompt"
+        right: "Chọn máy theo tải cộng phần chưa có trong cache"
+    explanation: >-
+      Mỗi luật tối ưu một thứ: chia dịch vụ giữa các khách, dùng chỗ trống, số hạn chót giữ được, công việc không lặp
+      lại. Áp nhầm luật thì không chữa được gì: VTC không giúp khi chỉ có một khách, và chọn máy giỏi tới đâu cũng
+      không cứu được một hệ thống nhận gấp rưỡi sức mình.

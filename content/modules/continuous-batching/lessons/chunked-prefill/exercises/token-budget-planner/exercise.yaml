@@ -1,0 +1,38 @@
+id: token-budget-planner
+title: Lập kế hoạch theo ngân sách token
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `chunking.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass, `simulate`, `main`. Docstring của mỗi hàm
+  là đặc tả đầy đủ. Mọi trạng thái là dataclass bất biến: hãy tạo giá trị mới bằng `dataclasses.replace`, đừng sửa đầu
+  vào.
+
+  `Progress` ghi một request đã đi tới đâu: `prefilled` token prompt đã ở trong cache, `generated` token đã sinh.
+  `prompt_left` là phần prompt còn lại; bằng 0 nghĩa là request đang decode.
+
+  - `plan_step(state, token_budget, max_running)`: tiêu nhiều nhất `token_budget` token, theo thứ tự: một token cho mỗi
+    request đang decode; các prompt đã bắt đầu, theo thứ tự trong `running`; rồi request trong `waiting`, theo thứ tự,
+    chừng nào tổng số request đang chạy (tính cả những request vừa được bắt đầu trong kế hoạch này) chưa tới
+    `max_running`. Mỗi prompt lấy nhiều nhất phần ngân sách còn lại. Không tạo khúc rỗng. `ValueError` khi
+    `max_running < 1` hoặc `token_budget < max_running`.
+  - `cached_tokens_read(state, plan)`: tổng `cached_tokens` của các request đang chạy có mặt trong kế hoạch, dù là
+    decode hay prefill tiếp. Request không được chia phần ở bước này không tính.
+  - `apply_plan(state, plan)`: trạng thái sau bước và tuple id nhận token, theo thứ tự trong `running` mới (request vừa
+    bắt đầu đứng cuối, theo thứ tự hàng đợi). Request decode nhận một token; khúc làm `prefilled` tăng, và chỉ khúc hoàn
+    tất prompt mới sinh token. Request đủ `output_tokens` token thì rời đi.
+  - `largest_budget(step_cost, decode_sequences, cached_tokens, itl_slo_s, max_budget)`: ngân sách `C` lớn nhất trong
+    `[decode_sequences, max_budget]` có `step_cost(C, cached_tokens) <= itl_slo_s`, hoặc 0 nếu cả `C = decode_sequences`
+    cũng không đạt. `step_cost` không bao giờ giảm khi thêm token, nhưng có thể phẳng hoặc nhảy bậc. Gọi nó nhiều nhất
+    khoảng `log2(max_budget) + 2` lần. `ValueError` khi không có `1 <= decode_sequences <= max_budget`.
+
+  Chạy `python chunking.py`: tám người chat và một tài liệu 6 000 token, dưới bốn ngân sách.
+files: [chunking.py]
+hints:
+  - "plan_step: gom các prompt đã bắt đầu và các request được phép bắt đầu thành một danh sách (id, phần còn lại)
+    rồi chia ngân sách bằng một vòng lặp duy nhất."
+  - "Số request mới được phép bắt đầu là max_running - len(state.running), tính cả các prompt dở dang trong running."
+  - "cached_tokens_read: request mới chưa có gì trong cache và chưa ở trong running, nên chỉ cần duyệt running."
+  - "apply_plan: đổi plan.chunks thành dict id -> số token. Nối running với các request vừa bắt đầu dưới dạng
+    Progress(request), rồi xử lý cả hai bằng cùng một vòng lặp."
+  - "largest_budget: giữ hai mốc good (đạt) và bad (không đạt, ban đầu là max_budget + 1), dừng khi chúng cách nhau 1."

@@ -1,0 +1,52 @@
+id: preemptive-scheduler
+title: Bộ lập lịch theo khối có thu hồi
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `preemption.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass, `BlockScheduler.__init__`,
+  `BlockScheduler.release_finished`, `simulate`, `main`. Docstring của mỗi hàm là đặc tả đầy đủ.
+
+  Bộ lập lịch chỉ đếm khối: `free_blocks` là số khối trống. Giữa hai bước, `free_blocks` cộng số khối của mọi chuỗi đang
+  chạy luôn bằng `total_blocks`, và chuỗi trong hàng đợi không giữ khối nào. Trong `RunState`, `total_tokens` là prompt
+  cộng các token đã sinh, tức những gì phải có trong cache sau bước kế tiếp; `cached` là những gì đang có.
+
+  **Hai hàm nhỏ**
+  - `blocks_for(tokens, block_size)`: chia làm tròn lên, đúng với số nguyên lớn bất kỳ. `ValueError` khi `tokens < 0`
+    hoặc `block_size < 1`.
+  - `cheaper_recovery(recompute_s_per_token, copy_s_per_token)`: `"swap"` khi hai lượt chép rẻ hơn hẳn tính lại, còn lại
+    là `"recompute"` (kể cả khi bằng nhau). `ValueError` khi một chi phí âm hoặc không hữu hạn.
+
+  **Nhận request**
+  - `full_blocks(request)`: khối cho `prompt_tokens + max_tokens - 1` token.
+  - `submit(request)`: thêm vào cuối hàng đợi. `ValueError` khi `full_blocks` lớn hơn `total_blocks`, khi đó hàng đợi
+    không đổi.
+  - `blocks_to_admit(sequence)`: với `"reserve"` là `full_blocks`; với `"grow"` là số khối cho `total_tokens`.
+  - `admit_waiting()`: nhận từ đầu hàng đợi, chừng nào số chuỗi đang chạy dưới `max_running` và chuỗi đầu tiên vừa. Nếu
+    đang có chuỗi chạy, kể cả chuỗi vừa nhận trong lần gọi này, phải còn ít nhất `watermark_blocks` khối trống sau khi
+    nhận. Dừng ở chuỗi đầu tiên không vừa.
+
+  **Thu hồi**
+  - `preempt_last()`: đưa chuỗi cuối của `running` về **đầu** `waiting`, trả lại mọi khối, đặt `cached` về 0. Với
+    `"swap"`, `swapped` nhớ số token đã có trong cache.
+  - `grow_running()`: cấp khối cho từng chuỗi, cũ nhất trước; khi thiếu thì gọi `preempt_last` cho tới khi đủ hoặc chính
+    chuỗi đó bị thu hồi. Trả về danh sách (id, số token đã có trong cache) theo thứ tự thu hồi.
+
+  **Một bước**
+  - `step()`: `grow_running`, rồi `admit_waiting`, rồi mọi chuỗi đang chạy đưa phần còn thiếu `total_tokens - cached`
+    qua trọng số và nhận một token. Chuỗi swap quay lại lấy `cached = swapped` trước, nên chỉ thiếu một token.
+    `swapped_tokens` đếm cả lượt ra lẫn lượt về; `dropped_tokens` là phần cache vứt đi khi tính lại.
+  - Chỉ `step` và `release_finished` được dùng `output_tokens`: các luật không được biết trước độ dài câu trả lời.
+
+  Chạy `python preemption.py`: sáu request trên 30 khối, ba luật nhận cạnh nhau.
+files: [preemption.py]
+hints:
+  - "blocks_for: -(-tokens // block_size) là phép chia làm tròn lên bằng số nguyên. math.ceil(tokens / block_size)
+    sai với số lớn vì đi qua số thực."
+  - "admit_waiting: điều kiện watermark phụ thuộc self.running có rỗng không, và self.running dài ra ngay trong vòng
+    lặp. Tính lại điều kiện ở mỗi vòng."
+  - "grow_running: dùng while với một chỉ số, vì danh sách ngắn lại từ cuối trong lúc duyệt. Khi thu hồi xong, đừng
+    tăng chỉ số: thử lại chính chuỗi đó. Nếu nó tự bị thu hồi, chỉ số đã bằng độ dài và vòng lặp dừng."
+  - "Đọc cached của nạn nhân trước khi gọi preempt_last, vì hàm đó đặt nó về 0."
+  - "step: tính weight_tokens và cached_tokens cho cả danh sách trước, rồi mới cập nhật cached và generated.
+    total_tokens thay đổi ngay khi generated tăng."

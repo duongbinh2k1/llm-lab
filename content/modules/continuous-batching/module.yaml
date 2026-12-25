@@ -1,0 +1,18 @@
+id: continuous-batching
+title: "Continuous batching và lập lịch"
+summary: "Ai chạy ở bước này, và ai phải chờ. Bài 1: batch cố định bỏ trống bao nhiêu chỗ, và batch xếp lại ở mỗi bước. Bài 2: nhận request khi chưa biết câu trả lời dài bao nhiêu, thu hồi khi hết khối, tính lại hay swap. Bài 3: cắt prefill thành khúc dưới một ngân sách token, chọn ngân sách từ mục tiêu ITL và thử lại nó với số đo. Bài 4: công bằng giữa các khách, hạn chót khi quá tải, và chọn máy theo tiền tố. Mỗi luật được mô phỏng cạnh luật nó thay thế, rồi đối chiếu với vLLM 0.35.0."
+section: scheduling-batching
+tag: CORE
+estimated_hours: 7
+prerequisites: [complexity-data-structures, attention-kv-cache, mini-gpt, perf-modeling, inference-loop, paged-kv-cache]
+lessons: [static-vs-continuous, schedulers-and-preemption, chunked-prefill, fairness-and-slo-scheduling]
+milestones:
+  - Viết hai bộ mô phỏng batch cố định và batch liên tục, và xếp token của prompt mới cạnh các chuỗi đang decode mà
+    không đệm.
+  - Viết bộ lập lịch đếm khối KV, nhận theo hai luật, thu hồi chuỗi vào sau cùng, bảo toàn số khối và để request cũ
+    nhất luôn tiến lên.
+  - Lập kế hoạch từng bước theo ngân sách token với decode đi trước, và tìm ngân sách lớn nhất giữ được một mục tiêu
+    ITL.
+  - Viết Virtual Token Counter và kiểm tra rằng dịch vụ hai tenant luôn có việc chờ chênh nhau không quá cận đã
+    chứng minh.
+  - Viết EDF có bỏ request vô vọng, luật cho vượt người đứng đầu có hạn kiên nhẫn, và luật chọn máy theo tiền tố.

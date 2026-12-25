@@ -408,10 +408,12 @@ phases:
         project: Bộ quản lý khối có copy-on-write và attention đọc qua bảng khối; prefix cache theo chuỗi hash; KV cache nhiều tầng chọn giữa nạp lại và tính lại.
         module: paged-kv-cache
       - id: scheduling-batching
-        title: "19. Scheduling & Batching"
+        title: "19.1 Continuous batching và lập lịch"
         tag: CORE
-        summary: Continuous batching và lập lịch request, công bằng và SLO.
-        topics: [continuous batching, scheduling, preemption, fairness, SLO]
+        summary: Ai chạy ở bước này và ai phải chờ — batch cố định so với batch xếp lại ở mỗi bước; nhận request khi chưa biết độ dài câu trả lời, thu hồi, tính lại hay swap; cắt prefill thành khúc dưới một ngân sách token; công bằng giữa các khách, hạn chót khi quá tải và chọn máy theo tiền tố.
+        topics: [static batching, continuous batching, admission, preemption, recompute, swap, chunked prefill, token budget, fairness, virtual token counter, earliest deadline first, SLO, head-of-line blocking, prefix-aware routing]
+        project: Bộ mô phỏng batch cố định và batch liên tục; bộ lập lịch đếm khối KV có thu hồi; bộ lập kế hoạch theo ngân sách token; bộ lập lịch công bằng với VTC, EDF và luật chọn máy.
+        module: continuous-batching
       - id: inference-optimizations
         title: "20. Inference Optimizations"
         tag: CORE
