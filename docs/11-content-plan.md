@@ -67,22 +67,22 @@ Ví dụ kiểm chứng (cấu hình kiểu Llama-3-8B: 32 layer, 8 KV head, hea
 Widget: `attention-matrix`, `kv-cache-calculator`, `cache-growth`.
 Milestone: tự viết lại attention không nhìn code; tính đúng KV cache của một model thật ở nhiều độ dài ngữ cảnh.
 
-### Module 3: `perf-modeling` (section "14. Performance Modeling & Profiling", ~10 giờ)
+### Module 3: `perf-modeling` (section "14. Mô hình hiệu năng và profiling", ~8 giờ; đã xong)
 
 Câu hỏi trung tâm: *vì sao decode bị chặn bởi băng thông bộ nhớ, và ta ước lượng được tốc độ trước khi đo thế nào?*
 
 | Bài | Nội dung | Loại câu hỏi dự kiến | Bài tập |
 |---|---|---|---|
-| `memory-hierarchy-and-matmul` | Cache, locality, duyệt theo hàng/cột, blocking, SIMD, đa luồng (C++) | `single`, `numeric` (số lần chạm bộ nhớ), `code_output` | `benchmark` (C++): matmul chia khối nhanh hơn bản ngây thơ ≥ ngưỡng, **kết quả đúng** |
+| `memory-hierarchy-and-matmul` | Số lần trượt cache của từng thứ tự vòng lặp, chia khối, đóng gói và micro-kernel, cận dưới số lần chuyển (C++, một luồng) | `single`, `numeric` (số lần chạm bộ nhớ), `code_output` | `benchmark` (C++): matmul có đóng gói và micro-kernel nhanh hơn bản chỉ chia khối ≥ 1,5 lần, **kết quả đúng** |
 | `arithmetic-intensity-roofline` | FLOP/byte, đỉnh tính toán, băng thông, roofline | `numeric` (cường độ số học), `ordering`, `matching` | `implement`: hàm phân loại phép toán là compute-bound hay memory-bound theo thông số phần cứng |
-| `llm-decode-back-of-envelope` | FLOPs/token ≈ 2·N, vì sao decode memory-bound, TPOT lý thuyết = byte đọc mỗi bước / băng thông, tác động của batch | **nhiều `numeric`**, `single`, `multi` | `implement`: công cụ ước lượng TTFT/TPOT/số request đồng thời từ thông số model + GPU; `benchmark`: đo thật và so với ước lượng |
+| `llm-decode-back-of-envelope` | FLOPs/token ≈ 2·N, vì sao decode memory-bound, TPOT lý thuyết = byte đọc mỗi bước / băng thông, tác động của batch | **nhiều `numeric`**, `single`, `multi` | `implement`: công cụ ước lượng TTFT/TPOT/số request đồng thời từ thông số model + GPU; số đo thật nằm trong lý thuyết và ở mục 17.1 |
 | `profiling-in-practice` | PyTorch Profiler, Nsight Systems/Compute (kiểm tra trên WSL2 trước, xem docs/07), `perf`; đọc timeline, tìm thời gian GPU rảnh, khớp số đo với ước lượng roofline | `ordering`, `single`, `matching` | `implement`: từ một trace đã ghi, tính thời gian GPU rảnh và kernel chiếm nhiều thời gian nhất |
 
 Ví dụ kiểm chứng (số làm tròn, mang tính minh họa): model 8 tỉ tham số bf16 ≈ 16 GB trọng số; GPU băng thông 1 TB/s ⇒ mỗi bước decode batch 1 đọc ~16 GB ⇒ **~16 ms/token (~62 token/s)** là cận trên lý thuyết. Tăng batch thì tải trọng số được chia cho nhiều request nên tốc độ tổng tăng gần tuyến tính cho tới khi chạm giới hạn tính toán.
 
-Widget: `roofline`, `matmul-tiling`.
+Không có widget: bảng số đo thay cho `roofline` và `matmul-tiling` dự kiến ban đầu.
 Milestone: ước lượng TTFT/TPOT trên GPU của bạn rồi so với số đo thật và giải thích chênh lệch.
-Điều kiện tiên quyết: C++ cơ bản (mục 1.7); bài đầu của module có phần ôn nhanh.
+Điều kiện tiên quyết: xem `module.yaml`; phần C++ cần mục 1.3 và 1.4.
 
 ## Phân loại câu hỏi và bài tập theo mục đích
 
@@ -147,19 +147,19 @@ Bảng có thêm các bài ngoài lộ trình gốc (ADR-018): 8.9–8.11, mục
 | 10.3 | `agents-tools` | (đã xong) tool-calling, agent-loops | python |
 | 11.1 | `data-engineering` | (đã xong) formats-parquet-arrow, data-pipelines | python |
 | 12.1 | `mlops` | (đã xong) experiment-tracking, model-registry-and-deployment | python |
-| 13.1 | `computer-architecture` | cpu-pipeline-and-virtual-memory (pipeline, out-of-order, dự đoán nhánh, bộ nhớ ảo, page table, TLB, page fault, huge page; cache và memory order đã có ở mục 1.1, 1.4), host-memory-and-pcie (NUMA, pinned memory, DMA, PCIe, chép host ↔ device) | python, cpp |
-| 13.2 | `gpu-architecture` | sms-warps-threads, memory-hierarchy, tensor-cores (đỉnh FLOP/s từ số core và xung nhịp; cách đọc đỉnh BF16 dày đặc trên datasheet đã có ở mục 9.1, bài 2), gpu-memory-allocator (caching allocator của PyTorch, phân mảnh, OOM khi vẫn còn VRAM trống) | python |
-| 14 | `perf-modeling` | (xem Module 3 ở trên, thêm bài profiling-in-practice; bài arithmetic-intensity-roofline giải thích vì sao MFU không gần 100 %, định nghĩa MFU và HFU đã có ở mục 9.1, bài 2) | python, cpp |
+| 13.1 | `computer-architecture` | (đã xong) cpu-pipeline-and-virtual-memory (pipeline, out-of-order, dự đoán nhánh, bộ nhớ ảo, page table, TLB, page fault, huge page; cache và memory order đã có ở mục 1.1, 1.4), host-memory-and-pcie (NUMA, pinned memory, DMA, PCIe, chép host ↔ device) | python, cpp |
+| 13.2 | `gpu-architecture` | (đã xong) sms-warps-threads, memory-hierarchy, tensor-cores (đỉnh FLOP/s từ số core và xung nhịp; cách đọc đỉnh BF16 dày đặc trên datasheet đã có ở mục 9.1, bài 2), gpu-memory-allocator (caching allocator của PyTorch, phân mảnh, OOM khi vẫn còn VRAM trống) | python |
+| 14 | `perf-modeling` | (đã xong) (xem Module 3 ở trên, thêm bài profiling-in-practice; bài arithmetic-intensity-roofline giải thích vì sao MFU không gần 100 %, định nghĩa MFU và HFU đã có ở mục 9.1, bài 2) | python, cpp |
 | 15.1 | `cuda-basics` | kernels-and-indexing, memory-and-transfers | cpp (CUDA) |
 | 15.2 | `cuda-optimization` | coalescing-and-shared-memory, reductions, tiled-matmul | cpp (CUDA) |
 | 16.1 | `triton-kernels` | triton-programming-model, fused-softmax, triton-matmul | python |
-| 17.1 | `inference-loop` | prefill-decode-loop (vòng sinh có KV cache và batch đệm bên trái đã có ở mục 8.7, bài 1: ở đây là thời gian của nó, prefill bị giới hạn bởi compute và decode bởi băng thông bộ nhớ), latency-metrics | python |
-| 18.1 | `paged-kv-cache` | paged-attention, prefix-caching (gồm $G$ phản hồi chung một prompt của GRPO, mục 9.3, bài 3, và lịch sử gửi lại ở mỗi lượt của agent, mục 10.3, bài 2), kv-offload-and-tiering (GPU → RAM → SSD, chính sách đuổi, khi nào nạp lại rẻ hơn tính lại) | python |
-| 19.1 | `continuous-batching` | static-vs-continuous, schedulers-and-preemption (gồm tính lại hay swap khi preempt), chunked-prefill, fairness-and-slo-scheduling (công bằng giữa tenant, độ ưu tiên, SLO, head-of-line blocking, routing theo prefix cache) | python |
-| 20.1 | `inference-optimizations` | speculative-decoding, cuda-graphs-and-fusion | python |
-| 21.1 | `quantization` | int8-int4-basics (activation có chiều ngoại lai và LLM.int8(); FP8 và scale ở mục 2.6, bài 1, codebook k-means ở mục 4.4, bài 1, NF4, khối 64 và double quantization ở mục 9.2, bài 2: chỉ nhắc lại), gptq-awq (dữ liệu hiệu chỉnh, giảm sai số của đầu ra chứ không chỉ của trọng số), kv-cache-quantization | python |
-| 22.1 | `advanced-serving` | interconnects-and-kv-transfer (NVLink, NVSwitch, InfiniBand và RDMA, topology, thời gian chuyển KV; nền của collectives ở mục 23.1; gửi trọng số mới từ bộ huấn luyện RL sang engine), disaggregated-prefill-decode, multi-lora-serving (chọn adapter theo request, nhiều adapter trong một batch; công thức LoRA, gộp và sai số làm tròn đã có ở mục 9.2, bài 2: chỉ nhắc lại), structured-output (phía serving: grammar engine, chi phí mask trong batch; thuật toán mask ở mục 8.8, bài 2, ràng buộc bảo đảm gì cho lời gọi công cụ ở mục 10.3, bài 1: chỉ nhắc lại) | python |
-| 23.1 | `parallelism` | collectives, data-tensor-pipeline (gồm chia trạng thái huấn luyện bằng ZeRO và FSDP; 16 byte mỗi tham số đã có ở mục 9.1, bài 2: chỉ nhắc lại), expert-parallelism (all-to-all dispatch và combine, chồng giao tiếp lên tính toán, giới hạn số node mỗi token, cân bằng tải giữa các GPU; lớp MoE, routing, capacity và chi phí tham số/byte đã có ở mục 8.10: chỉ nhắc lại) | python |
+| 17.1 | `inference-loop` | (đã xong) prefill-decode-loop (vòng sinh có KV cache và batch đệm bên trái đã có ở mục 8.7, bài 1: ở đây là thời gian của nó, prefill bị giới hạn bởi compute và decode bởi băng thông bộ nhớ), latency-metrics | python |
+| 18.1 | `paged-kv-cache` | (đã xong) paged-attention, prefix-caching (gồm $G$ phản hồi chung một prompt của GRPO, mục 9.3, bài 3, và lịch sử gửi lại ở mỗi lượt của agent, mục 10.3, bài 2), kv-offload-and-tiering (GPU → RAM → SSD, chính sách đuổi, khi nào nạp lại rẻ hơn tính lại) | python |
+| 19.1 | `continuous-batching` | (đã xong) static-vs-continuous, schedulers-and-preemption (gồm tính lại hay swap khi preempt), chunked-prefill, fairness-and-slo-scheduling (công bằng giữa tenant, độ ưu tiên, SLO, head-of-line blocking, routing theo prefix cache) | python |
+| 20.1 | `inference-optimizations` | (đã xong) speculative-decoding, cuda-graphs-and-fusion | python |
+| 21.1 | `quantization` | (đã xong) int8-int4-basics (activation có chiều ngoại lai và LLM.int8(); FP8 và scale ở mục 2.6, bài 1, codebook k-means ở mục 4.4, bài 1, NF4, khối 64 và double quantization ở mục 9.2, bài 2: chỉ nhắc lại), gptq-awq (dữ liệu hiệu chỉnh, giảm sai số của đầu ra chứ không chỉ của trọng số), kv-cache-quantization | python |
+| 22.1 | `advanced-serving` | (đã xong) interconnects-and-kv-transfer (NVLink, NVSwitch, InfiniBand và RDMA, topology, thời gian chuyển KV; nền của collectives ở mục 23.1; gửi trọng số mới từ bộ huấn luyện RL sang engine), disaggregated-prefill-decode, multi-lora-serving (chọn adapter theo request, nhiều adapter trong một batch; công thức LoRA, gộp và sai số làm tròn đã có ở mục 9.2, bài 2: chỉ nhắc lại), structured-output (phía serving: grammar engine, chi phí mask trong batch; thuật toán mask ở mục 8.8, bài 2, ràng buộc bảo đảm gì cho lời gọi công cụ ở mục 10.3, bài 1: chỉ nhắc lại) | python |
+| 23.1 | `parallelism` | (đã xong) collectives, data-tensor-pipeline (gồm chia trạng thái huấn luyện bằng ZeRO và FSDP; 16 byte mỗi tham số đã có ở mục 9.1, bài 2: chỉ nhắc lại), expert-parallelism (all-to-all dispatch và combine, chồng giao tiếp lên tính toán, giới hạn số node mỗi token, cân bằng tải giữa các GPU; lớp MoE, routing, capacity và chi phí tham số/byte đã có ở mục 8.10: chỉ nhắc lại) | python |
 | 24.1 | `alternative-hardware` (OPTIONAL) | tpu-and-accelerators | python |
 | 25.1 | `mini-engine` | engine-architecture, building-the-engine | python |
 | 26.1 | `distributed-systems` | consistency-and-consensus (nhiều máy cùng ghi một con trỏ: khóa có hạn, fencing; hứa ở mục 11.1, bài 2; so sánh rồi thay trong một registry đã có ở mục 12.1, bài 2: chỉ nhắc lại), load-balancing-and-routing | python |
