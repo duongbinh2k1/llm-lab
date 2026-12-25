@@ -1,0 +1,113 @@
+questions:
+  - id: flat-batch
+    type: code_output
+    prompt: >-
+      Mỗi phần tử của work là (tổng số token đã biết, số token đã tính, số token tính ở bước này). Chương trình in ra
+      gì?
+    code: |
+      work = [(6, 5, 1), (8, 0, 3), (4, 2, 2)]
+      positions, rows = [], []
+      for known, computed, count in work:
+          positions += range(computed, computed + count)
+          if computed + count == known:
+              rows.append(len(positions) - 1)
+      print(positions)
+      print(rows)
+    answers:
+      - |
+        [5, 0, 1, 2, 2, 3]
+        [0, 5]
+    explanation: >-
+      Vị trí tính trong từng request, nên mỗi request bắt đầu lại từ số token đã tính của nó. Request thứ hai còn 5
+      token prompt chưa tính nên không cần logit. Request thứ ba xong prompt, và token cuối của nó ở chỗ thứ 5 của hàng.
+
+  - id: slot-of-a-token
+    type: numeric
+    prompt: >-
+      Khối dài 64 token. Bảng khối của một request là [7, 3, 12]. Token ở vị trí 130 nằm ở ô số mấy của pool, nếu ô đầu
+      tiên của pool là ô 0?
+    answer: 770
+    tolerance_pct: 0
+    explanation: >-
+      130 = 2 · 64 + 2, nên token thuộc khối thứ ba trong bảng, tức khối 12, và là ô thứ ba của khối đó: 12 · 64 + 2 =
+      770. Số 130 chỉ dùng để tìm ô và để xoay RoPE; ô 770 không có ý nghĩa gì với mô hình.
+
+  - id: induction-hypothesis
+    type: single
+    prompt: >-
+      Một request bị thu hồi khi đã tính 40 token, rồi được cấp khối mới. Runner quên đặt lại số token đã tính của bản
+      sao về 0, và chỉ tính các token từ vị trí 40. Ngay lúc đó, câu nào mô tả đúng chỗ chứng minh gãy?
+    options:
+      - "Key và value ở các ô của vị trí 0 tới 39 không còn là của request này"
+      - "Dãy token của request không còn là phần đầu của câu trả lời khi chạy một mình"
+      - "Các bảng khối không còn rời nhau, nên hai request ghi đè lên cùng một ô"
+      - "Cách chọn token không còn là hàm của logit, tham số lấy mẫu và vị trí"
+    answer: 0
+    explanation: >-
+      Bản sao không còn khớp với lõi: nó nói đã tính 40 token, trong khi bảng khối mới trỏ tới những ô chưa ai ghi cho
+      request này. Runner sẽ đọc 40 ô ấy như thể (b) đúng cho chúng. Dãy token lúc đó vẫn đúng; nó chỉ có thể sai từ
+      token sinh ra tiếp theo. Các bảng vẫn rời nhau và cách chọn token không đổi.
+
+  - id: seed-rule
+    type: single
+    prompt: >-
+      Mỗi request có một bộ sinh số riêng, tạo từ seed khi runner nhận tin Started, và mỗi token sinh ra rút một số. Khi
+      nào câu trả lời khác với lần chạy một mình?
+    options:
+      - "Khi request bị thu hồi rồi chạy lại, vì bộ sinh số bắt đầu lại từ số đầu tiên"
+      - "Khi có thêm request vào batch, vì các request rút số theo thứ tự trong batch"
+      - "Khi prompt bị cắt thành nhiều khúc, vì mỗi khúc rút một số trước khi có token"
+      - "Khi hai request có cùng seed, vì chúng cùng rút số từ một bộ sinh số dùng chung"
+    answer: 0
+    explanation: >-
+      Thu hồi làm runner quên request, và tin Started tạo lại bộ sinh số từ đầu: token thứ 20 nhận số ngẫu nhiên đáng lẽ
+      của token đầu tiên. Bộ sinh số là riêng nên request khác không ảnh hưởng, và khúc ở giữa prompt không rút số nào.
+      Tính số từ (seed, vị trí) thì không có trạng thái nào để mất.
+
+  - id: bug-to-load
+    type: matching
+    prompt: >-
+      Nối mỗi lỗi với tải nhỏ nhất đủ làm nó lộ ra khi so với từng request chạy một mình.
+    pairs:
+      - left: "Vị trí của token decode bị đánh lại từ 0"
+        right: "Một request, greedy, pool rộng"
+      - left: "Sinh token sau một khúc ở giữa prompt"
+        right: "Một request có prompt dài hơn ngân sách token"
+      - left: "Bỏ mất các token đã sinh khi thu hồi"
+        right: "Nhiều request, greedy, pool không đủ khối cho tất cả"
+      - left: "Mọi request rút số từ một bộ sinh số chung"
+        right: "Nhiều request, nhiệt độ lớn hơn 0, pool rộng"
+    explanation: >-
+      Token decode đầu tiên đã có vị trí khác 0, nên lỗi vị trí lộ ngay. Khúc chỉ xuất hiện khi prompt vượt ngân sách.
+      Thu hồi chỉ xảy ra khi thiếu khối. Greedy không dùng số ngẫu nhiên nên không bao giờ thấy lỗi cuối.
+
+  - id: what-breaks-equality
+    type: multi
+    prompt: >-
+      Một engine viết đúng, chạy ở BF16 trên GPU, nhiệt độ 0. Cùng một prompt gửi hai lần cho hai câu trả lời khác nhau
+      từ token thứ 80. Những câu nào đúng?
+    options:
+      - "Batch ở hai lần có thể khác hình dạng, nên thứ tự cộng khác nhau"
+      - "Hai ứng viên đầu ở token thứ 80 nhiều khả năng có logit rất sát nhau"
+      - "Các token sau token thứ 80 khác nhau không phải là bằng chứng của thêm lỗi nào"
+      - "Đặt cùng một seed cho hai lần gọi sẽ làm hai câu trả lời giống nhau"
+      - "Trả lời khác nhau chứng tỏ engine đã đọc nhầm khối của request khác"
+    answer: [0, 1, 2]
+    explanation: >-
+      Sai số làm tròn chỉ đổi được lựa chọn khi hai logit gần bằng nhau; sau đó ngữ cảnh đã khác nên phần còn lại khác
+      theo. Seed không có tác dụng khi greedy. Đọc nhầm khối cũng cho kết quả khác, nhưng thường kèm khoảng cách logit
+      lớn; muốn phân biệt, so khoảng cách ở token đầu tiên khác nhau, hoặc chạy lại logic ở FP64.
+
+  - id: count-passes
+    type: numeric
+    prompt: >-
+      8 request tới cùng lúc, mỗi request có prompt 10 token và sinh 20 token. Engine cho cả 8 chạy cùng lúc, ngân sách
+      40 token mỗi bước, pool đủ rộng, nhận request mới bằng phần ngân sách còn dư như bài 1. Cần bao nhiêu lần chạy qua
+      trọng số để xong tất cả?
+    answer: 22
+    tolerance_pct: 0
+    unit: lần
+    explanation: >-
+      Bước đầu nhận 4 request (40 token). Bước hai: 4 token decode, còn 36, đủ 3 prompt trọn và 6 token của prompt thứ
+      8. Bước ba request thứ 8 xong prompt và sinh token đầu tiên. Nó cần thêm 19 bước, vậy tổng là 3 + 19 = 22. Từng
+      request một thì cần 8 · 20 = 160 lần.

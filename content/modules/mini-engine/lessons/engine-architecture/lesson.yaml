@@ -1,0 +1,16 @@
+id: engine-architecture
+title: Kiến trúc của một inference engine
+summary: >-
+  Vì sao engine được cắt thành bộ lập lịch, model runner và kênh ra, và điều gì phải đúng sau mỗi bước. Trạng thái của
+  một request quy về hai con số; mỗi bước là lập kế hoạch, chạy, ghi nhận; kế hoạch chỉ gửi phần thay đổi. Request bị
+  hủy khi GPU đang chạy, một bước bị lỗi, id dùng lại, bất biến viết thành hàm, kênh ra không chặn, lập kế hoạch trước
+  khi có kết quả, và hàng đợi có trần.
+estimated_minutes: 120
+objectives:
+  - Mô tả prefill, prefill theo khúc, decode và chạy lại sau thu hồi bằng cùng một luật trên hai con số.
+  - Nói mỗi mảnh trạng thái của engine thuộc về bộ phận nào, và lỗi nào xuất hiện khi nó có hai chủ.
+  - Viết giao thức giữa bộ lập lịch và model runner chỉ gửi phần thay đổi, kể cả danh sách phải quên.
+  - Xử lý đúng một request bị hủy ở bất kỳ lúc nào, kể cả khi bước chứa nó đang chạy.
+  - Viết các bất biến của engine thành một hàm, và dùng chúng để giải thích vì sao mọi request rồi cũng xong.
+  - Chọn trần cho hàng đợi, và phân biệt từ chối vĩnh viễn với từ chối tạm thời.
+exercises: [engine-core]

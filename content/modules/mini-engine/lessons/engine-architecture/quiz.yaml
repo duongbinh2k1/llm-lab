@@ -1,0 +1,121 @@
+questions:
+  - id: two-numbers
+    type: code_output
+    prompt: >-
+      Một request có prompt 7 token, mỗi bước được tính tối đa 4 token. Ngay trước bước 3 nó bị thu hồi rồi được nhận
+      lại. Chương trình in ra gì?
+    code: |
+      tokens, computed = 7, 0
+      for step in range(5):
+          if step == 3:
+              computed = 0
+          count = min(4, tokens - computed)
+          computed += count
+          if computed == tokens:
+              tokens += 1
+          print(step, count, computed, tokens)
+    answers:
+      - |
+        0 4 4 7
+        1 3 7 8
+        2 1 8 9
+        3 4 4 9
+        4 4 8 9
+    explanation: >-
+      Hai bước đầu là hai khúc của prompt; khúc thứ hai chạm token cuối nên sinh token thứ 8. Bước 2 là decode. Bị thu
+      hồi, request phải tính lại cả 9 token (7 của prompt, 2 đã sinh) và sau hai khúc vẫn còn thiếu một, nên chưa sinh
+      thêm gì. Không dòng code nào biết đó là prefill hay decode.
+
+  - id: who-owns-it
+    type: matching
+    prompt: >-
+      Nối mỗi mảnh trạng thái với bộ phận duy nhất được phép sửa nó.
+    pairs:
+      - left: "Số token đầu tiên của request đã có key và value"
+        right: "Bộ lập lịch"
+      - left: "Các id khối không thuộc về request nào"
+        right: "Bộ cấp phát khối"
+      - left: "Giá trị key và value trong từng ô của pool"
+        right: "Model runner"
+      - left: "Token đã sinh nhưng client chưa nhận"
+        right: "Kênh ra"
+    explanation: >-
+      Bộ lập lịch tăng computed khi ghi nhận, runner chỉ có một bản sao được dựng từ các kế hoạch. Khối trống chỉ do bộ
+      cấp phát khối giao và nhận lại. Runner ghi tensor nhưng không quyết định ghi vào khối nào. Token chưa đọc nằm ở
+      kênh ra, để người đọc chậm không giữ vòng lặp lại.
+
+  - id: delta-bytes
+    type: numeric
+    prompt: >-
+      Một engine decode 200 request, mỗi request đang có 3 000 token. Mỗi id hay số đếm chiếm 4 byte. Cách A gửi cho
+      runner toàn bộ token của mọi request ở mỗi bước. Cách B gửi id, một token mới và số token phải tính cho mỗi
+      request; bỏ qua các khối mới. A gửi nhiều gấp bao nhiêu lần B?
+    answer: 1000
+    tolerance_pct: 1
+    unit: lần
+    explanation: >-
+      A: 200 · 3 000 · 4 = 2,4 MB. B: 200 · 3 · 4 = 2 400 byte. Tỉ số là 3 000 / 3 = 1 000 và không phụ thuộc số
+      request. Nó tăng theo độ dài của request, nên gửi đủ trạng thái tệ nhất đúng lúc ngữ cảnh dài.
+
+  - id: step-order
+    type: ordering
+    prompt: >-
+      Một request vừa tới lượt được tính nốt token cuối cùng của prompt. Xếp các việc theo thứ tự xảy ra trong engine
+      của bài này, việc đầu tiên ở trên cùng.
+    items:
+      - "Request nhận đủ khối cho mọi token của nó"
+      - "Key và value của các token mới được ghi vào pool"
+      - "Token kế tiếp được chọn từ logit"
+      - "Token được nối vào danh sách của request và điều kiện dừng được kiểm tra"
+      - "Token cùng lý do kết thúc, nếu có, được đặt vào kênh ra"
+    explanation: >-
+      Chưa có khối thì không có ô để ghi. Attention của token cuối đọc lại key và value vừa ghi, nên logit chỉ có sau
+      khi ghi. Chưa chọn token thì không có gì để nối. Lý do kết thúc chỉ biết sau khi kiểm tra điều kiện dừng, nên
+      kênh ra là việc cuối.
+
+  - id: stale-result
+    type: single
+    prompt: >-
+      Engine cho client tự đặt id. Một client hủy request "a" lúc bước chứa nó đang chạy trên GPU, rồi gửi ngay request
+      khác cũng mang id "a". Sau đó kết quả của bước đang chạy ấy về tới, và engine tìm request theo id để ghi token.
+      Điều gì có thể xảy ra?
+    options:
+      - "Token của request cũ bị ghi vào request mới, vì phép kiểm tra còn sống tìm theo id"
+      - "Token của request cũ bị bỏ qua, vì request cũ đã bị hủy trước khi bước kết thúc"
+      - "Hai request ghi đè lên cùng một khối, vì khối của request cũ được trả ngay khi hủy"
+      - "Request mới bị từ chối là quá lớn, vì khối của request cũ chưa được trả lại cho pool"
+    answer: 0
+    explanation: >-
+      Bỏ qua kết quả của request không còn sống chỉ đúng khi id không bao giờ được dùng lại. Ở đây id "a" đang sống,
+      nhưng là một request khác. Khối không phải là vấn đề: request mới chỉ được giao khối ở lần lập kế hoạch sau. Cách
+      sửa là engine tự cấp id tăng dần, và chỉ dùng tên của client để hiển thị.
+
+  - id: find-violation
+    type: multi
+    prompt: >-
+      Pool có 6 khối (0 tới 5), mỗi khối 4 token. Sau một bước: khối trống là 5; request 3 đang chạy, có 9 token, đã
+      tính 8, giữ khối 0 và 1; request 4 đang chạy, có 6 token, đã tính 2, giữ khối 2 và 3; request 7 đang chạy, có 3
+      token, đã tính 2, giữ khối 1. Những câu nào đúng?
+    options:
+      - "Khối 1 thuộc về hai request cùng lúc"
+      - "Khối 4 đã bị mất"
+      - "Request 4 dở dang nhiều hơn một token mà không đứng cuối danh sách đang chạy"
+      - "Request 3 thiếu khối cho 8 token đã tính"
+      - "Tổng số khối trống và khối trong các bảng khác 6, nên chỉ cần đếm là thấy lỗi"
+    answer: [0, 1, 2]
+    explanation: >-
+      Bảng của request 3 và 7 cùng có khối 1, còn khối 4 không ở đâu cả. Tổng vẫn là 1 + 2 + 2 + 1 = 6, nên đếm không
+      thấy gì. Request 4 còn 4 token chưa tính trong khi request 7 đứng sau nó. Request 3 đủ khối: 8 token vừa đúng hai
+      khối, token thứ 9 sẽ cần khối mới ở lần lập kế hoạch sau.
+
+  - id: async-timeline
+    type: numeric
+    prompt: >-
+      Mỗi bước của một engine cần 4 ms CPU rồi 9 ms GPU, làm lần lượt. Chuyển sang lập kế hoạch cho bước sau trong lúc
+      GPU chạy bước này. Số bước mỗi giây tăng bao nhiêu phần trăm?
+    answer: 44.4
+    tolerance_pct: 2
+    unit: "%"
+    explanation: >-
+      Trước: 13 ms mỗi bước. Sau: max(4, 9) = 9 ms, và 13 / 9 = 1,444. Đẩy thêm việc CPU ra khỏi vòng lặp sau đó không
+      giúp gì nữa, vì GPU đã là phần dài hơn. Cái giá là một token tính thừa cho mỗi request dừng vì EOS.

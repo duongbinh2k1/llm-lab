@@ -1,0 +1,41 @@
+id: batched-engine
+title: Một engine có batch, bằng từng request chạy một mình
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `engine.py` bằng PyTorch và NumPy. Docstring của mỗi hàm là đặc tả đầy đủ. Có sẵn và đúng: các dataclass,
+  mọi `__init__`, `Engine.submit`, `Engine.take`. `core.py` (phần lõi của bài 1), `model.py` (GPT nhỏ),
+  `reference.py` (bản chạy một mình) và `run.py` chỉ để đọc.
+
+  - `token_slots(blocks, block_size, start, stop)`: ô trong pool, kiểu int64, của các vị trí `start .. stop - 1`.
+    `ValueError` nếu không có `0 <= start <= stop` hoặc bảng khối không tới vị trí `stop - 1`.
+  - `build_batch(work, block_size)`: một hàng token, vị trí, ranh giới, ô ghi, ô đọc của từng request (mọi token tới hết
+    phần mới, không hơn), và các hàng cần logit: chỉ token cuối của request được tính hết. Không sửa đầu vào.
+  - `attend(query, keys, values)`: attention nhân quả trong một request, `query` là `count` token cuối trong `n` token.
+    Head query `h` dùng head key/value `h // (n_heads // n_kv_heads)`.
+  - `choose_token(logits, sampling, position)`: nhiệt độ 0 lấy logit lớn nhất, bằng nhau thì id nhỏ nhất. Ngược lại lấy
+    `u = np.random.default_rng((seed, position)).random()` và token đầu tiên có xác suất cộng dồn lớn hơn
+    `u * cdf[-1]`, tính ở float64.
+  - `ModelRunner.execute(plan)`: quên `dropped` trước, đọc các tin, chạy mô hình đúng một lần (không lần nào khi kế
+    hoạch không có việc), trả về id -> token. Vị trí của token được chọn là số token đứng trước nó.
+  - `ModelRunner._receive`, `_forward`: cập nhật bản sao; đi qua các lớp, ghi pool rồi mới đọc. Gọi `model.logits` chỉ
+    với các hàng cần logit.
+  - `Engine.step`, `abort`, `generate`: vòng lặp; hủy rồi đóng kênh ra với `ABORT`; chạy nhiều request hơn hàng đợi
+    chứa được. Khi một request bị từ chối vĩnh viễn (`ValueError`, gồm cả `RequestTooLarge`), `generate` hủy những
+    request đã gửi, đọc nốt kênh ra của chúng, rồi để lỗi đi ra ngoài.
+
+  Lỗi do runner ném ra đi thẳng ra ngoài `step`; kế hoạch vẫn chưa được ghi nhận, nên mọi `step` sau đó báo
+  `RuntimeError`.
+
+  Chạy `python run.py`: năm request greedy trên một pool quá nhỏ, so với `reference.py`, bản chạy từng request một mình
+  mà không dùng dòng nào của bạn.
+files: [engine.py]
+hints:
+  - "token_slots: đổi bảng khối thành tensor int64 rồi lấy theo positions // block_size, nhân block_size, cộng phần dư."
+  - "build_batch: tính ô của mọi vị trí từ 0 tới computed + count một lần. Ô ghi là phần đuôi của nó, từ computed."
+  - "attend: repeat_interleave key và value theo chiều head. Hàng i của query là vị trí n - count + i; che các cột có
+    chỉ số lớn hơn vị trí đó bằng -inf trước softmax."
+  - "_forward: layer.project(x, positions) cho query, key, value; ghi vào self.keys[index, write_slots]; gọi attend cho
+    từng request theo bounds; torch.cat rồi layer.combine(x, attended). Chỉ gọi model.logits ở cuối."
+  - "generate: khi submit báo EngineBusy, chạy một bước rồi thử lại chính request đó."

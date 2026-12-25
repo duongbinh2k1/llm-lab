@@ -1,0 +1,16 @@
+id: building-the-engine
+title: Dựng một mini engine
+summary: >-
+  Lắp một mô hình PyTorch thật vào phần lõi của bài 1, với KV cache chia khối và batch liên tục. Đặc tả là một phép so
+  sánh với từng request chạy một mình. Từ kế hoạch tới một hàng token, ghi rồi đọc pool, chứng minh bằng quy nạp rằng
+  câu trả lời không đổi, số ngẫu nhiên tính từ seed và vị trí. Bảng tải nào bắt được lỗi nào, và số thực dấu phẩy động
+  cho phép đòi bằng nhau tới đâu.
+estimated_minutes: 130
+objectives:
+  - Phát biểu đặc tả của một inference engine thành một phép so sánh kiểm tra được.
+  - Xếp token của nhiều request thành một hàng, với vị trí, ô trong pool và các hàng cần logit đúng.
+  - Viết attention đọc qua bảng khối mà không đọc các ô chưa được ghi.
+  - Chứng minh bằng quy nạp rằng batch, khúc, thu hồi và hủy không đổi câu trả lời, và chỉ ra chứng minh dùng tới gì.
+  - Lấy mẫu sao cho kết quả chỉ phụ thuộc logit, tham số và vị trí.
+  - Chọn tải kiểm thử làm lộ một loại lỗi cho trước, và nói khi nào được đòi kết quả bằng nhau tuyệt đối.
+exercises: [batched-engine]

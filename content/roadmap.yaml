@@ -448,10 +448,12 @@ phases:
         summary: Phần cứng tăng tốc ngoài GPU NVIDIA.
         topics: [TPU, other accelerators]
       - id: mini-engine
-        title: "25. Mini Inference Engine"
+        title: "25.1 Mini Inference Engine"
         tag: PRACTICE
-        summary: Tự xây một inference engine nhỏ.
-        topics: [engine design]
+        summary: Ghép các bộ phận thành một engine — mỗi mảnh trạng thái có một chủ, một bước gồm lập kế hoạch, chạy và ghi nhận, bất biến kiểm tra sau mỗi bước, hủy request khi GPU đang chạy, hàng đợi có trần; rồi lắp mô hình thật và chứng minh mỗi request nhận đúng câu trả lời khi chạy một mình.
+        topics: [engine loop, scheduler, block manager, model runner, delta messages, invariants, abort, streaming, backpressure, async scheduling, flat batch, paged attention, seeded sampling, equivalence testing, fault injection]
+        project: Phần lõi của engine kiểm tra bằng runner giả qua sáu loại tải ngẫu nhiên; engine PyTorch có KV cache chia khối, batch liên tục, thu hồi và hủy, cho cùng token với từng request chạy một mình ở FP64.
+        module: mini-engine
 
   - id: distributed-production
     title: "VIII. Distributed & Production"

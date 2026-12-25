@@ -1,0 +1,20 @@
+id: mini-engine
+title: "Mini inference engine"
+summary: >-
+  Các bộ phận của những mục trước ghép thành một engine chạy được. Bài 1: mỗi mảnh trạng thái có một chủ, một bước là
+  lập kế hoạch, chạy, ghi nhận, và những bất biến phải đúng sau mỗi bước, kể cả khi request bị hủy lúc GPU đang chạy.
+  Bài 2: lắp mô hình PyTorch với KV cache chia khối và batch liên tục, chứng minh bằng quy nạp rằng mỗi request nhận
+  đúng câu trả lời khi chạy một mình, rồi đo tải nào bắt được lỗi nào.
+section: mini-engine
+tag: PRACTICE
+estimated_hours: 4
+prerequisites:
+  [probability-information, numerical-computing, mini-gpt, sampling-decoding, inference-loop, paged-kv-cache,
+   continuous-batching]
+lessons: [engine-architecture, building-the-engine]
+milestones:
+  - Viết phần lõi của một engine với nhận, từ chối, hủy và thu hồi request, và gửi cho model runner chỉ phần thay đổi.
+  - Viết các bất biến của engine thành một hàm kiểm tra được sau mỗi bước, và tìm ra trạng thái bị hỏng.
+  - Viết kênh ra gộp token cho người đọc chậm mà không bao giờ chặn vòng lặp.
+  - Chạy một GPT nhỏ qua KV cache chia khối với batch liên tục, và cho cùng câu trả lời với từng request chạy một mình.
+  - Lấy mẫu từ seed và vị trí để câu trả lời không phụ thuộc request cùng batch hay việc bị thu hồi.

@@ -1,0 +1,39 @@
+id: engine-core
+title: Phần lõi của một inference engine
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `core.py` bằng thư viện chuẩn. Docstring của mỗi hàm là đặc tả đầy đủ. Có sẵn và đúng: mọi dataclass,
+  `Limits`, `blocks_for`, `snapshot`, `has_work`, `_append`, `_find`, `_take`, `_release`. `fake_model.py` (runner giả)
+  và `run.py` chỉ để đọc.
+
+  Trạng thái của một request là `tokens` và `computed`. Một vòng lặp là `schedule` -> runner -> `commit`.
+
+  - `submit(request)`: kiểm tra `RequestTooLarge` trước (prompt + max_tokens - 1 token không vừa cả pool), rồi
+    `EngineBusy` (đã có `max_waiting` request đang chờ). Request bị từ chối không đổi gì và không tốn id. Id là 0, 1,
+    2...
+  - `abort(request_id)`: gỡ một request đang chờ hay đang chạy, trả khối ngay, trả về `True`. `False` nếu nó không còn
+    sống. Gọi được cả khi một bước đang chạy.
+  - `schedule()`: `_grow_running`; nếu không thu hồi ai thì `_admit_waiting`; rồi chia `token_budget` theo thứ tự đang
+    chạy và viết một tin cho mỗi request. `None` khi không có gì để chạy và không có gì để quên. `RuntimeError` khi bước
+    trước chưa được ghi nhận.
+  - `_grow_running`, `_admit_waiting`, `_preempt_last`: cấp khối cho mọi token, thu hồi request vào sau cùng và đưa về
+    đầu hàng đợi, nhận request mới khi đủ khối cho **mọi** token của nó và ngân sách còn dư.
+  - `_message(live, count)`: `Started` khi runner chưa biết request (`sent_tokens == 0`), nếu không thì `Continued` chỉ
+    với token và khối mới.
+  - `commit(sampled)`: kiểm tra toàn bộ `sampled` trước khi đổi bất cứ điều gì (`ValueError`), bỏ qua request không còn
+    sống, tăng `computed`; `_append` nối token và kết thúc với `STOP` hay `LENGTH`. Token EOS vẫn có trong kết quả.
+  - `violations(state)`: tên các bất biến bị vỡ, theo đúng thứ tự trong docstring.
+  - `OutputStream.put`, `take`: gộp token chưa đọc, không bao giờ chặn, tín hiệu kết thúc được giao đúng một lần.
+
+  Chạy `python run.py`: ba request trên năm khối, một request bị thu hồi và một request bị hủy khi bước đang chạy.
+files: [core.py]
+hints:
+  - "_release đã lo cả việc trả khối lẫn việc ghi id vào danh sách phải quên. Hủy, thu hồi và kết thúc đều gọi nó."
+  - "_grow_running: dùng while với một chỉ số, vì danh sách ngắn lại khi thu hồi. Sau mỗi lần thu hồi, xét lại cùng chỉ
+    số đó; nếu request ở đó vừa tự thu hồi thì vòng lặp tự dừng."
+  - "_admit_waiting: ngân sách còn dư là token_budget trừ tổng uncomputed của các request đang chạy. Nó có thể âm."
+  - "_message: đọc sent_tokens và sent_blocks cũ ra trước, rồi mới cập nhật chúng thành độ dài hiện tại."
+  - "commit: tính tập request còn sống phải nhận token, so với phần của sampled thuộc về request còn sống. Hai tập phải
+    bằng nhau. Chỉ sau phép so sánh đó mới bắt đầu sửa trạng thái."
