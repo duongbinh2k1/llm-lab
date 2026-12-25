@@ -1,0 +1,17 @@
+id: inference-optimizations
+title: Tối ưu suy luận
+summary: "Hai cách làm một bước suy luận cho ra nhiều hơn. Bài 1: speculative decoding, đoán trước vài token rồi kiểm tra trong cùng một lần đọc trọng số; vòng lặp với KV cache của hai mô hình, số token mỗi bước, và mô hình chi phí cho biết khi nào đoán trước làm hệ thống chậm đi. Bài 2: giá của việc gửi kernel, CUDA graph và những gì nó đóng băng, bucket kích thước batch, gộp kernel và điều kiện được gộp, và cách torch.compile cùng vLLM dùng chúng."
+section: inference-optimizations
+tag: CORE
+estimated_hours: 4
+prerequisites: [algorithms, probability-information, pytorch-training, embeddings-language-models, attention-kv-cache,
+  mini-gpt, sampling-decoding, gpu-architecture, perf-modeling, inference-loop, paged-kv-cache, continuous-batching]
+lessons: [speculative-decoding, cuda-graphs-and-fusion]
+milestones:
+  - Viết vòng lặp speculative decoding mà đầu ra có đúng phân phối của mô hình đích, kiểm chứng bằng cách liệt kê mọi
+    văn bản ngắn.
+  - Quay lui KV cache của cả mô hình đích và mô hình nháp sao cho mỗi lượt forward chỉ đọc phần chưa có trong cache.
+  - Chọn độ dài nháp từ tỉ lệ nhận và thời gian của bước kiểm tra, kể cả chọn không đoán trước.
+  - Gộp các phép toán từng phần tử thành kernel mà không đổi kết quả, và tính số byte cùng thời gian của bước trước và
+    sau khi gộp.
+  - Phục vụ batch mọi kích thước bằng vài graph ghi sẵn, không để dòng đệm hay lần phát lại sau làm sai kết quả.

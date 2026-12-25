@@ -1,0 +1,11 @@
+id: cuda-graphs-and-fusion
+title: "Giá của việc gửi kernel: CUDA graph và gộp kernel"
+summary: "Bên trong một bước suy luận có phần không phải phép tính cũng không phải đọc trọng số. Đo giá gửi một kernel và tìm ra khi nào nó quyết định thời gian của bước; CUDA graph ghi cả bước rồi phát lại bằng một lệnh, đổi lại đóng băng địa chỉ, shape và mọi nhánh Python; bucket kích thước batch, phần đệm và bộ nhớ của graph; gộp kernel để kết quả giữa không đi qua bộ nhớ, dự đoán mức lợi bằng cách đếm tensor; điều kiện được gộp; và cách torch.compile cùng vLLM ghép hai công cụ này."
+estimated_minutes: 100
+objectives:
+  - Tính thời gian một chuỗi kernel khi CPU gửi và GPU chạy chồng lên nhau, và nhận ra một bước bị CPU giới hạn.
+  - Giải thích CUDA graph đóng băng những gì, và tìm lỗi do gán lại tensor, đổi nhánh hay dùng chung đầu ra.
+  - Phục vụ batch nhiều kích thước bằng một số graph cố định mà dòng đệm không ảnh hưởng tới kết quả.
+  - Dự đoán lợi ích của gộp kernel bằng cách đếm số byte qua bộ nhớ, và chỉ ra phép toán nào không gộp được.
+  - Chọn giữa graph, gộp kernel và torch.compile từ số đo của một bước.
+exercises: [graph-executor]

@@ -1,0 +1,108 @@
+questions:
+  - id: verify-cost
+    type: single
+    prompt: >-
+      Trên một GPU có độ cân bằng $R$ khoảng 100 FLOP mỗi byte, mô hình BF16 kiểm tra 5 token cho một chuỗi chỉ lâu
+      hơn sinh 1 token khoảng 15 %. Vì sao?
+    options:
+      - "Trọng số được đọc một lần cho cả 5 token, và phần tính cho 5 token vẫn ngắn hơn lần đọc đó"
+      - "Năm token được tính song song trên năm phần khác nhau của GPU, mỗi phần giữ một bản trọng số"
+      - "Kiểm tra bỏ qua phần lớn các lớp, vì chỉ cần biết token có hợp lý hay không"
+      - "KV cache đã chứa sẵn kết quả của 5 token này từ lúc mô hình nháp sinh ra chúng"
+    answer: 0
+    explanation: >-
+      Một bước decode mất thời gian chủ yếu để đọc trọng số. Đọc một lần dùng được cho nhiều token, và chỉ khi số
+      token qua trọng số tới cỡ R thì phần tính mới lâu bằng lần đọc. Mọi lớp đều chạy đủ; cache của mô hình nháp là
+      của mô hình khác, nên mô hình đích phải tự đọc 5 token này.
+
+  - id: step-order
+    type: ordering
+    prompt: Xếp các việc của một bước speculative theo đúng thứ tự.
+    items:
+      - "Mô hình nháp đọc các token nó chưa đọc, rồi sinh K bản nháp"
+      - "Mô hình đích đọc token mới nhất và K bản nháp trong một lượt forward"
+      - "Xét các bản nháp từ trái sang phải, dừng ở bản nháp đầu tiên bị loại"
+      - "Lấy mẫu token cuối của bước, từ phần dư hoặc từ dòng thứ K + 1"
+      - "Nối các bản nháp được giữ và token cuối đó vào văn bản, rồi cắt cả hai cache về độ dài mới trừ 1"
+    explanation: >-
+      Phải có bản nháp mới kiểm tra được, và phải biết giữ mấy bản nháp mới biết lấy token cuối từ phân phối nào. Văn
+      bản chỉ được nối khi đã có token cuối, và cache được cắt theo độ dài mới của văn bản.
+
+  - id: cache-rollback
+    type: code_output
+    prompt: >-
+      Đoạn code theo dõi độ dài văn bản và độ dài cache của hai mô hình qua ba bước với K = 4. Nó in ra gì?
+    code: |
+      text, target, draft, k = 20, 19, 19, 4
+      for kept in (4, 1, 4):
+          read_by_draft = (text - draft) + (k - 1)
+          draft = text + k - 1
+          target = text + k
+          text += kept + 1
+          target = min(target, text - 1)
+          draft = min(draft, text - 1)
+          print(text, target, draft, read_by_draft)
+    answers:
+      - "25 24 23 4\n27 26 26 5\n32 31 30 4"
+    explanation: >-
+      Bước đầu giữ cả bốn bản nháp: văn bản dài 25, cache của đích 24, còn mô hình nháp mới đọc tới 23 vì chưa đọc bản
+      nháp cuối của chính nó. Vì vậy ở bước hai nó phải đọc 5 token thay vì 4. Khi có bản nháp bị loại, cả hai cache
+      cùng về độ dài văn bản trừ 1.
+
+  - id: expected-tokens
+    type: numeric
+    prompt: >-
+      Mỗi bản nháp được giữ với xác suất 0,8, độc lập với nhau, và $K = 3$. Trung bình một bước cho ra bao nhiêu
+      token?
+    answer: 2.952
+    tolerance_pct: 1
+    unit: token
+    explanation: >-
+      Y = 1 + 0,8 + 0,64 + 0,512 = 2,952. Số hạng 1 là token cuối của bước, luôn có, dù là token thay thế hay token
+      thưởng.
+
+  - id: best-k
+    type: numeric
+    prompt: >-
+      Một bước decode mất 10 ms, một bước của mô hình nháp mất 1 ms, và kiểm tra $K$ bản nháp cũng mất 10 ms với mọi
+      $K$ tới 6. Với $a = 0{,}5$ độc lập, $K$ nào cho nhiều token mỗi giây nhất?
+    answer: 2
+    tolerance_pct: 0
+    explanation: >-
+      Token mỗi 10 ms: K = 1: 1,5/1,1 = 1,364; K = 2: 1,75/1,2 = 1,458; K = 3: 1,875/1,3 = 1,442; K = 4: 1,9375/1,4 =
+      1,384. Sau K = 2, bản nháp thêm vào mang lại ít token hơn mức trung bình của bước, tính trên mỗi ms nó tốn.
+
+  - id: load-effect
+    type: multi
+    prompt: >-
+      Một server chạy speculative decoding với $K = 4$. Những phát biểu nào đúng khi batch $B$ tăng dần?
+    options:
+      - "Khi B(K + 1) vượt điểm gãy, mỗi bản nháp bị loại làm chậm các chuỗi khác"
+      - "Khi ngữ cảnh ngắn và tỉ lệ nhận thấp, K tốt nhất giảm, và có thể về 0"
+      - "Với nháp miễn phí và ngữ cảnh đủ dài, K = 4 vẫn có lợi ở batch lớn, vì mỗi bước bớt được là bớt một lần đọc
+        cache"
+      - "Tỉ lệ nhận a giảm vì mô hình đích phải chia sự chú ý cho nhiều chuỗi hơn"
+      - "Đầu ra dần khác phân phối của mô hình đích, vì nhiều bản nháp hơn được giữ nhầm"
+    answer: [0, 1, 2]
+    explanation: >-
+      Tải làm đổi thời gian của bước, không đổi xác suất: các chuỗi trong batch không thấy nhau, nên a và phân phối
+      đầu ra giữ nguyên. Phần tính tăng theo số token được kiểm tra, còn lần đọc cache tăng theo số bước, nên có một
+      ngưỡng ngữ cảnh. Với a = 0,7, K = 4 và các hằng số giả định của bài, ngưỡng là khoảng 600 token nếu nháp miễn
+      phí và 1 670 với mô hình nháp; với a = 0,5 và mô hình nháp thì không ngữ cảnh nào đủ dài.
+
+  - id: draft-kinds
+    type: matching
+    prompt: Nối mỗi nguồn bản nháp với điều nó đòi hỏi.
+    pairs:
+      - left: "Prompt lookup"
+        right: "Đầu ra chép lại nhiều đoạn đã có trong ngữ cảnh"
+      - left: "Mô hình nháp riêng"
+        right: "Thêm trọng số, thêm một KV cache, và cùng tokenizer với đích"
+      - left: "Medusa"
+        right: "Huấn luyện thêm các head đoán nhiều vị trí từ cùng một trạng thái ẩn"
+      - left: "EAGLE"
+        right: "Huấn luyện một mạng nhỏ sinh tự hồi quy trên đặc trưng ngay trước LM head"
+    explanation: >-
+      Prompt lookup không cần huấn luyện nhưng chỉ có ích khi văn bản lặp lại. Mô hình nháp riêng dùng ngay được nếu
+      có sẵn một mô hình nhỏ cùng tokenizer. Medusa và EAGLE dùng lại trạng thái của đích, nên nháp rẻ hơn, đổi lại
+      phải huấn luyện cho từng mô hình đích.

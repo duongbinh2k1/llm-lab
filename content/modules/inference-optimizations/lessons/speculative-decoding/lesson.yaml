@@ -1,0 +1,12 @@
+id: speculative-decoding
+title: "Speculative decoding: đoán trước rồi kiểm tra"
+summary: "Một bước decode đọc cả trọng số cho một token; kiểm tra vài token đoán trước trong cùng lần đọc đó rẻ hơn sinh chúng nhiều. Đo giá của bước kiểm tra trên GPU; một bước speculative và cách quay lui KV cache của hai mô hình; số token mỗi bước khi tỉ lệ nhận thay đổi theo ngữ cảnh; mô hình chi phí để chọn độ dài nháp; với batch rất lớn, nháp miễn phí và độ dài nháp cố định, ngữ cảnh phải dài tới đâu thì đoán trước mới có lợi, và vì sao mô hình nháp cần ngữ cảnh dài hơn; prompt lookup, mô hình nháp, Medusa, EAGLE, cây bản nháp; và mặc định của vLLM và transformers."
+estimated_minutes: 110
+objectives:
+  - Giải thích bằng mô hình chi phí của một bước vì sao kiểm tra K bản nháp rẻ hơn nhiều so với sinh K token, và khi
+    nào thì không.
+  - Viết vòng lặp speculative giữ đúng phân phối của mô hình đích, với KV cache của cả hai mô hình được quay lui đúng.
+  - Tính số token trung bình mỗi bước và chọn độ dài nháp từ tỉ lệ nhận và thời gian đo được.
+  - Dự đoán speculation có lợi hay có hại theo batch, ngữ cảnh, giá của nguồn nháp và loại văn bản.
+  - So các nguồn nháp theo bộ nhớ, huấn luyện và việc có giữ đúng phân phối hay không.
+exercises: [speculative-loop]

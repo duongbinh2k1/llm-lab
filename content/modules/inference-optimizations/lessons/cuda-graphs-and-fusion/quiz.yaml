@@ -1,0 +1,115 @@
+questions:
+  - id: launch-bound
+    type: numeric
+    prompt: >-
+      Một bước gồm 600 kernel, mỗi kernel chạy 3 µs trên GPU. CPU mất 12 µs để gửi một kernel. Bước đó mất khoảng bao
+      nhiêu **mili giây**?
+    answer: 7.2
+    tolerance_pct: 2
+    unit: ms
+    explanation: >-
+      GPU luôn xong việc trước khi kernel kế tiếp được gửi tới, nên tốc độ do CPU quyết định: 600 lần gửi là 7,2 ms,
+      cộng 3 µs của kernel cuối. GPU chỉ bận 1,8 ms trong số đó. Mua GPU nhanh hơn không làm bước này nhanh lên.
+
+  - id: frozen-in-graph
+    type: multi
+    prompt: >-
+      Một bước decode đã được ghi thành CUDA graph. Trước lần phát lại, chương trình đổi vài thứ. Những thay đổi nào
+      **có tác dụng** trong lần phát lại?
+    options:
+      - "Chép token mới vào đúng tensor đầu vào đã dùng khi ghi, bằng copy_"
+      - "Cập nhật trọng số tại chỗ, bằng param.copy_(...)"
+      - "Gán biến đầu vào sang một tensor mới có cùng shape"
+      - "Đổi một cờ Python để bước đó đi vào nhánh else"
+      - "Thêm một dòng print vào hàm forward"
+    answer: [0, 1]
+    explanation: >-
+      Graph giữ các kernel và địa chỉ. Nội dung ở các địa chỉ đó được đọc lại mỗi lần, nên hai thay đổi đầu có tác
+      dụng. Tensor mới nằm ở địa chỉ khác; còn nhánh if và print là việc của Python, chỉ chạy một lần lúc ghi.
+
+  - id: replay-trace
+    type: code_output
+    prompt: >-
+      Lớp Graph dưới đây ghi lại hàm và các mảng, như CUDA graph ghi kernel và địa chỉ. Đoạn code in ra gì?
+    code: |
+      import numpy as np
+
+      class Graph:
+          def __init__(self, scale, x, out):
+              self.scale, self.x, self.out = scale, x, out
+          def replay(self):
+              self.out[...] = self.scale * self.x
+              return self.out
+
+      scale, x, out = 2, np.array([1, 2]), np.zeros(2, dtype=int)
+      graph = Graph(scale, x, out)
+      first = graph.replay()
+      print(first.tolist())
+      x[...] = [5, 6]
+      scale = 10
+      graph.replay()
+      print(first.tolist())
+      x = np.array([7, 8])
+      print(graph.replay().tolist())
+    answers:
+      - "[2, 4]\n[10, 12]\n[10, 12]"
+    explanation: >-
+      Ghi vào mảng x cũ có tác dụng, còn đổi scale và gán x sang mảng mới thì không. Dòng in thứ hai cho thấy bẫy
+      thường gặp: first không phải kết quả của lần một mà là mảng đầu ra dùng chung, nên lần phát lại thứ hai đã ghi
+      đè nó.
+
+  - id: bucket-choice
+    type: numeric
+    prompt: >-
+      Server có graph cho các kích thước 1, 2, 4, 8, 16, 24, 32. Một batch 26 chuỗi tới. Bao nhiêu phần trăm số dòng
+      được tính trong lần phát lại là đệm?
+    answer: 18.75
+    tolerance_pct: 1.5
+    unit: "%"
+    explanation: >-
+      Kích thước nhỏ nhất đủ chứa 26 là 32, nên có 6 dòng đệm: 6/32 = 18,75 %. Bước không chậm đi chừng đó: trọng số
+      vẫn chỉ đọc một lần, dòng đệm chỉ thêm phần đọc cache và phần tính của riêng nó.
+
+  - id: fusion-bytes
+    type: numeric
+    prompt: >-
+      Tính `y = tanh(a * b + a) - b`, với a, b, y là các tensor cùng $m$ byte nằm trong bộ nhớ GPU. Chạy từng phép
+      toán một thì số byte đi qua bộ nhớ gấp bao nhiêu lần so với khi gộp cả bốn phép thành một kernel?
+    answer: 3.667
+    tolerance_pct: 1
+    unit: lần
+    explanation: >-
+      Từng phép: nhân 3m (đọc 2, ghi 1), cộng 3m, tanh 2m, trừ 3m, tổng 11m. Gộp lại: đọc a và b mỗi thứ một lần, ghi
+      y, tổng 3m. Tỉ số 11/3 = 3,67. Các kết quả trung gian chỉ nằm trong thanh ghi.
+
+  - id: fuse-or-not
+    type: matching
+    prompt: Nối mỗi cặp phép toán đứng liền nhau với điều một trình biên dịch gộp pointwise có thể làm.
+    pairs:
+      - left: "silu(x) rồi nhân từng phần tử với y cùng shape; silu(x) không dùng ở đâu khác"
+        right: "Gộp thành một kernel, và kết quả giữa không chạm bộ nhớ"
+      - left: "silu(x) rồi nhân với y; silu(x) còn được một matmul khác đọc"
+        right: "Gộp được, nhưng kernel phải ghi thêm kết quả giữa ra bộ nhớ"
+      - left: "Nhân ma trận rồi silu"
+        right: "Không gộp ở mức pointwise: mỗi phần tử ra cần cả một hàng vào"
+      - left: "x + y, chương trình in tổng ra màn hình, rồi nhân với z"
+        right: "Phải cắt làm hai, vì CPU cần giá trị giữa chừng"
+    explanation: >-
+      Điều kiện là cùng không gian lặp và không có gì buộc giá trị giữa phải xuất hiện sớm. Một kết quả giữa được dùng
+      ở nơi khác không cấm gộp, chỉ bớt lợi. In giá trị buộc GPU đồng bộ với CPU, nên cả gộp lẫn graph đều dừng ở đó.
+
+  - id: compile-or-capture
+    type: single
+    prompt: >-
+      Một bước decode batch 1 của mô hình rất nhỏ mất 21 ms, trong đó GPU chỉ bận khoảng 2 ms. Bước này có shape cố
+      định và không có rẽ nhánh. Nên thử gì trước, và vì sao?
+    options:
+      - "Ghi CUDA graph: thời gian nằm ở việc gửi kernel, và ghi chỉ mất vài chục mili giây"
+      - "Lượng tử hóa trọng số: đọc ít byte hơn thì mọi bước đều ngắn lại"
+      - "Gộp kernel: các tensor trung gian đang chiếm phần lớn băng thông"
+      - "Tăng xung nhịp GPU: mỗi kernel ngắn đi thì cả bước ngắn theo"
+    answer: 0
+    explanation: >-
+      GPU rảnh khoảng chín phần mười thời gian, nên giảm việc của GPU gần như không đổi gì. Phải giảm việc của CPU:
+      phát lại cả bước bằng một lần gửi. Gộp kernel cũng giảm số lần gửi, nhưng cần biên dịch lâu hơn nhiều và lý do
+      nêu ở đây là sai.

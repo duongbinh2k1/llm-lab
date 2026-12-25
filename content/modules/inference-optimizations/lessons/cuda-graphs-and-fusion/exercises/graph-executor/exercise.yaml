@@ -1,0 +1,57 @@
+id: graph-executor
+title: Gộp kernel và phát lại graph
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Không có GPU trong bài này: một "kernel" là một hàm NumPy, còn thời gian là con số do hàm chi phí tính ra. `ops.py`
+  (chỉ đọc) định nghĩa `Op(output, function, inputs)` với `is_pointwise`, `Kernel(ops, reads, writes)`, `infer_shapes`
+  và `run_kernels`: một kernel chỉ thấy những gì trong `reads` và những gì chính nó tạo ra; chỉ `writes` còn lại trong
+  bộ nhớ. Hoàn thành `engine.py`. Có sẵn và đúng: `Command`, `_run` và các `__init__` của `CapturedGraph`, `Device`.
+  Docstring của mỗi hàm là đặc tả đầy đủ. Không sửa dữ liệu vào.
+
+  **Gộp kernel**
+  - `fuse(program, shapes, outputs)`: xét các phép toán theo thứ tự. Gọi $k$ là kernel **cuối cùng** cho tới lúc này
+    tạo ra một đầu vào của phép toán. Phép toán vào $k$ khi nó là pointwise, mọi phép toán trong $k$ là pointwise, và
+    đầu ra của nó cùng shape với đầu ra của $k$. Ngược lại, hoặc khi không kernel nào tạo ra đầu vào của nó, nó mở một
+    kernel mới ở cuối. `reads`: các tensor lấy từ ngoài kernel, mỗi tensor một lần, theo thứ tự dùng đầu tiên.
+    `writes`: các tensor tạo trong kernel mà kernel khác đọc hoặc có trong `outputs`, theo thứ tự của chương trình.
+  - `moved_bytes(kernel, shapes, bytes_per_element)`: số byte đọc và ghi qua bộ nhớ GPU.
+
+  **Thời gian**
+  - `step_time(kernel_seconds, launch_s)`: CPU gửi các kernel lần lượt, mỗi cái `launch_s`, không chờ GPU. GPU chạy
+    theo thứ tự: một kernel bắt đầu khi đã được gửi **và** kernel trước đã xong. Trả về lúc kernel cuối xong, 0.0 nếu
+    không có kernel. `ValueError` khi có thời gian âm.
+  - `break_even_steps(capture_s, eager_s, replay_s)`: số bước $n \ge 1$ nhỏ nhất mà `capture_s + n * replay_s <= n *
+    eager_s`; `None` khi phát lại không nhanh hơn.
+
+  **Ghi và phát lại**
+  - `Device.launch(function, *inputs, out)`: chạy ngay `out[...] = function(*inputs)` và đếm một lần gửi. Trong lúc
+    ghi thì không tính gì, không đếm gì, chỉ ghi lại hàm và **chính các mảng đó**, không phải bản sao. Luôn trả về
+    `out`.
+  - `Device.capture(step, batch)`: gọi `step(self, batch)` đúng một lần trong chế độ ghi và trả về `CapturedGraph`.
+    Phải ra khỏi chế độ ghi cả khi `step` báo lỗi. `RuntimeError` nếu đang ghi; lần ghi đang chạy thì không bị ảnh
+    hưởng.
+  - `CapturedGraph.replay()`: chạy lại các lệnh trên đúng các mảng đã ghi, đếm **một** lần gửi, trả về `output`.
+    `RuntimeError` nếu thiết bị đang ghi.
+
+  **Nhiều kích thước batch**
+  - `BucketRunner(device, step, sizes)`: `ValueError` khi `sizes` rỗng hoặc có số nhỏ hơn 1. Thứ tự và số lặp trong
+    `sizes` không quan trọng.
+  - `BucketRunner.run(batch)`: batch lớn hơn mọi kích thước thì chạy thẳng, không graph. Ngược lại dùng kích thước nhỏ
+    nhất đủ chứa; lần đầu gặp thì tạo mảng vào toàn 0 với đúng số dòng đó, cùng số cột và dtype với batch, rồi ghi
+    graph trên nó. Chép batch vào các dòng đầu, đặt các dòng còn lại về 0, phát lại, trả về **bản sao** của các dòng
+    thật. `ValueError` khi batch không có dòng nào.
+
+  Chạy `python engine.py`: một chương trình nhỏ trước và sau khi gộp, và thời gian của 100 kernel ngắn hoặc dài.
+files: [engine.py]
+hints:
+  - "fuse: giữ một dict từ tên tensor tới số thứ tự kernel tạo ra nó. Tên không có trong dict là đầu vào của chương
+    trình. Chọn kernel trước, còn reads và writes chỉ tính sau khi mọi phép toán đã có chỗ."
+  - "writes: một tensor phải ghi ra khi phép toán nào đó đọc nó từ một kernel khác. Duyệt mọi phép toán và so kernel
+    của nó với kernel tạo ra từng đầu vào."
+  - "step_time: chỉ cần hai biến, lúc CPU gửi xong kernel này và lúc GPU rảnh. Kernel bắt đầu ở số lớn hơn trong hai
+    số."
+  - "capture: try/finally. Nếu step báo lỗi mà thiết bị vẫn ở chế độ ghi, mọi launch sau đó sẽ lặng lẽ không tính gì."
+  - "run: hỏi hai câu. Các dòng thừa còn giữ gì từ batch trước? Nếu trả về thẳng mảng output của graph, lần run sau sẽ
+    làm gì với kết quả bạn đã trả?"

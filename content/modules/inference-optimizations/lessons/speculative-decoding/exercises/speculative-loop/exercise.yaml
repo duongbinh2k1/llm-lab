@@ -1,0 +1,59 @@
+id: speculative-loop
+title: Vòng lặp speculative decoding
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  `model.py` (chỉ đọc) có một mô hình ngôn ngữ rất nhỏ bằng NumPy: `TinyLM.forward(tokens, cache)` đọc các token nối
+  tiếp những gì đã có trong `cache`, ghi chúng vào cache, và trả về logits, mỗi token vào một dòng: dòng của một token
+  chấm token **đứng sau** nó. `KVCache.truncate(length)` bỏ mọi mục từ `length` trở đi. `token_distribution(logits,
+  temperature)` cho phân phối (temperature 0 là one-hot tại argmax), `draw(probs, rng)` lấy một mẫu, `generate_plain`
+  sinh từng token một để so sánh. Hoàn thành `speculative.py`. Có sẵn và đúng: các dataclass, giao diện `Drafter`,
+  `_check_distributions` và `LookupDrafter`. Docstring của mỗi hàm là đặc tả đầy đủ. Không sửa dữ liệu vào.
+
+  **Nhận và loại**
+  - `residual(target_row, draft_row)`: $\max(p - q, 0)$ chia cho tổng của nó; tổng bằng 0 thì trả về một bản sao của
+    $p$.
+  - `accept_drafts(target_probs, draft_probs, drafts, rng)`: đi theo thứ tự các bản nháp, giữ `drafts[i]` với xác suất
+    $\min(1, p_i/q_i)$. Bản nháp đầu tiên bị loại được thay bằng một mẫu của phần dư tại vị trí đó, và mọi bản nháp
+    sau nó bị bỏ. Giữ hết thì `next_token` là một mẫu của dòng cuối `target_probs`. `ValueError` khi hình dạng không
+    khớp, một dòng không phải phân phối, hoặc $q$ cho một bản nháp bất kỳ xác suất 0, kể cả bản đứng sau chỗ bị loại.
+
+  **Bản nháp**
+  - `prompt_lookup(context, max_ngram, num_draft)`: với $n$ từ `max_ngram` xuống 1, tìm chỗ **gần nhất** trước đó mà
+    $n$ token cuối của `context` đã xuất hiện (được phép chồng lên chính đoạn cuối); trả về tối đa `num_draft` token
+    đứng sau chỗ đó. Không tìm được thì trả về danh sách rỗng. `ValueError` khi `max_ngram < 1` hoặc `num_draft < 0`.
+  - `ModelDrafter.propose(context, num_draft, rng)`: cho mô hình nháp đọc phần của `context` chưa có trong cache của
+    nó, rồi lấy mẫu lần lượt `num_draft` token. Bản nháp cuối chỉ được lấy mẫu, không được đọc. `num_draft = 0` thì
+    không chạy gì.
+  - `ModelDrafter.rollback(length)`: từ nay chỉ `length` token đầu của văn bản còn đúng; cache có thể ngắn hơn thế.
+
+  **Vòng lặp**
+  - `generate_speculative(...)`: trước mỗi bước, cache của mô hình đích giữ mọi token trừ token mới nhất. Mỗi bước:
+    xin $\min(K, \text{số token còn thiếu} - 1)$ bản nháp; một lượt forward của mô hình đích đọc các token chưa đọc và
+    các bản nháp; `accept_drafts`; nối các bản nháp được giữ và `next_token`; đưa cache của đích và `drafter` về số
+    token của văn bản trừ 1. Bước đầu đọc cả prompt cùng các bản nháp. Dừng khi đủ `max_new_tokens`, hoặc ngay sau
+    `eos_id` đầu tiên, kể cả khi nó nằm giữa các bản nháp được giữ. Kết quả gồm token mới, số lượt forward của đích,
+    số bản nháp đã kiểm tra và đã được giữ (bước cuối tính trọn). `ValueError` khi prompt rỗng, `max_new_tokens < 1`,
+    `num_draft < 0`, hoặc prompt cộng `max_new_tokens` vượt `target.max_len`.
+
+  **Chi phí**
+  - `expected_tokens(accept_prob, num_draft)`: $Y = 1 + a + \dots + a^K$, đúng cả khi $a = 1$. `ValueError` khi $a$
+    nằm ngoài $[0, 1]$ hoặc $K < 0$.
+  - `best_draft_length(accept_prob, draft_step_s, verify_s, max_draft)`: $K$ từ 0 tới `max_draft` cho nhiều token mỗi
+    giây nhất, khi một bước mất $K \cdot$ `draft_step_s` $+$ `verify_s(K)`. So **mọi** $K$; hòa thì lấy $K$ nhỏ nhất.
+    `ValueError` khi `draft_step_s` hoặc `max_draft` âm, hoặc có $K$ mà `verify_s(K)` không dương.
+
+  Chạy `python speculative.py`: cùng một văn bản với nhiều $K$, cùng số lượt forward và tỉ lệ bản nháp được giữ.
+files: [speculative.py]
+hints:
+  - "accept_drafts: so rng.random() * q với p để khỏi chia. Hàm trả về ngay tại bản nháp đầu tiên bị loại; ra khỏi
+    vòng lặp nghĩa là giữ hết. target_probs có nhiều hơn drafts một dòng: dòng đó dành cho trường hợp nào?"
+  - "ModelDrafter.propose: phần chưa đọc là context[cache.length:]. Sau một bước giữ hết K bản nháp, phần đó gồm mấy
+    token? Viết ra với context 3 token và K = 3."
+  - "ModelDrafter.rollback và cache của đích dùng cùng một độ dài. KVCache.truncate không cho phép kéo dài cache: khi
+    nào cache của mô hình nháp ngắn hơn độ dài được yêu cầu?"
+  - "generate_speculative: trong logits trả về, chỉ K + 1 dòng cuối là cần, vì ở bước đầu các dòng trước đó thuộc về
+    prompt. Đếm: dòng đầu tiên trong số đó là của token nào?"
+  - "best_draft_length: thời gian kiểm tra có thể nhảy bậc, nên tốc độ có thể giảm rồi tăng lại theo K. Dừng ở lần
+    giảm đầu tiên là sai."

@@ -415,10 +415,12 @@ phases:
         project: Bộ mô phỏng batch cố định và batch liên tục; bộ lập lịch đếm khối KV có thu hồi; bộ lập kế hoạch theo ngân sách token; bộ lập lịch công bằng với VTC, EDF và luật chọn máy.
         module: continuous-batching
       - id: inference-optimizations
-        title: "20. Inference Optimizations"
+        title: "20.1 Tối ưu suy luận"
         tag: CORE
-        summary: Các kỹ thuật tăng tốc inference.
-        topics: [speculative decoding, prefix caching]
+        summary: Hai cách làm một bước suy luận cho ra nhiều hơn — speculative decoding giữ đúng phân phối của mô hình đích, và mô hình chi phí cho biết khi nào nó làm hệ thống chậm đi; giá của việc gửi kernel, CUDA graph và những gì nó đóng băng, gộp kernel và torch.compile.
+        topics: [speculative decoding, acceptance rate, rejection sampling, draft model, n-gram draft, cache rollback, kernel launch overhead, CUDA graph, batch bucket, static cache, kernel fusion, torch.compile]
+        project: Vòng lặp speculative decoding với KV cache của hai mô hình, đúng phân phối trên mọi văn bản ngắn; bộ chạy đồ thị gộp kernel và phục vụ mọi cỡ batch bằng vài graph ghi sẵn.
+        module: inference-optimizations
       - id: quantization
         title: "21. Quantization"
         tag: CORE
