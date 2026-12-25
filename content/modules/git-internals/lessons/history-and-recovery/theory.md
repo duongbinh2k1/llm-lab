@@ -80,7 +80,7 @@ pip install -q -e . || exit 125
 python train.py --steps 200 --seed 0 --check-loss-below 4.0    # thoát 1 nếu loss vượt ngưỡng
 ```
 
-Vài kinh nghiệm: làm cho phép thử **nhanh và tất định** (ít bước, cố định seed, tắt những nguồn ngẫu nhiên khác), vì nó chạy khoảng $\log_2 n$ lần. Ba cái bẫy của `bisect run`:
+Vài kinh nghiệm: làm cho phép thử **nhanh và tất định** (ít bước, cố định seed, tắt những nguồn ngẫu nhiên khác), vì nó chạy khoảng $\log_2 n$ lần. Không làm tất định được thì phải lặp lại nó ở mỗi commit: mục 28–30, bài 3 tính số lần. Ba cái bẫy của `bisect run`:
 
 - Script thử phải nằm **ngoài** repo (hoặc ít nhất không bị theo dõi): mỗi bước Git checkout một commit khác, và một script nằm trong repo có thể bị đổi hay biến mất ở những commit cũ.
 - Script thiếu hay không có quyền chạy cho mã 127 hay 126, mà bisect coi là **xấu**: mọi commit đều "xấu" và kết quả vô nghĩa. Chạy thử script một lần bằng tay trước.

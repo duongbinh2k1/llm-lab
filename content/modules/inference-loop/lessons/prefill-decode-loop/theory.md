@@ -167,7 +167,7 @@ Engine hiện đại hay ghép vào một bước vừa các request đang decod
 | 128 | 2 048 | 28,13 | 51,11 | 22,98 | 33,6 (**−34 %**) |
 | 512 | 2 048 | 28,62 | 122,29 | 93,67 | 90,3 (**−26 %**) |
 
-Khúc nhỏ **không** miễn phí. Chi phí còn tăng giật cục: từ 96 lên 128 token thêm 5,6 ms, trong khi từ 32 lên 96, một khoảng dài gấp đôi, chỉ thêm 3,6. Để tìm lý do, ta đo riêng các phép nhân với trọng số, bỏ attention, theo số token $x$:
+Khúc nhỏ **không** miễn phí. Chi phí còn tăng giật cục: từ 96 lên 128 token thêm 5,6 ms, trong khi từ 32 lên 96 chỉ thêm 3,6. Để tìm lý do, ta đo riêng các phép nhân với trọng số theo số token $x$:
 
 | $x$ | 64 | 65 | 128 | 129 | 192 | 193 | 256 | 257 | 320 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -181,7 +181,7 @@ $$t_\text{trộn} \approx t_\text{decode} + t_\text{chunk} - t_\text{lin}(B) - t
 
 Tức là thay hai lần nhân trọng số bằng một lần chung. Với $B = 32$, $c = 128$: $27{,}9 + 25{,}0 - 18{,}3 - 21{,}3 + 27{,}2 = 40{,}5$ ms, đo được 40,2. Trên cả 29 phép đo của 21 tổ hợp, sai số rms là 2 %, lớn nhất 7 %. Công thức cho biết các phần **cộng lại đúng**, không giải thích vì sao từng phần đắt như vậy.
 
-**Từ khúc thứ hai trở đi còn đắt hơn.** Đó là hai dòng cuối của bảng, khi phần trước của prompt đã nằm trong cache. Mô hình thấp 34 % và 26 %, dù $x = 544$ đã xa điểm gãy. Phần thiếu nằm ngoài các phép nhân với trọng số: 14 ms ở khúc 128 token, thay vì 4 ms khi cache trống. Có lẽ nó ở attention của khúc với cache và mask, nhưng bài chưa tách ra được.
+**Từ khúc thứ hai trở đi còn đắt hơn.** Đó là hai dòng cuối của bảng, khi phần trước của prompt đã nằm trong cache. Mô hình thấp 34 % và 26 %, dù $x = 544$ đã xa điểm gãy. Phần thiếu nằm ngoài các phép nhân với trọng số: 14 ms ở khúc 128 token, thay vì 4 ms khi cache trống. Có lẽ ở attention của khúc với cache và mask, nhưng bài chưa tách ra được.
 
 **Dùng mô hình ở đâu.**
 
@@ -191,14 +191,14 @@ Tức là thay hai lần nhân trọng số bằng một lần chung. Với $B =
 
 Một kết luận giữ được ở mọi tổ hợp đã đo: bước trộn **rẻ hơn** hai bước riêng 10–18 ms, vì trọng số chỉ đọc một lần.
 
-**Vài token cho mỗi request**, như khi kiểm tra token đoán trước của speculative decoding (mục 20.1, bài 1), là trường hợp khác. Đo ở $n = 512$ (ms; hàng dưới chắc tới 10 %):
+**Vài token cho mỗi request**, như khi kiểm tra token đoán trước của speculative decoding (mục 20.1, bài 1), là trường hợp khác. Đo ở $n = 512$ (ms; trung vị của ba lần chạy, chênh tối đa 3 %):
 
 | Token mỗi request | 1 | 2 | 8 | Mô hình |
 |---|---|---|---|---|
-| $B = 8$ | 22,6 | 27,6 | 28,4 | 21,9; 21,9; 21,9 |
-| $B = 32$ | 31 | 40 | 60 | 25,6; 25,6; 51,8 |
+| $B = 8$ | 21,5 | 24,1 | 24,8 | 21,9; 21,9; 21,9 |
+| $B = 32$ | 27,7 | 32,5 | 53,2 | 25,6; 25,6; 51,8 |
 
-Ở $B = 8$, token thứ hai thêm 5 ms: đắt hơn gần một phần tư, chứ không miễn phí như mô hình nói. Phần này nằm ngoài phép nhân với trọng số, chưa rõ nguyên nhân. Sau đó thời gian gần như phẳng, vì $x$ chưa vượt 64.
+Token thứ hai thêm 12 % ở $B = 8$ và 17 % ở $B = 32$, không miễn phí như mô hình nói. Phần này nằm ngoài phép nhân với trọng số, chưa rõ nguyên nhân. Sau đó, ở $B = 8$ thời gian gần như phẳng vì $x \le 64$.
 
 :::warning
 Các con số của bài này thuộc về một card và một phiên bản PyTorch. Khi mô phỏng H100, khóa học dùng $t_0$ = 2 ms, $\eta_F$ = 0,7, $\eta_W$ = 0,8 và luôn ghi rõ đó là **giả định**. Cái mang đi được là phương pháp.

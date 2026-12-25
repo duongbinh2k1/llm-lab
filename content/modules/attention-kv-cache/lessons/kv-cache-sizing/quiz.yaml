@@ -93,7 +93,7 @@ questions:
   - id: measured-gap
     type: single
     prompt: >-
-      Trong bài benchmark, tốc độ tăng đo được chỉ vài lần, xa dưới con số dự đoán bằng cách đếm token ở câu
+      Trong bài benchmark, mức tăng tốc đo được chỉ vài lần, xa dưới con số dự đoán bằng cách đếm token ở câu
       trước. Giải thích nào đúng nhất?
     options:
       - Cache bị cấp phát lại mỗi bước nên mất phần lớn lợi ích

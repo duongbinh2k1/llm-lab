@@ -30,7 +30,7 @@ Theo mô hình, kiểm tra tốn bằng sinh chừng nào $B(K+1)$ còn dưới 
 
 Kiểm tra 17 token chỉ lâu hơn 29 % với một chuỗi, nhưng gấp năm lần với 64 chuỗi: điểm gãy của card này nằm quanh $x = 100$, và từ $x = 272$ trở lên phép đo khớp công thức (hằng số khớp trên các bước decode) trong khoảng 15 %.
 
-Nhưng kiểm tra không miễn phí. Đi từ $K = 0$ lên $K = 1$ đã tốn thêm 12–29 %, rồi ở batch nhỏ thời gian gần như không tăng nữa. Mục 17.1, bài 1 đo bậc này lớn hơn: 22 % ở $B = 8$, 29 % ở $B = 32$. Phần thêm nằm ngoài các phép nhân với trọng số, nguyên nhân chưa rõ. Mọi bước kiểm tra có $x \le 160$ lâu hơn dự đoán 15–42 %.
+Nhưng kiểm tra không miễn phí. Đi từ $K = 0$ lên $K = 1$ đã tốn thêm 12–29 %, rồi ở batch nhỏ thời gian gần như không tăng nữa. Mục 17.1, bài 1 đo lại bậc này: 12 % ở $B = 8$, 17 % ở $B = 32$. Phần thêm nằm ngoài các phép nhân với trọng số, nguyên nhân chưa rõ. Trong bảng, mọi bước kiểm tra có $x \le 160$ lâu hơn dự đoán 15–42 %.
 
 Mức tăng tốc tùy vào **tỉ số** giữa bước kiểm tra và bước decode. Tỉ số đo được cao hơn công thức tới 29 % khi $x \le 160$, nhưng thấp hơn 3–27 % khi $x \ge 192$, một phần vì bước decode ở $B$ = 32 và 64 lâu hơn công thức 14–16 %.
 
@@ -170,7 +170,7 @@ Mỗi nguồn đòi thêm thứ khác nhau:
 
 **MTP** (multi-token prediction), các đầu ra nhiều token huấn luyện sẵn cùng mô hình, cùng ý tưởng với EAGLE. Văn bản có đúng phân phối của đích hay không là do quy tắc nhận, không do nguồn nháp. Bài báo Medusa đề xuất thêm **typical acceptance**, giữ bản nháp khi $p$ của nó vượt một ngưỡng; quy tắc đó **cố ý không** giữ đúng phân phối.
 
-**Mô hình nháp, số đo.** Chen và cộng sự (2023) ghép Chinchilla 70B với một mô hình 4B: từ 14,1 ms mỗi token xuống 7,52 ms trên XSum (1,9 lần) và 5,73 ms trên HumanEval (2,5 lần). Hai kết quả khác nhau vì $a$ tùy loại văn bản.
+**Mô hình nháp, số đo.** Chen và cộng sự (2023) ghép Chinchilla 70B với một mô hình 4B: từ 14,1 ms mỗi token xuống 7,52 ms trên XSum (1,9 lần; ô này đáng ngờ, mục 28–30, bài 1) và 5,73 ms trên HumanEval (2,5 lần). Hai kết quả khác nhau vì $a$ tùy loại văn bản.
 
 **Prompt lookup, số đo.** Cách này chỉ có ích khi văn bản lặp lại. Phát lại văn bản có sẵn, coi như đích viết đúng nó: "sửa bài" là 53 lần sửa bài học trong lịch sử git của khóa này, bản cũ là prompt; "viết mới" là 113 bài học, 200 token đầu là prompt. Token là từ, dấu câu hoặc khoảng trắng; $n$-gram dài nhất là 3. Trung vị của $Y$:
 

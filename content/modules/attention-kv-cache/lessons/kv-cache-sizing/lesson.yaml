@@ -7,5 +7,5 @@ objectives:
   - Suy ra số chuỗi chạy đồng thời từ ngân sách bộ nhớ, và giải thích vì sao KV cache chứ không phải trọng số giới hạn batch ở ngữ cảnh dài.
   - Ước lượng cận dưới thời gian một bước decode theo batch, gồm cả trọng số và KV cache.
   - So sánh các cách giảm KV cache (ít KV head hơn, MLA, cửa sổ, lượng tử hóa) và cái giá của từng cách.
-  - Dự đoán tốc độ tăng nhờ cache bằng cách đếm token, đo thật, và giải thích chênh lệch.
+  - Dự đoán mức tăng tốc nhờ cache bằng cách đếm token, đo thật, và giải thích chênh lệch.
 exercises: [implement-kv-size, benchmark-kv-cache]
