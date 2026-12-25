@@ -1,0 +1,25 @@
+id: production-llm
+title: "Vận hành dịch vụ LLM: quan sát, SLO, năng lực và chi phí"
+summary: >-
+  Hai câu hỏi của người vận hành: dịch vụ còn giữ lời hứa không, và giữ lời hứa ấy tốn bao nhiêu. Bài 1 đi từ bộ đếm tới
+  cảnh báo: histogram và sai số của phân vị, sự kiện nào là tốt, ngân sách lỗi, luật tốc độ đốt hai cửa sổ và cách làm
+  khi có sự cố. Bài 2 đi từ dự báo tải tới hóa đơn: giá token vào và ra, số máy chịu được hỏng hóc, autoscaling với máy
+  khởi động chậm, đặt trước hay thuê theo giờ, và khi nào tự chạy rẻ hơn gọi API. Mọi giá là giả định và là tham số.
+section: production
+tag: PRACTICE
+estimated_hours: 4
+prerequisites:
+  - statistics-experiments
+  - mlops
+  - perf-modeling
+  - inference-loop
+  - continuous-batching
+  - mini-engine
+  - distributed-systems
+lessons: [observability-and-slos, cost-and-capacity]
+milestones:
+  - Gộp histogram độ trễ của nhiều server có khởi động lại, và ước lượng phân vị kèm bucket chứa giá trị thật.
+  - Phân loại request thành tốt, xấu hay không đếm, rồi chạy luật cảnh báo hai cửa sổ trên từng phút.
+  - Chia hóa đơn GPU, kể cả giờ rảnh, cho token vào và token ra, và tính số máy chịu được mất một vùng.
+  - Mô phỏng một cụm tự động thêm máy có khởi động chậm, và chọn số máy đặt trước từ nhu cầu theo giờ.
+  - Tìm khoảng khối lượng mà từ đó tự chạy rẻ hơn gọi API khi máy chỉ mua được theo chiếc.

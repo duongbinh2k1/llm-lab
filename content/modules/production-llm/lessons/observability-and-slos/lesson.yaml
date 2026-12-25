@@ -1,0 +1,16 @@
+id: observability-and-slos
+title: Quan sát hệ thống và SLO
+summary: >-
+  Từ vài bộ đếm rẻ tới quyết định có đánh thức một người hay không. Metric, trace và log cho một dòng token, và vì sao
+  id không được làm nhãn; vì sao phân vị không lấy trung bình được còn số đếm thì cộng được; histogram, phép nội suy của
+  Prometheus và cận sai số của nó, tính chính xác trên các ranh giới của vLLM 0.35.0; sự kiện nào là tốt, xấu hay không
+  đếm; ngân sách lỗi, tốc độ đốt và ngưỡng cảnh báo hai cửa sổ được dẫn ra từ phần ngân sách chịu mất, cùng hai chỗ công
+  thức hỏng; và cách làm khi có sự cố.
+estimated_minutes: 105
+objectives:
+  - Đếm số chuỗi thời gian của một metric, và chọn việc nào thuộc về metric, trace hay log.
+  - Gộp histogram của nhiều server có khởi động lại, tính phân vị và nói sai số tối đa của nó.
+  - Định nghĩa sự kiện tốt và hợp lệ cho một dịch vụ LLM, kể cả request bị từ chối, bị hủy hay hỏng giữa chừng.
+  - Dẫn ra ngưỡng tốc độ đốt từ phần ngân sách chịu mất, và tính lúc cảnh báo kêu, lúc im.
+  - Nhận ra khi nào ngưỡng quen thuộc không dùng được, và xếp đúng thứ tự việc phải làm khi có sự cố.
+exercises: [slo-monitor]

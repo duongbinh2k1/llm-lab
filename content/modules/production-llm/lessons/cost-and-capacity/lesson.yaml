@@ -1,0 +1,16 @@
+id: cost-and-capacity
+title: Chi phí và năng lực phục vụ
+summary: >-
+  Từ dự báo tải tới số máy, kiểu thuê và giá một triệu token. Chia hóa đơn GPU cho token vào và token ra, kể cả giờ
+  rảnh, và vì sao tỉ số giữa hai giá phụ thuộc batch; số máy chịu được mất một máy hay một vùng; autoscaling khi máy mới
+  cần nhiều phút để khởi động, với mức dùng mục tiêu dẫn ra từ tốc độ tăng tải; tín hiệu co giãn chạm trần; khi nào nên
+  đặt trước máy; và khoảng khối lượng mà từ đó tự chạy rẻ hơn gọi API. Mọi giá là tham số.
+estimated_minutes: 105
+objectives:
+  - Tính giá mỗi triệu token vào và ra từ hóa đơn GPU, kể cả giờ rảnh, và nói giá đó đúng trong phạm vi nào.
+  - Tính số máy cho tải đỉnh khi phải chịu được mất một máy hoặc một vùng.
+  - Dẫn ra mức dùng mục tiêu của autoscaler từ tốc độ tăng tải và thời gian khởi động, và tính hàng đợi sau một cú nhảy
+    tải.
+  - Chọn tín hiệu co giãn không chạm trần, và giải thích vì sao bớt máy phải chậm hơn thêm máy.
+  - Chọn số máy đặt trước từ nhu cầu theo giờ, và tìm khoảng hòa vốn giữa tự chạy và gọi API.
+exercises: [capacity-planner]

@@ -466,10 +466,12 @@ phases:
         project: Lõi Raft (bầu cử, chép nhật ký, luật chốt) thử dưới hàng trăm lịch ngẫu nhiên, với một lease và kho kiểm tra token đặt lên trên; router tự sửa báo cáo tải cũ, có kiểm tra sức khỏe, ngân sách thử lại và rút máy.
         module: distributed-systems
       - id: production
-        title: "27. Production"
+        title: "27.1 Vận hành dịch vụ LLM"
         tag: PRACTICE
-        summary: Vận hành hệ thống LLM trên production.
-        topics: [observability, reliability, cost]
+        summary: Dịch vụ còn giữ lời hứa không, và giữ lời hứa ấy tốn bao nhiêu — histogram và sai số của phân vị, ngân sách lỗi và cảnh báo tốc độ đốt hai cửa sổ, cách làm khi có sự cố; giá token vào và ra, số máy chịu được hỏng hóc, autoscaling với máy khởi động chậm, đặt trước hay thuê theo giờ, tự chạy hay gọi API.
+        topics: [metrics, traces, histogram quantiles, SLI, SLO, error budget, burn-rate alerts, incident response, postmortem, cost per token, capacity planning, N+1, autoscaling, reserved capacity, self-hosting break-even]
+        project: Bộ theo dõi SLO gộp histogram qua các lần khởi động lại và chạy cảnh báo hai cửa sổ; bộ lập kế hoạch chia hóa đơn GPU, tính số máy, mô phỏng cụm khởi động chậm và tìm khoảng hòa vốn.
+        module: production-llm
 
   - id: research
     title: "IX. Research"

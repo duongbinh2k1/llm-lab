@@ -1,0 +1,52 @@
+id: slo-monitor
+title: Histogram, ngân sách lỗi và cảnh báo hai cửa sổ
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `slo_monitor.py` bằng thư viện chuẩn. Có sẵn và đúng: `Status`, `RequestRecord`, `Histogram` (tự kiểm tra
+  dữ liệu khi tạo), `QuantileEstimate`, `Events`, `Rule`. Docstring của mỗi hàm là đặc tả đầy đủ; phần dưới tóm tắt các
+  luật dễ sai. Không hàm nào sửa đầu vào.
+
+  **Sự kiện**
+  - `classify(record, ttft_limit_s)`: `True` là tốt, `False` là xấu, `None` là không đếm. `INVALID` không bao giờ đếm;
+    `REJECTED` và `FAILED` luôn xấu, kể cả khi đã có token đầu. `OK` và `CANCELLED` có token đầu thì so TTFT với giới
+    hạn (đúng bằng là đạt). `CANCELLED` chưa có token đầu: xấu khi `duration_s` **lớn hơn** giới hạn, nếu không thì
+    không đếm. `ValueError` khi `OK` mà không có token đầu.
+
+  **Histogram**
+  - `observe(values, bounds)`: số đếm tích lũy; giá trị đúng bằng một ranh giới thuộc bucket của ranh giới đó.
+  - `increase(snapshots)`: những gì **một** server đo được giữa lần đọc đầu và lần đọc cuối. Nếu **bất kỳ** bucket nào
+    chứa ít lần đo hơn lần đọc trước (số đếm của riêng nó, không phải số tích lũy) thì server đã khởi động lại, và
+    **mọi** số đếm của lần đọc sau là mới. `ValueError` khi có dưới hai lần đọc hay ranh giới khác nhau.
+  - `merge(histograms)`: cộng từng bucket. `ValueError` khi danh sách rỗng hay ranh giới khác nhau.
+  - `quantile(histogram, q)`: hạng `q * total`, bucket đầu tiên có số đếm tích lũy `>=` hạng, nội suy thẳng, bucket đầu
+    bắt đầu từ 0. Trong bucket +∞: `value` và `lower` là ranh giới hữu hạn lớn nhất, `upper` là `math.inf`. `None` khi
+    histogram rỗng; `ValueError` trừ khi `0 < q <= 1`, kể cả với histogram rỗng.
+  - `count_within(histogram, limit)`: số đếm chính xác tại `limit`; `ValueError` nếu `limit` không phải một ranh giới.
+
+  **Cảnh báo**
+  - `burn_rate(total, bad, slo)`: tỉ lệ lỗi chia cho `1 - slo`; `None` khi không có sự kiện. `ValueError` trừ khi
+    `0 < slo < 1` và `0 <= bad <= total`, kể cả khi `total` là 0.
+  - `budget_left(events, slo)`: phần ngân sách còn lại trên toàn bộ `events`, tính theo số sự kiện, không theo số phút;
+    âm khi tiêu quá; `None` khi không có sự kiện.
+  - `firing(events, rule, slo)`: với mỗi phút, luật có kêu ở cuối phút đó không. Cửa sổ `w` phút gồm phút hiện tại và
+    `w - 1` phút trước nó, hoặc mọi phút đã có nếu chưa đủ. Kêu khi tốc độ đốt của cửa sổ dài **và** cửa sổ ngắn đều
+    **lớn hơn** `rule.burn`. Cửa sổ không có sự kiện thì không kêu. Đừng cộng lại cả cửa sổ ở mỗi phút: một test đếm số
+    phép cộng trên `total` và `bad`.
+
+  Chạy `python slo_monitor.py`: p99 của hai server và của cả hai gộp lại, rồi một sự cố ngắn dưới một luật gọi người
+  dậy.
+files: [slo_monitor.py]
+hints:
+  - >-
+    observe: `bisect.bisect_left(bounds, value)` cho chỉ số của ranh giới đầu tiên không nhỏ hơn value. Đếm theo bucket
+    rồi lấy tổng dồn bằng `itertools.accumulate`.
+  - >-
+    increase: xét từng cặp lần đọc liên tiếp. Hiệu của hai dãy tích lũy mà âm hay giảm ở đâu đó thì có một bucket đã mất
+    lần đo. Quyết định "đã khởi động lại" một lần cho cả cặp, rồi mới cộng: hiệu ấy, hoặc nguyên lần đọc sau.
+  - "quantile: trừ số đếm tích lũy của bucket trước ở cả tử số lẫn mẫu số. Với bucket đầu tiên, số trước đó là 0."
+  - >-
+    firing: tính trước tổng dồn của total và của bad, bắt đầu bằng 0. Tổng của một cửa sổ là hiệu của hai phần tử, nên
+    cửa sổ 6 giờ tốn đúng bằng cửa sổ 5 phút.
+  - "budget_left: dùng lại burn_rate trên tổng của mọi phút. Tốc độ đốt trên cả kỳ chính là phần ngân sách đã tiêu."

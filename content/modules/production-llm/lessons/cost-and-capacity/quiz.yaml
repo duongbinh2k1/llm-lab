@@ -1,0 +1,108 @@
+questions:
+  - id: price-from-throughput
+    type: numeric
+    prompt: >-
+      Một GPU thuê giá 2,4 mỗi giờ (giả định). Khi bận nó sinh 1 500 token mỗi giây, và nó bận 40 % thời gian. Tính cả
+      giờ rảnh, một triệu token tốn bao nhiêu?
+    answer: 1.111
+    tolerance_pct: 1
+    unit: đơn vị tiền
+    explanation: >-
+      Trung bình nó sinh 1 500 · 0,4 = 600 token mỗi giây, tức 2,16 triệu token mỗi giờ. 2,4 / 2,16 = 1,11. Bỏ quên giờ
+      rảnh thì ra 0,44, bằng 40 % giá thật.
+
+  - id: cheaper-token
+    type: single
+    prompt: >-
+      Cùng một mô hình và một GPU, bạn tăng số chuỗi chạy cùng lúc từ 8 lên 64, mỗi chuỗi khoảng 1 000 token. Vì sao giá
+      mỗi token **ra** giảm mạnh còn giá mỗi token **vào** gần như không đổi?
+    options:
+      - "Prefill cũng được chia cho 64 chuỗi, nhưng prompt dài hơn nên phần giảm bị bù lại hết"
+      - "Token ra dùng lại prefix cache của các chuỗi khác, còn token vào phải tính từ đầu"
+      - "Một lần đọc trọng số được chia cho nhiều chuỗi hơn; prefill thì bị giới hạn bởi tính toán"
+      - "Decode chuyển sang bị giới hạn bởi tính toán, nên băng thông bộ nhớ không còn ảnh hưởng"
+    answer: 2
+    explanation: >-
+      Ở decode, phần lớn thời gian bước là đọc trọng số và phần cố định. Hai phần này không đổi khi B tăng, nên được
+      chia cho nhiều token hơn. Ở prefill quá điểm gãy, mỗi token cần đủ 2N phép tính dù đi cùng ai. 64 token một bước
+      vẫn dưới điểm gãy khoảng 258, nên decode còn bị giới hạn bởi băng thông; chính vì thế thêm chuỗi còn có lợi.
+
+  - id: zone-loss
+    type: numeric
+    prompt: >-
+      Tải đỉnh dự báo 130 request/s, dự phòng 15 %, mỗi máy phục vụ 12 request/s trong SLO. Máy chia đều nhất có thể
+      cho 4 vùng, và cụm phải còn đủ khi mất trọn một vùng bất kỳ. Cần ít nhất bao nhiêu máy?
+    answer: 18
+    tolerance_pct: 0.1
+    unit: máy
+    explanation: >-
+      130 · 1,15 / 12 = 12,46, nên cần 13 máy còn sống. Với 17 máy, vùng lớn nhất có 5, còn 12: thiếu. Với 18 máy, vùng
+      lớn nhất cũng có 5, còn 13: đủ. Lấy 13 · 4/3 rồi làm tròn lên cũng ra 18, nhưng hãy kiểm tra lại với vùng lớn
+      nhất.
+
+  - id: queue-after-jump
+    type: numeric
+    prompt: >-
+      Cụm có 6 máy, mỗi máy 8 request/s. Tải nhảy từ 36 lên 72 request/s và giữ nguyên. 4 máy nữa được gọi ngay và sẵn
+      sàng sau 5 phút. Bao nhiêu phút sau cú nhảy thì hàng đợi hết?
+    answer: 20
+    tolerance_pct: 1
+    unit: phút
+    explanation: >-
+      Trong 300 s, mỗi giây dồn lại 72 − 48 = 24 request: 7 200 request. Khi có 10 máy, năng lực là 80, dư 8 mỗi giây,
+      nên cần 900 s nữa. Tổng là 5 + 15 = 20 phút. Thêm 5 máy thay vì 4 thì phần dư gấp đôi và phần xả chỉ còn 7,5 phút.
+
+  - id: scaling-signal
+    type: matching
+    prompt: Nối mỗi tín hiệu với cách nó cư xử khi tải tăng từ thấp tới quá mức một máy chịu được.
+    pairs:
+      - left: "GPU utilisation của nvidia-smi"
+        right: "Gần 100 % ngay từ khi chỉ có một chuỗi đang sinh"
+      - left: "Số chuỗi đang chạy, có giới hạn cấu hình"
+        right: "Tăng theo tải, rồi đứng yên ở trần"
+      - left: "Số chuỗi đang chạy cộng số đang chờ, hàng đợi không có trần"
+        right: "Tăng theo tải và tiếp tục tăng khi quá tải"
+      - left: "TTFT p99"
+        right: "Gần như phẳng, rồi vọt lên khi đã có hàng đợi"
+      - left: "Tốc độ đốt ngân sách lỗi"
+        right: "Bằng 0 cho tới khi người dùng đã bị ảnh hưởng"
+    explanation: >-
+      Công thức của HPA cần tín hiệu tỉ lệ với tải trên mỗi máy. Tín hiệu chạm trần giới hạn mỗi vòng ở 1/mục tiêu, dù
+      thiếu bao nhiêu. Tín hiệu bão hòa từ đầu không nói gì. TTFT và tốc độ đốt là triệu chứng: đúng để báo động, quá
+      muộn để thêm một máy cần mười phút khởi động.
+
+  - id: reserve-layers
+    type: code_output
+    prompt: Đoạn code in chi phí khi đặt trước 0, 1, 2, 3 máy. Nó in ra gì?
+    code: |
+      demand = [1, 1, 3, 3, 2]     # machines needed in each hour
+      reserved_price, on_demand_price = 2, 4
+
+      def cost(reserved):
+          extra = sum(max(0, d - reserved) for d in demand)
+          return reserved * reserved_price * len(demand) + extra * on_demand_price
+
+      print([cost(k) for k in range(4)])
+    answers:
+      - "[40, 30, 28, 30]"
+    explanation: >-
+      Không đặt trước: 10 giờ máy · 4 = 40. Mỗi lớp đặt trước tốn 2 · 5 = 10 và bớt được 4 cho mỗi giờ cần lớp đó: lớp
+      1 cần 5 giờ (bớt 20), lớp 2 cần 3 giờ (bớt 12), lớp 3 cần 2 giờ (bớt 8). Tỉ số giá là 0,5; lớp 2 cần trong 60 %
+      số giờ nên đáng, lớp 3 chỉ 40 % nên không. Rẻ nhất là đặt trước 2 máy.
+
+  - id: self-host-claims
+    type: multi
+    prompt: >-
+      Tự chạy có phần cố định A mỗi tháng, tiền máy mỗi token là c ở mức dùng thật, và API giá p mỗi token. Coi c, ở
+      một mức dùng cho trước, không đổi theo khối lượng. Những câu nào đúng?
+    options:
+      - "Nếu c ≥ p thì tăng khối lượng không bao giờ làm tự chạy rẻ hơn"
+      - "Tăng mức dùng trung bình của máy làm c giảm, nên điểm hòa vốn thấp xuống"
+      - "Nếu c < p thì tự chạy rẻ hơn ở mọi khối lượng"
+      - "Quanh điểm hòa vốn, bên rẻ hơn có thể đổi nhiều lần vì máy mua theo chiếc"
+      - "Tính c với máy bận 100 % là cách so công bằng, vì API cũng tính theo token đã dùng"
+    answer: [0, 1, 3]
+    explanation: >-
+      Hòa vốn ở khoảng A / (p − c), chỉ tồn tại khi c < p, và dưới mức đó phần cố định làm tự chạy đắt hơn. Mức dùng
+      cao hơn làm mẫu số lớn lên. Chi phí thật là bậc thang nên có thể đổi bên qua lại. API không tính tiền lúc bạn
+      không gọi, còn máy của bạn thì có: vì thế c phải tính ở mức dùng thật.

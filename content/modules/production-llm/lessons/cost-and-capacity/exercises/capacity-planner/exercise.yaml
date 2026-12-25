@@ -1,0 +1,52 @@
+id: capacity-planner
+title: Bộ lập kế hoạch năng lực và chi phí
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `capacity.py` bằng thư viện chuẩn. Có sẵn và đúng: các dataclass `Usage`, `TokenPrices`, `Step`,
+  `SelfHosting`, và hàm `whole(x)`. Docstring của mỗi hàm là đặc tả đầy đủ, kể cả lúc nào ném `ValueError`; phần dưới
+  tóm tắt các luật dễ sai. Không hàm nào sửa đầu vào.
+
+  Ở mọi chỗ phải làm tròn lên một phép chia số thực thành số máy, dùng `whole` thay cho `math.ceil`: `100 * 1.1 / 10`
+  trên máy tính lớn hơn 11 một chút, nhưng cần 11 máy chứ không phải 12.
+
+  - `token_prices(usage, hourly_price)`: hóa đơn gồm **cả giờ rảnh**. Prefill trả cho token vào, decode trả cho token
+    ra, giờ rảnh chia theo tỉ lệ hai phần bận. Token vào và token ra nhân với hai giá phải cộng lại đúng bằng hóa đơn.
+  - `fleet_size(peak_rate, capacity, margin, spares, zones)`: cụm nhỏ nhất còn đủ `peak_rate * (1 + margin)` sau khi mất
+    `spares` máy, và, khi `zones >= 2`, sau khi mất vùng lớn nhất. Hai loại mất mát xét **riêng**, không cộng.
+  - `fleet_cost(demand, reserved, reserved_price, on_demand_price)`: máy đặt trước trả tiền mọi giờ; giờ nào cần nhiều
+    hơn thì thuê thêm phần thiếu.
+  - `best_reserved(demand, price_ratio)`: đặt trước máy thứ k khi phần giờ cần ít nhất k máy **lớn hơn** tỉ số giá. Đúng
+    bằng thì không đặt.
+  - `desired_replicas(current, metric, target, tolerance)`: luật của HPA. Tỉ số cách 1 không quá `tolerance`, kể cả đúng
+    bằng (cho phép sai số `ROUNDING`), thì giữ nguyên. Không bao giờ dưới 1.
+  - `simulate_fleet(arrivals, capacity, decide, initial, start_steps, hold_steps)`: mỗi bước làm đúng thứ tự: máy đến
+    hạn sẵn sàng; phục vụ và **ghi lại** `Step`; gọi `decide(ready, arrivals[t], backlog)` với hàng đợi **sau** khi
+    phục vụ, rồi thêm hoặc bớt máy. Máy đang khởi động đã tính tiền và đã được gọi, nên không gọi lại. Khi bớt, chỉ
+    xuống tới số máy lớn nhất từng muốn trong `hold_steps` bước gần nhất, `initial` không tính; hủy máy đang khởi động
+    trước, lần gọi mới nhất trước, rồi mới tới máy đã sẵn sàng.
+  - `self_hosting_cost(plan, tokens)`: phần cố định cộng số máy nguyên, ít nhất một máy có tải, cộng `spares`.
+  - `break_even(plan, api_price)`: cặp `(first, last)`. Dưới `first` API luôn rẻ hơn, trên `last` tự chạy luôn rẻ hơn.
+    `api_price` tính trên một triệu token. Bằng nhau tính là **đã** hòa vốn: n máy chạy đầy là đủ ngay khi chi phí
+    không vượt tiền API cho số token của chúng. `None` khi một máy chạy đầy tốn **ít nhất bằng** tiền API cho cùng số
+    token, kể cả đúng bằng. Test cho hai trường hợp bằng nhau dùng số mà máy tính biểu diễn chính xác.
+
+  Chạy `python capacity.py`: một ngày có cú nhảy tải dưới ba cách giữ máy, rồi một khoảng hòa vốn.
+files: [capacity.py]
+hints:
+  - >-
+    fleet_size: bắt đầu từ số máy cần cộng `spares`, rồi tăng từng máy cho tới khi `size - math.ceil(size / zones)` đủ.
+    Ở đây phép chia là của hai số nguyên nhỏ nên `math.ceil` dùng được.
+  - "best_reserved: số giờ cần ít nhất k máy không bao giờ tăng khi k tăng, nên dừng ở máy đầu tiên không đáng đặt."
+  - >-
+    simulate_fleet: giữ một hàng (`collections.deque`) dài `start_steps`, mỗi phần tử là số máy gọi ở một bước. Đầu
+    bước lấy phần tử cũ nhất ra, cuối bước thêm số máy vừa gọi, kể cả khi là 0. Số máy phải trả tiền là máy sẵn sàng
+    cộng tổng của hàng.
+  - >-
+    break_even: với n máy có tải, tự chạy xử lý được tới n * machine_tokens. `first` nằm ở số máy nhỏ nhất mà chi phí
+    không vượt tiền API ở khối lượng đầy đó. Giải bất đẳng thức ấy theo n, làm tròn bằng `whole`, và lấy ít nhất 1 máy;
+    thử từng n thì sai số làm tròn có thể làm lỡ đúng chỗ hai bên bằng nhau.
+  - >-
+    break_even, đầu kia: ngay trên n * machine_tokens phải trả thêm một máy. Tự chạy chỉ thắng hẳn khi cả chi phí của n
+    + 1 máy cũng không vượt tiền API ở khối lượng n * machine_tokens.

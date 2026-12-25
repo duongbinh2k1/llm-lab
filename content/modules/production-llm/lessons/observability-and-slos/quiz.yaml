@@ -1,0 +1,120 @@
+questions:
+  - id: series-count
+    type: numeric
+    prompt: >-
+      Một histogram độ trễ có 14 ranh giới hữu hạn. Prometheus lưu mỗi ranh giới thành một chuỗi thời gian, cộng bucket
+      +∞, tổng các giá trị và số lần đo. Dịch vụ có 40 server, mỗi server phục vụ 3 mô hình, và metric mang nhãn server,
+      mô hình. Có bao nhiêu chuỗi thời gian?
+    answer: 2040
+    tolerance_pct: 0.1
+    unit: chuỗi
+    explanation: >-
+      Mỗi tổ hợp nhãn có 14 + 1 + 2 = 17 chuỗi, và có 40 · 3 = 120 tổ hợp, nên 2 040 chuỗi. Thêm một nhãn nhân con số
+      này với số giá trị của nhãn đó: nhãn khách hàng với 5 000 giá trị cho hơn mười triệu chuỗi, dù số request không
+      đổi.
+
+  - id: average-of-p99
+    type: single
+    prompt: >-
+      Biểu đồ của một tuần được vẽ bằng cách lấy trung bình p99 TTFT của từng phút và từng server. Cách sửa nào cho đúng
+      p99 của cả tuần, trong sai số của bucket?
+    options:
+      - "Lấy trung bình có trọng số theo số request của mỗi phút và mỗi server"
+      - "Cộng số đếm của từng bucket qua mọi phút và server, rồi tính p99 một lần"
+      - "Lấy giá trị lớn nhất của các p99 thay cho trung bình"
+      - "Tính p99 của tập các p99 theo từng phút và từng server"
+    answer: 1
+    explanation: >-
+      Chỉ số đếm mới giữ đủ thông tin để gộp. Trọng số theo số request vẫn làm việc trên các p99 đã mất thông tin: trong
+      ví dụ của bài nó cho 0,44 s trong khi p99 thật là 0,9 s. Giá trị lớn nhất là một cận trên, thường quá cao vì một
+      server ít tải quyết định nó. p99 của các p99 là phân vị trên các phút, không phải trên các request.
+
+  - id: bucket-quantile
+    type: code_output
+    prompt: Đoạn code sau tính phân vị theo cách của Prometheus. Nó in ra gì?
+    code: |
+      bounds = [0.5, 1.0, 2.0]
+      counts = [60, 80, 90, 100]      # <= 0.5, <= 1.0, <= 2.0, all
+
+      def quantile(percent):
+          rank = percent * counts[-1] / 100
+          i = next(i for i, c in enumerate(counts) if c >= rank)
+          if i == len(bounds):
+              return bounds[-1]
+          low, below = (bounds[i - 1], counts[i - 1]) if i else (0.0, 0)
+          return low + (bounds[i] - low) * (rank - below) / (counts[i] - below)
+
+      print(quantile(30), quantile(70))
+      print(quantile(85), quantile(99))
+    answers:
+      - "0.25 0.75\n1.5 2.0"
+    explanation: >-
+      Hạng 30 là nửa bucket đầu, bắt đầu từ 0: 0,25. Hạng 70 đứng giữa 60 và 80: 0,75. Hạng 85 đứng giữa 80 và 90: 1,5.
+      Hạng 99 rơi vào bucket +∞, nên kết quả là ranh giới hữu hạn lớn nhất, 2,0, dù mười request chậm nhất có thể đã đợi
+      cả phút. Một p99 đứng yên ở đúng ranh giới cuối là cái trần của histogram, không phải độ trễ.
+
+  - id: valid-events
+    type: multi
+    prompt: >-
+      SLO: 99 % request hợp lệ có token đầu trong 1 s. Những request nào phải tính là sự kiện **xấu**?
+    options:
+      - "Bị trả 503 sau 5 ms vì hàng đợi đầy"
+      - "Bị trả 400 vì prompt dài hơn ngữ cảnh của mô hình"
+      - "Người dùng đóng trang sau 12 s chờ, chưa thấy token nào"
+      - "Người dùng đóng trang sau 0,2 s, chưa thấy token nào"
+      - "Token đầu sau 0,3 s, server chết ở token thứ 40"
+    answer: [0, 2, 4]
+    explanation: >-
+      Từ chối vì quá tải là lỗi của dịch vụ dù trả lời rất nhanh. Người bỏ đi sau 12 s đã bị phá lời hứa. Câu trả lời
+      đứt giữa chừng không dùng được. Request sai cú pháp là lỗi phía gọi, và người bỏ đi sau 0,2 s rời đi trước khi
+      lời hứa kịp bị phá; hai loại này không đếm vào cả tử số lẫn mẫu số.
+
+  - id: burn-threshold
+    type: numeric
+    prompt: >-
+      SLO là 99,5 % trong 28 ngày. Bạn muốn một luật với cửa sổ 2 giờ, kêu khi đã mất 3 % ngân sách. Một sự cố làm hỏng
+      20 % số request, tải đều, trước đó không có lỗi. Luật kêu sau bao nhiêu phút?
+    answer: 30.24
+    tolerance_pct: 1
+    unit: phút
+    explanation: >-
+      Ngưỡng là 0,03 · 28 · 24 / 2 = 10,08. Tốc độ đốt của sự cố là 0,2 / 0,005 = 40. Cửa sổ 2 giờ chạm ngưỡng sau
+      10,08 / 40 · 120 = 30,24 phút. Kiểm tra lại: đốt gấp 40 trong 30,24 phút trên kỳ 40 320 phút là đúng 3 % ngân
+      sách.
+
+  - id: window-pair
+    type: matching
+    prompt: Nối mỗi hiện tượng với nguyên nhân đúng nhất. SLO tính trên 30 ngày.
+    pairs:
+      - left: "Lỗi đã hết 40 phút trước mà cảnh báo vẫn kêu"
+        right: "Luật chỉ có cửa sổ dài"
+      - left: "Bị gọi dậy vì một phút lỗi rồi tự khỏi, gần như không mất ngân sách"
+        right: "Luật chỉ có cửa sổ ngắn"
+      - left: "SLO 90 %, mọi request đều trễ, luật 14,4 im lặng"
+        right: "Ngưỡng cao hơn tốc độ đốt lớn nhất có thể"
+      - left: "Lỗi 0,2 % suốt ba ngày với SLO 99,9 %, không ai được báo"
+        right: "Thiếu luật có cửa sổ nhiều ngày và ngưỡng thấp"
+      - left: "Server chết hẳn, không ai được báo"
+        right: "Không có sự kiện nào để tính tỉ lệ"
+    explanation: >-
+      Cửa sổ dài đo thiệt hại nhưng quên chậm; cửa sổ ngắn quên nhanh nhưng không biết thiệt hại có đáng kể không, nên
+      cần cả hai. Tốc độ đốt không vượt 1 / (1 − SLO), tức 10 khi SLO là 90 %. Lỗi 0,2 % là tốc độ đốt 2, dưới 14,4 và
+      6, chỉ luật ba ngày với ngưỡng 1 bắt được. Không có request thì tỉ lệ lỗi không xác định: phải báo riêng việc
+      thiếu dữ liệu.
+
+  - id: incident-order
+    type: ordering
+    prompt: >-
+      Bản mới vừa phát hành làm một phần ba số request vượt giới hạn TTFT. Xếp các việc theo thứ tự nên làm, việc đầu
+      tiên ở trên cùng.
+    items:
+      - "Cảnh báo tốc độ đốt kêu, người trực nhận"
+      - "Tuyên bố sự cố và chỉ định người điều phối"
+      - "Người điều phối giao cho người vận hành rollback về bản cũ"
+      - "Xác nhận trên SLI rằng tỉ lệ lỗi đã về mức cũ"
+      - "Tuyên bố hết sự cố và bắt đầu tìm nguyên nhân gốc"
+      - "Viết postmortem với nguyên nhân gốc và các việc phải làm"
+    explanation: >-
+      Phải có người điều phối thì mới có người giao việc, và phải rollback rồi mới có gì để xác nhận. Chỉ tuyên bố hết
+      sự cố khi SLI đã hồi phục, không phải khi lệnh rollback chạy xong. Nguyên nhân gốc được tìm sau khi người dùng
+      ngừng bị ảnh hưởng, vì mỗi phút tìm trước đó vẫn đốt ngân sách. Postmortem cần nguyên nhân gốc nên đứng cuối.
