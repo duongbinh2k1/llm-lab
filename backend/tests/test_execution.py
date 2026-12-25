@@ -8,9 +8,11 @@ from pathlib import Path
 import pytest
 
 from app.domain.errors import ContentError, InvalidInput
-from app.domain.execution import TestCaseResult
+from app.domain.execution import ProcessResult, TestCaseResult
 from app.execution.base import RunOptions
-from app.execution.cpp_runner import CppRunner, parse_results
+from app.execution.compiled_runner import parse_results
+from app.execution.cpp_runner import CppRunner
+from app.execution.cuda_runner import CudaRunner
 from app.execution.process import OUTPUT_LIMIT_CHARS, TRUNCATION_NOTICE, ProcessLimits, run_process
 from app.execution.python_runner import PythonRunner
 from app.execution.registry import default_registry
@@ -18,6 +20,9 @@ from app.execution.workspace import MAX_FILE_BYTES, safe_join, workspace, write_
 
 OPTIONS = RunOptions(timeout_s=20)
 needs_gpp = pytest.mark.skipif(shutil.which("g++") is None, reason="g++ not installed")
+needs_cuda = pytest.mark.skipif(
+    shutil.which("nvcc") is None or shutil.which("nvidia-smi") is None, reason="needs nvcc and an NVIDIA GPU"
+)
 
 
 def python(code: str) -> list[str]:
@@ -184,6 +189,93 @@ class TestCppRunner:
             assert self.runner.run(root, "main.cpp", OPTIONS).stdout == "hi\n"
 
 
+def test_a_missing_compiler_is_a_build_error_that_names_it(tmp_path: Path) -> None:
+    with workspace(tmp_path, [{"main.cu": "int main() {}", "tests/test_main.cu": "int main() {}"}]) as root:
+        runner = CudaRunner("no-such-nvcc")
+        report = runner.test(root, None, OPTIONS)
+        run = runner.run(root, "main.cu", OPTIONS)
+    assert not report.passed
+    assert "no-such-nvcc" in (report.build_error or "")
+    assert run.returncode != 0
+    assert "no-such-nvcc" in run.stderr
+
+
+class TestCompile:
+    """What both compiled runners hand to `run_process`, recorded instead of executed."""
+
+    @pytest.fixture
+    def compiled(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], float]]:
+        calls: list[tuple[list[str], float]] = []
+
+        def record(command: list[str], cwd: Path, limits: ProcessLimits) -> ProcessResult:
+            calls.append((command, limits.timeout_s))
+            return ProcessResult(returncode=1, stdout="", stderr="stopped here", duration_ms=0, timed_out=False)
+
+        monkeypatch.setattr("app.execution.compiled_runner.run_process", record)
+        monkeypatch.setattr("app.execution.compiled_runner.shutil.which", lambda name: name)
+        return calls
+
+    @pytest.mark.parametrize(
+        ("runner", "command", "min_timeout_s"),
+        [
+            ("cpp", "my-g++ -std=c++20 -O2 -pthread -I. -lm tests/test_main.cpp -o test_program", 30),
+            ("cuda", "my-nvcc -std=c++20 -O2 -arch=native -I. -lm tests/test_main.cu -o test_program", 60),
+        ],
+    )
+    def test_command_and_timeout(
+        self, runner: str, command: str, min_timeout_s: float, compiled: list[tuple[list[str], float]], tmp_path: Path
+    ) -> None:
+        registered = default_registry(sys.executable, "my-g++", "my-nvcc").get(runner)
+        for timeout_s in (5, 100):
+            report = registered.test(tmp_path, None, RunOptions(timeout_s=timeout_s, flags=("-lm",)))
+            assert report.build_error == "stopped here"
+        assert compiled == [(command.split(), min_timeout_s), (command.split(), 100)]
+
+    def test_sources_outside_the_workspace_are_refused(
+        self, compiled: list[tuple[list[str], float]], tmp_path: Path
+    ) -> None:
+        with pytest.raises(InvalidInput):
+            CudaRunner("nvcc").run(tmp_path, "../main.cu", OPTIONS)
+        assert compiled == []
+
+
+@needs_cuda
+class TestCudaRunner:
+    runner = CudaRunner("nvcc")
+    KERNEL = (
+        "#pragma once\n"
+        "__global__ void scale(float* x, float a, int n) {\n"
+        "  int i = blockIdx.x * blockDim.x + threadIdx.x;\n  if (i < n) x[i] OP a;\n}\n"
+    )
+    TEST = (
+        '#include <cstdio>\n#include "scale.cuh"\n'
+        "int main() {\n"
+        "  float h[100], *d;\n  for (int i = 0; i < 100; ++i) h[i] = i;\n"
+        "  if (cudaMalloc(&d, sizeof h) != cudaSuccess) return 2;\n"
+        "  cudaMemcpy(d, h, sizeof h, cudaMemcpyHostToDevice);\n  scale<<<4, 32>>>(d, 2.0f, 100);\n"
+        "  cudaMemcpy(h, d, sizeof h, cudaMemcpyDeviceToHost);\n"
+        '  std::printf(h[99] == 198.0f ? "[PASS] scales\\n" : "[FAIL] scales: got %g\\n", h[99]);\n}\n'
+    )
+
+    def test_a_kernel_runs_on_the_gpu(self, tmp_path: Path) -> None:
+        files = {"scale.cuh": self.KERNEL.replace("OP", "*="), "tests/test_main.cu": self.TEST}
+        with workspace(tmp_path, [files]) as root:
+            report = self.runner.test(root, None, OPTIONS)
+        assert report.passed, report
+
+    def test_a_wrong_kernel_fails_with_its_message(self, tmp_path: Path) -> None:
+        files = {"scale.cuh": self.KERNEL.replace("OP", "+="), "tests/test_main.cu": self.TEST}
+        with workspace(tmp_path, [files]) as root:
+            report = self.runner.test(root, None, OPTIONS)
+        assert [(t.name, t.passed, t.message) for t in report.tests] == [("scales", False, "got 101")]
+
+    def test_build_error(self, tmp_path: Path) -> None:
+        with workspace(tmp_path, [{"scale.cuh": "__global__ int f() {", "tests/test_main.cu": self.TEST}]) as root:
+            report = self.runner.test(root, None, OPTIONS)
+        assert report.build_error
+        assert not report.passed
+
+
 def test_parse_results_ignores_noise() -> None:
     results = parse_results("log line\n[PASS] a\n[FAIL] b: off by one\n")
     assert [(r.name, r.passed, r.message) for r in results] == [("a", True, ""), ("b", False, "off by one")]
@@ -191,4 +283,4 @@ def test_parse_results_ignores_noise() -> None:
 
 def test_unknown_runner_is_a_content_error() -> None:
     with pytest.raises(ContentError):
-        default_registry(sys.executable, "g++").get("rust")
+        default_registry(sys.executable, "g++", "nvcc").get("rust")

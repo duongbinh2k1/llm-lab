@@ -18,6 +18,7 @@ _MESSAGE_LIMIT: Final = 2_000
 
 class PythonRunner:
     name: Final = "python"
+    needs_gpu: Final = False  # some exercises do (Triton); each says so itself
 
     def __init__(self, interpreter: str) -> None:
         self._interpreter = interpreter

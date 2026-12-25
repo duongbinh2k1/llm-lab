@@ -51,7 +51,7 @@ def build_content_tools(settings: Settings) -> tuple[ContentRepository, GraderRe
     return (
         ContentRepository(settings.content_dir),
         default_graders(),
-        default_runners(python=settings.python_executable, cpp_compiler=settings.cpp_compiler),
+        default_runners(settings.python_executable, settings.cpp_compiler, settings.cuda_compiler),
     )
 
 

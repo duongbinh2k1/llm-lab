@@ -30,6 +30,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         gpu_available=shutil.which("nvidia-smi") is not None,
         known_widgets=_widget_names(settings.widgets_dir),
         runner_names=frozenset(runners.names()),
+        gpu_runner_names=frozenset(runners.gpu_names()),
     )
     verifier = ContentVerifier(content, graders, build_evaluator(settings, content, runners), options)
     issues = verifier.verify()

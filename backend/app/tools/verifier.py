@@ -37,6 +37,7 @@ class VerifyOptions:
     gpu_available: bool = False
     known_widgets: frozenset[str] | None = None  # None: the frontend is absent, widget names cannot be checked
     runner_names: frozenset[str] = field(default_factory=frozenset)
+    gpu_runner_names: frozenset[str] = field(default_factory=frozenset)
 
 
 class ContentVerifier:
@@ -181,6 +182,8 @@ class ContentVerifier:
     ) -> Iterator[Issue]:
         if exercise.runner not in self._options.runner_names:
             yield Issue("error", where, f"unknown runner '{exercise.runner}'")
+        if exercise.runner in self._options.gpu_runner_names and not exercise.requires_gpu:
+            yield Issue("error", where, f"runner '{exercise.runner}' needs a GPU: set `requires_gpu: true`")
         for name in dict.fromkeys((*exercise.files, exercise.entry_file)):
             if name not in starter:
                 yield Issue("error", where, f"starter/ is missing '{name}'")

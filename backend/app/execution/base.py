@@ -19,6 +19,11 @@ class Runner(Protocol):
     @property
     def name(self) -> str: ...
 
+    @property
+    def needs_gpu(self) -> bool:
+        """True when no program of this runner can work without a GPU; its exercises declare `requires_gpu`."""
+        ...
+
     def run(self, workdir: Path, entry: str, options: RunOptions) -> ProcessResult:
         """Run the learner's program (the Run button)."""
         ...

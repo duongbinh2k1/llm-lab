@@ -25,6 +25,7 @@ class Settings:
     run_timeout_s: float = DEFAULT_RUN_TIMEOUT_S
     python_executable: str = sys.executable
     cpp_compiler: str = "g++"
+    cuda_compiler: str = "nvcc"
     allowed_origins: tuple[str, ...] = ()  # extra browser origins, e.g. the Vite dev server
     max_concurrent_runs: int = DEFAULT_MAX_CONCURRENT_RUNS
     shell: str = DEFAULT_SHELL  # what the Lab terminal runs

@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from app.domain.errors import ContentError
 from app.execution.base import Runner
 from app.execution.cpp_runner import CppRunner
+from app.execution.cuda_runner import CudaRunner
 from app.execution.python_runner import PythonRunner
 
 
@@ -28,6 +29,9 @@ class RunnerRegistry:
     def names(self) -> tuple[str, ...]:
         return tuple(self._runners)
 
+    def gpu_names(self) -> tuple[str, ...]:
+        return tuple(name for name, runner in self._runners.items() if runner.needs_gpu)
 
-def default_registry(python: str, cpp_compiler: str) -> RunnerRegistry:
-    return RunnerRegistry([PythonRunner(python), CppRunner(cpp_compiler)])
+
+def default_registry(python: str, cpp_compiler: str, cuda_compiler: str) -> RunnerRegistry:
+    return RunnerRegistry([PythonRunner(python), CppRunner(cpp_compiler), CudaRunner(cuda_compiler)])

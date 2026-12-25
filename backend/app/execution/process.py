@@ -25,7 +25,7 @@ OUTPUT_LIMIT_CHARS: Final = 60_000
 TRUNCATION_NOTICE: Final = "\n[output truncated]"
 FILE_SIZE_LIMIT_BYTES: Final = 200 * 1024 * 1024
 _MAX_BYTES_PER_CHAR: Final = 4  # UTF-8
-_EXIT_NOT_FOUND: Final = 127
+EXIT_NOT_FOUND: Final = 127
 _RLIMIT_SHIM: Final = f"""
 import os, resource, sys
 cpu, fsize = int(sys.argv[1]), int(sys.argv[2])
@@ -36,7 +36,7 @@ try:
     os.execvp(sys.argv[3], sys.argv[3:])
 except OSError as exc:
     print(exc, file=sys.stderr)
-    os._exit({_EXIT_NOT_FOUND})
+    os._exit({EXIT_NOT_FOUND})
 """
 
 
@@ -70,7 +70,7 @@ def run_process(
                 start_new_session=True,  # own process group, so the whole tree can be killed
             )
         except OSError as exc:
-            return ProcessResult(returncode=_EXIT_NOT_FOUND, stdout="", stderr=str(exc), duration_ms=0, timed_out=False)
+            return ProcessResult(returncode=EXIT_NOT_FOUND, stdout="", stderr=str(exc), duration_ms=0, timed_out=False)
         timed_out = _wait(proc, limits.timeout_s)
         duration_ms = int((time.monotonic() - started) * 1000)
         return ProcessResult(

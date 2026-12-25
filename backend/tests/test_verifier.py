@@ -15,7 +15,12 @@ EXERCISE_DIR = "modules/sample/lessons/basics/exercises/add"
 
 def verify(settings: Settings, *, run: bool = True, widgets: frozenset[str] | None = frozenset()) -> list[Issue]:
     content, graders, runners = build_content_tools(settings)
-    options = VerifyOptions(run_exercises=run, known_widgets=widgets, runner_names=frozenset(runners.names()))
+    options = VerifyOptions(
+        run_exercises=run,
+        known_widgets=widgets,
+        runner_names=frozenset(runners.names()),
+        gpu_runner_names=frozenset(runners.gpu_names()),
+    )
     return list(ContentVerifier(content, graders, build_evaluator(settings, content, runners), options).verify())
 
 
@@ -137,6 +142,11 @@ MUTATIONS = {
         lambda r: _rewrite(r / EXERCISE_DIR / "exercise.yaml", "timeout_s: 30", "timeout_s: 30\nrequires_gpu: true"),
         "warning",
         "requires a GPU",
+    ),
+    "gpu runner without requires_gpu": (
+        lambda r: _rewrite(r / EXERCISE_DIR / "exercise.yaml", "runner: python", "runner: cuda"),
+        "error",
+        "set `requires_gpu: true`",
     ),
     "empty tests": (lambda r: (r / EXERCISE_DIR / "tests/test_add.py").unlink(), "error", "tests/ is empty"),
     "empty solution": (lambda r: (r / EXERCISE_DIR / "solution/add.py").unlink(), "error", "solution/ is empty"),
