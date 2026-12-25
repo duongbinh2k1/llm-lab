@@ -1,0 +1,107 @@
+questions:
+  - id: metrics-by-hand
+    type: numeric
+    prompt: >-
+      Một request tới lúc 10,0 s và sinh 6 token bằng speculative decoding: token đầu ra lúc 10,4 s, ba token cùng ra
+      lúc 10,5 s, hai token cùng ra lúc 10,8 s. TPOT là bao nhiêu mili giây?
+    answer: 80
+    tolerance_pct: 1
+    unit: ms
+    explanation: >-
+      TPOT = (10,8 − 10,4) / (6 − 1) = 0,4 / 5 = 80 ms. Nó chia cho số token, không cho số lần giao. Request này chỉ
+      có hai ITL, 100 và 300 ms, với trung bình 200 ms. TTFT là 400 ms, và độ trễ toàn phần 0,4 + 5 · 0,08 = 0,8 s.
+
+  - id: stall-in-which
+    type: single
+    prompt: >-
+      Người dùng than rằng chữ đang chạy đều thì thỉnh thoảng đứng lại cả giây. Bảng theo dõi có p99 của TTFT và p99
+      của TPOT, cả hai đều tốt. Cần thêm gì để thấy hiện tượng này?
+    options:
+      - "Phân vị cao và giá trị lớn nhất của ITL, lấy trên mọi khoảng cách"
+      - "p99,9 của TPOT thay cho p99"
+      - "Trung bình của ITL trên mọi khoảng cách"
+      - "p99 của độ trễ toàn phần"
+    answer: 0
+    explanation: >-
+      Một khoảng lặng 1 s trong câu trả lời 300 token chỉ thêm khoảng 3 ms vào TPOT của request đó, nên phân vị nào của
+      TPOT cũng ít thấy nó. Độ trễ toàn phần chủ yếu phản ánh độ dài câu trả lời. Trung bình của ITL cũng san phẳng
+      các giá trị hiếm. Chỉ đuôi của phân phối ITL giữ nguyên độ dài của khoảng lặng.
+
+  - id: vllm-clock
+    type: multi
+    prompt: Những câu nào đúng với `vllm bench serve` 0.35.0?
+    options:
+      - "Với `--max-concurrency`, thời gian request đợi trong client không nằm trong TTFT được in ra"
+      - "Request hỏng được tính vào p99 với độ trễ bằng timeout"
+      - "Một mẩu phản hồi chứa ba token tạo ra một ITL, không phải ba"
+      - "Với `--request-rate` mặc định, TTFT p99 cho biết độ trễ ở tải bình thường"
+      - "Request chỉ sinh một token không góp vào phân vị TPOT"
+    answer: [0, 2, 4]
+    explanation: >-
+      Đồng hồ TTFT chạy từ lúc gửi; thời gian đợi trong client là một chỉ số riêng, mặc định không in. ITL tính theo
+      mẩu. Request một token không có TPOT. Request hỏng bị bỏ khỏi mọi phân vị, nên phải đọc số request hỏng riêng.
+      Tốc độ mặc định là vô cùng: mọi request được gửi ở thời điểm 0, và TTFT đo hàng đợi của cả đợt gửi.
+
+  - id: little-running
+    type: numeric
+    prompt: >-
+      Một dịch vụ nhận 5 request/s. Trung bình mỗi request có độ trễ toàn phần 8 s, trong đó 3 s xếp hàng trước khi
+      engine bắt đầu xử lý. Trung bình có bao nhiêu request đang **chạy** trong engine?
+    answer: 25
+    tolerance_pct: 1
+    unit: request
+    explanation: >-
+      Hộp cần xét chỉ gồm engine, nên thời gian ở trong hộp là 8 − 3 = 5 s, và số request đang chạy là 5 · 5 = 25. Lấy
+      5 · 8 = 40 là đếm cả 15 request đang xếp hàng, vốn chưa chiếm KV cache.
+
+  - id: open-or-closed
+    type: matching
+    prompt: Nối mỗi tình huống với điều đúng nhất về tải của nó.
+    pairs:
+      - left: "Một script có 16 luồng, mỗi luồng gọi API rồi đợi trả lời mới gọi tiếp"
+        right: "Tải đóng: server chậm đi thì tốc độ gửi tự giảm theo"
+      - left: "Người dùng của một trang web công cộng, tới nhanh hơn mức server chịu được"
+        right: "Tải mở: hàng đợi dài thêm chừng nào tốc độ tới chưa giảm"
+      - left: "Tăng từ 32 lên 64 client khi thông lượng đã chạm trần"
+        right: "Thông lượng giữ nguyên, độ trễ trung bình tăng khoảng gấp đôi"
+      - left: "Gửi mọi request ở thời điểm 0"
+        right: "Đo được thông lượng tối đa, còn TTFT chủ yếu là hàng đợi"
+    explanation: >-
+      Tải đóng nối tốc độ gửi với tốc độ trả lời, nên số request trong hệ thống không vượt số client. Tải mở không có
+      sợi dây đó. Với tải đóng ở mức trần, Little cho U = X · w: X không đổi nên w tăng theo U. Gửi tất cả cùng lúc là
+      cách đo trần, không phải cách đo độ trễ.
+
+  - id: goodput-output
+    type: code_output
+    prompt: >-
+      SLO là TTFT không quá 1 s và TPOT không quá 0,05 s. Đoạn code sau in ra gì?
+    code: |
+      # (ttft, tpot) of six requests served in 2 seconds; None: a single output token
+      requests = [(0.4, 0.03), (1.2, 0.02), (0.8, 0.06), (1.0, 0.05), (0.3, None), (1.5, 0.09)]
+
+      ttft_ok = [ttft <= 1.0 for ttft, _ in requests]
+      tpot_ok = [tpot is None or tpot <= 0.05 for _, tpot in requests]
+      both = [a and b for a, b in zip(ttft_ok, tpot_ok)]
+      print(sum(ttft_ok), sum(tpot_ok), sum(both))
+      print(len(requests) / 2, sum(both) / 2)
+    answers:
+      - "4 4 3\n3.0 1.5"
+    explanation: >-
+      Bốn request đạt TTFT, bốn request đạt TPOT, nhưng chỉ ba request đạt cả hai: thứ nhất, thứ tư (đúng bằng giới
+      hạn vẫn đạt) và thứ năm (không có TPOT thì không vi phạm). Thông lượng là 3 request/s, goodput chỉ 1,5. Hai tỉ
+      lệ riêng, đều 4/6, không đủ để suy ra tỉ lệ chung.
+
+  - id: load-test-steps
+    type: ordering
+    prompt: Xếp các bước đo tải của một dịch vụ LLM theo thứ tự trong bài, bước đầu tiên ở trên cùng.
+    items:
+      - "Chọn phân phối độ dài prompt và câu trả lời, và SLO"
+      - "Làm nóng server bằng vài request không tính"
+      - "Gửi mọi request cùng lúc để biết thông lượng tối đa"
+      - "Quét tải mở ở các tốc độ quanh và dưới mức trần"
+      - "Lặp lại với seed khác quanh tốc độ mà tỉ lệ đạt SLO bắt đầu tụt"
+      - "Báo tốc độ tối đa đạt SLO kèm điều kiện đo"
+    explanation: >-
+      Khối lượng công việc quyết định mọi con số sau nó. Lần chạy đầu chậm vì khởi tạo, nên phải làm nóng trước khi
+      đo. Biết trần rồi mới chọn được các tốc độ đáng quét, và chỉ sau khi quét mới biết tỉ lệ đạt SLO tụt ở đâu để
+      lặp lại, vì nhiễu giữa các seed lớn nhất ở đó.

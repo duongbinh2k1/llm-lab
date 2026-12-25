@@ -1,0 +1,46 @@
+id: step-cost-model
+title: Mô hình thời gian của một bước và cách khớp nó
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `step_cost.py` bằng NumPy. Có sẵn và đúng: các dataclass, và các phép đo thật trên RTX 5060 Ti
+  (`MODEL_3B`, `MEASURED_PREFILL`, `MEASURED_DECODE`). Docstring của mỗi hàm là đặc tả đầy đủ. Thời gian tính bằng
+  giây.
+
+  **Đếm việc**
+  - `step_work(model, tokens, logit_rows, cached_tokens)`: FLOP của các phép nhân với trọng số, byte trọng số, byte
+    cache được đọc. Embedding là phép tra: không tốn FLOP, và chỉ được đọc khi nó cũng là lớp ra (`tied_embeddings`).
+    Mọi tham số khác tốn 2 FLOP mỗi token, lớp ra 2 FLOP mỗi hàng logits. `ValueError` trừ khi `1 <= logit_rows <=
+    tokens` và `cached_tokens >= 0`.
+  - `prefill_work(model, prompt_tokens)`: một hàng logits, cache rỗng.
+  - `decode_work(model, cached)`: `cached[i]` là số token trong cache của request `i`; mỗi request thêm một token và
+    cần một hàng logits.
+  - `mixed_work(model, cached, chunk, chunk_cached, is_last)`: các decode cộng một khúc prompt trong cùng một bước.
+    Khúc chỉ cần một hàng logits khi nó kết thúc prompt. Bước không có hàng logits nào là `ValueError`, như ở
+    `step_work`.
+
+  **Thời gian**
+  - `step_time(work, constants)`: `t0 + max(tính, đọc trọng số) + đọc cache`.
+  - `knee_batch(model, constants)`: batch decode nhỏ nhất mà thời gian tính không ngắn hơn thời gian đọc trọng số (không
+    tính cache): `critical_batch` của mục 14, bài 3, với tốc độ đạt được thay cho đỉnh. Kết quả phải khớp với chính bất
+    đẳng thức khi tính bằng số thực dấu phẩy động, kể cả khi hai vế bằng nhau.
+  - `fit_constants(works, seconds)`: tìm hằng số cho tổng bình phương sai số **tương đối** nhỏ, theo đúng thủ tục sau.
+    Với mỗi giá trị khác nhau của `flops / weight_bytes`, coi các bước có tỉ số từ giá trị đó trở lên là giới hạn bởi
+    tính toán, rồi giải bình phương tối thiểu theo `t0`, `1 / flops_per_s`, `1 / bytes_per_s`. Bỏ ngưỡng có hạng nhỏ
+    hơn 3; `t0` ra âm thì giải lại với `t0 = 0`; bỏ ngưỡng cho một tốc độ không dương. Trong các ngưỡng còn lại, giữ
+    bộ hằng số có tổng bình phương sai số tương đối nhỏ nhất, tính bằng `step_time`. `compute_bound` cho biết vế nào
+    của `max` lớn hơn hoặc bằng dưới hằng số tìm được. `ValueError` khi số phép đo không khớp, có thời gian không
+    dương, hoặc không còn ngưỡng nào.
+  - `predict_generation(model, constants, prompt_tokens, output_tokens)`: một request chạy một mình; `output_tokens -
+    1` khoảng cách, bước decode đầu đọc `prompt_tokens` token, mỗi bước sau đọc thêm một. `ValueError` khi một trong
+    hai số nhỏ hơn 1.
+
+  Chạy `python step_cost.py`: khớp hằng số từ các phép đo có sẵn rồi dự đoán một lần sinh đã đo thật.
+files: [step_cost.py]
+hints:
+  - "step_work: tách tham số thành phần thân và các bảng. Có một bảng khi dùng chung, hai bảng khi riêng. Byte trọng số là phần thân cộng đúng một bảng, trong cả hai trường hợp."
+  - "Ba hàm đếm còn lại chỉ là step_work với đối số khác. Trong bước trộn, trọng số chỉ đọc một lần, và token của chính khúc prompt chưa nằm trong cache."
+  - "knee_batch: đoán từ tỉ số rồi chỉnh từng đơn vị bằng chính bất đẳng thức, để sai số làm tròn không làm kết quả sai một đơn vị."
+  - "fit_constants: với một ngưỡng, cột của 1/flops_per_s là FLOP ở các bước giới hạn bởi tính toán và 0 ở các bước khác; cột của 1/bytes_per_s là byte trọng số ở các bước còn lại, cộng byte cache ở mọi bước. Chia mỗi dòng cho thời gian đo thì vế phải thành toàn 1."
+  - "Các cột cách nhau hơn mười bậc độ lớn, nên np.linalg.lstsq có thể báo sai hạng. Chia mỗi cột cho giá trị lớn nhất của nó trước khi giải, rồi chia nghiệm cho cùng số đó."

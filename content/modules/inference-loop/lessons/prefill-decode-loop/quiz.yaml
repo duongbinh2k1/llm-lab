@@ -1,0 +1,105 @@
+questions:
+  - id: loop-order
+    type: ordering
+    prompt: Xếp các việc của một lần sinh theo thứ tự xảy ra, việc đầu tiên ở trên cùng.
+    items:
+      - "Đưa cả prompt qua mô hình, ghi K và V của P token vào cache"
+      - "Chọn token sinh ra đầu tiên từ logits ở vị trí cuối của prompt"
+      - "Đưa token đầu tiên qua mô hình, đọc P token trong cache"
+      - "Chọn token thứ hai"
+      - "Đưa token thứ hai qua mô hình, đọc P + 1 token trong cache"
+    explanation: >-
+      Prefill đã cho token đầu tiên, nên không cần bước decode nào để có nó. Bước decode thứ nhất nhận token đó làm
+      đầu vào và cho token thứ hai. Vì vậy T token cần T − 1 bước decode, và token cuối cùng không bao giờ đi qua mô
+      hình.
+
+  - id: naive-timer
+    type: single
+    prompt: >-
+      Một bảng profile chỉ dùng `time.perf_counter()` cho thấy trong mỗi bước decode, `model(...)` mất 3 ms còn
+      `token.item()` mất 17 ms. Cách hiểu nào đúng nhất?
+    options:
+      - "`token.item()` đợi các kernel mà `model(...)` đã đưa vào hàng đợi; muốn biết từng phần thì phải đồng bộ"
+      - "Chép token từ GPU về CPU là nút thắt, nên giữ token trên GPU để bước nhanh hơn 17 ms"
+      - "Mô hình chỉ cần 3 ms trên GPU, phần còn lại là chi phí của Python"
+      - "Số đo vô nghĩa, kể cả tổng 20 ms của một bước"
+    answer: 0
+    explanation: >-
+      `model(...)` trả về khi kernel còn nằm trong hàng đợi, nên 3 ms là thời gian gửi lệnh. Dòng đầu tiên cần kết quả
+      trên CPU đợi hộ mọi kernel trước nó. Bỏ `.item()` chỉ dời lần đợi sang chỗ khác. Tổng từ token tới token thì vẫn
+      đúng, vì nó kết thúc bằng một lần đợi.
+
+  - id: hidden-launch
+    type: numeric
+    prompt: >-
+      Trong một bước decode, CPU cần 13 ms để đưa mọi kernel vào hàng đợi, và GPU cần 19 ms để chạy chúng. Chuyển sang
+      một GPU chạy các kernel đó nhanh gấp 4 lần, vẫn code và CPU cũ. Một bước dài xấp xỉ bao nhiêu ms? Bỏ qua việc
+      chọn token.
+    answer: 13
+    tolerance_pct: 5
+    unit: ms
+    explanation: >-
+      Hai việc chạy song song, nên một bước dài xấp xỉ giá trị lớn hơn: max(13; 19) = 19 ms trên card cũ và max(13;
+      4,75) = 13 ms trên card mới. GPU nhanh gấp 4 chỉ cho bước nhanh hơn 1,5 lần, và phần lớn thời gian nó ngồi đợi
+      lệnh. Lúc này phải giảm chi phí gửi lệnh chứ không phải đổi GPU.
+
+  - id: prefill-flops
+    type: numeric
+    prompt: >-
+      Một mô hình có 10 tỉ tham số, trong đó bảng embedding và lớp ra là hai bảng riêng, mỗi bảng 1 tỉ. Prefill một
+      prompt 500 token, chỉ tính logits ở vị trí cuối, cần bao nhiêu TFLOP cho các phép nhân với trọng số?
+    answer: 8.002
+    tolerance_pct: 1
+    unit: TFLOP
+    explanation: >-
+      Phần thân có 10 − 2 = 8 tỉ tham số: 2 · 8 · 10^9 · 500 = 8,0 · 10^12 FLOP. Lớp ra chạy cho một hàng: 2 · 10^9 =
+      0,002 TFLOP. Embedding là phép tra, không tốn FLOP. Dạng làm tròn 2NP cho 10 TFLOP, cao hơn 25 %, nên không thể
+      gọi là cận dưới.
+
+  - id: fit-by-hand
+    type: numeric
+    prompt: >-
+      Hai prefill đều giới hạn bởi tính toán: 1 000 token mất 160 ms, 2 000 token mất 310 ms. Mỗi token cần 6 · 10^9
+      FLOP; bỏ qua lớp ra. Tốc độ tính đạt được là bao nhiêu TFLOP/s?
+    answer: 40
+    tolerance_pct: 1
+    unit: TFLOP/s
+    explanation: >-
+      Hiệu của hai phép đo khử t0: 1 000 token thêm tốn 150 ms, nên tốc độ là 6 · 10^12 / 0,15 = 40 TFLOP/s, và t0 =
+      160 − 150 = 10 ms. Chia thẳng 6 TFLOP cho 160 ms được 37,5: phần cố định của bước bị tính nhầm vào tốc độ. Hai
+      phép đo này không nói gì về băng thông.
+
+  - id: identifiable
+    type: multi
+    prompt: >-
+      Tập phép đo nào đủ để xác định cả ba hằng số t0, tốc độ tính và băng thông? Giả sử mô hình thời gian trong bài
+      đúng, không có nhiễu, và mọi bước decode một request đều giới hạn bởi băng thông.
+    options:
+      - "Decode một request với cache dài 100, 3 000 và 8 000 token"
+      - "Bốn prefill dài, đều giới hạn bởi tính toán"
+      - "Decode một request với cache dài 100, 3 000 và 8 000 token, cùng hai prefill dài khác nhau"
+      - "Decode 512 request với cache 64 token, lặp lại 50 lần"
+      - "Decode 200, 300, 400 và 500 request, đều giới hạn bởi tính toán, cache dài khác nhau và không theo số request"
+    answer: [2, 4]
+    explanation: >-
+      Decode một request không bao giờ cho thấy tốc độ tính. Prefill dài không cho thấy băng thông: một phép khớp có
+      thể trả về một con số, kể cả với sai số bằng 0, nhưng con số đó sai. Lặp lại một phép đo chỉ giảm nhiễu. Tập thứ
+      ba có cả hai chế độ và cache thay đổi. Tập cuối cũng đủ: số request cho tốc độ tính, còn việc đọc cache, vốn
+      cộng riêng, cho băng thông.
+
+  - id: symptom-to-cause
+    type: matching
+    prompt: Nối mỗi hiện tượng với giải thích hợp nhất.
+    pairs:
+      - left: "Tăng batch từ 1 lên 32 mà một bước decode chỉ dài thêm chút ít"
+        right: "Bước giới hạn bởi băng thông: trọng số chỉ đọc một lần cho cả batch"
+      - left: "Thêm khúc prompt 128 token thay vì 96 vào bước có 32 decode làm bước dài thêm gần 6 ms"
+        right: "Tổng số token vượt một bậc của cầu thang nhân ma trận"
+      - left: "Prefill 6 000 token chậm hơn dự đoán 8 %, còn prefill 3 000 token thì khớp"
+        right: "FLOP của attention tăng theo bình phương độ dài và bị bỏ khỏi mô hình"
+      - left: "Thay GPU nhanh gấp đôi mà bước decode của một mô hình rất nhỏ không đổi"
+        right: "CPU gửi lệnh chậm hơn GPU chạy chúng"
+    explanation: >-
+      Đọc trọng số là chi phí chung của batch cho tới điểm gãy. 32 + 96 = 128 token còn trong một bậc, 32 + 128 = 160
+      thì sang bậc sau. FLOP của attention bằng khoảng 9 % FLOP trọng số ở 3 000 token và 18 % ở 6 000. Khi gửi lệnh
+      lâu hơn chạy kernel, mô hình thời gian của bài không áp dụng.

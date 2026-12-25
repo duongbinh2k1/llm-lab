@@ -1,0 +1,11 @@
+id: prefill-decode-loop
+title: Vòng lặp prefill và decode, và thời gian của một bước
+summary: "Thời gian của một lần sinh đi đâu và có đoán trước được không, đo trên RTX 5060 Ti: một prefill và T − 1 bước decode; vì sao đồng hồ trên CPU gán thời gian cho dòng đang đợi; việc gửi lệnh chạy song song với GPU nên bị che; đếm FLOP và byte chính xác thay cho 2N và S; mô hình thời gian một bước với ba hằng số, khớp bằng cách thử mọi ngưỡng giữa hai chế độ; hằng số nào dữ liệu xác định được; dự đoán các lần sinh chưa đo; và chỗ mô hình sai: bước trộn prefill với decode, nơi thời gian là một cầu thang và khúc có cache phía trước bị đoán thấp tới 34 %."
+estimated_minutes: 110
+objectives:
+  - Đo thời gian prefill, decode và chọn token mà không bị lệnh bất đồng bộ đánh lừa.
+  - Đếm FLOP và byte của một bước prefill, decode hay bước trộn, phân biệt ước lượng với cận dưới.
+  - Tính thời gian một bước từ ba hằng số và chỉ ra phần nào giới hạn nó.
+  - Khớp ba hằng số từ một lưới phép đo và nhận ra khi dữ liệu không xác định được chúng.
+  - Dự đoán thời gian của một lần sinh chưa đo và nói vì sao mô hình đoán thấp bước trộn.
+exercises: [step-cost-model]

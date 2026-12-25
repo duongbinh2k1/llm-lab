@@ -1,0 +1,11 @@
+id: latency-metrics
+title: Chỉ số độ trễ, tải và goodput
+summary: "Từ dấu thời gian của từng token tới con số để quyết định: TTFT, ITL, TPOT và độ trễ toàn phần, quy ước ở biên, và phân vị lấy trên request hay trên khoảng cách; vì sao TPOT che các khoảng lặng; vLLM bấm đồng hồ ở đâu và tham số nào giấu hàng đợi; định luật Little chứng minh bằng một diện tích cộng theo hai chiều; tải mở và tải đóng cho hai kết luận trái nhau trên cùng một engine; đường cong thông lượng – độ trễ mô phỏng từ hằng số đo ở bài 1; hai nghĩa của goodput và một quy trình đo tải."
+estimated_minutes: 110
+objectives:
+  - Tính TTFT, ITL, TPOT và độ trễ toàn phần từ dấu thời gian, và nói mỗi phân vị lấy trên tập nào.
+  - Chứng minh định luật Little và dùng nó để ước lượng số request chạy cùng lúc và bộ nhớ cache cần có.
+  - Giải thích vì sao tải đóng, hay đồng hồ bấm từ lúc gửi, giấu được hàng đợi.
+  - Đọc một đường cong thông lượng – độ trễ, tính thông lượng tối đa bằng tay và nhận ra số đo phụ thuộc vào độ dài phép đo.
+  - Tính goodput dưới SLO và tìm tốc độ tối đa đạt SLO bằng một quy trình lặp lại được.
+exercises: [load-metrics]

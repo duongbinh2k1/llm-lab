@@ -1,0 +1,47 @@
+id: load-metrics
+title: Chỉ số độ trễ, tải mở, tải đóng và goodput
+kind: implement
+runner: python
+timeout_s: 60
+instructions: |
+  Hoàn thành `load_metrics.py` bằng thư viện chuẩn và NumPy. Mọi thời gian là giây trên đồng hồ mô phỏng: không gọi
+  `time`, không ngủ. Có sẵn và đúng: các dataclass, `Engine` và `_Recorder` (dùng để ghi dấu thời gian khi chạy tải).
+  Docstring của mỗi hàm là đặc tả đầy đủ.
+
+  **Chỉ số**
+  - `request_metrics(trace)`: TTFT và độ trễ toàn phần tính từ lúc request **tới**. TPOT chia cho số token trừ một, là
+    `None` khi chỉ có một token. `itl_s` là khoảng cách giữa các lần giao: các token có cùng dấu thời gian là một lần
+    giao. `ValueError` khi không có token nào.
+  - `summarize(traces, q)`: phân vị `q` (0 tới 100, nội suy tuyến tính như `np.percentile`) trên các request, riêng
+    `itl_s` trên mọi khoảng cách gộp lại. Bỏ các TPOT `None`; không còn giá trị nào thì kết quả là `None`.
+    `ValueError` khi không có trace nào hay `q` ngoài miền.
+  - `mean_count(intervals, start_s, end_s)`: số khoảng đang mở, lấy trung bình theo thời gian trên cửa sổ; mỗi khoảng
+    chỉ tính phần nằm trong cửa sổ. `ValueError` khi cửa sổ rỗng hay một khoảng kết thúc trước khi bắt đầu.
+
+  **SLO**
+  - `meets_slo(metrics, slo)`: đúng bằng giới hạn vẫn đạt; không có TPOT thì đạt giới hạn TPOT.
+  - `goodput(traces, slo, duration_s)`: số request đạt mọi giới hạn, chia cho thời gian. `ValueError` khi `duration_s
+    <= 0`.
+  - `max_rate(attainment, rates, target)`: thử các tốc độ theo thứ tự và dừng ở tốc độ **đầu tiên** có tỉ lệ dưới
+    `target`; trả về tốc độ ngay trước nó, tốc độ cuối nếu không tốc độ nào hỏng, `None` nếu tốc độ đầu đã hỏng. Không
+    gọi `attainment` sau lần hỏng đầu tiên. `ValueError` khi `rates` rỗng hay không tăng ngặt, hoặc `target` ngoài (0,
+    1].
+
+  **Tải**
+  - `poisson_arrivals(rate, count, rng)`: tổng dồn của **một** lần gọi `rng.exponential(1 / rate, count)`.
+    `ValueError` khi `rate <= 0` hay `count < 1`.
+  - `run_open(engine, requests, arrivals_s)`: trước mỗi bước, gửi vào engine mọi request có giờ tới `<=` đồng hồ, theo
+    thứ tự. Engine rỗi thì đồng hồ nhảy tới lần tới kế tiếp. Request tới giữa một bước phải đợi bước đó xong, nhưng
+    trace giữ giờ tới **thật**. `ValueError` khi số giờ tới khác số request, có giờ âm, hay giờ tới giảm.
+  - `run_closed(engine, requests, users)`: `min(users, len(requests))` request đầu tới lúc 0. Bước nào làm xong bao
+    nhiêu request thì bấy nhiêu request kế tiếp tới đúng lúc bước đó kết thúc. `ValueError` khi `users < 1`.
+
+  Cả hai hàm chạy tải trả về trace theo thứ tự của `requests`. Chạy `python load_metrics.py`: cùng một engine dưới hai
+  mức tải mở và một tải đóng.
+files: [load_metrics.py]
+hints:
+  - "request_metrics: ITL là hiệu của các dấu thời gian khác nhau liên tiếp. Tính mọi hiệu rồi bỏ những hiệu bằng 0 là đủ, vì dấu thời gian không giảm."
+  - "mean_count: phần của khoảng (a, b) nằm trong cửa sổ dài max(0, min(b, end) - max(a, start)). Cộng lại rồi chia cho độ dài cửa sổ; không cần duyệt theo thời gian."
+  - "run_open: vòng lặp chạy khi còn request chưa gửi hoặc engine.has_work. Thứ tự trong một vòng: gửi mọi request đã tới; nếu engine vẫn rỗi thì đưa đồng hồ tới lần tới kế tiếp rồi lặp lại; nếu không thì chạy một bước và ghi nó."
+  - "run_closed: ghi arrival_s khi gửi. Sau mỗi bước, len(result.finished) cho biết có bao nhiêu client vừa rảnh; mỗi client gửi một request nếu còn."
+  - "recorder.record nhận giờ bắt đầu của bước, nên phải gọi nó trước khi gán đồng hồ bằng result.end_s."

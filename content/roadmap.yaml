@@ -394,10 +394,12 @@ phases:
     title: "VII. LLM Inference"
     sections:
       - id: inference-fundamentals
-        title: "17. LLM Inference Fundamentals"
+        title: "17.1 Vòng lặp suy luận và chỉ số độ trễ"
         tag: CORE
-        summary: Prefill, decode, TTFT, TPOT.
-        topics: [prefill, decode, latency metrics]
+        summary: Thời gian của một lần sinh đi đâu, và thế nào là đủ nhanh — prefill, decode và bước trộn đo trên GPU thật, mô hình thời gian ba hằng số cùng chỗ nó sai; TTFT, ITL, TPOT, goodput, định luật Little, tải mở và tải đóng.
+        topics: [prefill, decode, mixed step, step cost model, launch overhead, TTFT, ITL, TPOT, percentile, goodput, SLO attainment, Little's law, open-loop load, closed-loop load, coordinated omission]
+        project: Mô hình chi phí của một bước khớp từ phép đo, từ chối dữ liệu không đủ hạng; bộ đo độ trễ với phân vị, goodput, tải mở và tải đóng trên đồng hồ mô phỏng.
+        module: inference-loop
       - id: kv-cache-management
         title: "18. KV Cache Management"
         tag: CORE

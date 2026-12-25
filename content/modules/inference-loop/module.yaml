@@ -1,0 +1,13 @@
+id: inference-loop
+title: Vòng lặp suy luận và chỉ số độ trễ
+summary: "Hai câu hỏi trước khi tối ưu một engine: thời gian đi đâu, và thế nào là đủ nhanh. Bài 1 mở một lần sinh thành prefill và các bước decode, đo từng phần trên GPU thật, khớp một mô hình thời gian ba hằng số và chỉ ra chỗ nó sai. Bài 2 định nghĩa TTFT, ITL, TPOT và goodput, chứng minh định luật Little, và cho thấy cùng một engine nhận hai kết luận trái nhau dưới tải mở và tải đóng."
+section: inference-fundamentals
+tag: CORE
+estimated_hours: 4
+prerequisites: [statistics-experiments, linear-models, attention-kv-cache, mini-gpt, sampling-decoding, gpu-architecture, perf-modeling]
+lessons: [prefill-decode-loop, latency-metrics]
+milestones:
+  - Đếm đúng FLOP và byte của một bước prefill, decode hay bước trộn, với bảng embedding dùng chung hay riêng.
+  - Khớp ba hằng số của mô hình thời gian từ phép đo, từ chối dữ liệu không đủ hạng, và dự đoán một lần sinh chưa đo.
+  - Tính TTFT, ITL, TPOT, phân vị và goodput từ dấu thời gian, với quy ước rõ ở các trường hợp biên.
+  - Viết tải mở và tải đóng trên đồng hồ mô phỏng, kiểm định luật Little và tìm tốc độ tối đa đạt SLO.
