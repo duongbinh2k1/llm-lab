@@ -51,7 +51,7 @@ Với FP16, vấn đề ở đầu bên kia của phạm vi: gradient nhỏ. S�
 | bước 300, không scale | $2{,}7 \times 10^{-6}$ | 98,8 % | 0,66 % |
 | bước 300, scale $2^{16}$ | | 0,02 % | 0 |
 
-Khi mô hình khớp dần dữ liệu huấn luyện (ở đây nó học thuộc nhãn ngẫu nhiên, loss khoảng 0,003 ở bước 300), gradient nhỏ đi và gần như toàn bộ rơi xuống vùng subnormal. **Loss scaling** nhân loss với $S$ trước backward: theo quy tắc chuỗi, mọi gradient cũng được nhân với $S$ và được đẩy lên vùng normal. Trước khi dùng, gradient được chia lại cho $S$ (unscale) ở FP32. Với $S = 2^{16}$, gradient lớn nhất ở bước 300 là $1{,}1 \times 10^{-4} \times 65\,536 \approx 7{,}3$, còn xa 65 504.
+Khi mô hình khớp dần dữ liệu huấn luyện (ở đây nó học thuộc nhãn ngẫu nhiên, loss khoảng 0,003 ở bước 300), gradient nhỏ đi và gần như toàn bộ rơi xuống vùng subnormal. **Loss scaling** nhân loss với $S$ trước backward: theo quy tắc chuỗi, mọi gradient cũng được nhân với $S$ và được đẩy lên vùng normal. Trước khi dùng, gradient được chia lại cho $S$ (unscale) ở FP32. Với $S = 2^{16}$, gradient lớn nhất ở bước 300 là $1{,}1 \times 10^{-4} \times 65\,536 \approx 7{,}2$, còn xa 65 504.
 
 **Loss scaling động.** $S$ quá lớn thì gradient tràn thành `inf`; quá nhỏ thì không đủ. `torch.amp.GradScaler` dò $S$ bằng một máy trạng thái đơn giản, với mặc định `init_scale` 65 536, `growth_factor` 2, `backoff_factor` 0,5, `growth_interval` 2 000:
 

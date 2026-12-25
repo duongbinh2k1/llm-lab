@@ -87,7 +87,7 @@ Một nguồn tổng hợp cho thấy điều mà kho nhỏ của Lab che mất.
 | 20 000 token | 4,01 | 4,20 | 3,91 | 1,26 |
 | 100 000 token | 4,00 | 4,04 | 2,06 | 0,93 |
 
-Kneser–Ney bậc dưới 5 không thấy $x_{t-4}$, nên không biết gì (khoảng 4 bit). Bậc 5 thấy, nhưng phải gặp đúng ngữ cảnh 4 token: có $16^4 = 65\,536$ ngữ cảnh, nhiều hơn 20 000 token huấn luyện, nên 78 % ngữ cảnh của tập validation chưa từng gặp; với 100 000 token, 22 % chưa từng gặp và 57 % gặp không quá một lần. MLP ($d = 16$, $d_h = 128$, 3 000 bước, một seed) học rằng chỉ hai vị trí quan trọng và quan hệ giữa chúng là như nhau bất kể hai token ở giữa, nên khái quát sang mọi ngữ cảnh: 1,26 bit với 20 000 token, 0,93 với 100 000, tiến về 0,815.
+Kneser–Ney bậc dưới 5 không thấy $x_{t-4}$, nên không biết gì (khoảng 4 bit). Bậc 5 thấy, nhưng phải gặp đúng ngữ cảnh 4 token: có $16^4 = 65\,536$ ngữ cảnh, nhiều hơn 20 000 token huấn luyện, nên khoảng 73 % ngữ cảnh của tập validation chưa từng gặp; với 100 000 token, khoảng 22 % chưa từng gặp và 55 % gặp không quá một lần (trung bình của 60 lần sinh dữ liệu). MLP ($d = 16$, $d_h = 128$, 3 000 bước, một seed) học rằng chỉ hai vị trí quan trọng và quan hệ giữa chúng là như nhau bất kể hai token ở giữa, nên khái quát sang mọi ngữ cảnh: 1,26 bit với 20 000 token, 0,93 với 100 000, tiến về 0,815.
 
 Văn bản thật có rất nhiều cấu trúc kiểu này (một từ phụ thuộc một từ ở xa, các từ ở giữa thay đổi tùy ý), và đó là lý do mô hình nơ-ron thắng khi dữ liệu đủ lớn.
 
